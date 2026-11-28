@@ -223,6 +223,39 @@ describe('quick switcher', () => {
   const sounds = newSoundSet();
   sounds.digital[0] = 'PING';
   it.each([
+    ['backdrop and slide show', 'photo.gif', ['view.bkd', 'intro.lst'], [0, 1, 2, 3], [4], 5],
+    ['direct scene and backdrop', 'photo.gif', ['photo.gif', 'view.bkd'], [0], [1, 2, 3, 4], 5],
+    ['two sound sets', 'ping.voc', ['first.snd', 'second.snd'], [0, 1, 2], [3, 4, 5], 6],
+    ['overlapping backdrops', 'photo.gif', ['view.bkd', 'other.bkd'], [0, 1, 2, 3], [2, 3, 4], 5],
+    ['overlapping direct scene and backdrop', 'photo.gif', ['photo.gif', 'view.bkd'], [0], [0, 1, 2, 3], 4],
+    ['overlapping backdrop and slide show', 'photo.gif', ['view.bkd', 'intro.lst'], [0, 1, 2, 3], [0], 4],
+  ] as const)('counts the union of scenes for %s', (_label, asset, containers, firstScenes, secondScenes, count) => {
+    const p = project();
+    for (const container of containers) {
+      if (container.endsWith('.bkd')) p.files.set(container, serializeBackdrop({ x: 0, y: 0, gif: 'PHOTO.GIF' }));
+      if (container.endsWith('.lst')) p.files.set(container, serializeSlideList([{ name: 'PHOTO.GIF' }]));
+      if (container.endsWith('.snd')) p.files.set(container, serializeSoundSet(sounds));
+    }
+    const game = newGame('Test');
+    for (let i = 0; i < 6; i++) {
+      const scene = emptyScene(ADVTYPE);
+      const routes = [
+        [containers[0], firstScenes],
+        [containers[1], secondScenes],
+      ] as const;
+      for (const [index, [route, scenes]] of routes.entries()) {
+        if (!new Set<number>(scenes).has(i)) continue;
+        const slot = route.endsWith('.snd') ? 7 : 9 + index;
+        scene.files[slot] = route;
+      }
+      game.scenes.push(scene);
+    }
+    p.saveGame(game);
+    expect(deleteMessage(p, asset)).toContain(`It is shared: it goes missing in all ${count} places.`);
+    expect(replaceMessage(p, asset, `copy.${asset.split('.')[1]}`)).toContain(`It is shared: it changes in all ${count} places.`);
+  });
+
+  it.each([
     ['view.bkd', 'photo.gif', 9, serializeBackdrop({ x: 0, y: 0, gif: 'PHOTO.GIF' })],
     ['intro.lst', 'slide.gif', 9, serializeSlideList([{ name: 'SLIDE.GIF' }])],
     ['game.snd', 'ping.voc', 7, serializeSoundSet(sounds)],
