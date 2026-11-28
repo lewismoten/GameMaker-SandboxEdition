@@ -85,17 +85,20 @@ export function fileDependenciesLine(project: Project, file: string): HTMLElemen
 const SHOWN = 3;
 
 /** The same owners shown in the editor, limited to keep confirmations readable. */
-function ownerList(project: Project, file: string): string {
+function ownerList(project: Project, file: string): { list: string; count: number } {
   const uses = fileUses(project, file).map((u) => u.text);
-  return uses.length > 6 ? `${uses.slice(0, 6).join('; ')} and ${uses.length - 6} more` : uses.join('; ');
+  return { list: uses.length > 6 ? `${uses.slice(0, 6).join('; ')} and ${uses.length - 6} more` : uses.join('; '), count: uses.length };
 }
 
+/** The sentence that says a file used in several places changes or goes for all of them; '' for one use or none. */
+const sharedNote = (count: number, change: string) => (count > 1 ? ` It is shared: ${change} in all ${count} places.` : '');
+
 export function replaceMessage(project: Project, file: string, source: string): string {
-  const list = ownerList(project, file);
-  return `Replace ${file.toUpperCase()} with the copied ${source.toUpperCase()}? Its current contents and editor extras will be replaced.${list ? ` Used by: ${list}.` : ''}`;
+  const { list, count } = ownerList(project, file);
+  return `Replace ${file.toUpperCase()} with the copied ${source.toUpperCase()}? Its current contents and editor extras will be replaced.${list ? ` Used by: ${list}.` : ''}${sharedNote(count, 'it changes')}`;
 }
 
 export function deleteMessage(project: Project, file: string): string {
-  const list = ownerList(project, file);
-  return list ? `Delete ${file}? It is still used by: ${list}.` : `Delete ${file}? No known references.`;
+  const { list, count } = ownerList(project, file);
+  return list ? `Delete ${file}? It is still used by: ${list}.${sharedNote(count, 'it goes missing')}` : `Delete ${file}? No known references.`;
 }

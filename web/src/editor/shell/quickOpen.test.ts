@@ -161,4 +161,19 @@ describe('quick switcher', () => {
     expect(deleteMessage(p, 'one.map')).toMatch(/still used by: Meadow · map/);
     expect(deleteMessage(p, 'forest.bbl')).toMatch(/No known references/);
   });
+
+  it('says a file used by several scenes is shared, and stays quiet for one use', () => {
+    const p = project();
+    expect(deleteMessage(p, 'one.map')).not.toContain('shared');
+    expect(replaceMessage(p, 'one.map', 'two.map')).not.toContain('shared');
+    const game = p.game();
+    const second = emptyScene(ADVTYPE);
+    second.desc = 'Forest';
+    second.files[1] = 'one.map';
+    game.scenes.push(second);
+    p.files.set('test.gam', serializeGame(game));
+    const p2 = new Project('t', 'Test', 'test.gam', p.files);
+    expect(deleteMessage(p2, 'one.map')).toContain('It is shared: it goes missing in all 2 places.');
+    expect(replaceMessage(p2, 'one.map', 'two.map')).toContain('It is shared: it changes in all 2 places.');
+  });
 });
