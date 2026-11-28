@@ -241,8 +241,8 @@ main.ach-page h1 {
 
 .ach-progress {
   display: grid;
-  /* the bar keeps at least half the row; the count stays on one line (the card is a fixed height,
-     so a wrapped count pushed "Not yet" out of it), cut short only if it can't fit */
+  /* the bar keeps at least half the row; the count stays on one line (a wrapped count would make
+     this card, and so its whole row, taller), cut short only if it can't fit */
   grid-template-columns: minmax(50%, 1fr) minmax(0, max-content);
   align-self: end;
   align-items: center;
