@@ -95,21 +95,32 @@ function directOwners(uses: FileUse[]): Set<string> {
   return owners;
 }
 
+/** Follow containers to their scene owners, stopping at files already visited in slide-show loops. */
+function ownerPlaces(project: Project, owners: Set<string>): Set<string> {
+  const places = new Set<string>();
+  const visited = new Set<string>();
+  const pending = [...owners];
+  while (pending.length) {
+    const owner = pending.pop()!;
+    if (visited.has(owner)) continue;
+    visited.add(owner);
+    const containerOwners = /\.(lst|bkd|snd)$/.test(owner) ? directOwners(fileUses(project, owner)) : new Set<string>();
+    // Count each scene once across direct uses and containers, retaining unplaced file owners.
+    if (containerOwners.size) pending.push(...containerOwners);
+    else places.add(owner);
+  }
+  return places;
+}
+
 function sharedNote(project: Project, uses: FileUse[], change: string): string {
   const owners = directOwners(uses);
   if (owners.size > 1) {
-    const places = new Set<string>();
-    for (const owner of owners) {
-      const containerOwners = /\.(lst|bkd|snd)$/.test(owner) ? directOwners(fileUses(project, owner)) : new Set<string>();
-      // Count each scene once across direct uses and containers, retaining unplaced file owners.
-      if (containerOwners.size) for (const place of containerOwners) places.add(place);
-      else places.add(owner);
-    }
+    const places = ownerPlaces(project, owners);
     return places.size > 1 ? ` It is shared: ${change} in all ${places.size} places.` : '';
   }
   const [owner] = owners;
   if (owner && /\.(lst|bkd|snd)$/.test(owner)) {
-    const count = directOwners(fileUses(project, owner)).size;
+    const count = ownerPlaces(project, owners).size;
     if (count > 1) return ` ${owner} is used in ${count} places.`;
   }
   return '';

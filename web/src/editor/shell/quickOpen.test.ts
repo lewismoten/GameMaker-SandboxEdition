@@ -274,4 +274,61 @@ describe('quick switcher', () => {
       expect(message).toContain(`${container} is used in 4 places.`);
     }
   });
+
+  it.each([false, true])('unions direct backdrop scenes with its slide show scenes (overlap: %s)', (overlap) => {
+    const p = project();
+    p.files.set('view.bkd', serializeBackdrop({ x: 0, y: 0, gif: 'PHOTO.GIF' }));
+    p.files.set('intro.lst', serializeSlideList([{ name: 'VIEW.BKD' }]));
+    const game = newGame('Test');
+    for (let i = 0; i < 5; i++) {
+      const scene = emptyScene(ADVTYPE);
+      if (i === 0) scene.files[9] = 'view.bkd';
+      if (i > 0 || overlap) scene.files[10] = 'intro.lst';
+      game.scenes.push(scene);
+    }
+    p.saveGame(game);
+    for (const message of [deleteMessage(p, 'photo.gif'), replaceMessage(p, 'photo.gif', 'next.gif')]) {
+      expect(message).toContain('view.bkd is used in 5 places.');
+    }
+    expect(deleteMessage(p, 'view.bkd')).toContain('It is shared: it goes missing in all 5 places.');
+    expect(replaceMessage(p, 'view.bkd', 'next.bkd')).toContain('It is shared: it changes in all 5 places.');
+  });
+
+  it.each([false, true])('follows nested slide shows to scenes and stops at loops (loop: %s)', (loop) => {
+    const p = project();
+    p.files.set('view.bkd', serializeBackdrop({ x: 0, y: 0, gif: 'PHOTO.GIF' }));
+    p.files.set('inner.lst', serializeSlideList([{ name: 'VIEW.BKD' }, ...(loop ? [{ name: 'OUTER.LST' }] : [])]));
+    p.files.set('outer.lst', serializeSlideList([{ name: 'INNER.LST' }]));
+    const game = newGame('Test');
+    for (let i = 0; i < 5; i++) {
+      const scene = emptyScene(ADVTYPE);
+      if (i === 0) scene.files[9] = 'view.bkd';
+      else scene.files[9] = scene.files[10] = 'outer.lst';
+      game.scenes.push(scene);
+    }
+    p.saveGame(game);
+    for (const message of [deleteMessage(p, 'photo.gif'), replaceMessage(p, 'photo.gif', 'next.gif')]) {
+      expect(message).toContain('view.bkd is used in 5 places.');
+    }
+    expect(deleteMessage(p, 'view.bkd')).toContain('It is shared: it goes missing in all 5 places.');
+    expect(replaceMessage(p, 'view.bkd', 'next.bkd')).toContain('It is shared: it changes in all 5 places.');
+    for (const message of [deleteMessage(p, 'inner.lst'), replaceMessage(p, 'inner.lst', 'next.lst')]) {
+      expect(message).toContain('outer.lst is used in 4 places.');
+    }
+  });
+
+  it.each([0, 4])('keeps an unused backdrop as a place alongside %s scenes using another backdrop', (count) => {
+    const p = project();
+    for (const file of ['view.bkd', 'unused.bkd']) p.files.set(file, serializeBackdrop({ x: 0, y: 0, gif: 'PHOTO.GIF' }));
+    const game = newGame('Test');
+    for (let i = 0; i < count; i++) {
+      const scene = emptyScene(ADVTYPE);
+      scene.files[9] = 'view.bkd';
+      game.scenes.push(scene);
+    }
+    p.saveGame(game);
+    const places = count ? count + 1 : 2;
+    expect(deleteMessage(p, 'photo.gif')).toContain(`It is shared: it goes missing in all ${places} places.`);
+    expect(replaceMessage(p, 'photo.gif', 'next.gif')).toContain(`It is shared: it changes in all ${places} places.`);
+  });
 });
