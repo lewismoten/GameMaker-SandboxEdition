@@ -60,9 +60,20 @@
   min-height: 1.45em;
 }
 
+/* the play clock: a deep orange on the light panels (4.8:1 or more), the bright one in dark */
 .rec-tl-clock {
-  color: #ff9d00;
+  color: #8f4700;
   white-space: nowrap;
+}
+
+:root[data-theme='dark'] .rec-tl-clock {
+  color: #ff9d00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='auto'] .rec-tl-clock {
+    color: #ff9d00;
+  }
 }
 
 .rec-tl-watch {
