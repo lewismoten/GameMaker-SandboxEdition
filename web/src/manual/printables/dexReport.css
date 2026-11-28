@@ -22,8 +22,9 @@
 }
 .pp-dr.pp-dr-lined {
   background:
-    linear-gradient(90deg, transparent 10.6cqw, #e6a0a0 10.6cqw 10.85cqw, transparent 10.85cqw),
-    repeating-linear-gradient(transparent 0 3.36cqw, #a9c3dd 3.36cqw 3.5cqw) 0 0 / 100% 3.5cqw,
+    /* sized tiles: Chromium's PDF output mangles repeating gradients and transparent hard-stop lines */
+    linear-gradient(#e6a0a0, #e6a0a0) 10.6cqw 0 / 0.25cqw 100% no-repeat,
+    linear-gradient(transparent 3.36cqw, #a9c3dd 3.36cqw) 0 0 / 100% 3.5cqw,
     var(--grain, none),
     #fbf9f1 !important;
 }

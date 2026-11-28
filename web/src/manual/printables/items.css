@@ -1352,7 +1352,10 @@
 }
 
 .pp-sheet.pp-let-hand {
-  background: repeating-linear-gradient(transparent 0 3.35cqw, #a9bfd8 3.35cqw 3.45cqw), #fbf9f0 !important;
+  /* rules as a sized tile, not repeating-linear-gradient, which prints wrong (see .pp-jr) */
+  background:
+    linear-gradient(transparent 3.35cqw, #a9bfd8 3.35cqw) 0 0 / 100% 3.45cqw,
+    #fbf9f0 !important;
   font:
     2.5cqw/3.45cqw 'Bradley Hand',
     'Comic Sans MS',
@@ -1369,8 +1372,10 @@
 .pp-sheet.pp-rc {
   position: relative;
   padding: 4cqw 5cqw;
+  /* rules from 8cqw down as a sized tile, the top band painted plain over them (see .pp-jr) */
   background:
-    repeating-linear-gradient(transparent 0 4.4cqw, #a9bfd8 4.4cqw 4.55cqw) 0 8cqw / 100% calc(100% - 8cqw) no-repeat,
+    linear-gradient(#fbf6e6, #fbf6e6) 0 0 / 100% 8cqw no-repeat,
+    linear-gradient(transparent 4.4cqw, #a9bfd8 4.4cqw) 0 8cqw / 100% 4.55cqw,
     #fbf6e6 !important;
   font:
     2.3cqw/4.55cqw 'Bradley Hand',
@@ -1476,7 +1481,8 @@
 
 /* ---------------------------------------------------------------- newspaper */
 .pp-sheet.pp-np {
-  padding: 4cqw 5cqw;
+  /* the foot keeps room for the novelty line (.np-novelty) */
+  padding: 4cqw 5cqw 5.5cqw;
   background: var(--grain, none), #ece6d4;
   font:
     1.85cqw/1.35 'Times New Roman',
@@ -1586,8 +1592,12 @@
 /* ---------------------------------------------------------------- journal */
 .pp-sheet.pp-jr {
   padding: 7cqw 8cqw 7cqw 12cqw;
+  /* the margin line and rules as sized tiles: Chromium's PDF (print) output drops or smears a
+     repeating-linear-gradient and draws a transparent hard-stop line black. The rules start
+     2.25cqw down (7cqw of padding less one 4.75cqw line) so each ends a line box, under its words. */
   background:
-    linear-gradient(90deg, transparent 9cqw, #e79a9a 9cqw 9.3cqw, transparent 9.3cqw), repeating-linear-gradient(transparent 0 4.6cqw, #a9bfd8 4.6cqw 4.75cqw),
+    linear-gradient(#e79a9a, #e79a9a) 9cqw 0 / 0.3cqw 100% no-repeat,
+    linear-gradient(transparent 4.6cqw, #a9bfd8 4.6cqw) 0 2.25cqw / 100% 4.75cqw,
     #fdfbf2 !important;
   font:
     3.2cqw/4.75cqw 'Bradley Hand',
