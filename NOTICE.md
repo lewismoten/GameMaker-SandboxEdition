@@ -1475,6 +1475,7 @@ A firmware for the ESP32-3248S035 board that plays the Starter games, and an ins
 - **Tesseract OCR** (Tesseract contributors, Apache-2.0) reads camera screenshots in `scripts/look.mjs`.
 - **pySerial** (Chris Liechti, BSD-3-Clause) connects to the Pocket Player for setup and SD card writing.
 - **cwebp** (WebP project authors, BSD-3-Clause) is the libwebp encoder used for editor and old-web screenshots.
+- **esbuild** (Evan Wallace, MIT License, Copyright (c) 2020 Evan Wallace) bundles and transforms JavaScript for builds and local checks.
 
 OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, added capture-matrix validation and failure regressions to the PLAYGAME measurement collector and plotter (`tools/dosbox-286/`).
 
