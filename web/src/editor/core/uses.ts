@@ -29,6 +29,11 @@ interface Use {
   scene?: number;
 }
 
+export interface FileUse extends Use {
+  /** Omitted for a direct reference. Both kinds below still belong in the editor's reference list. */
+  reference?: 'indirect' | 'preview';
+}
+
 /** A scene's name as the integrator shows it. */
 export function sceneName(project: Project, i: number): string {
   const s = project.game().scenes[i];
@@ -53,15 +58,16 @@ export function sceneUses(project: Project, file: string, includeGame = false): 
   }));
 }
 
+function withBackdropPictures(project: Project, sources: string[]): string[] {
+  return sources.flatMap((source) => (normalize(source).endsWith('.bkd') ? [source, ...embeddedFiles(project, source)] : [source]));
+}
+
 /** File names stored inside a slide show, backdrop or sound set, in playback order, or kept in an animation's Scene Maker scene. */
 export function embeddedFiles(project: Project, file: string): string[] {
   const bytes = project.files.get(file);
   if (!bytes) return [];
   const name = normalize(file);
-  if (name.endsWith('.fli'))
-    return sceneFiles(project.extras(file, SCENE_SECTION, undefined), project).flatMap((source) =>
-      normalize(source).endsWith('.bkd') ? [source, ...embeddedFiles(project, source)] : [source],
-    );
+  if (name.endsWith('.fli')) return withBackdropPictures(project, sceneFiles(project.extras(file, SCENE_SECTION, undefined), project));
   if (name.endsWith('.lst')) return tryParse(() => parseSlideList(bytes).map((entry) => entry.name)) ?? [];
   if (name.endsWith('.bkd')) return tryParse(() => [parseBackdrop(bytes).gif]) ?? [];
   if (name.endsWith('.snd'))
@@ -76,10 +82,11 @@ export function embeddedFiles(project: Project, file: string): string[] {
 }
 
 /** Direct scene slots, embedded file references, Scene Maker sources and explicit editor preview palettes. */
-export function fileUses(project: Project, file: string): Use[] {
+export function fileUses(project: Project, file: string): FileUse[] {
   const n = normalize(file);
+  const matches = (name: string) => normalize(name) === n;
   const games = assetGames(project);
-  const out = games.flatMap((game) => sceneUses(game, file, games.length > 1));
+  const out: FileUse[] = games.flatMap((game) => sceneUses(game, file, games.length > 1));
   for (const [ext, label] of [
     ['lst', 'slide show'],
     ['bkd', 'backdrop'],
@@ -87,20 +94,25 @@ export function fileUses(project: Project, file: string): Use[] {
   ]) {
     if (ext === 'snd' && !n.endsWith('.voc')) continue;
     for (const owner of project.files.byExtension(ext)) {
-      const count = embeddedFiles(project, owner).filter((name) => normalize(name) === n).length;
+      const count = embeddedFiles(project, owner).filter(matches).length;
       if (count) out.push({ file: owner, text: `${label} ${owner}`, count });
     }
   }
   // an animation's editable scene is editor-only (the companion), but rebuilding the .fli needs its files
   for (const [owner, extras] of Object.entries(project.companion?.files ?? {})) {
     if (!normalize(owner).endsWith('.fli') || extras[SCENE_SECTION] === undefined || !project.files.has(owner)) continue;
-    const count = embeddedFiles(project, owner).filter((name) => normalize(name) === n).length;
-    if (count) out.push({ file: owner, text: `${owner} Scene Maker source`, count });
+    const sources = sceneFiles(extras[SCENE_SECTION], project);
+    const count = withBackdropPictures(project, sources).filter(matches).length;
+    if (count) {
+      const use: FileUse = { file: owner, text: `${owner} Scene Maker source`, count };
+      if (!sources.some(matches)) use.reference = 'indirect';
+      out.push(use);
+    }
   }
   if (n.endsWith('.pal'))
     for (const [owner, extras] of Object.entries(project.companion?.files ?? {}))
       if (project.files.has(owner) && typeof extras.showPalette === 'string' && normalize(extras.showPalette) === n)
-        out.push({ file: owner, text: `${owner} editor preview`, count: 1 });
+        out.push({ file: owner, text: `${owner} editor preview`, count: 1, reference: 'preview' });
   return out;
 }
 

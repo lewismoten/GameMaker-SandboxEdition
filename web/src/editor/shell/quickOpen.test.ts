@@ -83,6 +83,7 @@ describe('quick switcher', () => {
       expect(message).toContain('backdrop view.bkd');
       expect(message).toContain('first.fli Scene Maker source');
       expect(message).toContain('second.fli Scene Maker source');
+      expect(message).toContain('view.bkd is used in 2 places.');
     }
   });
 
@@ -175,5 +176,69 @@ describe('quick switcher', () => {
     const p2 = new Project('t', 'Test', 'test.gam', p.files);
     expect(deleteMessage(p2, 'one.map')).toContain('It is shared: it goes missing in all 2 places.');
     expect(replaceMessage(p2, 'one.map', 'two.map')).toContain('It is shared: it changes in all 2 places.');
+  });
+
+  it('lists both picture slots in one scene and counts the same scene number in a second game separately', () => {
+    const p = project();
+    const game = p.game();
+    game.scenes[0].files[0] = 'TITLE.GIF';
+    game.scenes[0].files[2] = 'title.gif';
+    p.saveGame(game);
+    for (const message of [deleteMessage(p, 'title.gif'), replaceMessage(p, 'title.gif', 'next.gif')]) {
+      expect(message).toContain('title graphic');
+      expect(message).toContain('menu graphic');
+      expect(message).not.toContain('shared');
+    }
+    p.files.set('second.gam', serializeGame(game));
+    for (const message of [deleteMessage(p, 'title.gif'), replaceMessage(p, 'title.gif', 'next.gif')]) {
+      expect(message).toContain('in all 2 places');
+    }
+  });
+
+  it('lists an animation and its backdrop as one route to the picture', () => {
+    const p = project();
+    p.files.set('view.bkd', serializeBackdrop({ x: 0, y: 0, gif: 'PHOTO.GIF' }));
+    p.files.set('first.fli', new Uint8Array());
+    p.setExtras('first.fli', 'scene', { background: { kind: 'picture', file: 'VIEW.BKD' } });
+    for (const message of [deleteMessage(p, 'photo.gif'), replaceMessage(p, 'photo.gif', 'next.gif')]) {
+      expect(message).toContain('backdrop view.bkd');
+      expect(message).toContain('first.fli Scene Maker source');
+      expect(message).not.toContain('shared');
+    }
+  });
+
+  it('lists a level palette and its editor preview without counting the preview as a second owner', () => {
+    const p = project();
+    const game = p.game();
+    game.scenes[2].files[0] = 'FOR.PAL';
+    p.saveGame(game);
+    p.setExtras('forest.bbl', 'showPalette', 'for.pal');
+    for (const message of [deleteMessage(p, 'for.pal'), replaceMessage(p, 'for.pal', 'new.pal')]) {
+      expect(message).toContain('Meadow · palette');
+      expect(message).toContain('forest.bbl editor preview');
+      expect(message).not.toContain('shared');
+    }
+  });
+
+  const sounds = newSoundSet();
+  sounds.digital[0] = 'PING';
+  it.each([
+    ['view.bkd', 'photo.gif', 9, serializeBackdrop({ x: 0, y: 0, gif: 'PHOTO.GIF' })],
+    ['intro.lst', 'slide.gif', 9, serializeSlideList([{ name: 'SLIDE.GIF' }])],
+    ['game.snd', 'ping.voc', 7, serializeSoundSet(sounds)],
+  ] as const)('reports the four scenes using %s when confirming a change to %s', (container, asset, slot, bytes) => {
+    const p = project();
+    p.files.set(container, bytes);
+    const game = p.game();
+    for (let i = 0; i < 4; i++) {
+      const level = emptyScene(ADVTYPE);
+      level.files[slot] = container;
+      if (slot === 9) level.files[10] = container;
+      game.scenes.push(level);
+    }
+    p.saveGame(game);
+    for (const message of [deleteMessage(p, asset), replaceMessage(p, asset, `copy.${asset.split('.')[1]}`)]) {
+      expect(message).toContain(`${container} is used in 4 places.`);
+    }
   });
 });

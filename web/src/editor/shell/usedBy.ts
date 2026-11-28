@@ -2,7 +2,7 @@
 import { normalize } from '../../project/files';
 import { h } from '../core/ui';
 import type { Project } from '../core/project';
-import { openInEditor, sceneUses, fileUses, embeddedFiles, partners } from '../core/uses';
+import { openInEditor, sceneUses, fileUses, embeddedFiles, partners, type FileUse } from '../core/uses';
 
 /** The line under the file's name: where it is used, each a link, or a tip when nothing uses it. */
 export function usedByLine(project: Project, file: string): HTMLElement {
@@ -84,21 +84,46 @@ export function fileDependenciesLine(project: Project, file: string): HTMLElemen
 /** How many uses the line names before "and N more". */
 const SHOWN = 3;
 
-/** The same owners shown in the editor, limited to keep confirmations readable. */
-function ownerList(project: Project, file: string): { list: string; count: number } {
-  const uses = fileUses(project, file).map((u) => u.text);
-  return { list: uses.length > 6 ? `${uses.slice(0, 6).join('; ')} and ${uses.length - 6} more` : uses.join('; '), count: uses.length };
+/** Keep each file or scene once, even when several slots reference the same asset. */
+function directOwners(uses: FileUse[]): Set<string> {
+  const owners = new Set<string>();
+  for (const use of uses) {
+    if (use.reference) continue;
+    const file = normalize(use.file);
+    owners.add(use.scene === undefined ? file : `${file}:${use.scene}`);
+  }
+  return owners;
 }
 
-/** The sentence that says a file used in several places changes or goes for all of them; '' for one use or none. */
-const sharedNote = (count: number, change: string) => (count > 1 ? ` It is shared: ${change} in all ${count} places.` : '');
+function sharedNote(project: Project, uses: FileUse[], change: string): string {
+  const owners = directOwners(uses);
+  if (owners.size > 1) return ` It is shared: ${change} in all ${owners.size} places.`;
+  const [owner] = owners;
+  if (owner && /\.(lst|bkd|snd)$/.test(owner)) {
+    const count = directOwners(fileUses(project, owner)).size;
+    if (count > 1) return ` ${owner} is used in ${count} places.`;
+  }
+  return '';
+}
+
+/** Show the same references as the editor, then describe sharing using the full list. */
+function ownerList(project: Project, file: string, change: string): string {
+  const uses = fileUses(project, file);
+  if (!uses.length) return '';
+  const shown = uses
+    .slice(0, 6)
+    .map((use) => use.text)
+    .join('; ');
+  const more = uses.length > 6 ? ` and ${uses.length - 6} more` : '';
+  return `${shown}${more}.${sharedNote(project, uses, change)}`;
+}
 
 export function replaceMessage(project: Project, file: string, source: string): string {
-  const { list, count } = ownerList(project, file);
-  return `Replace ${file.toUpperCase()} with the copied ${source.toUpperCase()}? Its current contents and editor extras will be replaced.${list ? ` Used by: ${list}.` : ''}${sharedNote(count, 'it changes')}`;
+  const list = ownerList(project, file, 'it changes');
+  return `Replace ${file.toUpperCase()} with the copied ${source.toUpperCase()}? Its current contents and editor extras will be replaced.${list ? ` Used by: ${list}` : ''}`;
 }
 
 export function deleteMessage(project: Project, file: string): string {
-  const { list, count } = ownerList(project, file);
-  return list ? `Delete ${file}? It is still used by: ${list}.${sharedNote(count, 'it goes missing')}` : `Delete ${file}? No known references.`;
+  const list = ownerList(project, file, 'it goes missing');
+  return list ? `Delete ${file}? It is still used by: ${list}` : `Delete ${file}? No known references.`;
 }
