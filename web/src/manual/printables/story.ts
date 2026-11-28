@@ -154,25 +154,26 @@ async function letter(it: LetterItem): Promise<Sheet[]> {
 // ------------------------------------------------------------------ newspaper
 async function newspaper(ctx: PrintContext, it: NewspaperItem): Promise<Sheet[]> {
   const photo = it.photo ? await mapPicture(ctx, it.photo, 'np-photo') : null;
-  return [
-    sheet(
-      8.5,
-      11,
-      'np',
-      h(
-        'header',
-        { class: 'np-mast' },
-        h('div', { class: 'np-name' }, it.masthead),
-        h('div', { class: 'np-line' }, h('span', null, it.date), h('span', null, it.price ?? '25¢')),
-      ),
-      h('h2', { class: 'np-headline' }, it.headline),
-      it.deck ? h('p', { class: 'np-deck' }, it.deck) : null,
-      photo,
-      h('div', { class: 'np-cols' }, ...it.columns.map((c) => html('div', 'np-col', c))),
-      it.briefs?.length ? h('div', { class: 'np-briefs' }, ...it.briefs.map(([hd, t]) => h('div', null, h('b', null, hd), h('p', null, t)))) : null,
-      h('p', { class: 'np-novelty' }, 'A novelty newspaper from the world of the game. Every name and event in it is made up.'),
+  const s = sheet(
+    8.5,
+    11,
+    'np',
+    h(
+      'header',
+      { class: 'np-mast' },
+      h('div', { class: 'np-name' }, it.masthead),
+      h('div', { class: 'np-line' }, h('span', null, it.date), h('span', null, it.price ?? '25¢')),
     ),
-  ];
+    h('h2', { class: 'np-headline' }, it.headline),
+    it.deck ? h('p', { class: 'np-deck' }, it.deck) : null,
+    photo,
+    h('div', { class: 'np-cols' }, ...it.columns.map((c) => html('div', 'np-col', c))),
+    it.briefs?.length ? h('div', { class: 'np-briefs' }, ...it.briefs.map(([hd, t]) => h('div', null, h('b', null, hd), h('p', null, t)))) : null,
+    h('p', { class: 'np-novelty' }, 'A novelty newspaper from the world of the game. Every name and event in it is made up.'),
+  );
+  // a long issue would run its last brief into the novelty line at the foot: the photo gets smaller
+  if (photo) fitSheet(s, (f) => void (photo.style.width = `${(46 * f).toFixed(1)}%`), 0.5);
+  return [s];
 }
 
 // ------------------------------------------------------------------ journal
