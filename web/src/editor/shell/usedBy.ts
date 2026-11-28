@@ -97,7 +97,16 @@ function directOwners(uses: FileUse[]): Set<string> {
 
 function sharedNote(project: Project, uses: FileUse[], change: string): string {
   const owners = directOwners(uses);
-  if (owners.size > 1) return ` It is shared: ${change} in all ${owners.size} places.`;
+  if (owners.size > 1) {
+    const places = new Set<string>();
+    for (const owner of owners) {
+      const containerOwners = /\.(lst|bkd|snd)$/.test(owner) ? directOwners(fileUses(project, owner)) : new Set<string>();
+      // Count each scene once across direct uses and containers, retaining unplaced file owners.
+      if (containerOwners.size) for (const place of containerOwners) places.add(place);
+      else places.add(owner);
+    }
+    return places.size > 1 ? ` It is shared: ${change} in all ${places.size} places.` : '';
+  }
   const [owner] = owners;
   if (owner && /\.(lst|bkd|snd)$/.test(owner)) {
     const count = directOwners(fileUses(project, owner)).size;
