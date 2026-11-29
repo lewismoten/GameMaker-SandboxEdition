@@ -481,7 +481,7 @@ The specialized web commands are listed with their scripts above or in the [kit 
 - `npm run preview` — `web/` only: previews a Vite production build.
 - `npm run build:games` — root only: generates game disks and extras; `--force` rebuilds games and `--force-all` also rebuilds extras.
 - `npm run verify` — root only: runs web format checking, lint, typecheck, tests, package isolation and release-note checks.
-- `npm run verify:changed` — root or `web/`: checks changed files against `origin/develop` or `--base <ref>`, with whole-project typechecking.
+- `npm run verify:changed` — root or `web/`: checks changed files against `origin/develop` or `--base <ref>`, with whole-project typechecking. Prefer it to `verify` for a quick pre-merge check; it exits 0 when nothing changed.
 - `npm run verify:packages` — root only: builds and verifies SDK packages outside the monorepo.
 - `npm run test` — root or `web/`: runs Vitest after refreshing game outputs.
 - `npm run typecheck` — root or `web/`: checks TypeScript with an incremental build-info cache.

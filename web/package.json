@@ -73,7 +73,7 @@
     "dosbox:open": "../dosbox/DOSBOX.command",
     "mcp": "vite-node -c scripts/mcp/vite.config.ts scripts/mcp/main.ts --",
     "pretypecheck": "node ../scripts/decl-preflight.mjs",
-    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/web.tsbuildinfo",
+    "typecheck": "node --max-old-space-size=4096 ../node_modules/typescript/bin/tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/web.tsbuildinfo",
     "format": "cd .. && prettier --write . --cache --cache-location node_modules/.cache/prettier/.cache --cache-strategy content",
     "format:check": "cd .. && prettier --check . --cache --cache-location node_modules/.cache/prettier/.cache --cache-strategy content",
     "prelint": "node ../scripts/decl-preflight.mjs",

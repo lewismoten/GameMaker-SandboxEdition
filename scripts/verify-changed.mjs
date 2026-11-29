@@ -38,6 +38,10 @@ function step(name, cwd, cmd, cmdArgs, note = '') {
 const skip = (name, note) => rows.push([name, 'skip', '-', note]);
 
 console.log(`verify:changed: base ${base} (${mergeBase.slice(0, 9)}), ${changed.length} changed file(s)`);
+if (!changed.length) {
+  console.log('verify:changed: nothing changed, nothing to check.');
+  process.exit(0);
+}
 
 const fmt = existing.filter((f) => /\.(ts|tsx|js|jsx|mjs|cjs|json|md|css|html|yml|yaml)$/.test(f));
 if (fmt.length) step('prettier', root, 'npx', ['prettier', '--check', '--ignore-unknown', ...fmt], `${fmt.length} files`);

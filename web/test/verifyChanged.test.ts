@@ -63,3 +63,11 @@ it.each([
   expect(output).toMatch(/prettier\s+skip/);
   expect(output).toMatch(/eslint\s+skip/);
 });
+
+it('exits cleanly without running checks when nothing changed', () => {
+  write('web/src/a.ts', 'export {};');
+  baseline();
+  const output = verify();
+  expect(output).toContain('nothing changed');
+  expect(output).not.toContain('== tsc');
+});
