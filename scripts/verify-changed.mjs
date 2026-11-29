@@ -10,18 +10,23 @@ const args = process.argv.slice(2);
 const bi = args.indexOf('--base');
 const base = bi >= 0 && args[bi + 1] ? args[bi + 1] : 'origin/develop';
 
-const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim();
-const lines = (s) => s.split('\n').filter(Boolean);
+const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' });
+const paths = (s) => s.split('\0').filter(Boolean);
 let mergeBase;
 try {
-  mergeBase = git('merge-base', base, 'HEAD');
+  mergeBase = git('merge-base', base, 'HEAD').trim();
 } catch {
   console.error(`verify:changed: cannot find a merge base with ${base} (try git fetch origin).`);
   process.exit(2);
 }
 // Committed on the branch, plus staged/unstaged edits and new untracked files.
 const changed = [
-  ...new Set([...lines(git('diff', '--name-only', '--diff-filter=ACDMR', mergeBase)), ...lines(git('ls-files', '--others', '--exclude-standard'))]),
+  ...new Set([
+    ...paths(git('diff', '--name-only', '-z', mergeBase, 'HEAD')),
+    ...paths(git('diff', '--cached', '--name-only', '-z')),
+    ...paths(git('diff', '--name-only', '-z')),
+    ...paths(git('ls-files', '--others', '--exclude-standard', '-z')),
+  ]),
 ].sort();
 const existing = changed.filter((f) => existsSync(resolve(root, f)));
 
@@ -75,29 +80,35 @@ function testFiles(dir, out = []) {
 }
 const dataFiles = changed.filter((f) => /\.(json|md|txt)$/.test(f));
 const commonNames = new Set(['README.md', 'package.json', 'CHANGELOG.md']);
+const reads = new Set();
+// The root notes guard covers every capitalization, including extensions outside dataFiles.
+if (changed.some((f) => /^report\.md$/i.test(f))) reads.add(resolve(root, 'web/test/repoRootNotes.test.ts'));
 if (dataFiles.length) {
   const all = [...testFiles(resolve(root, 'web/src')), ...testFiles(resolve(root, 'web/test'))];
-  const reads = all.filter((f) => {
+  for (const f of all) {
     const text = readFileSync(f, 'utf8');
-    return dataFiles.some((path) => {
-      const name = basename(path);
-      if (!commonNames.has(name)) return text.includes(name);
-      const target = resolve(root, path);
-      return [root, resolve(root, 'web'), dirname(f)].some((dir) => {
-        const rel = relative(dir, target).split(sep).join('/');
-        return [rel, './' + rel].some((p) => ["'", '"', '`'].some((quote) => text.includes(quote + p + quote)));
-      });
-    });
-  });
-  if (reads.length)
-    step(
-      'vitest (reads)',
-      resolve(root, 'web'),
-      'npx',
-      ['vitest', 'run', '--maxWorkers=2', ...reads.map((f) => relative(resolve(root, 'web'), f))],
-      `${reads.length} tests naming ${dataFiles.join(', ')}`.slice(0, 80),
-    );
+    if (
+      dataFiles.some((path) => {
+        const name = basename(path);
+        if (!commonNames.has(name)) return text.includes(name);
+        const target = resolve(root, path);
+        return [root, resolve(root, 'web'), dirname(f)].some((dir) => {
+          const rel = relative(dir, target).split(sep).join('/');
+          return [rel, './' + rel].some((p) => ["'", '"', '`'].some((quote) => text.includes(quote + p + quote)));
+        });
+      })
+    )
+      reads.add(f);
+  }
 }
+if (reads.size)
+  step(
+    'vitest (reads)',
+    resolve(root, 'web'),
+    'npx',
+    ['vitest', 'run', '--maxWorkers=2', ...[...reads].map((f) => relative(resolve(root, 'web'), f))],
+    `${reads.size} tests reading changed files or guarding root notes`.slice(0, 80),
+  );
 
 const games = [...new Set(changed.map((f) => /^games\/([^/]+)\//.exec(f)?.[1]).filter((g) => g && g !== 'kit'))];
 const kitChanged = changed.some((f) => f.startsWith('games/kit/'));
