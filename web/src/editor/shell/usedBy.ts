@@ -104,7 +104,7 @@ function ownerPlaces(project: Project, owners: Set<string>): Set<string> {
     const owner = pending.pop()!;
     if (visited.has(owner)) continue;
     visited.add(owner);
-    const containerOwners = /\.(lst|bkd|snd)$/.test(owner) ? directOwners(fileUses(project, owner)) : new Set<string>();
+    const containerOwners = /\.(lst|bkd|snd|fli)$/.test(owner) ? directOwners(fileUses(project, owner)) : new Set<string>();
     // Count each scene once across direct uses and containers, retaining unplaced file owners.
     if (containerOwners.size) pending.push(...containerOwners);
     else places.add(owner);
@@ -114,16 +114,11 @@ function ownerPlaces(project: Project, owners: Set<string>): Set<string> {
 
 function sharedNote(project: Project, uses: FileUse[], change: string): string {
   const owners = directOwners(uses);
-  if (owners.size > 1) {
-    const places = ownerPlaces(project, owners);
-    return places.size > 1 ? ` It is shared: ${change} in all ${places.size} places.` : '';
-  }
+  const count = ownerPlaces(project, owners).size;
+  if (count < 2) return '';
+  if (owners.size > 1) return ` It is shared: ${change} in all ${count} places.`;
   const [owner] = owners;
-  if (owner && /\.(lst|bkd|snd)$/.test(owner)) {
-    const count = ownerPlaces(project, owners).size;
-    if (count > 1) return ` ${owner} is used in ${count} places.`;
-  }
-  return '';
+  return ` ${owner} is used in ${count} places.`;
 }
 
 /** Show the same references as the editor, then describe sharing using the full list. */

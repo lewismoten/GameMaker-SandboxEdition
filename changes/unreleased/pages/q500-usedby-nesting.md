@@ -1,3 +1,3 @@
 ### Fixed
 
-- Count every scene reached through nested slide shows in the editor's shared-file Replace and Delete messages.
+- The editor's Replace and Delete messages count every scene that uses a file through backdrops, Scene Maker animations, or nested slide shows.
