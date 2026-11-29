@@ -243,6 +243,15 @@ dialog.modal:has(.tr-dialog) {
   .cert-grid.with-diploma .cert-right figcaption {
     flex-wrap: wrap;
   }
+  /* a third of a phone is narrower than a full-size button: shrink it to its cell, wrapping if it must */
+  .cert-grid.with-diploma .cert-left figcaption button,
+  .cert-grid.with-diploma .cert-right figcaption button {
+    flex: 0 1 auto;
+    max-width: 100%;
+    padding-inline: 6px;
+    font-size: inherit;
+    white-space: normal;
+  }
 }
 .cert.locked .cert-lock {
   display: grid;

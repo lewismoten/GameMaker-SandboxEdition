@@ -95,6 +95,7 @@
     "src/editor/shell/homeTileKeys.browser.test.ts",
     "src/editor/shell/homeTilePack.browser.test.ts",
     "src/editor/shell/saveNote.test.ts",
+    "src/editor/shell/transcriptDialog.browser.test.ts",
     "src/editor/shell/usedBy.browser.test.ts",
     "src/engine/playEnd.test.ts",
     "src/engine/replayGuards.test.ts",
