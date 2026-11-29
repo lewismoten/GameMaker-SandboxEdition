@@ -2,6 +2,8 @@
 //   build   rebuilds twice into temp folders: the results must match byte for byte,
 //           and the build must not change the game's other committed files
 //   check   tools/check.ts (the bot wins without losing a life)
+//   demo    tools/demoCheck.ts, when the game has one (the title-screen demo still acts out its lesson)
+//   bump    tools/bumpCheck.ts, when the game has one (what the manual says about bumping and throwing still holds)
 //   walk    kit/walkCheck.ts (walkthrough.json replays to the ending, frames and chapters as
 //           recorded, no voice clip cut off: clipCheck's check)
 //   bounds  no text is cut off by the edge of its picture (kit/textBounds.ts: the rebuild runs
@@ -157,7 +159,7 @@ async function rebuild(id: string, log: string[]): Promise<Status> {
   }
 }
 
-const COLS = ['build', 'bounds', 'check', 'walk', 'text', 'hidden', 'level', 'player', 'controls', 'leap', 'pal', 'intent'] as const;
+const COLS = ['build', 'bounds', 'check', 'demo', 'bump', 'walk', 'text', 'hidden', 'level', 'player', 'controls', 'leap', 'pal', 'intent'] as const;
 type Row = Record<(typeof COLS)[number], Status> & { sec: number };
 const rows = new Map<string, Row>();
 const t0 = Date.now();
@@ -222,6 +224,8 @@ async function checkGame(id: string): Promise<void> {
     build: quick ? 'skip' : (builds.get(id) ?? 'FAIL'),
     bounds: quick ? await step(log, 'bounds', '../games/kit/textBoundsCheck.ts', [id]) : (boundsOf.get(id) ?? 'FAIL'),
     check: has(id, 'tools/check.ts') ? await step(log, 'check', `../games/${id}/tools/check.ts`) : 'skip',
+    demo: has(id, 'tools/demoCheck.ts') ? await step(log, 'demo', `../games/${id}/tools/demoCheck.ts`) : 'skip',
+    bump: has(id, 'tools/bumpCheck.ts') ? await step(log, 'bump', `../games/${id}/tools/bumpCheck.ts`) : 'skip',
     walk: has(id, 'walkthrough.json') ? await step(log, 'walk', '../games/kit/walkCheck.ts', [id]) : 'skip',
     text: await step(log, 'text', '../games/kit/textfitCheck.ts', [id]),
     hidden: has(id, 'about.json') ? await step(log, 'hidden', '../games/kit/hiddenView.ts', [id]) : 'skip',
