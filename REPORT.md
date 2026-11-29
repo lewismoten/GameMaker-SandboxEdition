@@ -1,55 +1,32 @@
-# Sitemap and robots audit report
+# In-play speed picker keyboard access
 
-Sunday, 2026-11-29 (EST). This overwrites the earlier tracked Q485 to Q488 report at this path (it is still in git history).
+**Q221.** Commit `2ffe9afa8` already wired Shift+F6 into the player. The canvas and toolbar intercept the shortcut before it reaches the engine's window listener. Plain Tab still sends DOS scan code 15. The scene's binding check serves arrow chords, so the existing shortcut works independently of the character's bindings. The Chromium walk verified this with a character that walks right on Tab. See `web/src/player/speedPick.ts:40`, `web/src/player/player.ts:186`, and `web/packages/engine/src/engine/scene.ts:489`.
 
-## Earlier work
+**Q222.** Replaced the hand-built controls and fake Keys action with a running level mounted by the real player. The previous fixture had already attached a keyboard, but it predicted that Shift+Tab from the picker reached the canvas. The real player prepends the on-screen keys toggle. The historical third argument was the canvas passed to the two-argument `speedPick(corner, speed)` function. JavaScript ignored it, and `2ffe9afa8` had already removed it. See `web/src/player/screenKeys.ts:182` and `web/src/player/speedPick.browser.test.ts:7`.
 
-`git log` on this branch has no sitemap work. Two newer audits than the 2026-11-12 baseline existed (Nov 22: 185 URLs; Nov 24 recheck: 213 URLs, both passed). Neither grepped the secret games against the crawler files, and both are older than the Nov 26 to 27 web player and SEO commits. So they didn't fully cover this item, and I ran a fresh audit. The full findings are in the maintainer's research notes (`seo/2026-11-29-sitemap-audit.md`).
+The test follows the keyboard from the canvas to the picker while a game key is held. It checks that entering the toolbar releases held game keys, arrow presses change the running speed, Tab reaches Keys, Space opens its dialog, and Escape returns to the canvas. In the reverse direction, Shift+Tab reaches the on-screen keys toggle, Enter opens it, and Shift+F6 returns to gameplay. The test checks that DOS receives Tab again after the return.
 
-## Result
+## Verification
 
-**PASS, with one tooling fix.** Scratch build of `a29118b2c`: 219 HTML files, 213 unique sitemap URLs. That is unchanged since Nov 24; the +28 since Nov 12 is the Art Courses and Programmer's Guide pages.
+Sunday, November 29, 2026. Times are UTC.
 
-- Every URL uses `https://lewismoten.github.io/GameMaker-SandboxEdition/`, matches an exact-case file, and returns 200 with identical bytes in a local subpath preview. Broken, case-mismatched, trailing-slash or stale entries: 0.
-- Wrong-case controls (`Library.html`, `Play-sample.html`) return 404.
-- `robots.txt` is unchanged: allow all, disallow `standalone.html`, absolute sitemap URL.
-- Secret games (`lark`, `bakers`, their titles and variants): 0 hits in `sitemap.xml`, `robots.txt`, `llms.txt` and `scoop.xml`. `play-lark.html` and `play-bakers.html` are not built (404). In Chromium, `play.html?game=lark` and `?game=bakers` say "That game isn't in the catalog" and don't name the game.
-- Redirects: there are no `_redirects` or `404.html` files and no Vite redirect rules. In Chromium, `#/dos` → `dos.html`, `#/dos/sample` → `dos.html?game=sample`, and bare `play.html` → root. All pass.
-- Deep links: 15 representative URLs (desk root, DOS, play pages, Guide, Library, courses, chapters, cast, magazine, downloads) return 200.
+| Time        | Check                                                                                                                                                                           | Result                                                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 16:59       | `git log --oneline -10`, followed by the picker file history                                                                                                                    | Worktree HEAD was `d48ec3e4f`. The file history identified the existing Q221 fix.                                                                                                           |
+| 16:59–17:00 | Root `npm ci`                                                                                                                                                                   | Passed. Game build outputs were ready. npm reported zero vulnerabilities.                                                                                                                   |
+| 17:01–17:02 | `npx vitest run src/player/speedPick.browser.test.ts` from `web/`                                                                                                               | The first fixture failed to initialize its bundle URL. The second found two buttons matching “Keys.” After supplying a page URL and matching the exact button name, the focused run passed. |
+| 17:01–17:03 | `npx tsc --noEmit -p .` from `web/`                                                                                                                                             | The first run exhausted Node's default heap. The same command passed with `NODE_OPTIONS=--max-old-space-size=6144`.                                                                         |
+| 17:03       | Chromium regression check with a temporary copy of `player.ts` from `2ffe9afa8^`                                                                                                | The character moved on Tab, then the picker focus assertion failed immediately after Shift+F6, reproducing Q221. The temporary files were removed.                                          |
+| 17:03       | `npx vitest run src/player/ src/walkthrough/player.test.ts test/arrowChords.test.ts test/carlKeyboard.test.ts test/loafKeyboard.test.ts test/logicKeyboard.test.ts` from `web/` | All 70 tests in 15 files passed, including the completed Chromium walk.                                                                                                                     |
+| 17:01–17:03 | `npx prettier --check src/player/speedPick.browser.test.ts` and `npx eslint src/player/speedPick.browser.test.ts` from `web/`                                                   | Both passed on the final test file.                                                                                                                                                         |
 
-## Fixed (proven bug in the audit tool, not in the site)
+The changes are uncommitted. The existing player keyboard regression credit in `NOTICE.md:422` covers this work. Chromium closed after each run.
 
-`web/scripts/seoAudit.mjs` reported 3 false problems on `web-player.html`. Commit `3a608948c` deliberately removed that downloadable copy's canonical address and og:url, so a copy hosted elsewhere doesn't claim this site's URL, but the audit still required both.
+## Suggested commit message
 
-- Before: `node web/scripts/seoAudit.mjs <build>` → `problems 3` (`no canonical`, `missing or inconsistent og:url`, `expected one canonical`).
-- After: `problems 0`. The audit now treats `web-player.html` as portable. It skips those checks and instead flags `portable page names an address` if a canonical or og:url comes back.
-- Regression test in `web/scripts/seoAudit.test.ts`. It passes with the fix and fails against the old `seoAudit.mjs` (checked by swapping the file back).
-- No sitemap or robots generation code changed. No release fragment: this is a development-only audit script.
+```text
+Test in-play speed picker navigation on the mounted player
 
-## Verified myself
-
-`npm ci`, the scratch build, the Python preview check (every URL), the secret grep, seoAudit before and after, the Chromium redirect checks, and `npx vitest run scripts/seoAudit.test.ts` (6 passed). Prettier and ESLint pass on the two changed files. `tsc --noEmit -p .` passes; the first run crashed out of memory and passed with an 8 GB heap.
-
-## Inferred, not checked
-
-That live GitHub Pages behaves like the local preview (not fetched today). That the Nov 26 canonical removal was intended, going by its commit message, test and release fragment.
-
-## Cleanup
-
-Both preview servers and the browser ran in-process and closed. Nothing is left running, and port 5173 was not touched. The scratch build and scripts are in `/tmp/sitemap1129/`. I also updated the item's `last:` line in `recurring-housekeeping.md`.
-
-## Uncommitted changes
-
-`web/scripts/seoAudit.mjs`, `web/scripts/seoAudit.test.ts` and `REPORT.md`.
-
-Suggested commit:
-
-```
-Housekeeping: sitemap audit; seoAudit accepts the portable web player without a canonical
-
-The 2026-11-29 audit found 213 sitemap URLs, all exact-case 200s, and no secret games.
-seoAudit flagged web-player.html, whose canonical and og:url 3a608948c removed on
-purpose. It now skips those checks for that page and flags them if they return.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Q221: Verify Shift+F6 enters and leaves the toolbar while DOS Tab moves the character.
+Q222: Exercise the actual toolbar order, speed selection, and Keys dialog with the engine keyboard attached.
 ```
