@@ -130,11 +130,19 @@ preserve what was there.
   (`git push -u origin HEAD` the first time, then `git push`), so the maintainer can see on
   GitHub what everyone is working on, even away from home. No workflow runs on a branch push.
   Never push `master`, never force-push, and never rewrite history that has been pushed.
+  Never use `git stash`: every worktree shares one stash list, so a pop can apply someone
+  else's work. To test without a change, copy the file aside and restore it.
+- **Worktrees:** keep a worktree independent of the main checkout. Never symlink its
+  `games/*/disk`, `node_modules` or anything else into the main checkout; run `npm ci` in the
+  worktree and build missing disks there. A build through a link rewrites the main checkout.
 - **Dev server:** the maintainer keeps a dev server open on port 5173. Never restart or stop
   it, and never make that page reload. Verify with your own headless browser (Playwright's
   bundled Chromium, no `channel`, closed in a `finally`) against it. For production checks, use a scratch build
   (`vite build --outDir <tmp>`) previewed on another port, and stop it afterwards. Edits to
-  `web/index.html` and `web/vite.config.ts` should be rare and deliberate.
+  `web/index.html` and `web/vite.config.ts` should be rare and deliberate. That server serves
+  the main checkout, so don't switch branches, merge, pull or rebuild games there: do it in your
+  own worktree of `origin/develop` (or build into `GAME_DISK_OUT=<scratch>`). Merge gates and
+  other tools run from their own worktree too, and never need the main checkout updated.
 - **Formatting and lint:** run `npm run format` and `npm run lint` (from `web/`) before
   committing. The configs are the style source of truth: `.prettierrc.json` and
   `.prettierignore` at the root, and `web/eslint.config.js`. Writing
@@ -154,6 +162,8 @@ preserve what was there.
   Keep game artwork, palettes, routes and repository metadata policy in `games/`; packages must
   build from their own folders and declared dependencies.
 - **Pocket Player:** its firmware, host tests and board tools (`pocketStatus.py`, `pocketWalk.py`, the heap audit) live in https://github.com/lewismoten/gamemaker-pocket, not here. GameMaker keeps what makes the data the board plays (`web/scripts/pocketData.ts`, `pocketArt.ts` and the `.gmp` and library exporters write to the git-ignored `pocket-out/`, or to `--out`) and the three host checks that compile its C++ (`pocketHostCheck.ts`, `pocketCardsCheck.ts`, `pocketControlsCheck.ts`). They find the clone through `GAMEMAKER_POCKET_DIR` (default `../gamemaker-pocket`) and skip with a message when it is absent. Nothing in test, lint, typecheck or verify needs it.
+- **Dependencies:** keep them few. Prefer dropping a dependency to upgrading it, and fix or
+  resolve every `npm audit` finding.
 - **Files:** keep them small, one purpose each, with a short header comment. Export only
   what another file imports.
 - **Loading:** each editor, the desk, today's web and the Guide are separate chunks loaded
@@ -169,17 +179,27 @@ preserve what was there.
   line in the index.
 - **Agent notes stay out of the repo:** progress files, briefs and probes for a run of agents
   (such as an overnight plan's per-wave progress files) go in the agent's scratchpad, not
-  here. Notes for the maintainer go in `.for-lewis/`, which git ignores.
+  here. Notes for the maintainer go in `.for-lewis/`, which git ignores. Tracked files and
+  commit messages don't cite those private files, scratchpads or worktree paths.
 - **DOS fidelity:**
   - The engine matches PLAYGAME, so check `code/GM` before changing engine behavior.
   - Editor features must not change how games save or export to DOS.
   - Editor-only data goes in the project's companion file (`web/src/project/companion.ts`),
     which DOS, native and web-page exports never include.
   - Match DOS bugs and all: a fix that changes what PLAYGAME did is only a note.
+  - Palettes: index 0 is black. Index 255 is transparent for characters and monsters
+    (background blocks may use it as a color). PLAYGAME draws menus with the nearest entries to
+    yellow (63,63,0), red (63,10,10), blue (10,10,63) and, for .txt screens, purple (50,10,50)
+    (`code/GM/PLAYGAME.C:288-291`), so every palette needs a close match for each. Starters
+    share one layout with a reserved range for character variants; a remap or pooled palette
+    keeps 0, 255 and that range fixed.
 - **Accessibility and layout:** keyboard reachable, labeled, 24px targets, and no
   horizontal scroll at 390px. Editor and home views should fit one screen. Dialogs fit a phone
   screen (375×812) without scrolling (`npm run check:dialogs`). Check new UI with
-  axe at 1440 and 390, in light and dark.
+  axe at 1440 and 390, in light and dark. Navigation stays in the same place on every page;
+  notices fade; controls sit where the eyes are, beside what they affect. Extra content goes in
+  tabbed panels or dialogs (only a panel may scroll, never the page). Review a UI's main task
+  flow before its cosmetics.
 - **Permissions:** if a command is blocked, stop and report it. Don't work around it.
 - **Scope:** do what was asked. Don't add games, features or settings nobody asked for, and
   don't turn off a setting you weren't asked to touch. When told to wrap up, finish what you
@@ -198,6 +218,9 @@ preserve what was there.
   - Arrows, Space and Enter carry most of a game's play. Extra keys (number-pad diagonals,
     Q/E, letters) are fine but less often, and the way through never needs one. `check:keys`
     measures the share.
+  - A hurt-lock or softlock finding is a bug unless it truly can't happen to a person playing.
+  - In Starters, the demo and walkthrough act out what each sign teaches, including the bad
+    thing once (bumping the locked door, getting hurt by the monster that hurts to touch).
 - **Previews and labels:** a preview is a real render, never an emoji or a black stand-in.
   Name a thing for what it does, and give every flow a clear start and end.
 - **Imports:** look at a file's contents before trusting its extension.
@@ -240,7 +263,11 @@ preserve what was there.
     stepping up in an S behind the door; white wheels; square bumpers; and the charge port
     at the rear passenger side. From behind it has a back window. Draw it with `games/kit/chez.ts`. Teddy rides in
     the front passenger seat, looking out the door window. Keep "THE CHEZ" together on one line
-    (a non-breaking space on the site; never wrapped between the words in a game).
+    (a non-breaking space on the site; never wrapped between the words in a game). It's
+    electric: it has a motor (an "engine" only inside a dream), no hood (the battery is under
+    the seat), one windshield wiper and no defroster.
+  - **Kit** is the Starters' hero. Kit and the eight helpers who take turns leading Starters
+    (`web/src/project/starterHeroes.ts`) are "they" in player text.
 - **Bard of Bizarre credits:** music and vocals made with Riffusion (now Google Flow
   Music); lyrics shaped by ChatGPT from the maintainer's prompts. Exceptions are noted in
   NOTICE.md. Riffusion, Producer.ai and Google Flow Music are one service under successive
@@ -251,6 +278,10 @@ preserve what was there.
   - Background you were given isn't game text: leave out anything that explains itself to
     the player.
   - When revising, keep deliberate jokes and numbers as they are.
+- **Printables:** colors bleed past the cut line, stickers are at least 1 inch, and there are
+  no dashed cut marks (a cutting machine cuts them).
+- **The web player** is "sort of an emulator", not a true DOS emulator; never call rebuilt menus
+  "the original DOS Game-Maker".
 - **Where it's read:** text must hold wherever it's read. A README is read on GitHub and on
   npm, and a DOS export's credits shouldn't mention the web.
 - **Originality:**
@@ -264,7 +295,21 @@ preserve what was there.
   manuals, Level Maps and goodies. Per-level notes go in the project sidecar.
 - **Game bar:** a Sandbox game aims for a 15+ minute walkthrough and a "wow" (story, wit,
   sound, animated transitions, palette-swapped variety); collecting alone isn't fun. A level
-  that ends on a timer shows an on-screen countdown or meter.
+  that ends on a timer shows an on-screen countdown or meter. Specials are for young adults:
+  sharp, witty writing and real challenge, still all-ages clean.
+- **Art budget:** each game draws its own art in a style of its own; don't import Starter or
+  other games' art. Audit unused pictures and blocks before calling a game full. Signs use the
+  kit's plaques (`starter/microPlaque.ts`, `games/kit/README.md`), which share letter tiles.
+- **Game conventions:** walking characters and monsters face four directions (heroes also
+  have a climbing view) unless they should look the same every way. A sign tells the player
+  how to save, at least in the level after an egg. Walking stays fast, and levels work for
+  slow hands that can't tap or alternate keys quickly. The player exits the moment they touch
+  a visible door. Notice lines are 30 characters or fewer.
+- **Jumping and scrolling:** no jumping again before landing unless the game means it (a jet
+  pack, a special ability). The kit hero's held-rise jump is the model (`heldRise`;
+  `games/kit/midairJump.ts` lists heroes that can jump again). Space jumps, Enter fires, and
+  heroes fire the way they face (`facingCheck.ts`). PLAYGAME's scroll never snaps back after a
+  jump, so design levels around it. Fix these in hero data and the kit, not one level at a time.
 - **Voice clips:** a level's ending voice must play to the end (the next scene's intro cuts
   it). Bots wait for clips (`sim.waitForClip()`). Score and pickup sounds must not cut voices.
 
@@ -279,7 +324,8 @@ Credit honestly, and as soon as you use anything that isn't this project's own. 
 - **AI tools and models** used to make anything: music, voices, art, logos, words or code.
   Name the tool (e.g. Riffusion/Google Flow Music, ChatGPT, DeepAI, Claude)
   and what it made. If you use a new tool or model, add it to NOTICE.md and to the game's
-  credits.
+  credits. Name the exact model and version (the one that actually did the work, not the one a
+  brief assumed); when one model found a problem and another fixed it, credit both.
 - **Source material:** the maintainer's own photos and recordings, public-domain works,
   and the original RSD files.
 
@@ -289,7 +335,10 @@ in your report what credits you added.
 ## Before you finish
 
 Run format, lint, tsc and vitest. Run the game checks above for any game you touched. Look at
-art, printables and screens, and listen to voices, before calling them done. Then report what
+art, printables and screens, and listen to voices, before calling them done. Look at art as a
+stranger would, at 1x and zoomed, for what a child would point out: a trail that reads as a
+body function, rude shapes, crosses, swastikas in tiled maps, look-alikes of famous
+characters (`npm run dast -- <id>` renders it all). Then report what
 changed, the commits, how you verified it, and anything left undone, keeping checks that
 passed apart from what still needs a live test, and any server, browser or vite-node run you
 started and couldn't stop (never port 5173). Give times in a timeline with the weekday and
