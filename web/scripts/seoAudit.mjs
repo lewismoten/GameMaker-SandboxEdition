@@ -13,6 +13,9 @@ const walk = (d) =>
   });
 const pages = walk(dist).filter((p) => p.endsWith('.html'));
 const rel = (p) => p.slice(dist.length + 1);
+// The downloadable web player is put on other hosts, so it names no address of its own
+// (hostedPlayerBuild.ts): no canonical and no og:url, though it is indexed here.
+const PORTABLE = new Set(['web-player.html']);
 const problems = [];
 const decode = (s) =>
   s
@@ -74,7 +77,9 @@ for (const p of pages) {
     descs.set(desc, [...(descs.get(desc) || []), n]);
     if (decode(desc).length < 50 || decode(desc).length > 160) problems.push(`${n}: description length ${decode(desc).length}`);
   }
-  if (!noindex) {
+  const portable = PORTABLE.has(n);
+  if (portable && (canon || /property="og:url"/.test(head))) problems.push(`${n}: portable page names an address`);
+  if (!noindex && !portable) {
     if (!canon) problems.push(`${n}: no canonical`);
     else if (!canon.startsWith(BASE)) problems.push(`${n}: canonical ${canon}`);
     else if (canon !== BASE + (n === 'index.html' ? '' : n)) problems.push(`${n}: canonical differs ${canon}`);
@@ -88,7 +93,7 @@ for (const p of pages) {
       ['twitter:title', title],
       ['og:description', desc],
       ['twitter:description', desc],
-      ['og:url', canon],
+      ...(portable ? [] : [['og:url', canon]]),
       ['twitter:image', ogi],
     ]) {
       const value = attr(head, new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`));
@@ -96,7 +101,7 @@ for (const p of pages) {
     }
     for (const key of ['og:type', 'og:image:alt', 'twitter:card', 'twitter:image:alt'])
       if (!attr(head, new RegExp(`<meta (?:name|property)="${key}" content="([^"]+)"`))) problems.push(`${n}: missing ${key}`);
-    if ((head.match(/<link rel="canonical"/g) || []).length !== 1) problems.push(`${n}: expected one canonical`);
+    if (!portable && (head.match(/<link rel="canonical"/g) || []).length !== 1) problems.push(`${n}: expected one canonical`);
     if ((markup.match(/<h1[ >]/g) || []).length !== 1) problems.push(`${n}: expected one h1`);
     // Count readable source body text, not headings, metadata, code, styles or comments.
     const body = (h.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i) || [])[1] || '';

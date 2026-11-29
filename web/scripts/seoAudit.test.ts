@@ -83,6 +83,25 @@ describe('built-site SEO audit', () => {
     });
   });
 
+  it('accepts the portable web player without an address of its own and rejects one that names it', () => {
+    fixture((dir) => {
+      const head = (url?: string) => {
+        const t = 'The downloadable web player';
+        const d = 'One web page that plays old Game-Maker games from the folders beside it, on any web host.';
+        return `<head><title>${t}</title>${metaTags({ title: t, description: d, url, image: OG_IMAGE, imageAlt: 'A game title screen' })}</head>`;
+      };
+      const portable = page().replace(/<head>[\s\S]*<\/head>/, head());
+      expect(portable).not.toContain('rel="canonical"');
+      writeFileSync(join(dir, 'sitemap.xml'), `<urlset><url><loc>${SITE_URL}</loc></url><url><loc>${SITE_URL}web-player.html</loc></url></urlset>`);
+      writeFileSync(join(dir, 'web-player.html'), portable);
+      expect(execFileSync(process.execPath, [script, dir], { encoding: 'utf8' })).toContain('problems 0');
+      writeFileSync(join(dir, 'web-player.html'), page().replace(/<head>[\s\S]*<\/head>/, head(`${SITE_URL}web-player.html`)));
+      const result = spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain('web-player.html: portable page names an address');
+    });
+  });
+
   it('fails on long descriptions, missing language or Twitter tags, and secret content', () => {
     fixture((dir) => {
       const games = join(__dirname, '../../games');
