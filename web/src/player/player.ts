@@ -183,7 +183,7 @@ export function mountPlayer(container: HTMLElement, files: GameFiles, gamFile: s
       back.classList.add('gm-back-small');
       corner.prepend(back);
     }
-    toolbarKeyboard(canvas, corner, speedPick(corner, speed), () => machine.keyboard.releaseAll());
+    toolbarKeyboard(container, canvas, corner, speedPick(corner, speed), () => machine.keyboard.releaseAll());
     start.querySelector('small')!.append(' · Shift+F6 for toolbar');
     unkeys = screenKeys(container, corner, canvas);
   }

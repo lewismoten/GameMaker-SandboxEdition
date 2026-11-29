@@ -35,6 +35,8 @@ it('switches between DOS input and native toolbar navigation', async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
+    // a stuck step fails on its own line, well inside the test's timeout
+    page.setDefaultTimeout(4_000);
     await page.route('http://localhost/', (route) => route.fulfill({ contentType: 'text/html', body: '<main></main>' }));
     await page.goto('http://localhost/');
     await page.addStyleTag({ content: bundle.outputFiles[1].text });
@@ -81,10 +83,28 @@ it('switches between DOS input and native toolbar navigation', async () => {
     expect(await toggle.getAttribute('aria-expanded')).toBe('true');
     await page.keyboard.press('Shift+F6');
     expect(await page.locator('canvas:focus').count()).toBe(1);
+    // the on-screen keys panel sits outside the corner and stops key events itself
+    await page.keyboard.press('Shift+F6');
+    expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
+    const inPanel = () => page.evaluate(() => document.activeElement?.closest('.gm-osk') != null);
+    for (let n = 0; n < 10 && !(await inPanel()); n++) await page.keyboard.press('Tab');
+    expect(await inPanel()).toBe(true);
+    await page.keyboard.press('Shift+F6');
+    expect(await page.locator('canvas:focus').count()).toBe(1);
     await page.keyboard.down('Tab');
     expect(await page.evaluate('fixture.keyboard.down.has(15)')).toBe(true);
     await page.keyboard.up('Tab');
     expect(await page.evaluate('fixture.keyboard.down.size')).toBe(0);
+    // a held Shift+F6 (auto-repeat) doesn't flip focus back and forth; the browser never gets it
+    const shiftF6 = (repeat: boolean) =>
+      page.evaluate((repeat) => {
+        const e = new KeyboardEvent('keydown', { key: 'F6', code: 'F6', shiftKey: true, repeat, bubbles: true, cancelable: true });
+        document.activeElement!.dispatchEvent(e);
+        return { prevented: e.defaultPrevented, onCanvas: document.activeElement?.tagName === 'CANVAS' };
+      }, repeat);
+    expect(await shiftF6(true)).toEqual({ prevented: true, onCanvas: true });
+    expect(await shiftF6(false)).toEqual({ prevented: true, onCanvas: false });
+    expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
     const custom = await page.evaluate(`(() => {
       const costs = { ...fixture.speed.slowPc, tickMs: 6 };
       const speed = { slowPc: costs };
@@ -100,4 +120,4 @@ it('switches between DOS input and native toolbar navigation', async () => {
   } finally {
     await browser.close();
   }
-});
+}, 20_000);
