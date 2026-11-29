@@ -64,7 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
-- OpenAI Codex (GPT-6) fixed and tested copy recognition for linked games, ZIP imports, desk disks, and DOS game folders.
+- OpenAI Codex (GPT-6) fixed and tested copy recognition for linked games, ZIP imports, desk disks, and DOS game folders. OpenAI Codex (GPT-6.2 Astra) found and fixed three follow-up issues with designer saves, catalog copy selection, and linked copies’ notes, and wrote their regression tests.
 - OpenAI Codex refreshed the slow-test list, corrected fast-test selection for games, and sped up test fixtures and the Pocket writer’s self-check.
 - OpenAI Codex corrected and tested the editor’s shared-file counts in Replace and Delete confirmations.
 - OpenAI Codex fixed and tested offline download cancellation, progress announcements, and walkthrough file handling and layout.

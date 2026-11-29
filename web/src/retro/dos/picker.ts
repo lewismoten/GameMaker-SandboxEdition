@@ -18,7 +18,7 @@ export interface Picked {
 
 export async function browseFile(
   ui: Ui,
-  fs: FileSystem,
+  fs: Pick<FileSystem, 'listDir'>,
   question: string,
   exts: string[],
   start: { drive: string; parts: string[] },

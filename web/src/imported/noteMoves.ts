@@ -5,7 +5,7 @@ import { fingerprintOfFiles, type Fingerprint } from './fingerprint';
 import { setNote, takeNote } from './gameNotes';
 import { forgetRemoved, rememberRemoved, removedMatch, type RemovedGame } from './removedGames';
 
-/** Notes an imported game's source and fingerprint; the removed game's record it brings back, if any. */
+/** Records a newly created import and restores the matching removed game's notes, if any. */
 export function noteImport(id: string, source: string, fingerprint: Fingerprint): RemovedGame | undefined {
   const was = removedMatch(fingerprint);
   if (was) forgetRemoved(was.id);

@@ -4,6 +4,8 @@ import { GameFiles } from '../project/files';
 import { listProjects, loadProject, saveProject } from '../project/storage';
 import { alreadyHave } from '../imported/alreadyHave';
 import { fingerprintOf } from '../imported/fingerprint';
+import { noteOf, setNote } from '../imported/gameNotes';
+import { rememberRemoved, removedGames } from '../imported/removedGames';
 import { noteImport } from '../imported/noteMoves';
 import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { runLinkIn } from './start';
@@ -118,5 +120,23 @@ it('ignores deleted projects and link-in copies received from another origin', a
   vi.mocked(askToFetch).mockResolvedValueOnce(true);
   await runLinkIn(edit, 'web');
   expect(askToOpen).toHaveBeenCalledWith(expect.objectContaining({ existingName: undefined }));
+  expect(saveProject).not.toHaveBeenCalled();
+});
+
+it.each([undefined, 'original.zip'])('backfills a live legacy copy with source %s and keeps both route notes', async (source) => {
+  const origin = new URL(edit.url).origin;
+  localStorage.setItem('gm-received', JSON.stringify({ mine: { origin, mode: 'edit', at: 1 } }));
+  const files = { 'game.gam': Uint8Array.of(1) };
+  vi.mocked(listProjects).mockResolvedValue([held]);
+  vi.mocked(loadProject).mockResolvedValue({ record: { ...held, files }, files: new GameFiles(Object.entries(files)), damage: [] });
+  setNote(held.id, { rating: 5, note: 'Keep my route', source });
+  const live = noteOf(held.id);
+  rememberRemoved({ id: 'deleted', name: 'Another copy', fingerprint: zipPrint, rating: 1, note: 'Discarded route' });
+  const removed = removedGames();
+  vi.mocked(askToFetch).mockResolvedValueOnce(true);
+  vi.mocked(askToOpen).mockResolvedValueOnce('existing');
+  expect((await runLinkIn(edit, 'web'))?.project).toBe(held.id);
+  expect(noteOf(held.id)).toEqual({ ...live, source: source ?? origin, fingerprint: { gam: zipPrint.gam } });
+  expect(removedGames()).toEqual(removed);
   expect(saveProject).not.toHaveBeenCalled();
 });

@@ -1,156 +1,36 @@
-# Game copy fixes
+Time format is ISO 8601 with UTC offset. All timeline entries are Sunday, November 29, 2026.
 
-All four fixes are in the worktree, uncommitted. The first command was `git log --oneline -10`. Its newest commit was `d48ec3e4f`, and none of the ten entries covered these fixes.
+# Q503 · Protect existing game copies
 
-## Timeline
+All three high-priority findings from the review of `e68108963` are fixed in the working tree on `feature/fix-q503-importcopy-highseverity-1129`.
 
-- Sunday, November 29, 2026, 16:18 UTC — checked the history and started the full root `npm ci`. The install succeeded with zero audit findings.
-- Sunday, 16:22 UTC — ran the first checks. Ten Vitest suites passed (69 tests). The desk suite failed during collection because an unrelated room animation accessed browser-only `matchMedia`. ESLint flagged an empty destructuring pattern in the new browser fixture. Prettier and TypeScript passed.
-- Sunday, 16:23 UTC — mocked the room props in the desk unit test and corrected the fixture. The isolated desk rerun passed all four tests.
-- Sunday, 16:25 UTC — ran the final focused suite, including the legacy fingerprint and installed-folder cases. All 76 tests passed.
+## Changes
 
-## What changed and why
+1. A DOS designer resolves its working project before reading a palette or another game file. Subsequent loads, file lists and saves use that project. The leave dialog names the project. If the buffer still comes from the CD, Save creates a fresh project. A failed save keeps the designer open.
+2. The home page, Today’s web and DOS rank a recorded catalog origin first. Filename fallback applies to older projects without a known origin or import history. With several filename-only candidates, the web chooser has no default project and DOS asks which named folder to open. Quiet DOS resolution returns no destination.
+3. Reopening a linked project fills missing import metadata and preserves its rating, note, edit date and any existing source. A removed game's note is restored only when a new project is created.
 
-1. **Linked edits.** The confirmation names the existing project and focuses **Open my copy**. **Make another copy** creates a project and **Cancel** exits. Matching uses the import fingerprint for live projects. A link-in receipt from another origin is excluded. For an older receipt without a fingerprint, the same origin and main `.gam` filename identify a candidate. This lets someone resume work even if they edited the files.
-2. **ZIP recognition.** Link-in saves now call `noteImport` with the origin and the fingerprint of the unpacked game. A later ZIP import recognizes that copy, and a linked edit can offer a prior ZIP import. Opening an older linked copy backfills its missing fingerprint when its stored game data verifies the match.
-3. **Desk disks.** Today’s web opens a personal disk directly. A catalog disk uses the home page’s `chooseCopy` before loading its files. Selecting an existing project or canceling skips the save. A new copy remembers the catalog ID. The desk loads the chooser and editor project code on demand.
-4. **DOS folders.** A CD or read-only disk uses `copiesOf` to find the newest matching personal project and offers its actual hard-disk directory, including any numbered suffix. An installed folder remains available when there is no matching personal copy. New copies record the catalog ID. The folder listing carries the project summary so this lookup needs only one project-list read.
-
-Added a Pages release note and credited OpenAI Codex (GPT-6) in `NOTICE.md`.
+The Pages release fragment describes the changes. `NOTICE.md` credits OpenAI Codex (GPT-6.2 Astra) for the review, fixes and regression tests.
 
 ## Verification
 
-The root install and all final checks passed. From `web/`, Prettier checked the changed TypeScript and Markdown files, ESLint checked the changed TypeScript files, and `npx tsc --noEmit -p .` checked the whole web project. ESLint and TypeScript ran with an 8 GB Node heap limit. `git diff --check` passed.
+- 2026-11-29T20:32:37+00:00 — Checked the latest 20 commits, searched recent local refs and GameMaker reports for Q503 and importcopy, and confirmed HEAD and origin/develop both pointed to the reviewed merge. The only matching commits were the original import-copy branch merges.
+- 2026-11-29T20:35:29+00:00 — Ran the new regressions on the original code. Sample lost its second palette byte, Tutor was selected as Sample, quiet mode chose between ambiguous folders, and the live five-star route note became the removed one-star note.
+- 2026-11-29T20:39:11+00:00 — Ran Chromium against the worktree with the shipped Sample palette and Sample and Tutor game files. After clicking Save, IndexedDB held `[0,53,37]` in the chosen home project. With an already dirty CD buffer, IndexedDB held `[0,53,0]` at home and `[0,0,37]` in a second project. Enter opened Sample after a current or legacy Tutor import.
+- 2026-11-29T20:43:03+00:00 — Replayed the final regression tests in a scratch tree of the original merge. All nine expected regression cases failed, including the separate file-picker read and both forms of the Tutor import.
+- 2026-11-29T20:43:51+00:00 — All 322 focused tests passed in 23 suites. The link-in tests retained both “Keep my route” (five stars) and “Discarded route” (one star) and preserved an existing source. The import notes suite also verified restoration on a newly created project.
+- 2026-11-29T20:45:04+00:00 — Changed-file Prettier and ESLint, the whole web project’s `npx tsc --noEmit -p .`, and `git diff --check` all passed. Prettier ran in check, write and check order.
 
-The final Vitest command ran from `web/`:
+The focused test command ran from `web/`.
 
 ```sh
-npx vitest run src/linkIn test/homeCopies.test.ts src/editor/shell/homeImport.test.ts src/desk/desk.test.ts src/retro/computer/folders.test.ts src/dosPage/boundary.test.ts src/imported/alreadyHave.test.ts --reporter=verbose
+npx vitest run src/linkIn src/imported test/homeCopies.test.ts src/editor/shell/homeImport.test.ts src/desk/desk.test.ts src/retro/computer/folders.test.ts src/retro/leaveProgram.browser.test.ts src/retro/saveFirst.test.ts src/retro/hacks/playHackDisk.test.ts test/integratorLayout.test.ts src/dosPage/boundary.test.ts
 ```
 
-The Chromium test exercised the actual confirmation buttons, Enter, and Escape. The dialog fit at 375, 390, and 1440 pixels wide in light and dark modes and passed the repository’s axe dialog check in each configuration. The project-flow tests used a mocked store. Chromium closed after the tests.
+## Coverage limits
 
-<details>
-<summary>All 76 passing tests, grouped by file</summary>
+Chromium exercised the production work area, folder resolver, leave dialog, project storage and web copy chooser. The DOS harness supplied the CD catalog, DOS key presses and program-stop responses. A complete VGA editing session, physical DOS hardware and the full repository verification suite were outside this run.
 
-**`src/desk/desk.test.ts`** (4 passed)
+The browser fixtures and their isolated Vite servers closed after testing. Port 5173 was untouched. Changes are uncommitted for the lead.
 
-- opens a personal disk directly
-- honors the copy choice undefined without loading the disk
-- honors the copy choice {"id":"held","name":"My Nebula","gam":"nebula.gam","updated":1} without loading the disk
-- saves the fresh copy and remembers its catalog origin when requested
-
-**`src/dosPage/boundary.test.ts`** (2 passed)
-
-- the DOS page and the PC core — dosPage/dosPage.ts reaches nothing under desk/
-- the DOS page and the PC core — retro/computer.ts reaches nothing under desk/
-
-**`src/editor/shell/homeImport.test.ts`** (21 passed)
-
-- names the damaged file in the import panel and leaves the project unsaved
-- explains an empty ZIP upload without creating a project
-- shows both colliding loose MAP paths in the No game found dialog without creating a project
-- cancels during HTML read before saving or navigating
-- cancels during ZIP extraction before saving or navigating
-- cancels during Opening before saving or navigating
-- shows a dismissible save error for disk.zip when saving rejects with null
-- shows a dismissible save error for disk.zip when saving rejects with undefined
-- shows a dismissible save error for LEVEL.MAP when saving rejects with null
-- frees the library at once and refreshes it when Escape is pressed while saving disk.zip (0 missing)
-- frees the library at once and refreshes it when Close is pressed while saving disk.zip (0 missing)
-- frees the library at once and refreshes it when Escape is pressed while saving LEVEL.MAP (0 missing)
-- frees the library at once and refreshes it when Close is pressed while saving LEVEL.MAP (0 missing)
-- frees the library at once and refreshes it when Escape is pressed while saving disk.zip (1 missing)
-- frees the library at once and refreshes it when Close is pressed while saving disk.zip (1 missing)
-- tells a save failure in a toast after the panel was closed while saving
-- lists a failed duplicate without counting it as a copy after saving the next game
-- uses generic cancellation while reading a blank HTML file
-- stops reading loose files when Cancel is pressed during the first read
-- canceling a held single-game folder leaves the library alone
-- canceling a held single-game ZIP leaves the library alone
-
-**`src/imported/alreadyHave.test.ts`** (5 passed)
-
-- alreadyHave — finds the game with the same .gam files
-- alreadyHave — tells players apart when both are known
-- alreadyHave — finds nothing for a new game or a game with no .gam
-- heldText — names the game already held
-- heldText — says nothing for a new game or one whose project is gone
-
-**`src/linkIn/dialogs.browser.test.ts`** (2 passed)
-
-- wraps the requesting hostname at phone and desktop widths in both color schemes
-- offers the named copy first and returns the chosen edit action
-
-**`src/linkIn/fetchGame.test.ts`** (3 passed)
-
-- passes cancellation to fetch and cancels and releases its body reader
-- stops starting referenced-file downloads after cancellation
-- reports aborted body reads as cancellation even when reader cleanup also rejects
-
-**`src/linkIn/protocol.test.ts`** (15 passed)
-
-- parseLinkRequest — reads ?open with its target and mode
-- parseLinkRequest — reads the hash form, and resolves a relative address against the page
-- parseLinkRequest — defaults to play and leaves an unknown target to the visitor
-- parseLinkRequest — fetches only http and https
-- parseLinkRequest — reads ?receive and #/receive, with an optional sender origin
-- parseLinkRequest — is undefined for every other address
-- readFilesMessage — accepts ArrayBuffers and typed arrays, and its settings
-- readFilesMessage — ignores bad settings
-- readFilesMessage — turns away what is not a game message
-- readFilesMessage — holds to the limits
-- names — says where a game came from
-- names — keeps whole emoji at the display and saved name limits
-- names — keeps distinct hostnames with a shared prefix when the title uses all 60 units
-- names — marks an oversized host and retains its domain ending
-- names — cuts long names and drops empty ones
-
-**`src/linkIn/start.test.ts`** (11 passed)
-
-- does not fetch a linked game when download consent is declined
-- waits for download consent before fetching and then asks about the inspected game
-- honors the edit choice existing for a same-site copy kept before fingerprints
-- honors the edit choice open for a same-site copy kept before fingerprints
-- honors the edit choice cancel for a same-site copy kept before fingerprints
-- keeps an edited legacy project without attributing the incoming bytes to it
-- offers the new link-in copy on a second edit even after its .gam is renamed
-- records the fingerprint of a new edit copy so a later ZIP import recognizes it
-- records the fingerprint of a new play copy so a later ZIP import recognizes it
-- offers an earlier ZIP import even after its project has been renamed
-- ignores deleted projects and link-in copies received from another origin
-
-**`src/linkIn/unpack.test.ts`** (5 passed)
-
-- unpackGame — reads the folder’s files as they are
-- unpackGame — reads a .zip, a pack and a gzipped pack the same, and drops DOS programs
-- unpackGame — reads a page made by “Export as one web page”
-- unpackGame — turns bad data into plain errors
-- unpackGame — stops a zip that unpacks past the limit
-
-**`src/retro/computer/folders.test.ts`** (5 passed)
-
-- reopens the personal folder including a legacy copy (recorded origin true)
-- reopens the personal folder including a legacy copy (recorded origin false)
-- uses the installed folder when there is no personal copy
-- can exit the prompt without opening or creating a project
-- creates a copy with its catalog origin when a same-named game belongs to another disk
-
-**`test/homeCopies.test.ts`** (3 passed)
-
-- copies of a catalog game — finds copies made from it, newest first
-- copies of a catalog game — a copy made from another game with the same .gam name is not one
-- copies of a catalog game — none: an empty list
-
-</details>
-
-## Suggested commit message
-
-```text
-Reuse existing game copies across imports and disk editors
-
-- Offer the existing project before making another copy for a linked edit.
-- Record link-in fingerprints so ZIP imports recognize held games.
-- Use the home copy chooser when opening a desk disk in today’s editor.
-- Reopen matching home-page projects when editing a DOS CD or disk game.
-```
+Fix Q503: preserve designer edits, catalog copy identity, and linked game notes

@@ -3,7 +3,9 @@
 import './homeCopies.css';
 import { h, modal } from '../core/ui';
 import { listProjects } from '../../project/storage';
-import { originId } from './homeOrigin';
+import { allNotes } from '../../imported/gameNotes';
+import { receivedGames } from '../../linkIn/receipts';
+import { isImported, originId } from './homeOrigin';
 import { editedWhen } from './homeTime';
 
 interface CopyRecord {
@@ -14,8 +16,7 @@ interface CopyRecord {
 }
 
 /**
- * Your copies of a catalog game, newest first: the ones made from it here, or (made before
- * copies remembered their origin) with no origin and the same .gam name.
+ * Catalog copies first, then older projects identified only by .gam name. Each group is newest first.
  */
 export function copiesOf(
   catalogId: string,
@@ -24,12 +25,24 @@ export function copiesOf(
   origin: (id: string) => string | undefined = originId,
 ): CopyRecord[] {
   const name = gam?.toLowerCase();
-  return projects
-    .filter((p) => {
-      const from = origin(p.id);
-      return from ? from === catalogId : !!name && p.gam.toLowerCase() === name;
-    })
-    .sort((a, b) => b.updated - a.updated);
+  const received = receivedGames();
+  const notes = allNotes();
+  const verified: CopyRecord[] = [];
+  const legacy: CopyRecord[] = [];
+  for (const p of projects) {
+    const from = origin(p.id);
+    if (from === catalogId) verified.push(p);
+    else if (!from && name && p.gam.toLowerCase() === name && !isImported(p.id) && !received[p.id] && !notes[p.id]?.source && !notes[p.id]?.fingerprint) {
+      legacy.push(p);
+    }
+  }
+  const newest = (a: CopyRecord, b: CopyRecord) => b.updated - a.updated;
+  return [...verified.sort(newest), ...legacy.sort(newest)];
+}
+
+/** Several filenames agree, but none identifies the catalog game they came from. */
+export function needsCopyChoice(copies: CopyRecord[]): boolean {
+  return copies.length > 1 && !originId(copies[0].id);
 }
 
 /**
@@ -39,6 +52,7 @@ export function copiesOf(
 export async function chooseCopy(title: string, catalogId: string, gam: string | null | undefined): Promise<CopyRecord | 'new' | undefined> {
   const copies = copiesOf(catalogId, gam, await listProjects().catch(() => []));
   if (!copies.length) return 'new';
+  const ambiguous = needsCopyChoice(copies);
   return modal<CopyRecord | 'new'>(
     copies.length === 1 ? `You already have a copy of ${title}` : `You already have ${copies.length} copies of ${title}`,
     (close) => [
@@ -51,7 +65,7 @@ export async function chooseCopy(title: string, catalogId: string, gam: string |
             'li',
             null,
             h('span', { class: 'copies-name' }, h('b', null, c.name), h('small', null, editedWhen(c.updated))),
-            h('button', { class: i === 0 ? 'primary' : '', autofocus: i === 0, onclick: () => close(c) }, 'Open'),
+            h('button', { class: !ambiguous && i === 0 ? 'primary' : '', autofocus: !ambiguous && i === 0, onclick: () => close(c) }, 'Open'),
           ),
         ),
       ),
@@ -59,7 +73,7 @@ export async function chooseCopy(title: string, catalogId: string, gam: string |
         'div',
         { class: 'copies-actions' },
         h('button', { onclick: () => close('new') }, '+ Make another copy'),
-        h('button', { onclick: () => close(undefined) }, 'Cancel'),
+        h('button', { autofocus: ambiguous, onclick: () => close(undefined) }, 'Cancel'),
       ),
     ],
   );

@@ -80,7 +80,7 @@ class PaletteDesigner {
   async main(): Promise<void> {
     const h = this.h;
     const s = h.screen;
-    const def = (await h.gameIn(this.work.folder.drive, this.work.folder.parts))?.files.get('default.pal');
+    const def = await this.work.read('default.pal');
     if (def) this.colors = bytes2pal(def);
     s.gameMakerColors();
     let ink = 1;

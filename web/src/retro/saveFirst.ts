@@ -49,7 +49,7 @@ export function askSaveFirst(d: OpenDesigner, readOnly = false): Promise<string 
       else return;
       e.preventDefault();
     };
-    const where = folderText(d);
+    const where = d.work.projectName ?? folderText(d);
     const overlay = h(
       'div',
       { class: 'desk-overlay save-first', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sf-title' },
@@ -58,7 +58,7 @@ export function askSaveFirst(d: OpenDesigner, readOnly = false): Promise<string 
         { class: 'sf-box' },
         h('h2', { id: 'sf-title' }, 'Save your changes first?'),
         h('p', null, `The ${d.title} has changes that aren’t saved. Game-Maker will close to play the game.`),
-        readOnly ? h('p', null, `${where} can’t be changed, so they’ll go into a copy of the game on the hard disk (C:\\GM).`) : null,
+        readOnly ? h('p', null, `${where} can’t be changed, so they’ll go into a new copy of the game on the hard disk (C:\\GM).`) : null,
         current
           ? h('p', null, 'They’ll be saved to ', h('b', null, exts.map((x) => current.toUpperCase() + x).join(' and ')), readOnly ? '.' : ` in ${where}.`)
           : h('label', { class: 'sf-label' }, readOnly ? 'Save as ' : `Save in ${where} as `, input, h('span', null, exts.join(' / '))),

@@ -11,7 +11,6 @@
 // -> Integrator; layout.ts has the screen positions, gramap.ts the link map.
 import { attr } from '../retro/text/textScreen';
 import { MENUATTR, SHADATTR, askText, errorBox, showHelpScreen, vertMenu } from '../retro/text/textUi';
-import { WorkArea } from '../retro/dos/workArea';
 import { NOSCENE } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { SIZEX, SIZEY } from './shared/vga';
 import { PGMTITLECOL, drawDesignBars, openWork, type Program } from './shared/designer';
@@ -157,10 +156,9 @@ class Integrator extends IntegratorScenes {
     }
   }
 
-  /** A fresh WorkArea in another folder (it remembers the game it last wrote to). */
+  /** Switch folders on the same work area the desk asks to save. */
   protected useFolder(f: Folder): void {
-    this.work = new WorkArea(this.h);
-    this.work.folder = { drive: f.drive, parts: [...f.parts] };
+    this.work.useFolder(f);
     this.gameArea = this.work.folder;
   }
 

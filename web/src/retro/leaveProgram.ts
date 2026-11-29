@@ -26,38 +26,38 @@ export async function leaveProgram(pc: Computer | undefined, o: LeaveOptions): P
   const open = pc.designer;
   let saveAs = '';
   if (open && !open.saved && open.contents().length) {
-    // the disk in A: is write-protected, or the work is on the CD
+    // A buffer already tied to a project saves there, even when the picker still shows the CD.
     const at = open.work.folder.drive;
-    const readOnly = at === 'D' || (at === 'A' && o.readOnlyA);
+    const readOnly = !open.work.projectName && (at === 'D' || (at === 'A' && o.readOnlyA) || (at === 'C' && open.work.folder.parts[0] === 'DOWNLOAD'));
     const { askSaveFirst } = await import('./saveFirst');
     const answer = await askSaveFirst(open, readOnly);
     if (answer === null) return false;
     saveAs = answer;
   }
-  if (!(await pc.stopProgram())) {
-    o.say('Game-Maker didn’t close. Quit it with Esc first.', 'error');
-    return false;
-  }
   if (open && saveAs) {
-    const names = open.contents().map((c) => `${saveAs}.${c.ext}`);
-    // nobody's at Game-Maker now: a read-only game is copied to the hard disk unasked
+    const contents = open.contents();
+    const list = contents.map((c) => `${saveAs}.${c.ext}`.toUpperCase()).join(' and ');
     pc.quiet = true;
-    pc.copiedTo = undefined;
-    let ok = true;
+    let saved = false;
     try {
-      for (const c of open.contents()) ok = (await open.work.write(`${saveAs}.${c.ext}`, c.bytes)) && ok;
+      for (const c of contents) {
+        saved = await open.work.write(`${saveAs}.${c.ext}`, c.bytes);
+        if (!saved) break;
+      }
+    } catch {
+      saved = false;
     } finally {
       pc.quiet = false;
     }
-    const list = names.map((n) => n.toUpperCase()).join(' and ');
-    // write() sets copiedTo when it copies a read-only game to the hard disk (TypeScript
-    // still thinks it is the undefined set above)
-    const copiedTo = pc.copiedTo as string | undefined;
-    const where = copiedTo
-      ? `${copiedTo}, a copy of the game on the hard disk (the original can’t be changed)`
-      : (await import('./saveFirst')).folderText(open);
-    if (ok) o.say(`Saved ${list} in ${where}.`);
-    else o.say(`Couldn’t save ${list}.`, 'error');
+    if (!saved) {
+      o.say(`Couldn’t save ${list}.`, 'error');
+      return false;
+    }
+    o.say(`Saved ${list} in ${open.work.projectName ?? (await import('./saveFirst')).folderText(open)}.`);
+  }
+  if (!(await pc.stopProgram())) {
+    o.say('Game-Maker didn’t close. Quit it with Esc first.', 'error');
+    return false;
   }
   return true;
 }

@@ -2,6 +2,7 @@
 // files are read from and written to the game area, a game folder such as C:\GM\SAMPLE.
 import type { RetroHost } from '../host';
 import { browseFile, type Picked } from './picker';
+import { file } from './vfs';
 import { errorBox } from '../text/textUi';
 import { gameArea } from '../gm';
 import type { Project } from '../../editor/core/project';
@@ -20,8 +21,26 @@ export class WorkArea {
     this.folder = gameArea(h);
   }
 
+  /** A copy chosen for this session, including when the picker started on the CD. */
+  get projectName(): string | undefined {
+    return this.project?.name;
+  }
+
+  private sameFolder(at: Folder): boolean {
+    return at.drive === this.folder.drive && at.parts.join('\\') === this.folder.parts.join('\\');
+  }
+
+  /** List the working copy's files even when the picker reached it through the original disk. */
+  browse(question: string, exts: string[], start = this.folder, allowNew = false): Promise<Picked | null> {
+    const listDir = (drive: string, parts: string[]) =>
+      this.project && this.sameFolder({ drive, parts })
+        ? Promise.resolve(this.project.files.entries().map(([name, bytes]) => file(name, bytes.length)))
+        : this.h.fs.listDir(drive, parts);
+    return browseFile(this.h, { listDir }, question, exts, start, { allowNew });
+  }
+
   private async pick(question: string, ext: string, allowNew: boolean): Promise<Picked | null> {
-    const picked = await browseFile(this.h, this.h.fs, question, [ext], this.folder, { allowNew });
+    const picked = await this.browse(question, [ext], this.folder, allowNew);
     if (!picked) return null;
     if (picked.drive === 'C' && picked.parts.length < 2) {
       await errorBox(this.h, 'Choose a game folder first (such as SAMPLE\\).', '(C)ontinue');
@@ -34,15 +53,16 @@ export class WorkArea {
   async load(question: string, ext: string): Promise<Uint8Array | null> {
     const picked = await this.pick(question, ext, false);
     if (!picked) return null;
-    const game = await this.h.gameIn(picked.drive, picked.parts);
-    const bytes = game?.files.get(picked.name);
+    const source = await this.source(picked);
+    if (!source) return null;
+    const bytes = source.files.get(picked.name);
     if (!bytes) {
       await errorBox(this.h, `I can't find ${picked.name.toUpperCase()}!`, '(C)ontinue');
       return null;
     }
-    this.useFolder(picked);
+    this.useFolder(picked, source.project);
     this.curfile = picked.name.toLowerCase();
-    return bytes;
+    return bytes.slice();
   }
 
   /** saveany: asks for a name (offering the current one) and writes the file. */
@@ -55,22 +75,24 @@ export class WorkArea {
       await errorBox(this.h, `${name.toUpperCase()} is not a DOS file name.`, '(C)ontinue');
       return false;
     }
-    if (picked.exists && name !== this.curfile) {
+    if (picked.exists && (name !== this.curfile || !this.sameFolder(picked))) {
       const r = await errorBox(this.h, `${name.toUpperCase()} already exists.  Write over it?`, '(Y)es  (N)o');
       if (r !== 'Y') return false;
     }
-    const project = await this.writable(picked);
+    const project = await this.writable(picked, true);
     if (!project) return false;
     project.files.set(name, bytes);
     await project.saveNow();
+    this.useFolder(picked, project);
     this.curfile = name;
     return true;
   }
 
   /** Writes a file by name into the current game folder (fopen/fwrite). */
   async write(name: string, bytes: Uint8Array): Promise<boolean> {
-    const project = await this.writable(this.folder);
+    const project = await this.writable(this.folder, true);
     if (!project) return false;
+    this.project = project;
     project.files.set(name.toLowerCase(), bytes);
     await project.saveNow();
     unlockAchievement('make-save');
@@ -79,7 +101,19 @@ export class WorkArea {
 
   /** A file in the current game folder, if it is there. */
   async read(name: string): Promise<Uint8Array | undefined> {
-    return (await this.h.gameIn(this.folder.drive, this.folder.parts))?.files.get(name);
+    const source = await this.source(this.folder);
+    if (!source) return undefined;
+    this.project = source.project;
+    return source.files.get(name)?.slice();
+  }
+
+  private async source(at: Folder) {
+    if (this.project && this.sameFolder(at)) return { project: this.project, files: this.project.files };
+    const game = await this.h.gameIn(at.drive, at.parts);
+    if (!game) return undefined;
+    if (game.kind === 'shareware' && !game.free) return { files: game.files, project: undefined };
+    const project = await this.h.editableGameIn(at.drive, at.parts, { game });
+    return project && { project, files: project.files };
   }
 
   /** delany */
@@ -93,19 +127,19 @@ export class WorkArea {
     if (!project) return false;
     project.files.delete(name);
     await project.saveNow();
-    if (this.curfile === name) this.curfile = '';
+    if (this.sameFolder(picked) && this.curfile === name) this.curfile = '';
     return true;
   }
 
   /** The project behind a folder, copied to the hard disk first if it is read-only. */
-  private async writable(at: Folder): Promise<Project | undefined> {
-    this.useFolder(at); // forgets the project if the folder changed
-    this.project ??= await this.h.editableGameIn(at.drive, at.parts);
-    return this.project;
+  private async writable(at: Folder, freshCopy = false): Promise<Project | undefined> {
+    if (this.project && this.sameFolder(at)) return this.project;
+    return this.h.editableGameIn(at.drive, at.parts, { freshCopy });
   }
 
-  private useFolder(at: Folder): void {
-    if (at.drive !== this.folder.drive || at.parts.join('\\') !== this.folder.parts.join('\\')) this.project = undefined;
+  useFolder(at: Folder, project?: Project): void {
+    this.project = project;
+    this.curfile = '';
     this.folder = { drive: at.drive, parts: [...at.parts] };
   }
 }

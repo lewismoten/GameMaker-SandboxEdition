@@ -84,7 +84,7 @@ class BlockDesigner extends BlockTransfer {
     const s = h.screen;
     this.initalldata();
     // Set up colors as default.pal, and then my fun palette if that fails.
-    const def = (await h.gameIn(this.work.folder.drive, this.work.folder.parts))?.files.get('default.pal');
+    const def = await this.work.read('default.pal');
     if (def) this.colors = bytes2pal(def);
     s.gameMakerColors();
     let choice = 1;

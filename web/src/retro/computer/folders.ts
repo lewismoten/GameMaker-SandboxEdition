@@ -2,7 +2,7 @@
 // copy on the hard disk when it comes from a floppy or the CD), new and restored game
 // folders, and copying a game to a floppy.
 import { dosDirName, hdFiles, hdProject, makeGameFolder, restoreInstalled, type HdGame } from '../dos/hardDisk';
-import { type FolderGame } from '../host';
+import type { EditFolderOptions, FolderGame } from '../host';
 import { errorBox } from '../text/textUi';
 import { GameFiles } from '../../project/files';
 import { Project } from '../../editor/core/project';
@@ -19,11 +19,9 @@ export abstract class ComputerFolders extends ComputerDrives {
    * ask a question fails instead.
    */
   quiet = false;
-  /** Where the last copy to the hard disk went (C:\GM\NAME). */
-  copiedTo?: string;
 
   // Defined by a later layer (see the chain in the header comment).
-  abstract writableProject(): Promise<Project | undefined>;
+  abstract writableProject(freshCopy?: boolean): Promise<Project | undefined>;
 
   workDir(): { drive: string; parts: string[] } {
     return { drive: this.shell.drive, parts: this.shell.cwdOf(this.shell.drive) };
@@ -75,9 +73,9 @@ export abstract class ComputerFolders extends ComputerDrives {
   }
 
   /** A project for editing the game in a folder: copies read-only games to the hard disk first. */
-  async editableGameIn(drive: string, parts: string[]): Promise<Project | undefined> {
-    if (drive === 'A' && !(parts.length && this.inserted?.disk.folders)) return this.writableProject();
-    const g = await this.gameIn(drive, parts);
+  async editableGameIn(drive: string, parts: string[], { game, freshCopy = false }: EditFolderOptions = {}): Promise<Project | undefined> {
+    if (drive === 'A' && !(parts.length && this.inserted?.disk.folders)) return this.writableProject(freshCopy);
+    const g = game ?? (await this.gameIn(drive, parts));
     if (!g) {
       if (this.quiet) return undefined;
       await errorBox(this, `There is no game in ${drive}:\\${parts.join('\\')}.`, 'Type MD C:\\GM\\NAME at the DOS prompt to make one.  (C)ontinue');
@@ -88,12 +86,9 @@ export abstract class ComputerFolders extends ComputerDrives {
       // free to change: designed from a copy in C:\GM (the download itself stays as it came)
       const gam = g.files.mainGame();
       // a copy made before (here or with Edit a copy on the home page) is opened again
-      const mine = (await this.hdGames()).find((x) => x.source === 'project' && x.title === g.title);
-      if (mine) {
-        this.copiedTo = `C:\\GM\\${mine.dir}`;
-        return hdProject(mine);
-      }
-      return this.copyToHardDisk(g.title, g.files, gam, undefined, `${g.where} is a free download, kept as it came.`);
+      const mine = !freshCopy && (await this.hdGames()).find((x) => x.source === 'project' && x.title === g.title);
+      if (mine) return hdProject(mine);
+      return this.copyToHardDisk(g.title, g.files, gam, undefined, `${g.where} is a free download, kept as it came.`, freshCopy);
     }
     if (g.kind === 'shareware') {
       if (this.quiet) return undefined;
@@ -102,7 +97,7 @@ export abstract class ComputerFolders extends ComputerDrives {
     }
     const gam = g.files.mainGame();
     const why = g.kind === 'disk' ? `${g.where} is on the Sample Disk, which is write-protected.` : `${g.where} is on the CD-ROM, which can't be changed.`;
-    return this.copyToHardDisk(g.title, g.files, gam, g.catalogId, why);
+    return this.copyToHardDisk(g.title, g.files, gam, g.catalogId, why, freshCopy);
   }
 
   /** Copies a game into C:\GM (or into its installed folder, if it is one of those). */
@@ -112,27 +107,42 @@ export abstract class ComputerFolders extends ComputerDrives {
     gam: string | undefined,
     catalogId: string | undefined,
     why: string,
+    freshCopy = false,
   ): Promise<Project | undefined> {
     let existing: HdGame | undefined;
-    if (catalogId) {
+    if (catalogId && !freshCopy) {
       const folders = await this.hdGames();
-      const { copiesOf } = await import('../../editor/shell/homeCopies');
-      const [copy] = copiesOf(
+      const { copiesOf, needsCopyChoice } = await import('../../editor/shell/homeCopies');
+      const copies = copiesOf(
         catalogId,
         gam,
         folders.flatMap((f) => (f.copy ? [f.copy] : [])),
       );
+      const [copy] = copies;
+      if (needsCopyChoice(copies)) {
+        if (this.quiet) return undefined;
+        for (let i = 0; ; i = (i + 1) % copies.length) {
+          const candidate = folders.find((f) => f.projectId === copies[i].id)!;
+          const path = `C:\\GM\\${candidate.dir}`;
+          const key = await errorBox(this, `${path} - ${candidate.title}`.slice(0, 72), '(O)pen this project   (N)ext match   (E)xit');
+          if (key === 'O') return hdProject(candidate);
+          if (key !== 'N') return undefined;
+        }
+      }
       existing = copy ? folders.find((f) => f.projectId === copy.id) : folders.find((f) => f.source === 'installed' && f.catalog?.id === catalogId);
     }
     const dir = existing?.dir ?? dosDirName(gam ?? title);
     const destination = `C:\\GM\\${dir}`;
     const useCopy = existing?.source === 'project';
-    const action = useCopy ? `(O)pen your copy in ${destination}` : `(C)opy it to ${destination} on the hard disk`;
+    const action = freshCopy
+      ? '(C)reate a new copy on the hard disk'
+      : useCopy
+        ? `(O)pen your copy in ${destination}`
+        : `(C)opy it to ${destination} on the hard disk`;
     if (!this.quiet) {
       const r = await errorBox(this, why, `${action}   (E)xit`);
       if (r !== (useCopy ? 'O' : 'C') && r !== 'Enter') return undefined;
     }
-    this.copiedTo = destination;
     if (existing) return hdProject(existing);
     // the copy keeps a catalog game's DOS player look (an original game's player.json)
     const companion = catalogId && gam ? await (await import('../../dosPlayer/catalogPatches')).catalogCompanionById(catalogId, gam) : undefined;
