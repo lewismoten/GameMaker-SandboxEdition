@@ -42,6 +42,40 @@ function* attributeValues(markup, tags, name) {
     }
   }
 }
+// Each tag's attributes by lower-case name, in any quoting and order.
+function* tagAttributes(markup, tags) {
+  for (const tag of markup.matchAll(tags)) {
+    const found = new Map();
+    for (const a of tag[1].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g))
+      found.set(a[1].toLowerCase(), decode(a[2] ?? a[3] ?? a[4] ?? ''));
+    yield found;
+  }
+}
+// What makes a portable page claim this site's address: a canonical link, an og:url or twitter:url, or a
+// JSON-LD "url" or "@id" on this site, however it is written.
+function namesAddress(html) {
+  const markup = stripCommentsAndScripts(html);
+  for (const a of tagAttributes(markup, /<link\s+((?:[^>"']|"[^"]*"|'[^']*')*)>/gi))
+    if ((a.get('rel') ?? '').toLowerCase().split(/\s+/).includes('canonical')) return true;
+  for (const a of tagAttributes(markup, /<meta\s+((?:[^>"']|"[^"]*"|'[^']*')*)>/gi))
+    if ([a.get('property'), a.get('name')].some((k) => ['og:url', 'twitter:url'].includes((k ?? '').toLowerCase()))) return true;
+  const onSite = (v) => typeof v === 'string' && v.startsWith(BASE);
+  const claims = (v) =>
+    Array.isArray(v)
+      ? v.some(claims)
+      : v && typeof v === 'object'
+        ? Object.entries(v).some(([k, x]) => ((k === 'url' || k === '@id') && onSite(x)) || claims(x))
+        : false;
+  for (const m of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (!/\btype\s*=\s*["']?application\/ld\+json/i.test(m[1])) continue;
+    try {
+      if (claims(JSON.parse(m[2]))) return true;
+    } catch {
+      if ([...m[2].matchAll(/"(?:url|@id)"\s*:\s*"([^"]*)"/g)].some((x) => onSite(x[1].replace(/\\\//g, '/')))) return true;
+    }
+  }
+  return false;
+}
 function hasSection(target, fragment) {
   if (!idsByPage.has(target)) {
     const markup = stripCommentsAndScripts(readFileSync(target, 'utf8'));
@@ -78,7 +112,7 @@ for (const p of pages) {
     if (decode(desc).length < 50 || decode(desc).length > 160) problems.push(`${n}: description length ${decode(desc).length}`);
   }
   const portable = PORTABLE.has(n);
-  if (portable && (canon || /property="og:url"/.test(head))) problems.push(`${n}: portable page names an address`);
+  if (portable && namesAddress(h)) problems.push(`${n}: portable page names an address`);
   if (!noindex && !portable) {
     if (!canon) problems.push(`${n}: no canonical`);
     else if (!canon.startsWith(BASE)) problems.push(`${n}: canonical ${canon}`);
