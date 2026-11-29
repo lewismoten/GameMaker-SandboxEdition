@@ -74,15 +74,24 @@ export async function isModified(g: HdGame): Promise<boolean> {
   return g.source === 'installed' && !!(await loadProject(installedId(g.catalog!.id)));
 }
 
-/** The project behind a folder, creating your copy of an installed game on first use. */
-export async function hdProject(g: HdGame): Promise<Project> {
-  const id = g.source === 'project' ? g.projectId! : installedId(g.catalog!.id);
+/** A personal folder's project id, or the id reserved for an installed game's override. */
+export const hdProjectId = (g: HdGame): string => (g.source === 'project' ? g.projectId! : installedId(g.catalog!.id));
+
+/** Opens a saved project without creating a copy on disk. */
+export async function openSavedProject(id: string): Promise<Project | undefined> {
   const stored = await loadProject(id);
   if (stored) {
     const p = Project.fromFiles(stored.files, stored.record.name, id);
     p.gam = stored.record.gam;
     return p;
   }
+}
+
+/** The writable folder, creating an installed game's override on first change. */
+export async function hdProject(g: HdGame): Promise<Project> {
+  const id = hdProjectId(g);
+  const saved = await openSavedProject(id);
+  if (saved) return saved;
   const files = await loadHostedGame(g.catalog!);
   // your copy keeps the game's DOS player look (an original game's player.json), for PLAYHACK and Transfer
   const { catalogCompanionOf } = await import('../../dosPlayer/catalogPatches');

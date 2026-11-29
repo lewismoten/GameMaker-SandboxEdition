@@ -16,6 +16,8 @@ export class WorkArea {
   /** The file being edited (curfile), lower case, or ''. */
   curfile = '';
   private project?: Project;
+  /** Catalog media that supplied bytes in this folder before there was a saved copy. */
+  private originalId?: string;
 
   constructor(private h: RetroHost) {
     this.folder = gameArea(h);
@@ -61,6 +63,7 @@ export class WorkArea {
       return null;
     }
     this.useFolder(picked, source.project);
+    this.originalId = source.originalId;
     this.curfile = picked.name.toLowerCase();
     return bytes.slice();
   }
@@ -79,7 +82,7 @@ export class WorkArea {
       const r = await errorBox(this.h, `${name.toUpperCase()} already exists.  Write over it?`, '(Y)es  (N)o');
       if (r !== 'Y') return false;
     }
-    const project = await this.writable(picked, true);
+    const project = await this.writable(picked, this.sameFolder(picked) ? this.originalId : undefined);
     if (!project) return false;
     project.files.set(name, bytes);
     await project.saveNow();
@@ -89,10 +92,17 @@ export class WorkArea {
   }
 
   /** Writes a file by name into the current game folder (fopen/fwrite). */
-  async write(name: string, bytes: Uint8Array): Promise<boolean> {
-    const project = await this.writable(this.folder, true);
+  async write(name: string, bytes: Uint8Array, confirmedCopy = false): Promise<boolean> {
+    let originalId = this.originalId;
+    if (confirmedCopy && !this.project && !originalId && this.curfile) {
+      // The leave dialog offered a new copy for a named disk buffer already open before a WorkArea read.
+      const game = await this.h.gameIn(this.folder.drive, this.folder.parts);
+      if (game?.files.has(this.curfile)) originalId = game.catalogId;
+    }
+    const project = await this.writable(this.folder, originalId);
     if (!project) return false;
     this.project = project;
+    this.originalId = undefined;
     project.files.set(name.toLowerCase(), bytes);
     await project.saveNow();
     unlockAchievement('make-save');
@@ -104,16 +114,19 @@ export class WorkArea {
     const source = await this.source(this.folder);
     if (!source) return undefined;
     this.project = source.project;
-    return source.files.get(name)?.slice();
+    const bytes = source.files.get(name);
+    if (bytes) this.originalId = source.originalId;
+    return bytes?.slice();
   }
 
   private async source(at: Folder) {
-    if (this.project && this.sameFolder(at)) return { project: this.project, files: this.project.files };
+    if (this.project && this.sameFolder(at)) return { project: this.project, files: this.project.files, originalId: undefined };
     const game = await this.h.gameIn(at.drive, at.parts);
     if (!game) return undefined;
-    if (game.kind === 'shareware' && !game.free) return { files: game.files, project: undefined };
-    const project = await this.h.editableGameIn(at.drive, at.parts, { game });
-    return project && { project, files: project.files };
+    // Keep reading the original once it supplied the buffer, even if a copy appears.
+    const usingOriginal = this.originalId && this.sameFolder(at) && this.originalId === game.catalogId;
+    const project = usingOriginal ? undefined : await this.h.savedDesignerProject(game);
+    return { project, files: project?.files ?? game.files, originalId: project ? undefined : game.catalogId };
   }
 
   /** delany */
@@ -132,13 +145,14 @@ export class WorkArea {
   }
 
   /** The project behind a folder, copied to the hard disk first if it is read-only. */
-  private async writable(at: Folder, freshCopy = false): Promise<Project | undefined> {
+  private async writable(at: Folder, originalId?: string): Promise<Project | undefined> {
     if (this.project && this.sameFolder(at)) return this.project;
-    return this.h.editableGameIn(at.drive, at.parts, { freshCopy });
+    return this.h.editableGameIn(at.drive, at.parts, originalId);
   }
 
   useFolder(at: Folder, project?: Project): void {
     this.project = project;
+    this.originalId = undefined;
     this.curfile = '';
     this.folder = { drive: at.drive, parts: [...at.parts] };
   }

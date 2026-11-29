@@ -59,3 +59,6 @@ __pycache__/
 .leak-patterns.local
 release-out/
 /web/public/pocket/fw/*/
+
+# Agent run reports belong in the agent's scratchpad, never the repository root (test/repoRootNotes.test.ts).
+/REPORT.md
