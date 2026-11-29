@@ -8,6 +8,13 @@ regressions beside game source run in the normal suite. Use `vitest run ../games
 from `web/` to run those tests alone. Full runs use at most two workers to leave CPU for
 Chromium, Vite and game simulations. The fast suite uses Vitest’s default worker count.
 
+`malformedReaders.test.ts` feeds every file reader and the importer cut, bit-flipped,
+padded, huge-header and odd copies of real `cd/gameware` files (built by `malformedCases.ts`)
+and requires each to return or throw a plain Error, quickly, without a big heap jump. A case
+that fails today goes in its `KNOWN` list as an expected failure. `malformedFiles.test.ts`
+keeps the cases `npm run fuzz:files` found; that seeded child-process runner is the place to
+search for hangs, which an in-process test can't stop.
+
 `fakeProjectDb.ts` supplies an in-memory IndexedDB projects store for storage and
 editor tests. Transactions run in creation order, including writes queued by a
 read’s success handler before the transaction completes.

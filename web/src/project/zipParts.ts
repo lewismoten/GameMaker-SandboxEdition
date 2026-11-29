@@ -78,8 +78,35 @@ export function encodePart(zip: Uint8Array, shared: SharedRange[]): Uint8Array {
 export function decodePart(part: Uint8Array): { header: PartHeader; own: Uint8Array } {
   if (part.length < 9 || MAGIC.some((m, i) => part[i] !== m) || part[4] !== VERSION) throw new Error('zipParts: not a .zpart file');
   const length = new DataView(part.buffer, part.byteOffset, part.byteLength).getUint32(5, true);
-  const header = JSON.parse(new TextDecoder().decode(part.subarray(9, 9 + length))) as PartHeader;
-  return { header, own: part.subarray(9 + length) };
+  if (length > part.length - 9) throw new Error('zipParts: the .zpart header is cut short');
+  let header: PartHeader;
+  try {
+    header = JSON.parse(new TextDecoder().decode(part.subarray(9, 9 + length))) as PartHeader;
+  } catch {
+    throw new Error('zipParts: the .zpart header is damaged');
+  }
+  const own = part.subarray(9 + length);
+  checkHeader(header, own.length);
+  return { header, own };
+}
+
+const count = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
+
+/** Throws unless the header's ranges are in order, inside the ZIP, and add up with the own bytes to its size, so
+ * joinPart never allocates or copies past what the file holds. */
+function checkHeader(header: PartHeader, own: number) {
+  if (typeof header !== 'object' || header === null || !count(header.size) || !Array.isArray(header.shared)) {
+    throw new Error('zipParts: the .zpart header is damaged');
+  }
+  let end = 0;
+  for (const range of header.shared as unknown[]) {
+    if (!Array.isArray(range) || !count(range[0]) || !count(range[1]) || typeof range[2] !== 'string' || range[0] < end) {
+      throw new Error('zipParts: the .zpart header has a damaged shared range');
+    }
+    end = range[0] + range[1];
+    own += range[1];
+  }
+  if (end > header.size || own !== header.size) throw new Error('zipParts: the .zpart file is the wrong length');
 }
 
 /** The ZIP again, from a .zpart file and its shared data by name. */
