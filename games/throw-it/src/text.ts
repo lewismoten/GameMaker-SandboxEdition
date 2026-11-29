@@ -46,6 +46,8 @@ Made with GAME-MAKER 3.0 from Recreational Software Designs.
 One of the Starters: small games that each show one idea.
 
 Music re-scored with OpenAI Codex from the original tune and B section by Claude.
+
+Held-rise jump and bot timing by Claude Opus 5.5, directed by Lewis Moten.
 `),
 );
 
