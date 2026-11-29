@@ -33,6 +33,9 @@ dialog.modal:has(.tr-dialog) {
   font-weight: 700;
 }
 .tr-panel {
+  /* positioned, so its screen-reader captions and grade words (.sr-only, absolute) stay inside this scrolling box
+     instead of stretching the whole dialog's scroll area past the window */
+  position: relative;
   max-height: 60vh;
   overflow-y: auto;
 }
