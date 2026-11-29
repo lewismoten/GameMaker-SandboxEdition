@@ -26,7 +26,8 @@
   }
   .topbar {
     gap: 6px;
-    padding: 6px 8px;
+    --topbar-pad-y: 6px;
+    --topbar-pad-x: 8px;
   }
   .topbar .brand-title {
     display: inline-flex;
@@ -60,7 +61,8 @@
     white-space: nowrap;
   }
   .topbar {
-    padding: 3px 12px;
+    --topbar-pad-y: 3px;
+    --topbar-pad-x: 12px;
   }
 }
 
@@ -105,6 +107,15 @@
   background: var(--panel);
   color: var(--text);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  /* a phone held sideways is about 390px tall and the menu about 645px: it scrolls inside itself,
+     ending above the screen's bottom edge (and its home indicator), so the page never has to */
+  max-height: calc(100vh - 62px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 62px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.topbar .topbar-menu > * {
+  flex: none; /* scrolling, not squeezing, when the menu is capped */
 }
 .topbar .topbar-menu > button,
 .topbar .topbar-menu > a {
@@ -335,7 +346,8 @@
 @media (max-width: 489px) {
   .topbar {
     gap: 4px;
-    padding: 6px;
+    --topbar-pad-y: 6px;
+    --topbar-pad-x: 6px;
   }
   .topbar > :nth-child(2) {
     display: none; /* the open game's name had a few pixels left here: only a cut-off letter or a lone … */

@@ -156,7 +156,12 @@ a {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 16px;
+  /* the media queries in edition.css set only these two; the bar's controls also clear a notch, a
+     rounded corner or a status bar (the env() insets are 0 where a device reports none) */
+  --topbar-pad-y: 8px;
+  --topbar-pad-x: 16px;
+  padding: max(var(--topbar-pad-y), env(safe-area-inset-top, 0px)) max(var(--topbar-pad-x), env(safe-area-inset-right, 0px)) var(--topbar-pad-y)
+    max(var(--topbar-pad-x), env(safe-area-inset-left, 0px));
   background: var(--title-bg);
   color: var(--title-text);
 }
