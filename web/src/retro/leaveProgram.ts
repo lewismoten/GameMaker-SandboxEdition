@@ -25,12 +25,13 @@ export async function leaveProgram(pc: Computer | undefined, o: LeaveOptions): P
   }
   const open = pc.designer;
   let saveAs = '';
+  let saveToCopy = false;
   if (open && !open.saved && open.contents().length) {
     // A buffer already tied to a project saves there, even when the picker still shows the CD.
     const at = open.work.folder.drive;
-    const readOnly = !open.work.projectName && (at === 'D' || (at === 'A' && o.readOnlyA) || (at === 'C' && open.work.folder.parts[0] === 'DOWNLOAD'));
+    saveToCopy = !open.work.projectName && (at === 'D' || (at === 'A' && o.readOnlyA) || (at === 'C' && open.work.folder.parts[0] === 'DOWNLOAD'));
     const { askSaveFirst } = await import('./saveFirst');
-    const answer = await askSaveFirst(open, readOnly);
+    const answer = await askSaveFirst(open, saveToCopy);
     if (answer === null) return false;
     saveAs = answer;
   }
@@ -41,7 +42,7 @@ export async function leaveProgram(pc: Computer | undefined, o: LeaveOptions): P
     let saved = false;
     try {
       for (const c of contents) {
-        saved = await open.work.write(`${saveAs}.${c.ext}`, c.bytes);
+        saved = await open.work.write(`${saveAs}.${c.ext}`, c.bytes, saveToCopy);
         if (!saved) break;
       }
     } catch {

@@ -15,7 +15,7 @@ import { errorBox, askText } from './text/textUi';
 import type { PlayerHandle } from '../player/player';
 import { deskJoystick } from '../input/deskJoystick';
 import { GameFiles } from '../project/files';
-import { loadProject, loadSaveData } from '../project/storage';
+import { loadSaveData } from '../project/storage';
 import { Project } from '../editor/core/project';
 import { kindOf } from '../editor/core/project';
 import { Vga } from '../vga/shared/vga';
@@ -620,7 +620,7 @@ export class Computer extends ComputerFolders {
   }
 
   /** Makes the disk in A: editable, formatting blank disks and copying originals. */
-  async writableProject(freshCopy = false): Promise<Project | undefined> {
+  async writableProject(originalId?: string): Promise<Project | undefined> {
     const d = this.inserted;
     if (!d) {
       if (this.quiet) return undefined;
@@ -643,13 +643,8 @@ export class Computer extends ComputerFolders {
       return undefined;
     }
     if (d.disk.writeProtected)
-      return this.copyToHardDisk(d.disk.title, d.files, d.disk.gam, d.disk.catalog?.id, `${d.disk.title}: the disk is write-protected.`, freshCopy);
-    const stored = d.disk.projectId ? await loadProject(d.disk.projectId) : undefined;
-    if (!stored) return undefined;
-    const project = Project.fromFiles(stored.files, stored.record.name, d.disk.projectId);
-    project.gam = stored.record.gam;
-    d.files = project.files;
-    return project;
+      return this.copyToHardDisk(d.disk.title, d.files, d.disk.gam, d.disk.catalog?.id, `${d.disk.title}: the disk is write-protected.`, originalId);
+    return this.openProjectDisk(d);
   }
 
   // ---- game folders -----------------------------------------------------------------
