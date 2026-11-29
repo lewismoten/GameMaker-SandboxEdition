@@ -8,7 +8,7 @@
  "segments": [
   {
    "scene": 2,
-   "keys": "KU0UzStNI80rTSjNAzkUuQNNBc0DTQ7NKBwDnBgcA5waTQY5ArkZzQNNCs0rTR7NA00="
+   "keys": "KU0UzStNI80rTSjNAzkUuQhNBc0DTQ7NKBwDnBgcA5waTQY5CLkZzQNNCs0rTR7NA00="
   },
   {
    "scene": 3,
@@ -27,7 +27,7 @@
  ],
  "timeline": {
   "fps": 60,
-  "frames": 8816,
+  "frames": 9334,
   "chapters": [
    {
     "title": "Opening",
@@ -46,18 +46,18 @@
    },
    {
     "title": "Level 2: Slow and Soft",
-    "frame": 3683,
-    "time": 61383.33333333013
+    "frame": 3720,
+    "time": 61999.999999996704
    },
    {
     "title": "Ending",
-    "frame": 5535,
-    "time": 92250.00000000396
+    "frame": 5572,
+    "time": 92866.6666666708
    },
    {
     "title": "Credits",
-    "frame": 7742,
-    "time": 129033.333333348
+    "frame": 7779,
+    "time": 129650.00000001484
    }
   ]
  }

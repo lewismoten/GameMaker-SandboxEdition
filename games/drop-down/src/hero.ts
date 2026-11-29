@@ -23,7 +23,7 @@ const PUSH = 3;
 
 /** HERO.CHR: the kit's hero with Enter hitting. */
 export function buildHitter(heroBlocks: Parameters<typeof buildHero>[0]): Character {
-  const ch = buildHero(heroBlocks);
+  const ch = buildHero(heroBlocks, { heldRise: { push: 12 } });
   const s = ch.sequences[SEQ.throw];
   const [windUp, release, follow] = s.frames;
   const birth = { ...emptyFrame(), x: 0, y: 20, pic1: SWING, pic2: MONBL, pause: 0 };

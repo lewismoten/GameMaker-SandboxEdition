@@ -8,11 +8,11 @@
  "segments": [
   {
    "scene": 2,
-   "keys": "AU0jzQNNHs0DTQM5ArkKzQ1NDc0EHAOcPBwDnDwcA5w8Swg5ArkPywhNCs0DHAOcPBwDnFpNVM0DTQ=="
+   "keys": "AU0jzQNNHs0DTQM5CLkKzQNNDc0EHAOcPBwDnDwcA5w8Swg5CLkPywNNCs0DHAOcPBwDnFpNVM0DTQ=="
   },
   {
    "scene": 3,
-   "keys": "AU03zQNND80DTQM5ArkKzQ1NDc0EHAOcDBwDnAwcA5wqHAOcFhwDnDpLCDkCuQ/LCE0KzQMcA5wWHAOcQhwDnBYcA5xATWjNA00="
+   "keys": "AU03zQNND80DTQM5CLkKzQNNDc0EHAOcDBwDnAwcA5wqHAOcFhwDnDpLCDkIuQ/LA00KzQMcA5wWHAOcQhwDnBYcA5xATWjNA00="
   }
  ],
  "chapters": [
@@ -27,7 +27,7 @@
  ],
  "timeline": {
   "fps": 60,
-  "frames": 10233,
+  "frames": 10695,
   "chapters": [
    {
     "title": "Opening",
@@ -46,18 +46,18 @@
    },
    {
     "title": "Level 2: Ouch, Wait",
-    "frame": 4534,
-    "time": 75566.66666666577
+    "frame": 4525,
+    "time": 75416.66666666573
    },
    {
     "title": "Ending",
-    "frame": 6949,
-    "time": 115816.66666667748
+    "frame": 6930,
+    "time": 115500.00000001072
    },
    {
     "title": "Credits",
-    "frame": 9159,
-    "time": 152650.0000000027
+    "frame": 9140,
+    "time": 152333.33333333622
    }
   ]
  }
