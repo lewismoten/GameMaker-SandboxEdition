@@ -60,7 +60,7 @@ class MonsterMaker extends MonsterMovement {
     const h = this.h;
     const sc = h.screen;
     // Set up colors as default.pal, and then the hardware palette if fails
-    const def = (await h.gameIn(this.work.folder.drive, this.work.folder.parts))?.files.get('default.pal');
+    const def = await this.work.read('default.pal');
     if (def) this.colors = bytes2pal(def);
     this.initalldata();
     let choice = 1;

@@ -38,7 +38,7 @@ class CharacterMaker extends CharacterInventory {
     const h = this.h;
     const sc = h.screen;
     // Set up colors as default.pal, or Andy's palette if default.pal doesn't exist.
-    const def = (await h.gameIn(this.work.folder.drive, this.work.folder.parts))?.files.get('default.pal');
+    const def = await this.work.read('default.pal');
     if (def) this.colors = bytes2pal(def);
     let choice = 1;
     do {

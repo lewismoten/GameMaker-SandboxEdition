@@ -1,38 +1,15 @@
 // Keeping games received from another site. Edit offers a held copy, while play reuses
 // only an unchanged copy previously kept for play from the same origin.
+import { receivedGames, rememberReceipt } from './receipts';
 import { alreadyHave } from '../imported/alreadyHave';
 import { fingerprintOfFiles, sameGame } from '../imported/fingerprint';
-import { allNotes, noteOf, type GameNote } from '../imported/gameNotes';
+import { allNotes, noteOf, setNote, type GameNote } from '../imported/gameNotes';
 import { noteImport } from '../imported/noteMoves';
 import { listProjects, loadProject, newId, saveProject } from '../project/storage';
 import { setImported } from '../editor/shell/homeOrigin';
 import { LinkError, keptName, type Mode } from './protocol';
 import type { UnpackedGame } from './unpack';
 import type { GameFiles } from '../project/files';
-
-const KEY = 'gm-received';
-
-interface Received {
-  origin: string;
-  mode: Mode;
-  at: number;
-}
-
-function read(): Record<string, Received> {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Received>;
-  } catch {
-    return {};
-  }
-}
-
-function remember(id: string, r: Received): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ ...read(), [id]: r }));
-  } catch {
-    /* not remembered: the next play keeps another copy */
-  }
-}
 
 /** The project's files are exactly these. */
 function sameFiles(a: GameFiles, b: GameFiles): boolean {
@@ -48,7 +25,7 @@ function sameFiles(a: GameFiles, b: GameFiles): boolean {
 
 /** A copy of this game from this origin, kept for play earlier and unchanged since. */
 async function earlierCopy(game: UnpackedGame, origin: string): Promise<string | undefined> {
-  for (const [id, r] of Object.entries(read())) {
+  for (const [id, r] of Object.entries(receivedGames())) {
     if (r.origin !== origin || r.mode !== 'play') continue;
     const p = await loadProject(id).catch(() => undefined);
     if (p && p.record.gam === game.gam && sameFiles(p.files, game.files)) return id;
@@ -58,7 +35,7 @@ async function earlierCopy(game: UnpackedGame, origin: string): Promise<string |
 
 /** The most recently saved matching import, including copies made before fingerprints were kept. */
 export async function heldEditCopy(game: UnpackedGame, origin: string) {
-  const received = read();
+  const received = receivedGames();
   const notes = allNotes();
   const saved = await listProjects().catch(() => {
     throw new LinkError('This browser could not check your saved games for an existing copy.', 'storage');
@@ -78,12 +55,13 @@ export async function keepGame(game: UnpackedGame, origin: string, mode: Mode, c
   const again = chosenCopy ?? (mode === 'play' ? await earlierCopy(game, origin) : undefined);
   const fingerprint = fingerprintOfFiles(Object.fromEntries(game.files.entries()));
   if (again) {
-    if (!noteOf(again).fingerprint) {
+    const note = noteOf(again);
+    if (!note.fingerprint) {
       // An old edit copy can match by filename alone. Verify its contents before attaching a fingerprint.
       const stored = chosenCopy ? await loadProject(again) : undefined;
       if (chosenCopy && !stored) throw new LinkError('That copy is no longer in this browser.', 'storage');
-      if (!stored || sameGame(fingerprintOfFiles(stored.record.files), fingerprint)) noteImport(again, origin, fingerprint);
-    }
+      if (!stored || sameGame(fingerprintOfFiles(stored.record.files), fingerprint)) setNote(again, { fingerprint, source: noteOf(again).source ?? origin });
+    } else if (!note.source) setNote(again, { source: origin });
     return again;
   }
   const id = newId();
@@ -94,6 +72,6 @@ export async function keepGame(game: UnpackedGame, origin: string, mode: Mode, c
   }
   noteImport(id, origin, fingerprint);
   setImported(id, true);
-  remember(id, { origin, mode, at: Date.now() });
+  rememberReceipt(id, { origin, mode, at: Date.now() });
   return id;
 }

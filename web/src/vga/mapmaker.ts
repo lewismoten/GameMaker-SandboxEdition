@@ -67,7 +67,7 @@ class MapMaker extends MapMakerPaint {
     const h = this.h;
     const sc = h.screen;
     // Set up colors as default.pal, and the start colors if there is none.
-    const def = (await h.gameIn(this.work.folder.drive, this.work.folder.parts))?.files.get('default.pal');
+    const def = await this.work.read('default.pal');
     if (def) this.colors = pal2colors(def);
     let choice = 1;
     do {

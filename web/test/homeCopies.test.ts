@@ -7,9 +7,9 @@ const origins: Record<string, string> = { a: 'cd:nebula', b: 'cd:pipemare' };
 const origin = (id: string) => origins[id];
 
 describe('copies of a catalog game', () => {
-  it('finds copies made from it, newest first', () => {
+  it('ranks verified copies before newer filename-only matches', () => {
     const list = [p('a', 'nebula.gam', 1), p('c', 'other.gam', 3), p('a2', 'NEBULA.GAM', 5)];
-    expect(copiesOf('cd:nebula', 'nebula.gam', list, origin).map((c) => c.id)).toEqual(['a2', 'a']);
+    expect(copiesOf('cd:nebula', 'nebula.gam', list, origin).map((c) => c.id)).toEqual(['a', 'a2']);
   });
 
   it('a copy made from another game with the same .gam name is not one', () => {

@@ -1,7 +1,6 @@
 // Opening up a scene (expandscene and friends): the files a start, end or adventure scene
 // uses, its scroll settings and description, and moving it on the world map.
 import { MENUATTR, SHADATTR, errorBox, vertMenu } from '../../retro/text/textUi';
-import { browseFile } from '../../retro/dos/picker';
 import { ADVTYPE, ENDTYPE, NOSCENE, STARTTYPE } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { SIZEX, SIZEY } from '../shared/vga';
 import { BLACK, GREEN } from '../shared/facelift';
@@ -215,7 +214,7 @@ export abstract class IntegratorScenes extends IntegratorDraw {
    */
   protected async getfname(question: string, exts: string[]): Promise<string> {
     const h = this.h;
-    const picked = await browseFile(h, h.fs, question, exts, this.gameArea);
+    const picked = await this.work.browse(question, exts, this.gameArea);
     if (!picked) return '';
     if (!sameFolder(picked, this.gameArea)) {
       if (!isGameFolder(this.gameArea)) {

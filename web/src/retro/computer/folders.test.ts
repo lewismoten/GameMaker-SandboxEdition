@@ -36,7 +36,6 @@ it.each([true, false])('reopens the personal folder including a legacy copy (rec
   vi.mocked(errorBox).mockResolvedValue('O');
   const pc = folders(['NEBULA']);
   expect((await pc.editableGameIn('D', ['GM', 'NEBULA']))?.id).toBe(mine.id);
-  expect(pc.copiedTo).toBe('C:\\GM\\NEBULA1');
   expect(errorBox).toHaveBeenCalledWith(pc, expect.any(String), expect.stringContaining('(O)pen your copy in C:\\GM\\NEBULA1'));
   expect(saveProject).not.toHaveBeenCalled();
 });
@@ -47,7 +46,7 @@ it('uses the installed folder when there is no personal copy', async () => {
   vi.mocked(errorBox).mockResolvedValue('C');
   const pc = folders(['NEBULA']);
   expect((await pc.editableGameIn('D', ['GM', 'NEBULA']))?.id).toBe('hd-nebula');
-  expect(pc.copiedTo).toBe('C:\\GM\\NEBULA');
+  expect(errorBox).toHaveBeenCalledWith(pc, expect.any(String), expect.stringContaining('(C)opy it to C:\\GM\\NEBULA'));
   expect(saveProject).not.toHaveBeenCalled();
 });
 
@@ -56,7 +55,6 @@ it('can exit the prompt without opening or creating a project', async () => {
   vi.mocked(errorBox).mockResolvedValue('E');
   const pc = folders([]);
   expect(await pc.editableGameIn('D', ['GM', 'NEBULA'])).toBeUndefined();
-  expect(pc.copiedTo).toBeUndefined();
   expect(loadProject).not.toHaveBeenCalled();
   expect(saveProject).not.toHaveBeenCalled();
 });
@@ -68,4 +66,17 @@ it('creates a copy with its catalog origin when a same-named game belongs to ano
   expect((await folders([]).editableGameIn('D', ['GM', 'NEBULA']))?.id).toBe('fresh');
   expect(saveProject).toHaveBeenCalledOnce();
   expect(originId('fresh')).toBe(cd.id);
+});
+
+it('requires a choice between two filename-only DOS folders', async () => {
+  vi.mocked(listProjects).mockResolvedValue([{ ...mine, id: 'other', name: 'Other', updated: 2 }, mine]);
+  vi.mocked(loadProject).mockImplementation(async (id) => ({ record: { ...mine, id, files: {} }, files, damage: [] }));
+  const pc = folders([]);
+  pc.quiet = true;
+  expect(await pc.editableGameIn('D', ['GM', 'NEBULA'])).toBeUndefined();
+  expect(loadProject).not.toHaveBeenCalled();
+  pc.quiet = false;
+  vi.mocked(errorBox).mockResolvedValueOnce('N').mockResolvedValueOnce('O');
+  expect((await pc.editableGameIn('D', ['GM', 'NEBULA']))?.id).toBe(mine.id);
+  expect(errorBox).toHaveBeenLastCalledWith(pc, expect.stringContaining(mine.name), expect.stringContaining('(O)pen'));
 });

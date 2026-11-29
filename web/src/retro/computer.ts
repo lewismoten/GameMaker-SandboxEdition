@@ -620,7 +620,7 @@ export class Computer extends ComputerFolders {
   }
 
   /** Makes the disk in A: editable, formatting blank disks and copying originals. */
-  async writableProject(): Promise<Project | undefined> {
+  async writableProject(freshCopy = false): Promise<Project | undefined> {
     const d = this.inserted;
     if (!d) {
       if (this.quiet) return undefined;
@@ -643,7 +643,7 @@ export class Computer extends ComputerFolders {
       return undefined;
     }
     if (d.disk.writeProtected)
-      return this.copyToHardDisk(d.disk.title, d.files, d.disk.gam, d.disk.catalog?.id, `${d.disk.title}: the disk is write-protected.`);
+      return this.copyToHardDisk(d.disk.title, d.files, d.disk.gam, d.disk.catalog?.id, `${d.disk.title}: the disk is write-protected.`, freshCopy);
     const stored = d.disk.projectId ? await loadProject(d.disk.projectId) : undefined;
     if (!stored) return undefined;
     const project = Project.fromFiles(stored.files, stored.record.name, d.disk.projectId);
