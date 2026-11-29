@@ -9,7 +9,7 @@ export const STORY = wrap(`
 
 Some sand is soft.
 
-A small explorer in a red beanie has two short rooms. In the first, a patch of sand ripples under her feet if she stands still, and then gives way. In the second, stepping stones cross a wide patch, and dark wet sand gives way sooner.
+A small explorer in a red beanie has two short rooms. In the first, a patch of sand ripples under their feet if they stand still, and then gives way. In the second, stepping stones cross a wide patch, and dark wet sand gives way sooner.
 
 Keep your feet moving. Rest on a stone.
 

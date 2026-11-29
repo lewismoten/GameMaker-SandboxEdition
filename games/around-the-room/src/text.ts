@@ -11,7 +11,7 @@ export const STORY = wrap(`
 
 A room has four sides, and a hero can walk on every one of them.
 
-${HERO} starts on the floor. Then she walks up the left wall, along the ceiling upside down, and down the right wall.
+${HERO} starts on the floor. Then they walk up the left wall, along the ceiling upside down, and down the right wall.
 
 Every level is a short walk with blocks to jump over and trenches to jump across, the same jumps each time. But each wall is turned, and your hands have to keep up.
 
@@ -27,7 +27,7 @@ export const HOWTO = wrap(`
 
 The arrows always mean the way they point on the screen. On the left wall, Up walks up the wall. On the ceiling, Right walks right.
 
-Space pushes ${HERO} away from the wall and the pull brings her back.
+Space pushes ${HERO} away from the wall and the pull brings them back.
 
 Nothing here can hurt you. Take the coins and walk into the door at the end of each level.
 
