@@ -317,6 +317,24 @@ describe('quick switcher', () => {
     }
   });
 
+  it.each([false, true])('counts scenes showing an animation source through nested slide shows (direct use: %s)', (direct) => {
+    const p = project();
+    p.files.set('intro.fli', new Uint8Array());
+    p.setExtras('intro.fli', 'scene', { background: { kind: 'picture', file: 'PHOTO.GIF' } });
+    p.files.set('inner.lst', serializeSlideList([{ name: 'INTRO.FLI' }]));
+    p.files.set('outer.lst', serializeSlideList([{ name: 'INNER.LST' }]));
+    const game = newGame('Test');
+    for (let i = 0; i < 5; i++) {
+      const scene = emptyScene(ADVTYPE);
+      scene.files[9] = 'outer.lst';
+      if (direct && i === 0) scene.files[10] = 'photo.gif';
+      game.scenes.push(scene);
+    }
+    p.saveGame(game);
+    expect(deleteMessage(p, 'photo.gif')).toContain(direct ? 'It is shared: it goes missing in all 5 places.' : 'intro.fli is used in 5 places.');
+    expect(replaceMessage(p, 'photo.gif', 'next.gif')).toContain(direct ? 'It is shared: it changes in all 5 places.' : 'intro.fli is used in 5 places.');
+  });
+
   it.each([0, 4])('keeps an unused backdrop as a place alongside %s scenes using another backdrop', (count) => {
     const p = project();
     for (const file of ['view.bkd', 'unused.bkd']) p.files.set(file, serializeBackdrop({ x: 0, y: 0, gif: 'PHOTO.GIF' }));
