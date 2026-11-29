@@ -31,7 +31,7 @@ for (const fixture of [
   });
 }
 
-it('keeps DOS player controls at least 44px tall in touch landscape', async () => {
+it('keeps DOS player touch targets at least 44px in both dimensions in landscape', async () => {
   const page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true });
   try {
     const directions = ['left', 'up', 'down', 'right'];
@@ -51,8 +51,13 @@ it('keeps DOS player controls at least 44px tall in touch landscape', async () =
       ...directions.map((d) => page.getByRole('button', { name: `Move ${d}` })),
       page.getByRole('combobox', { name: 'Move' }),
     ]) {
-      const sizes = await control.evaluate((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el).minHeight)]);
-      expect.soft(Math.min(...sizes), `${String(control)} height and min-height: ${sizes.join(', ')}`).toBeGreaterThanOrEqual(44);
+      const { width, height, minHeight } = await control.evaluate((el) => {
+        const { width, height } = el.getBoundingClientRect();
+        return { width, height, minHeight: parseFloat(getComputedStyle(el).minHeight) };
+      });
+      expect.soft(width, `${String(control)} width`).toBeGreaterThanOrEqual(44);
+      expect.soft(height, `${String(control)} height`).toBeGreaterThanOrEqual(44);
+      expect.soft(minHeight, `${String(control)} min-height`).toBeGreaterThanOrEqual(44);
     }
   } finally {
     await page.close();
