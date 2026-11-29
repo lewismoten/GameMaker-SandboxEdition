@@ -115,10 +115,11 @@ preserve what was there.
     in a worktree (an agent's starts from `master`, and `develop` may be checked out
     elsewhere): `git fetch origin && git switch -c feature/<short-name> origin/develop`.
     Check with `git merge-base --is-ancestor origin/develop HEAD` before the first commit.
-  - finish, once its checks pass: bring `develop` in first and settle any conflicts on the
-    feature branch (`git merge develop`), then
-    `git switch develop && git pull --ff-only && git merge --no-ff feature/<short-name> && git push origin develop`,
-    so the other agents can pull it. Then delete the feature branch, locally and on origin
+  - finish in the feature worktree. Run `git fetch origin && git merge origin/develop` on the
+    feature branch and settle any conflicts there. Once its checks pass, run
+    `git switch --detach origin/develop && git merge --no-ff feature/<short-name> && git push origin HEAD:develop`.
+    If another push advances `develop` first, switch back to the feature branch and repeat
+    the finish steps. After the push succeeds, delete the feature branch locally and on origin
     (`git branch -d feature/<short-name> && git push origin --delete feature/<short-name>`),
     unless work on it is still going on.
   - an agent you start (a subagent, a worktree) gets its own `feature/` branch from `develop`
@@ -142,9 +143,9 @@ preserve what was there.
   bundled Chromium, no `channel`, closed in a `finally`) against it. For production checks, use a scratch build
   (`vite build --outDir <tmp>`) previewed on another port, and stop it afterwards. Edits to
   `web/index.html` and `web/vite.config.ts` should be rare and deliberate. That server serves
-  the main checkout, so don't switch branches, merge, pull or rebuild games there: do it in your
-  own worktree of `origin/develop` (or build into `GAME_DISK_OUT=<scratch>`). Merge gates and
-  other tools run from their own worktree too, and never need the main checkout updated.
+  the main checkout. Use your own worktree of `origin/develop` for branch switches, merges,
+  pulls and game rebuilds. Merge gates and other tools run from their own worktree too,
+  and never need the main checkout updated.
 - **Formatting and lint:** run `npm run format` and `npm run lint` (from `web/`) before
   committing. The configs are the style source of truth: `.prettierrc.json` and
   `.prettierignore` at the root, and `web/eslint.config.js`. Writing
@@ -310,8 +311,9 @@ preserve what was there.
 - **Jumping and scrolling:** no jumping again before landing unless the game means it (a jet
   pack, a special ability). The kit hero's held-rise jump is the model (`heldRise`;
   `games/kit/midairJump.ts` lists heroes that can jump again). Space jumps, Enter fires, and
-  heroes fire the way they face (`facingCheck.ts`). PLAYGAME's scroll never snaps back after a
-  jump, so design levels around it. Fix these in hero data and the kit, not one level at a time.
+  heroes fire the way they face (`facingCheck.ts`). Design jumps around PLAYGAME's scroll thresholds.
+  `ChangeScroll` uses the hero's screen position, so landing alone doesn't recenter the view (`code/GM/PLAYGAME.C:3910`).
+  Fix these in hero data and the kit, not one level at a time.
 - **Voice clips:** a level's ending voice must play to the end (the next scene's intro cuts
   it). Bots wait for clips (`sim.waitForClip()`). Score and pickup sounds must not cut voices.
 
@@ -341,7 +343,9 @@ Run format, lint, tsc and vitest. Run the game checks above for any game you tou
 art, printables and screens, and listen to voices, before calling them done. Look at art as a
 stranger would, at 1x and zoomed, for what a child would point out: a trail that reads as a
 body function, rude shapes, crosses, swastikas in tiled maps, look-alikes of famous
-characters (`npm run dast -- <id>` renders it all). Then report what
+characters. From the built disk, `npm run dast -- <id>` renders GIFs, block and sprite
+sheets, and scene maps. It shows every frame of FLIs up to 48 frames long and 48 evenly
+spaced frames from longer ones. Inspect printables outside the disk separately. Then report what
 changed, the commits, how you verified it, and anything left undone, keeping checks that
 passed apart from what still needs a live test, and any server, browser or vite-node run you
 started and couldn't stop (never port 5173). Give times in a timeline with the weekday and
