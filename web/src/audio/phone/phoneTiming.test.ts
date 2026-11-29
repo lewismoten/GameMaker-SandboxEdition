@@ -33,7 +33,7 @@ it('pauses between the clock greeting and the time, then uses short gaps inside 
     }),
   };
   vi.mocked(audioContext).mockReturnValue(ctx as unknown as AudioContext);
-  vi.stubGlobal('fetch', async () => new Response(new ArrayBuffer(0)));
+  vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) }));
 
   const text = `${TIME_LEAD} ${timeSentence(4, 5, 20)}`;
   const call = new AbortController();

@@ -1,6 +1,7 @@
 // A damaged stored project opens with every intact file and a plain list of what is broken.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+import { fakeProjectDb, type ProjectRow } from '../../test/fakeProjectDb';
 import { recoverRecord } from './recover';
 import { loadProject } from './storage';
 import { serializeCompanion, emptyCompanion } from './companion';
@@ -54,42 +55,17 @@ describe('recoverRecord', () => {
   });
 });
 
-// a small stand-in for IndexedDB: one store, requests that answer on a later tick
-function fakeIdb(rows: Map<string, unknown>) {
-  const req = <T>(run: () => T) => {
-    const r: { result?: T; onsuccess?: () => void } = {};
-    setTimeout(() => ((r.result = run()), r.onsuccess?.()), 0);
-    return r;
-  };
-  const store = {
-    get: (k: string) => req(() => rows.get(k)),
-    put: (v: { id: string }) => req(() => (rows.set(v.id, v), v.id)),
-  };
-  const db = { transaction: () => ({ objectStore: () => store }) };
-  return {
-    open: () => {
-      const r: { result: unknown; onsuccess?: () => void } = { result: db };
-      setTimeout(() => r.onsuccess?.(), 0);
-      return r;
-    },
-  };
-}
-
 describe('loadProject with damage', () => {
   afterEach(() => vi.unstubAllGlobals());
   it('keeps the damaged record whole under a second id and does not overwrite it', async () => {
-    vi.useFakeTimers();
-    const rows = new Map<string, unknown>([['a', good({ files: { 'game.gam': gam, 'bad.gif': 'oops' } })]]);
-    vi.stubGlobal('indexedDB', fakeIdb(rows));
-    const p = loadProject('a', { keepCopy: true });
-    await vi.runAllTimersAsync();
-    const r = (await p)!;
+    const rows = new Map<string, ProjectRow>([['a', good({ files: { 'game.gam': gam, 'bad.gif': 'oops' } })]]);
+    vi.stubGlobal('indexedDB', fakeProjectDb(rows));
+    const r = (await loadProject('a', { keepCopy: true }))!;
     expect(r.damage).toHaveLength(1);
     expect(r.files.names()).toEqual(['game.gam']);
     expect(rows.get('a~damaged')).toMatchObject({ id: 'a~damaged', name: 'Test (damaged copy)', files: { 'bad.gif': 'oops' } });
-    const again = loadProject('a', { keepCopy: true });
-    await vi.runAllTimersAsync();
-    await again;
-    vi.useRealTimers();
+    const copy = rows.get('a~damaged');
+    await loadProject('a', { keepCopy: true });
+    expect(rows.get('a~damaged')).toBe(copy);
   });
 });

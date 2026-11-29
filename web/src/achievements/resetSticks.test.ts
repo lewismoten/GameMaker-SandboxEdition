@@ -92,14 +92,12 @@ describe('reset marks', () => {
     await loadAchievements();
     await resetAchievements();
     await recordEnd('g', 700, 0); // finished again with nothing new scored
-    await achievementsWritten();
-    await new Promise((r) => setTimeout(r, 50)); // the unlock is asked for after the score is stored
+    await vi.dynamicImportSettled(); // recordEnd loads the achievement store after writing the score
     await achievementsWritten();
     expect(stored().unlocked['trophy-first']).toBeUndefined();
     await recordEnd('g', 50);
-    await vi.waitFor(async () => {
-      await achievementsWritten();
-      expect(stored().unlocked['trophy-first']).toBeTypeOf('number');
-    });
+    await vi.dynamicImportSettled();
+    await achievementsWritten();
+    expect(stored().unlocked['trophy-first']).toBeTypeOf('number');
   });
 });

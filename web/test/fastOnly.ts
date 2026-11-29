@@ -14,6 +14,6 @@ function fullName(task: TaskBase): string {
 }
 
 beforeEach((ctx) => {
-  const file = ctx.task.file.filepath.split('/web/').pop()!;
+  const file = ctx.task.file.name;
   if (SLOW.has(`${file} > ${fullName(ctx.task)}`)) ctx.skip();
 });

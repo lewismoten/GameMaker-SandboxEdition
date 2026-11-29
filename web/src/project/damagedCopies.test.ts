@@ -9,6 +9,7 @@ import { recoverRecord } from './recover';
 import { emptyCompanion } from './companion';
 import { makeCheckpoint } from './checkpoint';
 import { holdsNothingExtra, redundantCopies } from './damagedCopies';
+import { fakeProjectDb, type ProjectRow } from '../../test/fakeProjectDb';
 import { FakeDoc, type FakeEl } from '../../test/fakeDom';
 import type { Project } from '../editor/core/project';
 
@@ -21,57 +22,6 @@ vi.mock('../editor/shell/workspace', () => ({
   },
 }));
 
-type Row = Record<string, unknown> & { id: string };
-
-// a stand-in for IndexedDB: one store, values cloned in and out, requests that answer on a later
-// tick, and transactions on that store processed in creation order
-function fakeIdb(rows: Map<string, Row>) {
-  let queue = Promise.resolve();
-  const tx = () => {
-    const t: { oncomplete?: () => void; onerror?: () => void; onabort?: () => void; objectStore: () => unknown } = { objectStore: () => store };
-    const requests: (() => void)[] = [];
-    const req = <T>(run: () => T) => {
-      const r: { result?: T; onsuccess?: () => void } = {};
-      requests.push(() => {
-        r.result = structuredClone(run());
-        r.onsuccess?.();
-      });
-      return r;
-    };
-    const store = {
-      get: (k: string) => req(() => rows.get(k)),
-      getAll: () => req(() => [...rows.values()]),
-      put: (v: Row) => req(() => (rows.set(v.id, structuredClone(v)), v.id)),
-      add: (v: Row) =>
-        req(() => {
-          if (rows.has(v.id)) throw new Error('Duplicate project ID');
-          rows.set(v.id, structuredClone(v));
-          return v.id;
-        }),
-      delete: (k: string) => req(() => (rows.delete(k), undefined)),
-    };
-    queue = queue.then(
-      () =>
-        new Promise<void>((resolve) => {
-          setTimeout(() => {
-            for (const request of requests) request();
-            t.oncomplete?.();
-            resolve();
-          }, 0);
-        }),
-    );
-    return t;
-  };
-  const db = { transaction: tx, objectStoreNames: { contains: () => true } };
-  return {
-    open: () => {
-      const r: { result: unknown; onsuccess?: () => void } = { result: db };
-      setTimeout(() => r.onsuccess?.(), 0);
-      return r;
-    },
-  };
-}
-
 /** A .gam whose title scene names a picture the game never had, as many imported DOS games do. */
 function gamNamingAMissingFile(): Uint8Array {
   const g = newGame('Imported');
@@ -79,7 +29,7 @@ function gamNamingAMissingFile(): Uint8Array {
   return serializeGame(g);
 }
 
-let rows: Map<string, Row>;
+let rows: Map<string, ProjectRow>;
 let storage: typeof import('./storage');
 const run = async <T>(p: Promise<T>): Promise<T> => (await vi.runAllTimersAsync(), p);
 
@@ -87,7 +37,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.resetModules(); // a fresh connection and a fresh once-a-load clean-up for each test
   rows = new Map();
-  vi.stubGlobal('indexedDB', fakeIdb(rows));
+  vi.stubGlobal('indexedDB', fakeProjectDb(rows));
   storage = await import('./storage');
 });
 afterEach(() => {
