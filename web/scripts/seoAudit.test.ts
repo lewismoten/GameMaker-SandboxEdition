@@ -95,10 +95,35 @@ describe('built-site SEO audit', () => {
       writeFileSync(join(dir, 'sitemap.xml'), `<urlset><url><loc>${SITE_URL}</loc></url><url><loc>${SITE_URL}web-player.html</loc></url></urlset>`);
       writeFileSync(join(dir, 'web-player.html'), portable);
       expect(execFileSync(process.execPath, [script, dir], { encoding: 'utf8' })).toContain('problems 0');
-      writeFileSync(join(dir, 'web-player.html'), page().replace(/<head>[\s\S]*<\/head>/, head(`${SITE_URL}web-player.html`)));
-      const result = spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
-      expect(result.status).toBe(1);
-      expect(result.stdout).toContain('web-player.html: portable page names an address');
+      const named = page().replace(/<head>[\s\S]*<\/head>/, head(`${SITE_URL}web-player.html`));
+      const address = `${SITE_URL}web-player.html`;
+      const canonical = named.replace(/<meta property="og:url"[^>]*>/, '');
+      const ogUrl = named.replace(/<link rel="canonical"[^>]*>/, '');
+      expect(canonical).not.toContain('og:url');
+      expect(ogUrl).not.toContain('rel="canonical"');
+      // Canonical only, og:url only, then the forms an exact pattern would miss: attributes reversed, single
+      // quotes, og:url reversed, twitter:url, and JSON-LD naming the address.
+      for (const variant of [
+        canonical,
+        ogUrl,
+        portable.replace('</head>', `<link href="${address}" rel="canonical" /></head>`),
+        portable.replace('</head>', `<link rel='canonical' href='${address}' /></head>`),
+        portable.replace('</head>', `<meta content="${address}" property='og:url' /></head>`),
+        portable.replace('</head>', `<meta name="twitter:url" content="${address}" /></head>`),
+        portable.replace(
+          '</body>',
+          `<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"${address}"}</script></body>`,
+        ),
+        portable.replace(
+          '</body>',
+          `<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"${address}"}]}</script></body>`,
+        ),
+      ]) {
+        writeFileSync(join(dir, 'web-player.html'), variant);
+        const result = spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+        expect(result.status, variant).toBe(1);
+        expect(result.stdout).toContain('web-player.html: portable page names an address');
+      }
     });
   });
 
