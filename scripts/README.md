@@ -92,7 +92,7 @@ Use `--revision HEAD` for a feature candidate and `--force` for an explicit retr
 Tests: `python3 -m unittest discover -s scripts -p nightly_test.py -v`.
 Scheduling, timezone, retention, and recovery: [nightly validation](../docs/nightly-validation.md).
 
-`verify-changed.mjs` runs through `npm run verify:changed` (root or `web/`): the quick pre-merge check of only what the branch touched against `origin/develop` (or `--base <ref>`). `npm run verify` is the full check.
+`verify-changed.mjs` runs through `npm run verify:changed` (root or `web/`): the quick pre-merge check of only what the branch touched against `origin/develop` (or `--base <ref>`). It covers committed, staged, unstaged and untracked files: Prettier on them, ESLint on the ones under `web/`, `vitest --changed` plus tests that name a changed JSON, Markdown or text file, and `release:check` when package `src` or a release fragment changed. tsc checks the whole project, because a changed type can break a file the branch never touched. With nothing changed it says so and exits 0. Changing a `package.json` or a Vitest config makes `--changed` run every test. Use it while working and before a merge; `npm run verify` is the full check (every test, `verify:packages`, `release:check` always) and is the one to run before a release.
 
 `verify-packages.mjs` runs through root `npm run verify:packages`. It copies each SDK
 workspace outside the monorepo, installs declared development dependencies plus locally
