@@ -41,13 +41,6 @@ export interface FolderGame {
   free?: boolean;
 }
 
-export interface EditFolderOptions {
-  /** A folder already read while choosing a file. */
-  game?: FolderGame;
-  /** Unbound work from read-only media must go into a fresh copy. */
-  freshCopy?: boolean;
-}
-
 export interface InsertedDisk {
   disk: Disk;
   files: GameFiles;
@@ -62,7 +55,7 @@ export interface RetroHost extends Ui {
    * The project behind the disk in drive A:, ready for editing. Formats blank disks
    * and offers to copy write-protected originals. Undefined if the user declined.
    */
-  writableProject(freshCopy?: boolean): Promise<Project | undefined>;
+  writableProject(originalId?: string): Promise<Project | undefined>;
   /** Switches to 320x200 VGA graphics (mode 13h) for a designer. */
   graphMode(): Vga;
   /** Back to text mode, with a blank screen. */
@@ -106,7 +99,9 @@ export interface RetroHost extends Ui {
   /** The DOS prompt's current folder (Game-Maker's starting game area). */
   workDir(): { drive: string; parts: string[] };
   gameIn(drive: string, parts: string[]): Promise<FolderGame | undefined>;
-  editableGameIn(drive: string, parts: string[], options?: EditFolderOptions): Promise<Project | undefined>;
+  /** A saved project whose files the designer can read without copying the game. */
+  savedDesignerProject(game: FolderGame): Promise<Project | undefined>;
+  editableGameIn(drive: string, parts: string[], originalId?: string): Promise<Project | undefined>;
   newGameFolder(dir: string, title?: string): Promise<Project>;
   hdGames(): Promise<HdGame[]>;
   restoreGame(g: HdGame): Promise<void>;
