@@ -135,6 +135,8 @@ preserve what was there.
 - **Worktrees:** keep a worktree independent of the main checkout. Never symlink its
   `games/*/disk`, `node_modules` or anything else into the main checkout; run `npm ci` in the
   worktree and build missing disks there. A build through a link rewrites the main checkout.
+  A temporary folder outside the worktree may link to `node_modules` for read-only use
+  during a build or test.
 - **Dev server:** the maintainer keeps a dev server open on port 5173. Never restart or stop
   it, and never make that page reload. Verify with your own headless browser (Playwright's
   bundled Chromium, no `channel`, closed in a `finally`) against it. For production checks, use a scratch build
@@ -326,6 +328,7 @@ Credit honestly, and as soon as you use anything that isn't this project's own. 
   and what it made. If you use a new tool or model, add it to NOTICE.md and to the game's
   credits. Name the exact model and version (the one that actually did the work, not the one a
   brief assumed); when one model found a problem and another fixed it, credit both.
+  A model family name such as "Claude Opus" is enough for a `Co-authored-by` commit trailer.
 - **Source material:** the maintainer's own photos and recordings, public-domain works,
   and the original RSD files.
 
