@@ -19,7 +19,7 @@ export const HERO_HIT_POINTS = 50;
 
 /** HERO.CHR: the kit's hero with Enter launching a rocket. */
 export function buildLauncher(heroBlocks: Parameters<typeof buildHero>[0]): Character {
-  const ch = buildHero(heroBlocks);
+  const ch = buildHero(heroBlocks, { heldRise: { push: 12 } });
   ch.meter[KEYS] = INF_REPEAT; // no keys in this game
   ch.meter[0] = HERO_HIT_POINTS;
   const s = ch.sequences[SEQ.throw];
