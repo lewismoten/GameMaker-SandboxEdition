@@ -90,6 +90,9 @@ export const scenes: Scene[] = [
     id: 'optimize',
     open: async (p) => {
       await newProject(p);
+      // at some window sizes (1280x600) the First steps panel covers the Optimize button
+      const closeSteps = p.getByRole('button', { name: 'Close First steps' });
+      if (await closeSteps.isVisible()) await closeSteps.click();
       await p
         .getByRole('button', { name: /Optimize/ })
         .first()
