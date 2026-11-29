@@ -3,6 +3,7 @@
 //      pushing on, with his hit points and lives as they were and the grump still there.
 //   2. A star thrown right after a jump flies up, and one thrown after a step flies along the ground.
 //   cd web && npx vite-node ../games/throw-it/tools/bumpCheck.ts
+import { BLEN } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { SCAN } from '../../kit/starter/ids';
 import { GUARD, STAR } from '../src/monsters';
 import { SCAN_ENTER } from '../src/hero';
@@ -16,10 +17,12 @@ const fail = (m: string) => {
   process.exit(1);
 };
 
-// 2 first, in the open before the tunnel: jump, then throw while still in the air
+// 2 first, in the open before the tunnel: jump, then throw while still in the air.
+// The star's height in pixels: cury[0] is its map row, cury[1] the pixel offset inside that block
+// (the offset alone stayed 0 on this flight, so it could never show the climb).
 const starY = () => {
   const i = sim.w.mm.findIndex((m) => m.monnum === STAR);
-  return i < 0 ? undefined : sim.w.mi[i].cury[1];
+  return i < 0 ? undefined : sim.w.mi[i].cury[0] * BLEN + sim.w.mi[i].cury[1];
 };
 await bot.walk(8, 'open ground');
 sim.press(SCAN.space);
@@ -40,8 +43,8 @@ for (let t = 0; t < 40; t++) {
   }
 }
 if (y0 === undefined || y1 === undefined) fail('no star was born after the jump');
-else if (!(y1 < y0 - 10)) fail(`a star thrown after a jump should fly up; its row went ${y0} -> ${y1}`);
-else console.log(`after a jump the star flew up (${y0} -> ${y1})`);
+else if (!(y1 < y0 - 10)) fail(`a star thrown after a jump should fly up; its height went ${y0} -> ${y1} px`);
+else console.log(`after a jump the star flew up (${y0} -> ${y1} px)`);
 await bot.land();
 
 // a step, then a throw: along the ground
@@ -58,7 +61,7 @@ for (let t = 0; t < 12; t++) {
     y1 = y;
   }
 }
-if (y0 === undefined || y1 !== y0) fail(`a star thrown after a step should fly level; row ${y0} -> ${y1}`);
+if (y0 === undefined || y1 !== y0) fail(`a star thrown after a step should fly level; height ${y0} -> ${y1} px`);
 else console.log('after a step the star flew along the ground');
 await bot.wait(80);
 
