@@ -7,7 +7,7 @@ import { loadCatalog, type CatalogEntry } from '../project/files';
 import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { askToFetch, askToOpen, showLinkError, waitingDialog } from './dialogs';
 import { fetchGame, urlFileName } from './fetchGame';
-import { keepGame } from './keep';
+import { heldEditCopy, keepGame } from './keep';
 import { LinkError, cleanName, keptName, originLabel, type LinkRequest, type Mode, type Target } from './protocol';
 import { receiveFiles, reply, replyError, type Sender } from './receive';
 import { unpackGame, type UnpackedGame } from './unpack';
@@ -80,7 +80,8 @@ export async function runLinkIn(req: LinkRequest, fallback: Target): Promise<Des
     wait.close();
     const where = target ?? fallback;
     const shareware = await sharewareOf(game);
-    const ok = await askToOpen({
+    const existing = !shareware && mode === 'edit' ? await heldEditCopy(game, origin) : undefined;
+    const choice = await askToOpen({
       from: originLabel(origin),
       via: req.kind === 'open' ? 'link' : 'page',
       name: shareware?.title ?? game.title,
@@ -88,9 +89,10 @@ export async function runLinkIn(req: LinkRequest, fallback: Target): Promise<Des
       bytes: bytesOf(game),
       mode: shareware ? 'play' : mode,
       target: where,
+      existingName: existing?.name,
       keptAs: shareware ? undefined : keptName(game.title, origin),
     });
-    if (!ok) {
+    if (choice === 'cancel') {
       replyError(sender, new LinkError('The visitor chose not to open the game.', 'declined'));
       return undefined;
     }
@@ -99,7 +101,7 @@ export async function runLinkIn(req: LinkRequest, fallback: Target): Promise<Des
       if (sender) reply(sender, { type: 'gm-received', name: shareware.title, files: game.files.size, shareware: true });
       return { target: where, mode: 'play', catalog: shareware.id };
     }
-    const project = await keepGame(game, origin, mode);
+    const project = await keepGame(game, origin, mode, choice === 'existing' ? existing?.id : undefined);
     if (sender) reply(sender, { type: 'gm-received', name: game.title, files: game.files.size });
     return { target: where, mode, project };
   } catch (e) {

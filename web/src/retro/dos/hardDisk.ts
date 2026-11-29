@@ -4,7 +4,7 @@
 // this browser), and Utilities > Restore puts the original back.
 import { Project } from '../../editor/core/project';
 import { GameFiles, loadHostedGame, type CatalogEntry } from '../../project/files';
-import { deleteProject, listProjects, loadProject } from '../../project/storage';
+import { deleteProject, listProjects, loadProject, type ProjectRecord } from '../../project/storage';
 import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { unlockAchievement } from '../../achievements';
 
@@ -15,6 +15,8 @@ export interface HdGame {
   /** installed: came with Game-Maker; project: one of yours. */
   source: 'installed' | 'project';
   projectId?: string;
+  /** The summary used to match a personal folder to the catalog game it came from. */
+  copy?: Pick<ProjectRecord, 'id' | 'name' | 'gam' | 'updated'>;
   catalog?: CatalogEntry;
   /** Date.now() when your copy was last saved (none for an installed game as shipped). */
   updated?: number;
@@ -49,7 +51,14 @@ export async function hardDiskGames(catalog: CatalogEntry[], installedDirs: stri
     let dir = dosDirName(p.gam);
     for (let i = 1; taken.has(dir); i++) dir = `${dir.slice(0, 8 - String(i).length)}${i}`;
     taken.add(dir);
-    games.push({ dir, title: p.name, source: 'project', projectId: p.id, updated: p.updated });
+    games.push({
+      dir,
+      title: p.name,
+      source: 'project',
+      projectId: p.id,
+      updated: p.updated,
+      copy: { id: p.id, name: p.name, gam: p.gam, updated: p.updated },
+    });
   }
   return games.sort((a, b) => a.dir.localeCompare(b.dir));
 }

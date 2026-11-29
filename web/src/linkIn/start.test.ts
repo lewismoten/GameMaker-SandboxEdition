@@ -1,20 +1,34 @@
 // Linked downloads use mocked dialogs and fetchers: no DOM or network is needed.
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GameFiles } from '../project/files';
+import { listProjects, loadProject, saveProject } from '../project/storage';
+import { alreadyHave } from '../imported/alreadyHave';
+import { fingerprintOf } from '../imported/fingerprint';
+import { noteImport } from '../imported/noteMoves';
+import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { runLinkIn } from './start';
 import { askToFetch, askToOpen, waitingDialog } from './dialogs';
 import { fetchGame } from './fetchGame';
 
 vi.mock('./dialogs', () => ({
   askToFetch: vi.fn(),
-  askToOpen: vi.fn(async () => false),
+  askToOpen: vi.fn(async () => 'cancel'),
   waitingDialog: vi.fn(() => ({ say: vi.fn(), close: vi.fn() })),
   showLinkError: vi.fn(),
 }));
 vi.mock('./fetchGame', () => ({ fetchGame: vi.fn(async () => []), urlFileName: () => 'game.zip' }));
 vi.mock('./unpack', () => ({ unpackGame: vi.fn(async () => ({ files: new GameFiles([['game.gam', new Uint8Array([1])]]), gam: 'game.gam', title: 'Game' })) }));
 vi.mock('../project/files', async (original) => ({ ...(await original<typeof import('../project/files')>()), loadCatalog: async () => [] }));
-afterEach(() => vi.clearAllMocks());
+vi.mock('../project/storage', () => ({ listProjects: vi.fn(), loadProject: vi.fn(), saveProject: vi.fn(), newId: () => 'new-id' }));
+beforeEach(() => {
+  const values = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => values.get(key), setItem: (key: string, value: string) => values.set(key, value) });
+  vi.mocked(listProjects).mockResolvedValue([]);
+});
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
 
 it('does not fetch a linked game when download consent is declined', async () => {
   vi.mocked(askToFetch).mockResolvedValueOnce(false);
@@ -36,4 +50,73 @@ it('waits for download consent before fetching and then asks about the inspected
   await pending;
   expect(fetchGame).toHaveBeenCalledOnce();
   expect(askToOpen).toHaveBeenCalledOnce();
+});
+
+const edit = { kind: 'open', url: 'https://example.invalid/game.zip', mode: 'edit' } as const;
+const held = { id: 'mine', name: 'My edited game', gam: 'game.gam', updated: 1 };
+const zipPrint = fingerprintOf({ gamCrcs: [crc32(Uint8Array.of(1))], playerCrcs: [123] });
+
+it.each(['existing', 'open', 'cancel'] as const)('honors the edit choice %s for a same-site copy kept before fingerprints', async (choice) => {
+  localStorage.setItem('gm-received', JSON.stringify({ mine: { origin: new URL(edit.url).origin, mode: 'edit', at: 1 } }));
+  vi.mocked(listProjects).mockResolvedValue([held]);
+  const files = { 'game.gam': Uint8Array.of(1) };
+  vi.mocked(loadProject).mockResolvedValue({ record: { ...held, files }, files: new GameFiles(Object.entries(files)), damage: [] });
+  vi.mocked(askToFetch).mockResolvedValueOnce(true);
+  vi.mocked(askToOpen).mockResolvedValueOnce(choice);
+  const dest = await runLinkIn(edit, 'web');
+  expect(askToOpen).toHaveBeenCalledWith(expect.objectContaining({ existingName: held.name }));
+  expect(dest?.project).toBe(choice === 'existing' ? held.id : choice === 'open' ? 'new-id' : undefined);
+  expect(saveProject).toHaveBeenCalledTimes(choice === 'open' ? 1 : 0);
+  expect(alreadyHave(zipPrint)).toBe(dest?.project);
+});
+
+it('keeps an edited legacy project without attributing the incoming bytes to it', async () => {
+  localStorage.setItem('gm-received', JSON.stringify({ mine: { origin: new URL(edit.url).origin, mode: 'edit', at: 1 } }));
+  const files = { 'game.gam': Uint8Array.of(99) };
+  vi.mocked(listProjects).mockResolvedValue([held]);
+  vi.mocked(loadProject).mockResolvedValue({ record: { ...held, files }, files: new GameFiles(Object.entries(files)), damage: [] });
+  vi.mocked(askToFetch).mockResolvedValueOnce(true);
+  vi.mocked(askToOpen).mockResolvedValueOnce('existing');
+  expect((await runLinkIn(edit, 'web'))?.project).toBe(held.id);
+  expect(alreadyHave(zipPrint)).toBeUndefined();
+  expect(saveProject).not.toHaveBeenCalled();
+});
+
+it('offers the new link-in copy on a second edit even after its .gam is renamed', async () => {
+  vi.mocked(askToFetch).mockResolvedValue(true);
+  vi.mocked(askToOpen).mockResolvedValueOnce('open').mockResolvedValueOnce('existing');
+  const first = await runLinkIn(edit, 'web');
+  vi.mocked(listProjects).mockResolvedValue([{ ...held, id: first!.project!, gam: 'renamed.gam' }]);
+  expect(await runLinkIn(edit, 'web')).toEqual(first);
+  expect(askToOpen).toHaveBeenLastCalledWith(expect.objectContaining({ existingName: held.name }));
+  expect(saveProject).toHaveBeenCalledOnce();
+});
+
+it.each(['edit', 'play'] as const)('records the fingerprint of a new %s copy so a later ZIP import recognizes it', async (mode) => {
+  vi.mocked(askToFetch).mockResolvedValueOnce(true);
+  vi.mocked(askToOpen).mockResolvedValueOnce('open');
+  const dest = await runLinkIn({ ...edit, mode }, 'web');
+  expect(dest?.project).toBe('new-id');
+  expect(alreadyHave(zipPrint)).toBe('new-id');
+});
+
+it('offers an earlier ZIP import even after its project has been renamed', async () => {
+  noteImport(held.id, 'disk.zip', zipPrint);
+  vi.mocked(listProjects).mockResolvedValue([held]);
+  vi.mocked(askToFetch).mockResolvedValueOnce(true);
+  vi.mocked(askToOpen).mockResolvedValueOnce('existing');
+  expect((await runLinkIn(edit, 'web'))?.project).toBe(held.id);
+  expect(askToOpen).toHaveBeenCalledWith(expect.objectContaining({ existingName: held.name }));
+  expect(saveProject).not.toHaveBeenCalled();
+});
+
+it('ignores deleted projects and link-in copies received from another origin', async () => {
+  noteImport('deleted', 'archive.zip', zipPrint);
+  noteImport(held.id, 'https://other.invalid', zipPrint);
+  localStorage.setItem('gm-received', JSON.stringify({ mine: { origin: 'https://other.invalid', mode: 'play', at: 1 } }));
+  vi.mocked(listProjects).mockResolvedValue([held]);
+  vi.mocked(askToFetch).mockResolvedValueOnce(true);
+  await runLinkIn(edit, 'web');
+  expect(askToOpen).toHaveBeenCalledWith(expect.objectContaining({ existingName: undefined }));
+  expect(saveProject).not.toHaveBeenCalled();
 });
