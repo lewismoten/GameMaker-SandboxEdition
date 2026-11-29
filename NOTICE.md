@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex refreshed the slow-test list, corrected fast-test selection for games, and sped up test fixtures and the Pocket writer’s self-check.
 - OpenAI Codex corrected and tested the editor’s shared-file counts in Replace and Delete confirmations.
 - OpenAI Codex fixed and tested offline download cancellation, progress announcements, and walkthrough file handling and layout.
 - OpenAI Codex fixed and tested screen reader announcements for demo recording, offline downloads, walkthrough files, and game versions.

@@ -48,8 +48,11 @@ describe('fetchGameZip', () => {
     const pending = new Promise<void>((resolve) => {
       release = resolve;
     });
+    let started!: () => void;
+    const reading = new Promise<void>((resolve) => (started = resolve));
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith('.bin')) {
+        started();
         await pending;
         init?.signal?.throwIfAborted();
       }
@@ -59,7 +62,7 @@ describe('fetchGameZip', () => {
     const controllers = [new AbortController(), new AbortController()];
     const entry = { path: 'games/originals/a/', parts: 'a.zpart' };
     const reads = controllers.map(({ signal }) => open(entry, './', { signal }));
-    await vi.waitFor(() => expect(fetch.mock.calls.some(([url]) => url.endsWith('.bin'))).toBe(true));
+    await reading;
     controllers[cancelled].abort();
     await expect(reads[cancelled]).rejects.toMatchObject({ name: 'AbortError' });
     release();

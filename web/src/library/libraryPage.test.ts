@@ -75,7 +75,7 @@ it('removes a walkthrough button from the open TV when its game is hidden', asyn
   const id = readdirSync(new URL('../../../games/', import.meta.url)).find(isOldSecret)!;
   const entry = { id, title: 'Fixture game', kind: 'gameware' as const, gam: 'GAME.GAM', walkthrough: './walkthrough.json', path: './' };
   let gates = 3;
-  vi.stubGlobal('fetch', () => Promise.resolve(new Response('{}')));
+  vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode('{}').buffer }));
   vi.mocked(loadShelf).mockImplementation(async () => {
     const entries = secretVisible(id, gates) ? [entry] : [];
     const { items } = await walkShelf(entries);
@@ -84,10 +84,12 @@ it('removes a walkthrough button from the open TV when its game is hidden', asyn
   renderLibrary(document.body);
   vi.mocked(makeRoom).mock.lastCall![0].go('tv');
   const dialog = doc.body.children[1];
-  await vi.waitFor(() => expect(words(dialog)).toContain(entry.title));
+  await vi.mocked(loadShelf).mock.results.at(-1)!.value;
+  expect(words(dialog)).toContain(entry.title);
   gates = 0;
   vi.mocked(onCatalogChanged).mock.lastCall![0](gates);
-  await vi.waitFor(() => expect(words(dialog)).toContain('Nothing is on the TV yet.'));
+  await vi.mocked(loadShelf).mock.results.at(-1)!.value;
+  expect(words(dialog)).toContain('Nothing is on the TV yet.');
   expect(words(dialog)).not.toContain(entry.title);
   expect(dialog.open).toBe(true);
   dialog.fire('cancel');

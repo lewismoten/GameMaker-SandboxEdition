@@ -61,7 +61,7 @@ it('retries a failed recording and shares the pending and decoded clip', async (
   const fetcher = vi
     .fn()
     .mockRejectedValueOnce(new TypeError('Offline'))
-    .mockResolvedValue(new Response(new Uint8Array(1)));
+    .mockResolvedValue({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) });
   vi.stubGlobal('fetch', fetcher);
   const call = () => speakLine(HINT_NEXT, HINT_NEXT, voice, new AbortController().signal);
 

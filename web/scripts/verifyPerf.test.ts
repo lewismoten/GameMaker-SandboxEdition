@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 
+vi.mock('playwright-core', () => ({ chromium: {} }));
 vi.mock('node:child_process', async (original) => ({ ...(await original<typeof import('node:child_process')>()), spawnSync: vi.fn() }));
 vi.mock('node:fs', async (original) => ({
   ...(await original<typeof import('node:fs')>()),

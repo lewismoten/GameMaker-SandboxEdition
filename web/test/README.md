@@ -8,6 +8,10 @@ regressions beside game source run in the normal suite. Use `vitest run ../games
 from `web/` to run those tests alone. Full runs use at most two workers to leave CPU for
 Chromium, Vite and game simulations. The fast suite uses Vitest’s default worker count.
 
+`fakeProjectDb.ts` supplies an in-memory IndexedDB projects store for storage and
+editor tests. Transactions run in creation order, including writes queued by a
+read’s success handler before the transaction completes.
+
 The app browser project shares one loopback Vite server from `test/appServer.ts`
 and opens fresh browser contexts for each scenario. It uses the port Vite actually
 bound, including when another checkout already occupies the preferred port.
