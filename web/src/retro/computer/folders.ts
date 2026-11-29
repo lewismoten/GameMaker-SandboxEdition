@@ -113,17 +113,33 @@ export abstract class ComputerFolders extends ComputerDrives {
     catalogId: string | undefined,
     why: string,
   ): Promise<Project | undefined> {
-    const installed = catalogId ? (await this.hdGames()).find((x) => x.source === 'installed' && x.catalog?.id === catalogId) : undefined;
-    const dir = installed?.dir ?? dosDirName(gam ?? title);
-    const r = this.quiet ? 'C' : await errorBox(this, why, `(C)opy it to C:\\GM\\${dir} on the hard disk   (E)xit`);
-    if (r !== 'C' && r !== 'Enter') return undefined;
-    this.copiedTo = `C:\\GM\\${dir}`;
-    if (installed) return hdProject(installed);
+    let existing: HdGame | undefined;
+    if (catalogId) {
+      const folders = await this.hdGames();
+      const { copiesOf } = await import('../../editor/shell/homeCopies');
+      const [copy] = copiesOf(
+        catalogId,
+        gam,
+        folders.flatMap((f) => (f.copy ? [f.copy] : [])),
+      );
+      existing = copy ? folders.find((f) => f.projectId === copy.id) : folders.find((f) => f.source === 'installed' && f.catalog?.id === catalogId);
+    }
+    const dir = existing?.dir ?? dosDirName(gam ?? title);
+    const destination = `C:\\GM\\${dir}`;
+    const useCopy = existing?.source === 'project';
+    const action = useCopy ? `(O)pen your copy in ${destination}` : `(C)opy it to ${destination} on the hard disk`;
+    if (!this.quiet) {
+      const r = await errorBox(this, why, `${action}   (E)xit`);
+      if (r !== (useCopy ? 'O' : 'C') && r !== 'Enter') return undefined;
+    }
+    this.copiedTo = destination;
+    if (existing) return hdProject(existing);
     // the copy keeps a catalog game's DOS player look (an original game's player.json)
     const companion = catalogId && gam ? await (await import('../../dosPlayer/catalogPatches')).catalogCompanionById(catalogId, gam) : undefined;
     const project = Project.fromFiles(new GameFiles(files.entries()), title, undefined, companion);
     if (gam) project.gam = gam;
     await project.saveNow();
+    if (catalogId) (await import('../../editor/shell/homeOrigin')).rememberOrigin(project.id, catalogId);
     this.opts.onDisksChanged?.();
     return project;
   }

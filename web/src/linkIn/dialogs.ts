@@ -87,11 +87,23 @@ interface AskInfo {
   target: Target;
   /** The name the copy is kept under; none for shareware, played from the site's own copy. */
   keptAs?: string;
+  existingName?: string;
 }
 
-/** Asks the visitor first. True to open it. */
-export function askToOpen(a: AskInfo): Promise<boolean> {
-  return dialog('Open a game from another site?', false, (close) => [
+type OpenChoice = 'open' | 'existing' | 'cancel';
+
+function openDescription(a: AskInfo): string {
+  if (a.existingName !== undefined)
+    return `You already have a copy named “${a.existingName}”. Open it ${WHERE_EDIT[a.target]}, or make another copy from the received files.`;
+  if (!a.keptAs) return `It is shareware from the Game-Maker CD, so it plays ${WHERE[a.target]} from this site’s own copy, as its author released it.`;
+  if (a.mode === 'edit') return `It opens ${WHERE_EDIT[a.target]} as a copy kept in this browser, named “${a.keptAs}”. None of your own games is changed.`;
+  return `It plays ${WHERE[a.target]}. It is kept in this browser, named “${a.keptAs}”, so its saved games last.`;
+}
+
+/** Asks which copy to open, or whether to cancel. */
+export function askToOpen(a: AskInfo): Promise<OpenChoice> {
+  const hasCopy = a.existingName !== undefined;
+  return dialog<OpenChoice>('Open a game from another site?', 'cancel', (close) => [
     h(
       'p',
       { class: 'gm-link-what' },
@@ -101,15 +113,7 @@ export function askToOpen(a: AskInfo): Promise<boolean> {
       h('strong', null, a.name),
       `, ${a.files} ${a.files === 1 ? 'file' : 'files'} (${mb(a.bytes)}).`,
     ),
-    h(
-      'p',
-      null,
-      !a.keptAs
-        ? `It is shareware from the Game-Maker CD, so it plays ${WHERE[a.target]} from this site’s own copy, as its author released it.`
-        : a.mode === 'edit'
-          ? `It opens ${WHERE_EDIT[a.target]} as a copy kept in this browser, named “${a.keptAs}”. None of your own games is changed.`
-          : `It plays ${WHERE[a.target]}. It is kept in this browser, named “${a.keptAs}”, so its saved games last.`,
-    ),
+    h('p', { class: 'gm-link-what' }, openDescription(a)),
     h(
       'p',
       { class: 'gm-link-small' },
@@ -118,11 +122,12 @@ export function askToOpen(a: AskInfo): Promise<boolean> {
     h(
       'div',
       { class: 'gm-link-buttons' },
-      h('button', { type: 'button', onclick: () => close(false) }, 'Cancel'),
+      h('button', { type: 'button', onclick: () => close('cancel') }, 'Cancel'),
+      hasCopy ? h('button', { type: 'button', onclick: () => close('open') }, 'Make another copy') : null,
       h(
         'button',
-        { type: 'button', class: 'gm-link-primary', autofocus: true, onclick: () => close(true) },
-        a.mode === 'edit' ? 'Open to edit' : 'Open to play',
+        { type: 'button', class: 'gm-link-primary', autofocus: true, onclick: () => close(hasCopy ? 'existing' : 'open') },
+        hasCopy ? 'Open my copy' : a.mode === 'edit' ? 'Open to edit' : 'Open to play',
       ),
     ),
   ]).done;

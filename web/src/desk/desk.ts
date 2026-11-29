@@ -20,7 +20,6 @@ import { deskPc } from './deskPc';
 import { deskProps } from './props';
 import { warmDeskAudio } from './deskAudioWarm';
 import { loadCatalog, loadGameList, type CatalogEntry } from '../project/files';
-import { Project } from '../editor/core/project';
 import { viewState } from '../urlState';
 import { prefetchWhenIdle } from '../prefetch';
 import { leaveProgram as leaveTheProgram } from '../retro/leaveProgram';
@@ -48,6 +47,23 @@ interface DeskNav {
   toModern(projectId?: string, file?: string): void;
   /** Leave for today's web interface at an address (#/game/cd:<id>), from the view switch. */
   toModernAt?(hash: string): void;
+}
+
+/** The project to open in today's web editor for this disk, unless the visitor cancels. */
+export async function modernDiskProject(d: Disk): Promise<string | undefined> {
+  if (d.projectId) return d.projectId;
+  if (d.catalog) {
+    const { chooseCopy } = await import('../editor/shell/homeCopies');
+    const pick = await chooseCopy(d.title, d.catalog.id, d.gam);
+    if (!pick) return;
+    if (pick !== 'new') return pick.id;
+  }
+  const { Project } = await import('../editor/core/project');
+  const p = Project.fromFiles(await d.load(), `${d.title} (my copy)`);
+  if (d.gam) p.gam = d.gam;
+  await p.saveNow();
+  if (d.catalog) (await import('../editor/shell/homeOrigin')).rememberOrigin(p.id, d.catalog.id);
+  return p.id;
 }
 
 export function renderDesk(root: HTMLElement, nav: DeskNav): () => void {
@@ -204,14 +220,9 @@ export function renderDesk(root: HTMLElement, nav: DeskNav): () => void {
 
   async function onDisk(d: Disk, action: DiskAction): Promise<void> {
     if (action === 'modern') {
-      if (d.projectId) return nav.toModern(d.projectId);
-      const files = await d.load();
-      const p = Project.fromFiles(files, `${d.title} (my copy)`);
-      if (d.gam) p.gam = d.gam;
-      await p.saveNow();
-      // remembered as a copy of its game, so it lists with that game's kind (home, PLAYHACK)
-      if (d.catalog) (await import('../editor/shell/homeOrigin')).rememberOrigin(p.id, d.catalog.id);
-      return nav.toModern(p.id);
+      const id = await modernDiskProject(d);
+      if (id) nav.toModern(id);
+      return;
     }
     if (!(await leaveProgram())) return;
     if (inDrive?.id !== d.id) await insert(d);
