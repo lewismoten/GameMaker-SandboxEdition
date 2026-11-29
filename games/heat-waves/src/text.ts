@@ -8,7 +8,7 @@ export const STORY = wrap(`
 
 A long road through the desert at noon. The air over it is so hot that the far hills wobble.
 
-Kit walks the road under the signs. The hills sway, a puddle shines ahead and is gone before he gets there, and then the sun goes down and the hills hold still.
+Kit walks the road under the signs. The hills sway, a puddle shines ahead and is gone before they get there, and then the sun goes down and the hills hold still.
 
 Read the signs. Then open this game in Game-Maker and make some heat of your own.
 `);

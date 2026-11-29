@@ -14,7 +14,7 @@ export const STARTERS: CastMember[] = [
       height: 40,
       alt: 'Kit, a small cheerful kid in a teal knit beanie with a white pom-pom, an orange hoodie with a pocket and drawstrings, gray pants and white sneakers',
     },
-    bio: 'A small, cheerful explorer in a teal knit beanie with a white pom-pom, an orange hoodie with a pocket and drawstrings, gray pants and white sneakers. Kit walks, jumps, falls, climbs ladders (seen from behind), digs with a little shovel, tosses a star and cheers when a level is done. Seen from above, Kit walks in four directions. A bump only hurts a little. Kit leads the first Starter of every group and his own three; eight helpers in other colors lead the rest, in the same blocks, so what you learn from one carries to the next.',
+    bio: 'A small, cheerful explorer in a teal knit beanie with a white pom-pom, an orange hoodie with a pocket and drawstrings, gray pants and white sneakers. Kit walks, jumps, falls, climbs ladders (seen from behind), digs with a little shovel, tosses a star and cheers when a level is done. Seen from above, Kit walks in four directions. A bump only hurts a little. Kit leads the first Starter of every group and their own three; eight helpers in other colors lead the rest, in the same blocks, so what you learn from one carries to the next.',
     appears: [
       { game: 'first-steps', as: 'learns to walk, jump and climb' },
       { game: 'rain', as: 'walks a rainy path, watches splashes and puddles, then sees the same map in storm colors' },
@@ -88,7 +88,7 @@ export const STARTERS: CastMember[] = [
       { game: 'things-that-grow', as: 'watches a nest hatch birds, then steps on another nest to make it stop' },
       { game: 'take-the-wheel', as: 'jumps a bird on foot, then steps into a little kart that cannot jump and honks the next bird away' },
       { game: 'popups', as: 'touches coins that pay 100, 200 and 500 and watches each number rise and blink away' },
-      { game: 'cutscenes', as: 'sits through a picture and some words, waits for a stage floor to drop away, and climbs to a door that picks his next tale' },
+      { game: 'cutscenes', as: 'sits through a picture and some words, waits for a stage floor to drop away, and climbs to a door that picks their next tale' },
       { game: 'title-demo', as: 'looks at the pictures a title is made of, then reads how a demo that plays itself is recorded, key by key' },
       { game: 'dialog', as: 'talks with Pip, and then joins a group of friends who all talk at once' },
       {
