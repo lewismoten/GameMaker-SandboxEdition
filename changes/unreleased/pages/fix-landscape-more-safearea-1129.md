@@ -1,2 +1,3 @@
 ### Fixed
-- The header's More menu no longer runs off-screen in landscape phone views, and header controls stay clear of safe-area insets (notches, rounded corners).
+
+- The header's More menu no longer runs off-screen in landscape phone views; it scrolls inside itself when the screen is short.
