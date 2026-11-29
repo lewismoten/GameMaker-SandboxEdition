@@ -39,3 +39,20 @@
 .upl-clear {
   border-left-color: var(--accent);
 }
+
+/* A desktop window shorter than the checklist: the title, Close, note and report button stay put and only the list
+   scrolls (the phone rule in dialogsPhone.css, at every size). */
+dialog.modal[open]:has(> .upl) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+dialog.modal[open] > .upl {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+dialog.modal[open] > .upl > .upl-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}

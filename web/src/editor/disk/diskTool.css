@@ -226,3 +226,16 @@
     object-fit: contain;
   }
 }
+
+/* A desktop window shorter than the tool: the title and Close stay put and only the tool scrolls (the phone rule in
+   dialogsPhone.css, at every size). */
+dialog.modal[open]:has(> .disk-tool) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+dialog.modal[open] > .disk-tool {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
