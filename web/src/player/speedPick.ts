@@ -37,24 +37,36 @@ export function speedPick(corner: HTMLElement, speed: SpeedSetting): HTMLSelectE
   return select;
 }
 
-/** Shift+F6 switches between gameplay and the toolbar while plain Tab stays a DOS key. */
-export function toolbarKeyboard(canvas: HTMLCanvasElement, corner: HTMLElement, picker: HTMLSelectElement, releaseKeys: () => void): void {
+/**
+ * Shift+F6 switches between gameplay and the toolbar while plain Tab stays a DOS key. The
+ * toolbar is the corner plus the on-screen keys panel (screenKeys.ts), which sits in the
+ * container outside the corner and stops key events itself, so the shortcut is heard on the
+ * container in the capture phase, before either can swallow it.
+ */
+export function toolbarKeyboard(
+  container: HTMLElement,
+  canvas: HTMLCanvasElement,
+  corner: HTMLElement,
+  picker: HTMLSelectElement,
+  releaseKeys: () => void,
+): void {
   const hint = 'Shift+F6 switches between the game and toolbar';
   canvas.title = hint;
   canvas.setAttribute('aria-description', hint);
-  for (const el of [canvas, corner]) {
-    el.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key === 'F6' && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (!e.repeat) (el === canvas ? picker : canvas).focus();
-        }
-      },
-      true,
-    );
-  }
+  const inToolbar = (t: Element) => corner.contains(t) || t.closest('.gm-osk') !== null;
+  container.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'F6' || !e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target;
+      const fromGame = t === canvas;
+      if (!fromGame && !(t instanceof Element && inToolbar(t))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) (fromGame ? picker : canvas).focus();
+    },
+    true,
+  );
   corner.addEventListener('focusin', releaseKeys);
   // Keep native Tab navigation and button activation, including Space on keyup.
   for (const type of ['keydown', 'keyup']) corner.addEventListener(type, (e) => e.stopPropagation());
