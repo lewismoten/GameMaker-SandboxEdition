@@ -1,4 +1,4 @@
-// Exercise the player's canvas and toolbar with the window keyboard attached in Chromium.
+// Walk the mounted player's toolbar with real keyboard input while a level is running.
 import { costsFor } from '@lewismoten/gamemaker-sandbox-engine/engine/slowPc';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
@@ -7,21 +7,27 @@ import { expect, it } from 'vitest';
 it('switches between DOS input and native toolbar navigation', async () => {
   const bundle = await build({
     stdin: {
-      contents: `import { speedPick, toolbarKeyboard } from './src/player/speedPick';
-        import { Keyboard } from '@lewismoten/gamemaker-sandbox-engine/input/keyboard';
-        const canvas = document.querySelector('canvas');
-        const corner = document.querySelector('.gm-corner');
-        const keyboard = new Keyboard();
+      contents: `import { mountPlayer } from './src/player/player';
+        import { testGame } from './src/editor/check/testGame';
+        import { GameFiles } from '@lewismoten/gamemaker-sandbox-engine/core/gameFiles';
+        import { parseCharacter, serializeCharacter } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
         import { costsFor } from '@lewismoten/gamemaker-sandbox-engine/engine/slowPc';
-        const speed = { slowPc: { ...costsFor('286') } };
-        keyboard.attach();
-        toolbarKeyboard(canvas, corner, speedPick(corner, speed), () => keyboard.releaseAll());
-        corner.querySelector('button').onclick = () => document.body.dataset.activated = 'yes';
-        canvas.focus();
-        export { keyboard, speed, speedPick };`,
+        export { speedPick } from './src/player/speedPick';
+        export const speed = { slowPc: { ...costsFor('286') } };
+        export let playerX;
+        const { files } = testGame(['##########', '#S......E#', '##########']);
+        const hero = parseCharacter(files.get('test.chr'));
+        hero.sequences[5].key = 15 << 8; // Walk right with DOS Tab.
+        files.set('test.chr', serializeCharacter(hero));
+        const player = mountPlayer(document.querySelector('main'), new GameFiles(files), 'test.gam', {
+          speed, record: true, back: { href: '#games', label: 'All games' }, snapshotId: 'test',
+          onFrame: world => { playerX = world.chr.x[0]; },
+        });
+        export const keyboard = player.machine.keyboard;`,
       resolveDir: process.cwd(),
     },
     bundle: true,
+    define: { 'import.meta.url': 'location.href', 'import.meta.env.DEV': 'false' },
     write: false,
     outfile: 'picker.js',
     globalName: 'fixture',
@@ -29,15 +35,22 @@ it('switches between DOS input and native toolbar navigation', async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    await page.setContent('<canvas tabindex="0"></canvas><div class="gm-corner"><button>Keys</button></div>');
+    await page.route('http://localhost/', (route) => route.fulfill({ contentType: 'text/html', body: '<main></main>' }));
+    await page.goto('http://localhost/');
+    await page.addStyleTag({ content: bundle.outputFiles[1].text });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     const select = page.getByRole('combobox', { name: 'Run like a' });
-    const typed = () => page.evaluate<string[]>('fixture.keyboard.typed.map(k => k.key)');
-    await page.keyboard.press('Tab');
+    const toggle = page.getByRole('button', { name: 'F1–F10 and other on-screen keys' });
+    await page.keyboard.press('Enter');
+    await page.waitForFunction('fixture.playerX === 1');
+    await page.keyboard.down('Tab');
     expect(await page.locator('canvas:focus').count()).toBe(1);
-    expect(await typed()).toEqual(['Tab']);
+    expect(await page.evaluate('fixture.keyboard.down.has(15)')).toBe(true);
+    await page.waitForFunction('fixture.playerX > 1');
     await page.keyboard.press('Shift+F6');
     expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await page.evaluate('fixture.keyboard.down.size')).toBe(0);
+    await page.keyboard.up('Tab');
     expect(await select.inputValue()).toBe('286');
     await page.keyboard.press('Home');
     expect(await select.inputValue()).toBe('today');
@@ -49,22 +62,28 @@ it('switches between DOS input and native toolbar navigation', async () => {
       expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
     }
     await page.keyboard.press('Tab');
-    expect(await page.getByRole('button', { name: 'Keys' }).evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await page.getByRole('button', { name: 'Keys', exact: true }).evaluate((el) => el === document.activeElement)).toBe(true);
     await page.keyboard.press('Space');
-    expect(await page.locator('body').getAttribute('data-activated')).toBe('yes');
-    await page.keyboard.press('Shift+Tab');
+    const keyMap = page.getByRole('dialog', { name: 'Keys · Game' });
+    await keyMap.waitFor();
+    await page.keyboard.press('Escape');
+    await keyMap.waitFor({ state: 'hidden' });
+    expect(await page.locator('canvas:focus').count()).toBe(1);
+    await page.keyboard.press('Shift+F6');
     expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
     await page.keyboard.press('ArrowRight');
     expect(await page.evaluate('fixture.speed.slowPc')).toEqual(costsFor('ps1'));
     expect(await select.inputValue()).toBe('ps1');
     expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
     await page.keyboard.press('Shift+Tab');
-    expect(await page.locator('canvas:focus').count()).toBe(1);
+    expect(await toggle.evaluate((el) => el === document.activeElement)).toBe(true);
+    await page.keyboard.press('Enter');
+    expect(await toggle.getAttribute('aria-expanded')).toBe('true');
     await page.keyboard.press('Shift+F6');
-    await page.keyboard.press('Shift+F6');
     expect(await page.locator('canvas:focus').count()).toBe(1);
-    await page.keyboard.press('Tab');
-    expect(await typed()).toEqual(['Tab', 'Shift', 'Shift', 'Tab']);
+    await page.keyboard.down('Tab');
+    expect(await page.evaluate('fixture.keyboard.down.has(15)')).toBe(true);
+    await page.keyboard.up('Tab');
     expect(await page.evaluate('fixture.keyboard.down.size')).toBe(0);
     const custom = await page.evaluate(`(() => {
       const costs = { ...fixture.speed.slowPc, tickMs: 6 };
