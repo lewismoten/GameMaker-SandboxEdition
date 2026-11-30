@@ -239,7 +239,7 @@ The **Uses** tab marks what a block is for (wall, door, key, chair facing south.
 
 ## Monsters and their paths
 
-![The monster editor with gale.mon: the monster list, Monster 0's animation frames, its power, lives and movement, and its path drawn as corners on the Gale Street map](screenshots/editor/06-monsters.webp)
+![The monster editor with gale.mon: the monster list, Monster 0's two animation frames, its power, lives and movement, and an empty path editor showing only the starting square on the Gale Street map; PLAYGAME ignores the path for this movement type](screenshots/editor/06-monsters.webp)
 
 As in MONEDIT, each monster has its animation, its power and score, what it becomes when
 destroyed, and how it moves. Its path and attack path are drawn right on the map it lives in:
