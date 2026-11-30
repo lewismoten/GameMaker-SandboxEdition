@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) strengthened the Junior Lab phone case floor test across the exterior mesh and wrote its protrusion mutation fixture.
 - OpenAI Codex (GPT-6) restricted the page accessibility audit's inline-link exception to running text and wrote the browser regression fixture.
 - OpenAI Codex (gpt-6.2-astra) fixed and tested how the map editor selects a newly created monster in projects with multiple monster files.
 - OpenAI Codex (GPT-6) fixed the Corner View title demo check's complete scene trail and captured error validation and wrote separate regression fixtures for errors, extra scenes, skipped scenes and unplayed keys.
