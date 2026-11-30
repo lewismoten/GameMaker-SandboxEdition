@@ -18,6 +18,17 @@ function setup() {
 function run(f, options = {}, execute = fakeChecks()) {
   return runGate({ branches: ['feature/task'], games: [], push: false, ...options }, { ...f, cwd: f.root, execute });
 }
+function setupLevelViews() {
+  const f = setup();
+  mkdirSync(join(f.root, 'web/src/manual/printables/levelViews'), { recursive: true });
+  for (const file of ['levelViews/popups.json', 'levelViews/sample.json', 'levelViews/popups-extra.json', 'levelViews.json'])
+    writeFileSync(join(f.root, 'web/src/manual/printables', file), '{}\n');
+  git(f.root, 'add', '--', 'web');
+  git(f.root, 'commit', '-m', 'Seed Level Maps');
+  git(f.root, 'push', 'origin', 'develop');
+  change(f.root, 'feature/task', 'notes.txt', 'feature\n');
+  return f;
+}
 
 describe('merge gate', () => {
   it('rejects ambiguous arguments and requires an explicit push flag', () => {
@@ -51,6 +62,47 @@ describe('merge gate', () => {
     expect(git(f.root, 'ls-remote', 'origin', 'refs/heads/feature/task')).toBe('');
     expect(JSON.parse(readFileSync(join(f.output, 'result.json'))).candidateTree).toBe(git(f.integration, 'rev-parse', 'HEAD^{tree}'));
     expect(existsSync(`${f.integration}.gate-lock`)).toBe(false);
+  });
+
+  it('commits only the requested games’ regenerated Level Maps before validation', () => {
+    const f = setupLevelViews();
+    const games = ['popups', 'sample'];
+    const paths = games.map((id) => `web/src/manual/printables/levelViews/${id}.json`);
+    const result = run(
+      f,
+      { games },
+      fakeChecks(false, (cwd, argv) => {
+        if (argv.includes('scripts/levelViews.ts'))
+          for (const id of games) writeFileSync(join(cwd, `src/manual/printables/levelViews/${id}.json`), '{"updated":true}\n');
+      }),
+    );
+    expect(result.exitCode, result.error).toBe(0);
+    expect(result.candidateRevision).not.toBe(result.mergedRevision);
+    expect(git(f.integration, 'diff', '--name-only', result.mergedRevision, result.candidateRevision).split('\n')).toEqual(paths);
+    expect(git(f.integration, 'log', '-1', '--format=%s')).toBe('Regenerate Level Maps for integration');
+    expect(git(f.integration, 'status', '--porcelain')).toBe('');
+    expect(result.testedRevision).toBe(result.candidateRevision);
+  });
+
+  it.each([
+    'web/src/manual/printables/levelViews/sample.json',
+    'web/src/manual/printables/levelViews/popups-extra.json',
+    'web/src/manual/printables/levelViews.json',
+    'notes.txt',
+  ])('rejects an unrequested generator change to %s before validation', (file) => {
+    const f = setupLevelViews();
+    const result = run(
+      f,
+      { games: ['popups'] },
+      fakeChecks(false, (_cwd, argv) => {
+        if (argv.includes('scripts/levelViews.ts')) writeFileSync(join(f.integration, file), '{"unexpected":true}\n');
+      }),
+    );
+    expect(result.exitCode).toBe(4);
+    expect(result.error).toBe('Generator changed unexpected tracked files');
+    expect(result.steps.at(-1).name).toBe('levelViews');
+    expect(result.candidateRevision).toBeUndefined();
+    expect(git(f.integration, 'rev-parse', 'HEAD')).toBe(result.mergedRevision);
   });
 
   it('accepts the original PNG separator and rejects conflict markers in the maintained README', () => {

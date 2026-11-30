@@ -13,7 +13,8 @@ binary and modify/delete conflicts, and permits text union only for `.md`, `.jso
 `.csv`, and `.txt`. JSON unions must parse; this does not validate schemas or CSV
 meaning, so review these resolutions. It never takes an entire generated file from
 one side. It builds SDK declarations, force-rebuilds disks before tests, optionally
-regenerates the requested Level Maps and commits only `levelViews.json`, then pins
+regenerates the requested Level Maps and commits only changed
+`web/src/manual/printables/levelViews/<id>.json` files for the requested game IDs, then pins
 the final candidate commit and tree. Typecheck, lint and full Vitest follow, then
 each requested game's `checkGames --quick`. Builds, scans, Vitest and game checks use
 the shared heavy scheduler; invoke the gate directly, without wrapping it in another

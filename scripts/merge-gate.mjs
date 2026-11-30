@@ -96,15 +96,11 @@ export function runGate(options, settings = {}) {
     heavy('disks', integration, ['npm', 'run', 'build:games', '--', '--force']);
     if (options.games.length) {
       heavy('levelViews', web, ['npx', '--no-install', 'vite-node', 'scripts/levelViews.ts', ...options.games]);
-      const allowed = 'web/src/manual/printables/levelViews.json';
-      if (
-        git(integration, 'diff', '--name-only')
-          .split('\n')
-          .some((f) => f && f !== allowed)
-      )
-        throw new Error('Generator changed unexpected tracked files');
-      if (git(integration, 'diff', '--name-only', '--', allowed)) {
-        git(integration, 'add', '--', allowed);
+      const allowed = options.games.map((id) => `web/src/manual/printables/levelViews/${id}.json`);
+      const changed = git(integration, 'diff', '--name-only').split('\n').filter(Boolean);
+      if (changed.some((f) => !allowed.includes(f))) throw new Error('Generator changed unexpected tracked files');
+      if (changed.length) {
+        git(integration, 'add', '--', ...changed);
         git(integration, 'commit', '-m', 'Regenerate Level Maps for integration');
       }
     }
