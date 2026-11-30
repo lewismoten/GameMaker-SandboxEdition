@@ -34,8 +34,12 @@ export function prepareOutput(out: string, games: string): void {
   mkdirSync(out, { recursive: true });
 }
 
-export function prepareGameOutput(out: string, id: string): string {
+export function assertGameId(id: string): void {
   if (!id || basename(id) !== id || id === '.' || id === '..') throw new Error(`Expected a game directory name: ${id}`);
+}
+
+export function prepareGameOutput(out: string, id: string): string {
+  assertGameId(id);
   const dir = join(out, id);
   const label = `DAST game: ${id}\n`;
   const stat = lstatSync(dir, { throwIfNoEntry: false });

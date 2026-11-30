@@ -32,8 +32,8 @@ afterEach(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
-function run(id: string) {
-  return spawnSync(process.execPath, [join(repo, 'node_modules/vite-node/vite-node.mjs'), join(games, 'kit/dast.ts'), '--', id, '--out', out], {
+function run(...ids: string[]) {
+  return spawnSync(process.execPath, [join(repo, 'node_modules/vite-node/vite-node.mjs'), join(games, 'kit/dast.ts'), '--', ...ids, '--out', out], {
     cwd: scratch,
     encoding: 'utf8',
   });
@@ -109,4 +109,19 @@ it.each([false, true])('renders and refreshes reports in an empty root (already 
   expect(second.status, second.stderr).toBe(0);
   expect(readFileSync(join(out, 'index.html'), 'utf8')).toBe(index);
   expect(existsSync(join(out, 'fixture/index.html'))).toBe(true);
+});
+
+it.each([
+  ['fixture', 'a/b'],
+  ['..', 'fixture'],
+  ['fixture', 'second', '.'],
+])('rejects invalid IDs %j before touching a seeded report', (...ids) => {
+  expect(run('fixture').status).toBe(0);
+  const files = ['index.html', 'candidates.json', '.dast-output', 'fixture/.dast-output', 'fixture/index.html'];
+  const before = files.map((f) => readFileSync(join(out, f)));
+  const result = run(...ids);
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toMatch(/game directory name/);
+  files.forEach((f, i) => expect(readFileSync(join(out, f)).equals(before[i]!), f).toBe(true));
+  expect(existsSync(join(out, 'second'))).toBe(false);
 });

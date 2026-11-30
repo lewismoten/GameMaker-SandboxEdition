@@ -10,7 +10,7 @@ vi.mock('node:fs', async (original) => ({
   writeFileSync: vi.fn(),
 }));
 
-vi.mock('./dastOutput', () => ({ prepareOutput: vi.fn() }));
+vi.mock('./dastOutput', async (original) => ({ ...(await original<typeof import('./dastOutput')>()), prepareOutput: vi.fn() }));
 
 const argv = process.argv;
 afterEach(() => {
