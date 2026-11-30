@@ -237,6 +237,7 @@ function property(format: string, check: (r: Rng) => void, cases = CASES): void 
 
 /** First difference between two values (typed arrays compared in a loop: vitest's toEqual is slow on them), or ''. */
 function diff(a: unknown, b: unknown, path = 'value'): string {
+  if (ArrayBuffer.isView(a) !== ArrayBuffer.isView(b)) return `${path}: ${ArrayBuffer.isView(a) ? 'view vs non-view' : 'non-view vs view'}`;
   if (ArrayBuffer.isView(a) && ArrayBuffer.isView(b)) {
     if (a.constructor !== b.constructor) return `${path}: ${a.constructor.name} vs ${b.constructor.name}`;
     const x = a as unknown as ArrayLike<number>;
@@ -268,6 +269,11 @@ function roundTrip<T>(value: T, write: (v: T) => Uint8Array, read: (b: Uint8Arra
 
 it.each(['-1', '0', '1.5', 'abc', 'Infinity', ''])('rejects invalid GM_PROPERTY_CASES %j', (value) => {
   expect(() => caseCount(value)).toThrow('GM_PROPERTY_CASES must be a positive integer');
+});
+
+it('detects a lost typed-array type with equal elements in either direction', () => {
+  expect(diff(new Uint8Array([7]), { 0: 7 })).toBe('value: view vs non-view');
+  expect(diff({ 0: 7 }, new Uint8Array([7]))).toBe('value: non-view vs view');
 });
 
 it('detects a changed typed-array type with equal elements', () => {
