@@ -56,6 +56,10 @@ export function prepareOutput(out: string, games: string): void {
   mkdirSync(out, { recursive: true });
 }
 
+export function assertGameId(id: string): void {
+  if (!id || basename(id) !== id || id === '.' || id === '..') throw new Error(`Expected a game directory name: ${id}`);
+}
+
 /** Hold one root's writer lock from preparation through both indexes, including failed renders. */
 export async function withOutputLock(out: string, games: string, publish: () => Promise<void>): Promise<void> {
   // Reject source overlap before creating anything. Ownership checks must wait for the writer.
@@ -88,7 +92,7 @@ export async function withOutputLock(out: string, games: string, publish: () => 
 
 /** Stage a report beside its destination; retain the published report until rendering succeeds. */
 export function prepareGameOutput(out: string, id: string): { dir: string; publish: () => void; discard: () => void } {
-  if (!id || basename(id) !== id || id === '.' || id === '..') throw new Error(`Expected a game directory name: ${id}`);
+  assertGameId(id);
   const dir = join(out, id);
   const label = `DAST game: ${id}\n`;
   const stat = lstatSync(dir, { throwIfNoEntry: false });

@@ -21,7 +21,7 @@ import { readDisk } from '@lewismoten/gamemaker-sandbox-tools/kit/gameSim';
 import { scenePixels } from '../../web/src/gfx/levelPicture';
 import { fromIndexed, grid, rotationSheet, shelfSheet, silhouette, toPng, type Pix } from '@lewismoten/gamemaker-sandbox-tools/kit/dastImage';
 import { findSwastikaLike, type Hit } from '@lewismoten/gamemaker-sandbox-tools/kit/dastSymmetry';
-import { prepareGameOutput, withOutputLock } from './dastOutput';
+import { assertGameId, prepareGameOutput, withOutputLock } from './dastOutput';
 
 // --sheet adds sheet.png per game: one contact sheet of every GIF, the middle frame of every FLI, the block, monster and
 // character sheets and the maps (shrunk to fit), block sheets with their silhouette beside them, so a first look is one picture. --unseen leaves out pictures an earlier game in the same run already showed.
@@ -361,6 +361,7 @@ async function main(): Promise<void> {
     console.log('usage: npm run dast -- <id>... | --all [--out dir] [--no-search] [--sheet] [--unseen]');
     process.exit(1);
   }
+  for (const id of ids) assertGameId(id); // reject a bad ID before any output or disk check
   await withOutputLock(out, gamesDir, async () => {
     const t0 = Date.now();
     const rows: string[] = [];
