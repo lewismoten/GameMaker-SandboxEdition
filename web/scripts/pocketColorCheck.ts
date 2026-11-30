@@ -1,35 +1,52 @@
-// Host-side check of the Pocket Player's level colors (gamemaker-pocket src/main.cpp). Mirrors
-// its palette math (VGA 6 bit -> 8 bit -> RGB565 -> panel byte order) and 1.5x block scaling, models
-// the ST7796 reading each pushed value's bytes low byte first as big-endian RGB565, and compares
-// with the engine's own render of the same cells. Writes expected | new firmware | old firmware
-// side by side to a PNG and exits 1 when the new firmware's colors are off.
+// Compare the Pocket Player's compiled level renderer with the engine on First Steps.
+// Write the engine, firmware and simulated unswapped colors side by side.
 //   cd web && npx vite-node scripts/pocketColorCheck.ts <out.png>
-import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { parseMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { parseBlocks } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { vga8 } from '@lewismoten/gamemaker-sandbox-engine/formats/palette';
 import { renderRegion } from '@lewismoten/gamemaker-sandbox-tools/kit/levelPicture';
+import { pocketRepoDir, requirePocketRepo } from './pocketRepo';
 
+requirePocketRepo('pocketColorCheck');
 const d = '../games/first-steps/disk/'; // the unpacked files the Pocket Player packs (pocketData.ts)
 const map = parseMap(new Uint8Array(readFileSync(d + 'walk.map')));
-const bbl = parseBlocks(new Uint8Array(readFileSync(d + 'steps.bbl')), 150);
+const blocks = readFileSync(d + 'steps.bbl');
+const bbl = parseBlocks(blocks, 150);
 const pal = new Uint8Array(readFileSync(d + 'steps.pal'));
 const OX = 11,
   OY = 12,
   TILE = 30;
 
-// level.h: v8, then 565 (the firmware's `pal[]` values), swapped for the panel in the new firmware.
-const c565 = (r: number, g: number, b: number) => ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3);
-const swap = (v: number) => ((v << 8) | (v >> 8)) & 0xffff;
-const fw = (i: number, swapped: boolean) => {
-  const v = c565(vga8(pal[i * 3]), vga8(pal[i * 3 + 1]), vga8(pal[i * 3 + 2]));
-  return swapped ? swap(v) : v;
-};
-// The panel gets the value's bytes low first and reads them as high-then-low RGB565.
-const panel = (v: number): number[] => {
-  const w = swap(v);
+// The board's color and drawing functions are file-local in its Arduino translation unit.
+const src = join(pocketRepoDir, 'src');
+const board = readFileSync(join(src, 'main.cpp'), 'utf8');
+function definition(name: string): string {
+  const body = board.match(new RegExp(`^static \\w+ ${name}\\([^;{}]*\\)\\s*\\{.*?^}`, 'ms'));
+  if (!body) throw new Error(`Cannot find the firmware definition of ${name} in src/main.cpp`);
+  return body[0];
+}
+
+const scratch = mkdtempSync(join(tmpdir(), 'pocket-color-'));
+let firmware: Buffer;
+try {
+  writeFileSync(join(scratch, 'pocketColorFirmware.inc'), ['panel565', 'setPalette6', 'drawRegion'].map(definition).join('\n'));
+  const exe = join(scratch, 'pocket-color');
+  const host = fileURLToPath(new URL('./pocketColorHost.cpp', import.meta.url));
+  execFileSync('c++', ['-std=c++17', '-O1', '-I', src, '-I', scratch, host, '-o', exe], { stdio: 'inherit' });
+  firmware = execFileSync(exe, { input: Buffer.concat([Uint8Array.of(OX, OY), map.blocks, pal, blocks]), stdio: ['pipe', 'pipe', 'inherit'] });
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
+}
+
+// The panel reads the first byte on the wire as the high byte of RGB565.
+const panel = (w: number): number[] => {
   const r = (w >> 11) & 31,
     g = (w >> 5) & 63,
     b = w & 31;
@@ -38,6 +55,7 @@ const panel = (v: number): number[] => {
 
 const W = 16 * TILE,
   H = 10 * TILE;
+if (firmware.length !== W * H * 2) throw new Error(`Unexpected Pocket frame size: ${firmware.length} bytes`);
 const exp = renderRegion(map, bbl, [], [], OX, OY, 16, 10); // 320x200 palette indices
 const shots: Uint8Array[] = [0, 1, 2].map(() => new Uint8Array(W * H * 3));
 let worst = 0;
@@ -45,7 +63,8 @@ for (let y = 0; y < H; y++)
   for (let x = 0; x < W; x++) {
     const idx = exp.px[Math.floor((y * 2) / 3) * 320 + Math.floor((x * 2) / 3)];
     const e = [0, 1, 2].map((k) => vga8(pal[idx * 3 + k]));
-    const outs = [e, panel(fw(idx, true)), panel(fw(idx, false))];
+    const offset = (y * W + x) * 2;
+    const outs = [e, panel(firmware.readUInt16BE(offset)), panel(firmware.readUInt16LE(offset))];
     outs.forEach((c, s) => shots[s].set(c, (y * W + x) * 3));
     for (let k = 0; k < 3; k++) worst = Math.max(worst, Math.abs(outs[1][k] - e[k]));
   }
