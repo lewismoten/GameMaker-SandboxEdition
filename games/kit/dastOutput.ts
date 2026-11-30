@@ -1,8 +1,23 @@
 // DAST may refresh its own reports. Other directories, including old unmarked renders, stay with their owner.
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 
 const marker = '.dast-output';
+const lock = '.dast-lock';
 
 function canonical(path: string): string {
   if (lstatSync(path, { throwIfNoEntry: false })) return realpathSync(path);
@@ -19,19 +34,56 @@ function owns(dir: string, label: string): boolean {
   return !!lstatSync(path, { throwIfNoEntry: false })?.isFile() && readFileSync(path, 'utf8') === label;
 }
 
-export function prepareOutput(out: string, games: string): void {
+function checkLocation(out: string, games: string): void {
   const dest = canonical(out);
   const source = realpathSync(games);
   if (contains(source, dest) || contains(dest, source)) throw new Error(`DAST output overlaps the games directory: ${out}`);
+}
 
+function checkOutput(out: string, games: string, locked: boolean): void {
+  checkLocation(out, games);
   const marked = owns(out, 'DAST reports\n');
   for (const name of ['index.html', 'candidates.json']) {
     const stat = lstatSync(join(out, name), { throwIfNoEntry: false });
     if (stat && (!marked || !stat.isFile() || stat.nlink !== 1)) throw new Error(`Refusing to replace unverified DAST output: ${join(out, name)}`);
   }
-  if (!marked && lstatSync(out, { throwIfNoEntry: false }) && readdirSync(out).length)
+  if (!marked && lstatSync(out, { throwIfNoEntry: false }) && readdirSync(out).some((name) => !locked || name !== lock))
     throw new Error(`Refusing to claim a nonempty DAST output directory: ${out}`);
+}
+
+export function prepareOutput(out: string, games: string): void {
+  checkOutput(out, games, false);
   mkdirSync(out, { recursive: true });
+}
+
+/** Hold one root's writer lock from preparation through both indexes, including failed renders. */
+export async function withOutputLock(out: string, games: string, publish: () => Promise<void>): Promise<void> {
+  // Reject source overlap before creating anything. Ownership checks must wait for the writer.
+  checkLocation(out, games);
+  mkdirSync(out, { recursive: true });
+  const path = join(out, lock);
+  let fd: number;
+  let waiting = false;
+  for (;;) {
+    try {
+      fd = openSync(path, 'wx');
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+      if (!waiting) console.log(`Waiting for DAST output lock: ${path}`);
+      waiting = true;
+      await setTimeout(100);
+    }
+  }
+  try {
+    // The previous writer may have been writing the ownership marker while we waited.
+    checkOutput(out, games, true);
+    writeFileSync(fd, `${process.pid}\n`);
+    await publish();
+  } finally {
+    closeSync(fd);
+    unlinkSync(path);
+  }
 }
 
 /** Stage a report beside its destination; retain the published report until rendering succeeds. */

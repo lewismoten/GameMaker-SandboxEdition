@@ -21,7 +21,7 @@ import { readDisk } from '@lewismoten/gamemaker-sandbox-tools/kit/gameSim';
 import { scenePixels } from '../../web/src/gfx/levelPicture';
 import { fromIndexed, grid, rotationSheet, shelfSheet, silhouette, toPng, type Pix } from '@lewismoten/gamemaker-sandbox-tools/kit/dastImage';
 import { findSwastikaLike, type Hit } from '@lewismoten/gamemaker-sandbox-tools/kit/dastSymmetry';
-import { prepareGameOutput, prepareOutput } from './dastOutput';
+import { prepareGameOutput, withOutputLock } from './dastOutput';
 
 // --sheet adds sheet.png per game: one contact sheet of every GIF, the middle frame of every FLI, the block, monster and
 // character sheets and the maps (shrunk to fit), block sheets with their silhouette beside them, so a first look is one picture. --unseen leaves out pictures an earlier game in the same run already showed.
@@ -361,39 +361,40 @@ async function main(): Promise<void> {
     console.log('usage: npm run dast -- <id>... | --all [--out dir] [--no-search] [--sheet] [--unseen]');
     process.exit(1);
   }
-  prepareOutput(out, gamesDir);
-  const t0 = Date.now();
-  const rows: string[] = [];
-  const all: Candidate[] = [];
-  for (const id of ids) {
-    if (!existsSync(join(gamesDir, id, 'disk')) || !existsSync(join(gamesDir, id, 'about.json'))) {
-      console.log(`${id}: no disk/ (build it first)`);
-      continue;
+  await withOutputLock(out, gamesDir, async () => {
+    const t0 = Date.now();
+    const rows: string[] = [];
+    const all: Candidate[] = [];
+    for (const id of ids) {
+      if (!existsSync(join(gamesDir, id, 'disk')) || !existsSync(join(gamesDir, id, 'about.json'))) {
+        console.log(`${id}: no disk/ (build it first)`);
+        continue;
+      }
+      const t = Date.now();
+      const r = await renderGame(id, out, search, sheet);
+      all.push(...r.cands);
+      rows.push(`<tr><td><a href="${r.page}">${id}</a><td>${r.counts.gif}<td>${r.counts.fli}<td>${r.counts.sheets}<td>${r.counts.map}<td>${r.cands.length}`);
+      console.log(
+        `${id}: ${r.counts.gif} gif, ${r.counts.fli} fli, ${r.counts.sheets} sheets, ${r.counts.map} maps, ${r.cands.length} candidates (${((Date.now() - t) / 1000).toFixed(1)}s)`,
+      );
     }
-    const t = Date.now();
-    const r = await renderGame(id, out, search, sheet);
-    all.push(...r.cands);
-    rows.push(`<tr><td><a href="${r.page}">${id}</a><td>${r.counts.gif}<td>${r.counts.fli}<td>${r.counts.sheets}<td>${r.counts.map}<td>${r.cands.length}`);
-    console.log(
-      `${id}: ${r.counts.gif} gif, ${r.counts.fli} fli, ${r.counts.sheets} sheets, ${r.counts.map} maps, ${r.cands.length} candidates (${((Date.now() - t) / 1000).toFixed(1)}s)`,
-    );
-  }
-  const cand = all
-    .map(
-      (c) =>
-        `<figure><a href="${c.game}/index.html"><img src="${c.game}/${c.crop}" alt=""></a><figcaption>${c.game}: ${c.kind}, ${c.where} (x${c.count}; turn ${c.rot}, mirror ${c.mirror})</figcaption></figure>`,
-    )
-    .join('');
-  writeFileSync(join(out, 'candidates.json'), JSON.stringify(all, null, 1));
-  writeFileSync(
-    join(out, 'index.html'),
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DAST renders</title>
+    const cand = all
+      .map(
+        (c) =>
+          `<figure><a href="${c.game}/index.html"><img src="${c.game}/${c.crop}" alt=""></a><figcaption>${c.game}: ${c.kind}, ${c.where} (x${c.count}; turn ${c.rot}, mirror ${c.mirror})</figcaption></figure>`,
+      )
+      .join('');
+    writeFileSync(join(out, 'candidates.json'), JSON.stringify(all, null, 1));
+    writeFileSync(
+      join(out, 'index.html'),
+      `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DAST renders</title>
 <style>:root{color-scheme:light dark}body{font:14px system-ui;margin:16px;background:Canvas;color:CanvasText}td,th{padding:2px 10px;text-align:left}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}img{max-width:100%;image-rendering:pixelated;border:1px solid #888}</style>
 <h1>DAST renders</h1><table><tr><th>game<th>GIFs<th>FLIs<th>sheets<th>maps<th>candidates${rows.join('')}</table>
 <h2>Swastika-like candidates (${all.length})</h2><div class="g">${cand}</div></html>`,
-  );
-  images++;
-  console.log(`${ids.length} games, ${images} images, ${all.length} swastika-like candidates, ${((Date.now() - t0) / 1000).toFixed(0)}s -> ${out}`);
+    );
+    images++;
+    console.log(`${ids.length} games, ${images} images, ${all.length} swastika-like candidates, ${((Date.now() - t0) / 1000).toFixed(0)}s -> ${out}`);
+  });
 }
 
 await main();
