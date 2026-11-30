@@ -726,7 +726,14 @@ export async function playScene(s: Session, dosc: number, prev: number, linkIn: 
     if (import.meta.env?.DEV) (globalThis as { __gm?: unknown }).__gm = { session: s, world: w };
   }
 
-  s.vocLate = undefined;
+  // DOS finishes PlaySbVocFile's synchronous read before it can leave playscene.
+  // An exit-tick sound still owes that read, even though no more gameplay ticks run.
+  if (s.vocLate) {
+    const late = s.vocLate;
+    await m.sleep(Math.max(0, (late.due ?? m.now() + late.wait) - m.now()));
+    m.audio.playVoc(late.bytes);
+    s.vocLate = undefined;
+  }
   m.audio.stopSong();
   m.audio.stopSpeaker();
   await m.fadeAllTo(0, 0, 0, w.tune.fadeSteps);

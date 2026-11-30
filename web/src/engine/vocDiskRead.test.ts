@@ -27,8 +27,9 @@ class StepMachine extends Machine {
   }
 }
 
-async function readVoice(pc: PcCosts | undefined, speakerOnly = false, samples = 60000) {
+async function readVoice(pc: PcCosts | undefined, speakerOnly = false, samples = 60000, exit = false) {
   const t = testGame(['##############################', '#S..........................E#', '##############################']);
+  if (exit) t.game.scenes[2].links[0].from = { x: 1, y: 1 };
   const chr = parseCharacter(t.files.get('test.chr')!);
   chr.sequences[5].sound = 0; // pressing Right starts one VOC on the game tick, not from onFrame
   t.files.set('test.chr', serializeCharacter(chr));
@@ -54,6 +55,13 @@ async function readVoice(pc: PcCosts | undefined, speakerOnly = false, samples =
   });
   const speaker = vi.spyOn(audio, 'playSpeaker');
   const m = new StepMachine(headlessCanvas(), new GameFiles(t.files), audio, { frames: 'manual', input: false });
+  let fadeAt: number | undefined;
+  const fade = m.fadeAllTo.bind(m);
+  vi.spyOn(m, 'fadeAllTo').mockImplementation((...args) => {
+    fadeAt = m.time;
+    // The exit test observes the fade boundary; its palette steps are unrelated to the read.
+    return exit ? Promise.resolve() : fade(...args);
+  });
   const s: Session = {
     m,
     game: t.game,
@@ -83,9 +91,14 @@ async function readVoice(pc: PcCosts | undefined, speakerOnly = false, samples =
     });
   let next = asked();
   let finished = false;
-  const done = playScene(s, 2, 0, 0).finally(() => {
-    finished = true;
-  });
+  let result: Awaited<ReturnType<typeof playScene>> | undefined;
+  const done = playScene(s, 2, 0, 0)
+    .then((r) => {
+      result = r;
+    })
+    .finally(() => {
+      finished = true;
+    });
   try {
     await next;
     for (let i = 0; i < 4000 && !finished; i++) {
@@ -102,10 +115,24 @@ async function readVoice(pc: PcCosts | undefined, speakerOnly = false, samples =
       if (!(e instanceof GameAborted)) throw e;
     });
   }
-  return { frames, played, stopped, hold: hold.mock.calls.map(([ms]) => ms), speaker: speaker.mock.calls.length, voice };
+  return { frames, played, stopped, hold: hold.mock.calls.map(([ms]) => ms), speaker: speaker.mock.calls.length, voice, fadeAt, result, pending: s.vocLate };
 }
 
 describe('VOC disk read in playScene', () => {
+  it.each(['ps1', '286', '386', '486'] as const)('%s finishes an exit-tick voice read and starts the sample before fading out', async (preset) => {
+    const pc = SPEED_PRESETS[preset];
+    const r = await readVoice(pc, false, 60000, true);
+    expect(r.result).toMatchObject({ ok: true, link: 0 });
+    expect(r.played).toHaveLength(1);
+    const read = vocStallMs(pc, r.voice.length);
+    expect(r.played[0] - r.stopped[0]).toBeGreaterThanOrEqual(read);
+    expect(r.played[0] - r.stopped[0]).toBeLessThan(read + FRAME_MS);
+    expect(r.fadeAt).toBeGreaterThanOrEqual(r.played[0]);
+    expect(r.pending).toBeUndefined();
+    // No gameplay tick runs after the one that takes the exit.
+    expect(r.frames.at(-1)!.time).toBe(r.stopped[0]);
+  });
+
   it.each(['ps1', '286', '386', '486'] as const)('%s keeps the full gameplay freeze and delayed voice without an FM hold', async (preset) => {
     const pc = SPEED_PRESETS[preset];
     const r = await readVoice(pc);
