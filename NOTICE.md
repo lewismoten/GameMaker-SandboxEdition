@@ -202,6 +202,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed and tested reachability in generated castle keeps.
 - OpenAI Codex fixed and tested exclusion of the Pocket Player installer and firmware from offline downloads.
 - OpenAI Codex fixed and tested the flock visibility report.
+- OpenAI Codex (GPT-6) fixed the bird count check in the Birds of a Feather title demo checker and wrote its regression test.
 - OpenAI Codex wrote the regression test for the Settings menu’s backup button.
 - OpenAI Codex corrected the Spend It coin exercise, checked the unpaid stall attempt in its demo, validated Starter shop prices, and added regression tests.
 - OpenAI Codex fixed and tested plaque placement in the shared game builder.
