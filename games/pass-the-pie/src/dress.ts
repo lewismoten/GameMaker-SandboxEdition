@@ -179,14 +179,13 @@ export function dress(level: Level, pal: Pal): void {
   // sky bands: the plain sky in each band, then props in a band's rows printed on that band's tile
   const bandName = (name: string, k: number) => `${name}~${k}`;
   const added = new Set<string>();
-  const addBand = (name: string, k: number): string => {
+  const printBand = (name: string, k: number): string => {
     const to = bandName(name, k);
     if (added.has(to)) return to;
-    if (book.index.size >= 150) return name; // out of room: that prop stays on plain paper
     added.add(to);
     const pic = book.pics.get(name)!;
     const rules = book.rulesOf(name);
-    if (rules.touch) rules.touch = addBand(rules.touch, k);
+    if (rules.touch) rules.touch = printBand(rules.touch, k);
     const tile =
       name === 'sky'
         ? bandTile(pal, k, dot)
@@ -195,9 +194,22 @@ export function dress(level: Level, pal: Pal): void {
             return new Pixels(pic.w, pic.h, T).map((x, y) => (isPaper(pic.get(x, y), paper) ? t.get(x % 20, y % 20) : pic.get(x, y)));
           })();
     book.add(to, tile, rules);
-    for (const t of level.timed.slice()) if (t.name === name) level.timed.push({ name: to, next: addBand(t.next, k), ticks: t.ticks });
+    for (const t of level.timed.slice()) if (t.name === name) level.timed.push({ name: to, next: printBand(t.next, k), ticks: t.ticks });
     for (const b of level.births?.slice() ?? []) if (b.name === name) level.births!.push({ ...b, name: to });
     return to;
+  };
+  const addBand = (name: string, k: number): string => {
+    const to = bandName(name, k);
+    if (added.has(to)) return to;
+    // Count each missing touch or timer replacement once, including loops, before printing any of them.
+    const missing = new Set([name]);
+    for (const base of missing) {
+      if (book.index.size + missing.size > book.size) return name;
+      const { touch } = book.rulesOf(base);
+      if (touch && !added.has(bandName(touch, k))) missing.add(touch);
+      for (const t of level.timed) if (t.name === base && !added.has(bandName(t.next, k))) missing.add(t.next);
+    }
+    return printBand(name, k);
   };
   // walls: a hatched shade down the right side of a wall's last block and under a roof's eave
   const shade = (name: string, edge: string): string => {
