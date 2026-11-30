@@ -115,6 +115,18 @@ describe('hooks', () => {
     expect(await mainMerge(call('echo git-merge-base'), up)).toBeNull();
   });
 
+  it('blocks a main checkout merge when the checkout override is relative', async () => {
+    vi.stubEnv('GM_MAIN_CHECKOUT', './');
+    vi.resetModules();
+    try {
+      const { decide } = await import('../../scripts/hooks/noMainCheckoutMerge.mjs');
+      expect(await decide({ command: 'git merge feature/x', cwd: process.cwd() }, async () => true)).toMatch(/Blocked/);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
   it('noSymlinkedDiskBuild blocks builds while a disk is a symlink', () => {
     const root = tmp();
     fs.mkdirSync(path.join(root, '.git'));

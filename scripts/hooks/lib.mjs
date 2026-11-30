@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 /** The main checkout: GM_MAIN_CHECKOUT, else the folder holding the .git directory that this repository
  * (or the worktree this file is in) belongs to. */
 function findMainCheckout() {
-  if (process.env.GM_MAIN_CHECKOUT) return process.env.GM_MAIN_CHECKOUT.replace(/\/+$/, '');
+  if (process.env.GM_MAIN_CHECKOUT) return path.resolve(process.env.GM_MAIN_CHECKOUT);
   try {
     const root = repoRoot(path.dirname(fileURLToPath(import.meta.url)));
     if (!root) return '';

@@ -171,7 +171,8 @@ game folder opens in the browser unchanged.
 - OpenAI Codex updated the text screen pixel test for single-color palette changes.
 - OpenAI Codex fixed the assembly camera’s tilt limit and tested keyboard and drag reversals.
 - OpenAI Codex fixed the Dig It title demo checker and tested a recording cut at the first door.
-- OpenAI Codex fixed build folder handling and credential matching in the leak sweep and wrote their regression tests.
+- OpenAI Codex (gpt-6.2-astra) corrected the merge guard's handling of relative checkout paths, removed the checkout helper's unused notes directory check, and wrote the regression tests.
+- OpenAI Codex fixed build folder handling and credential matching in the leak sweep and wrote their regression tests. OpenAI Codex (gpt-6.2-astra) fixed and tested rule validation and file scan error reporting.
 - OpenAI Codex fixed and tested incomplete HTTP transfer detection in page-load performance traces.
 - OpenAI Codex corrected the Starter opening's block timing comment and wrote its regression test.
 - OpenAI Codex fixed local walkthrough URL construction and wrote its regression tests.
