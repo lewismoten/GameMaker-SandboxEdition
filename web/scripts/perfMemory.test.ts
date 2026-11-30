@@ -72,6 +72,29 @@ afterEach(() => {
 });
 
 describe('memory CLI completion', () => {
+  it.each(['typo', 'typo,missing'])('rejects an unmatched task filter %j instead of writing an empty report', async (only) => {
+    mocks.args.only = only;
+    await import('./perfMemory');
+    expect(process.exitCode).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(
+      'perf:memory failed while validating task filter:',
+      expect.objectContaining({ message: `--only matched no task names: ${only}` }),
+    );
+    expect(mocks.cdp.send).not.toHaveBeenCalledWith('HeapProfiler.collectGarbage');
+    expect(mocks.writeFileSync).not.toHaveBeenCalled();
+    expect(mocks.close).toHaveBeenCalledOnce();
+    expect(mocks.stop).toHaveBeenCalledOnce();
+  });
+
+  it.each(['typo,walkthrough', 'walkthrough,typo'])('keeps measuring when task filter %j has a match', async (only) => {
+    mocks.args.only = only;
+    await import('./perfMemory');
+    expect(process.exitCode).toBe(0);
+    expect(mocks.click).toHaveBeenCalledTimes(36);
+    expect(mocks.writeFileSync).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('"walkthrough player":'));
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it.each(['Infinity', '1e309', '9007199254740992', '0', '-1', '1.5', 'NaN', 'oops', ''])(
     'rejects invalid cycle count %j before starting the target',
     async (cycles) => {

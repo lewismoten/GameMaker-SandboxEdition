@@ -230,6 +230,10 @@ async function main(): Promise<number> {
         await page.waitForTimeout(800);
       },
     };
+    phase = 'validating task filter';
+    if (only && !Object.keys(tasks).some((name) => only.some((o) => name.includes(o)))) {
+      throw new Error(`--only matched no task names: ${only.join(',')}`);
+    }
     for (const [name, run] of Object.entries(tasks)) {
       if (only && !only.some((o) => name.includes(o))) continue;
       phase = `measuring ${name}`;
