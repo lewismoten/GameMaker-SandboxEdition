@@ -11,7 +11,7 @@ import { blockUse, type SceneData } from '../sceneData';
 interface SceneSupply {
   scene: number;
   name: string;
-  /** Total the map's blocks add (Infinity: a refill that stays put gives as much as the hero likes). */
+  /** Total the map's blocks add (Infinity for a repeatable gain). */
   blocks: number;
   /** Total from placed monsters (touch, or the pickup they leave when they die). */
   monsters: number;
@@ -25,23 +25,36 @@ export type Ledger = Map<number, SceneSupply[]>;
 const special = (b: Block | undefined): b is Block => !!b && (b.effect === 3 || b.effect >= 20);
 
 /**
- * What a block adds to `e` when touched, following what it turns into (touch, then timer); 0 if
- * nothing. A refill that stays put gives any number, unless `once` (a monster's picture: counted
- * one touch each, since the monster is hurt or beaten, not stood on).
+ * Most a map cell can add by touching its blocks or waiting for a timer. A monster's picture
+ * supplies just the first reachable reward: the hero touches the monster once.
  */
 function adds(bg: Block[], start: number, e: number, once = false): number {
-  const seen = new Set<number>();
-  const todo = [start];
-  while (todo.length) {
-    const n = todo.shift()!;
-    const b = bg[n];
-    if (!b || seen.has(n)) continue;
-    seen.add(n);
-    if (special(b) && b.effect === e && b.eamt > 0) return b.touchBl === n && !once ? Infinity : b.eamt;
-    todo.push(b.touchBl);
-    if (b.ntime > 0) todo.push(b.nextBl);
+  if (!bg[start]) return 0;
+  const best = new Map([[start, 0]]);
+  let frontier = new Map(best);
+  let supply = 0;
+  for (let steps = 0; frontier.size; steps++) {
+    // Improving after a path through this many blocks requires a cycle with a net gain.
+    if (steps >= bg.length) return Infinity;
+    const next = new Map<number, number>();
+    const visit = (n: number, amount: number) => {
+      if (bg[n] && amount > (best.get(n) ?? -Infinity)) {
+        best.set(n, amount);
+        next.set(n, amount);
+      }
+    };
+    for (const [n, amount] of frontier) {
+      const b = bg[n];
+      const change = b.effect === e ? b.eamt : 0;
+      if (once && change > 0) return change;
+      const touched = once ? 0 : amount + change;
+      supply = Math.max(supply, touched);
+      visit(b.touchBl, touched);
+      if (b.ntime > 0) visit(b.nextBl, amount);
+    }
+    frontier = next;
   }
-  return 0;
+  return supply;
 }
 
 /** What a monster adds to `e`: its picture's block touched, or a monster it dies into (a chain). */
