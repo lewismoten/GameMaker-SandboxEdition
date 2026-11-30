@@ -18,15 +18,16 @@ const keyOf = (b: Uint8Array) => Buffer.from(b).toString('latin1');
 
 /** Groups of byte-identical palettes, each group in keep-first order; groups of one are left out. */
 export function identicalPalettes(files: ReadonlyMap<string, Uint8Array>): string[][] {
+  const names = new Map([...files.keys()].map((n) => [normalize(n), n]));
   const order: string[] = [];
   const seen = new Set<string>();
   for (const [n, b] of files)
-    if (n.endsWith('.gam'))
+    if (/\.gam$/i.test(n))
       for (const s of parseGame(b).scenes) {
-        const p = s.gametype === ADVTYPE ? normalize(s.files[0] ?? '') : '';
-        if (p.endsWith('.pal') && files.has(p) && !seen.has(p)) (seen.add(p), order.push(p));
+        const p = s.gametype === ADVTYPE ? names.get(normalize(s.files[0] ?? '')) : undefined;
+        if (p && /\.pal$/i.test(p) && !seen.has(p)) (seen.add(p), order.push(p));
       }
-  const rest = [...files.keys()].filter((n) => n.endsWith('.pal') && !seen.has(n)).sort();
+  const rest = [...files.keys()].filter((n) => /\.pal$/i.test(n) && !seen.has(n)).sort();
   const groups = new Map<string, string[]>();
   for (const n of [...order, ...rest]) {
     const k = keyOf(files.get(n)!);
@@ -45,12 +46,13 @@ export function mergeIdenticalPalettes(files: Map<string, Uint8Array>): PalMerge
       saved += files.get(d)!.length;
     }
   if (!merged.size) return { merged, saved };
+  const replacements = new Map([...merged].map(([from, to]) => [normalize(from), to]));
   for (const [n, b] of [...files])
-    if (n.endsWith('.gam')) {
+    if (/\.gam$/i.test(n)) {
       const game = parseGame(b);
       let changed = false;
       for (const s of game.scenes) {
-        const to = s.gametype === ADVTYPE ? merged.get(normalize(s.files[0] ?? '')) : undefined;
+        const to = s.gametype === ADVTYPE ? replacements.get(normalize(s.files[0] ?? '')) : undefined;
         if (to) ((s.files[0] = to), (changed = true));
       }
       if (changed) files.set(n, serializeGame(game));
