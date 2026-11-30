@@ -83,6 +83,7 @@ async function checkGame(id: string): Promise<string> {
   let ki = 0;
   let at = 0;
   let tickNo = 0;
+  let segmentTicks = 0;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ev = (sim as any).event.bind(sim) as (k: number) => void;
   const nextAt = () => (ki < segs[seg].length ? at + segs[seg][ki].delta : Infinity);
@@ -93,7 +94,7 @@ async function checkGame(id: string): Promise<string> {
   const dropKey = sim.w.chr.sequences[4].key >> 8;
   while (tickNo < limit && !sim.ended) {
     if (ki >= segs[seg].length && tickNo > lastKeyTick + 2000) break;
-    while (seg < segs.length && ki < segs[seg].length && nextAt() === sim.ticks + 1) {
+    while (seg < segs.length && ki < segs[seg].length && nextAt() === segmentTicks + 1) {
       at = nextAt();
       const key = segs[seg][ki].key;
       if (skip.has(seg * 1e6 + ki)) {
@@ -114,6 +115,7 @@ async function checkGame(id: string): Promise<string> {
       ki++;
     }
     tickNo++;
+    segmentTicks++;
     if (!wrapped.has(sim.w.sound)) {
       // record each effect the engine starts: its tick, number and the hash of its frequencies
       wrapped.add(sim.w.sound);
@@ -171,6 +173,7 @@ async function checkGame(id: string): Promise<string> {
         seg = next;
         ki = 0;
         at = 0;
+        segmentTicks = 0;
       }
     }
   }
