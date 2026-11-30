@@ -691,7 +691,7 @@ registerEditor(['map'], (host, project, file) => {
   }
   setMode('paint');
   // a monster just made in the monster editor is the brush, already in monster mode
-  const justMade = takeNewestMonster(project);
+  const justMade = takeNewestMonster(project, monName);
   if (justMade !== undefined) {
     monBrush = justMade;
     setMode('monster');

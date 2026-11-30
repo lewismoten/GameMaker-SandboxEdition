@@ -121,7 +121,7 @@ registerEditor(['mon'], (host, project, file) => {
     }
     mons[free] = structuredClone(mons[current]);
     current = free;
-    noteNewestMonster(project, free);
+    noteNewestMonster(project, file, free);
     anim = 0;
     edit(() => undefined);
     render();
