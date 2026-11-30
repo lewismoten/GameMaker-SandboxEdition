@@ -73,10 +73,11 @@ export function homeFilters(
     ratingFilter = f;
     void select(current);
   });
-  const tagBox = tagFilterBox(() => void select(current));
+  const { box: tagBox, refresh: refreshTags } = tagFilterBox(() => void select(current));
   // tags are worked out after the list is up, then the Imported list is drawn again
   const readTags = () =>
     void loadTags(lib.projects.filter((p) => lib.own('imported').includes(p))).then(() => {
+      refreshTags();
       if (current === 'imported') void select(current);
     });
   // Starters narrowed to the ones not played to the ending yet, or the ones that were (homeDone.ts)

@@ -28,7 +28,7 @@ function stored(): Record<string, TagInfo & { v: number }> {
   }
 }
 
-/** Works out the tags of imported games (id and saved time); `done` when all are known. */
+/** Works out the tags of imported games (id and saved time), then validates the saved filter. */
 export async function loadTags(list: { id: string; updated: number; gam: string }[]): Promise<void> {
   const cache = stored();
   const next: typeof cache = {};
@@ -59,6 +59,7 @@ export async function loadTags(list: { id: string; updated: number; gam: string 
     }
   }
   for (const id of [...infos.keys()]) if (!list.some((p) => p.id === id)) infos.delete(id);
+  if (filter && ![...infos.values()].some((info) => info.tags.includes(filter))) filter = '';
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
@@ -87,7 +88,7 @@ export function tagTile(tile: HTMLElement, id: string): void {
 }
 
 /** The "Tag" picker, with the tags the Imported games have; `onChange` hears a pick, already remembered. */
-export function tagFilterBox(onChange: () => void): HTMLLabelElement {
+export function tagFilterBox(onChange: () => void): { box: HTMLLabelElement; refresh: () => void } {
   const select = h('select', {
     onchange: (e: Event) => {
       filter = (e.target as HTMLSelectElement).value;
@@ -102,11 +103,10 @@ export function tagFilterBox(onChange: () => void): HTMLLabelElement {
   const box = h('label', { class: 'lib-sort lib-rating lib-tag' }, 'Tag ', select);
   const fill = () => {
     const all = [...new Set([...infos.values()].flatMap((i) => i.tags))].sort();
-    if (filter && !all.includes(filter)) filter = '';
     clear(select, h('option', { value: '', selected: !filter }, 'All tags'), ...all.map((t) => h('option', { value: t, selected: t === filter }, t)));
   };
   fill();
   box.addEventListener('focusin', fill); // the list may have grown since the page drew
   box.addEventListener('pointerdown', fill);
-  return box;
+  return { box, refresh: fill };
 }
