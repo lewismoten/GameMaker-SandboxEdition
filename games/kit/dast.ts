@@ -175,7 +175,23 @@ async function renderGame(
   search: boolean,
   sheet: boolean,
 ): Promise<{ page: string; cands: Candidate[]; counts: Record<string, number> }> {
-  const dir = prepareGameOutput(out, id);
+  const output = prepareGameOutput(out, id);
+  try {
+    const result = await renderGameInto(id, output.dir, search, sheet);
+    output.publish();
+    return result;
+  } finally {
+    output.discard();
+  }
+}
+
+/** Render only into a staging directory; publishing is the caller's last step. */
+async function renderGameInto(
+  id: string,
+  dir: string,
+  search: boolean,
+  sheet: boolean,
+): Promise<{ page: string; cands: Candidate[]; counts: Record<string, number> }> {
   const disk = readDisk(join(gamesDir, id, 'disk'));
   const files = new GameFiles(disk);
   const col = new Collector(id, dir);
