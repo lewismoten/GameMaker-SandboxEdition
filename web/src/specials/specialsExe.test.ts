@@ -38,6 +38,13 @@ describe('SPECIALS', () => {
     expect(specialsCommand(['LOCK', 'snowbound'])[0]).toMatch(/^No Special called snowbound/);
   });
 
+  it.each(['12:99', '12:60', '24:00'])('rejects %s and keeps the saved test date', (time) => {
+    specialsCommand(['DATE', '2026-11-19T23:59']);
+    expect(specialsCommand(['DATE', `2026-11-19T${time}`])[0]).toMatch(/^Invalid date/);
+    expect(specialsCommand(['DATE'])).toEqual(['The Specials go by the test date 2026-11-19T23:59.']);
+    expect(specialsNow()).toEqual(new Date(2026, 10, 19, 23, 59));
+  });
+
   it('RESET ALL forgets everything and the test date; a bad date is refused', () => {
     specialsCommand(['DATE', '2026-11-26T07:30']);
     expect(specialsNow().getHours()).toBe(7);
