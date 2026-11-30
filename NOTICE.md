@@ -1951,3 +1951,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - **Cross-engine smoke completion (November 30, 2026)**: OpenAI Codex (GPT-6) fixed successful flow completion reporting and wrote the WebKit timeout regression test.
 - OpenAI Codex (GPT-6) fixed time validation for SPECIALS DATE and wrote the regression test.
 - **Library shelf targets (November 30, 2026)**: OpenAI Codex (GPT-6) adjusted the row count to fit the shelf height and wrote the browser regression test.
+- **Pocket host segment timing (November 30, 2026)**: OpenAI Codex (GPT-6) confirmed the scene-clock reset, fixed pending walkthrough key timing and wrote the regression test. No third-party material was added.
