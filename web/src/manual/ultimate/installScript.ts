@@ -3,10 +3,13 @@
 import installLabel from './installLabel.png';
 const parts = [
   String.raw`@ECHO OFF
-IF NOT "%2"=="" GOTO usage
+IF "%2"=="" GOTO first
+GOTO usage
+:first
 IF "%1"=="" GOTO valid
 IF "%1"=="GAMES" GOTO valid
-IF NOT "%1"=="games" GOTO usage
+IF "%1"=="games" GOTO valid
+GOTO usage
 :valid
 IF "%GMIDIR%"=="" GOTO choose
 ECHO INSTALL STOPPED. GMIDIR is already set.
@@ -15,11 +18,11 @@ GOTO end
 IF NOT "%1"=="" GOTO games
 SET GMIDIR=C:\SANDBOX
 IF NOT "%GMIDIR%"=="C:\SANDBOX" GOTO failed
-GOTO begin
-:games
+GOTO begin`,
+  String.raw`:games
 SET GMIDIR=C:\GAMES\SANDBOX
-IF NOT "%GMIDIR%"=="C:\GAMES\SANDBOX" GOTO failed`,
-  String.raw`:begin
+IF NOT "%GMIDIR%"=="C:\GAMES\SANDBOX" GOTO failed
+:begin
 ECHO Installing to %GMIDIR%
 ECHO Same-name files will be overwritten. Back up saves first.
 ECHO Ctrl+C, then Y cancels. Any other key continues.

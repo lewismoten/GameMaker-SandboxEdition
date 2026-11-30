@@ -1,5 +1,10 @@
-// Guards for the guide's printable listing; real COMMAND.COM execution is a separate check.
-import { describe, expect, it } from 'vitest';
+// Guards for the Guide's printed listing, with optional MS-DOS 3.30 execution through PCjs.
+import { execFile, execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { runBatch } from '../../retro/dos/batch';
 import { BOX } from './chaptersBox';
 import { INSTALL_BAT, INSTALL_LESSON } from './installScript';
@@ -111,4 +116,149 @@ describe('Chapter 18 DOS installation example', () => {
     expect(INSTALL_BAT).not.toContain('Installation successful');
     expect(INSTALL_LESSON).toContain('not a truncated file');
   });
+});
+
+const rootDir = 'C:\\SANDBOX';
+const gamesDir = 'C:\\GAMES\\SANDBOX';
+
+const cases = [
+  { name: 'long invalid first argument', args: 'x'.repeat(110), outcome: 'usage', dest: '' },
+  { name: 'long invalid second argument', args: 'GAMES ' + 'x'.repeat(110), outcome: 'usage', dest: '' },
+  { name: 'extra argument', args: 'GAMES EXTRA', outcome: 'usage', dest: '' },
+  { name: 'default destination', args: '', outcome: 'success', dest: rootDir },
+  { name: 'GAMES destination', args: 'GAMES', outcome: 'success', dest: gamesDir },
+  { name: 'blocked default destination', args: '', outcome: 'failure', dest: rootDir },
+  { name: 'blocked GAMES destination', args: 'GAMES', outcome: 'failure', dest: gamesDir },
+];
+
+// The retro PC handles IF, GOTO and PAUSE. Use the host for GMIDIR and expand the
+// file loop over a single source file. PCjs below executes the printed listing verbatim.
+it.each(cases)('traces $name with GMIDIR unset', async ({ args, dest, outcome }) => {
+  let gmidir = '';
+  const output: string[] = [];
+  const pauses: string[] = [];
+  const copies: string[] = [];
+  const words = args ? args.split(' ') : [];
+  const listing = INSTALL_BAT.split('\n')
+    .map((line) => {
+      // Exercise the fall-through when COMMAND.COM cannot execute an expanded IF.
+      if (line.startsWith('IF ') && line.replace(/%([12])/g, (_, n: string) => words[Number(n) - 1] ?? '').length > 127) return 'REM';
+      return line
+        .replace(/^SET GMIDIR=/, 'ECHO GMIDIR=')
+        .replace(/^IF (NOT )?"%GMIDIR%"=="([^"]*)"/, 'IF $1EXIST GMIDIR=$2')
+        .replace(/^FOR %%F IN \(\*\.\*\) DO (.*)$/, (_, command: string) => command.replaceAll('%%F', 'CHECK.DAT'));
+    })
+    .join('\n');
+  await runBatch(
+    {
+      out: (line) => {
+        if (line.startsWith('GMIDIR=')) gmidir = line.slice(7);
+        else output.push(line.replaceAll('%GMIDIR%', gmidir));
+      },
+      exists: async (path) => (path.startsWith('GMIDIR=') ? path.slice(7) === gmidir : !(outcome === 'failure' && path === 'C:\\NUL')),
+      waitKey: async () => {
+        pauses.push(gmidir);
+        return false;
+      },
+      execute: async (line) => {
+        copies.push(line.replaceAll('%GMIDIR%', gmidir));
+      },
+      findBat: async () => undefined,
+      breakTyped: () => false,
+      terminate: async () => false,
+      print: () => {},
+      clear: () => {},
+      prompt: () => '',
+    },
+    listing,
+    'INSTALL',
+    words,
+  );
+  expect(pauses[0]).toBe(dest || undefined);
+  expect(gmidir).toBe('');
+  expect(copies).toEqual(outcome === 'success' ? Array<string>(2).fill(`COPY /B *.* ${dest} /V`) : []);
+  if (outcome === 'usage') expect(output).toEqual(['Use INSTALL or INSTALL GAMES from the source disk root.']);
+  else expect(output).toContain(outcome === 'success' ? `CD ${dest}` : 'INSTALL STOPPED. Check environment, drive, space and disk errors.');
+});
+
+// PCJS_DIR points to Jeff Parsons's PCjs checkout with the MS-DOS 3.30 system disk available.
+// Boot a private C: and put both markers on A: so DOS can complete both COPY passes.
+const pcjs = process.env.PCJS_DIR;
+describe.runIf(pcjs)('MS-DOS 3.30 Guide installer', () => {
+  it.each(cases)(
+    '$name',
+    async ({ args, outcome, dest }) => {
+      const dir = mkdtempSync(join(tmpdir(), 'guide-dos-'));
+      onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+      const floppy = join(dir, 'a');
+      const hardDisk = join(dir, 'c');
+      mkdirSync(floppy);
+      mkdirSync(hardDisk);
+      const write = (folder: string, name: string, body: string) => writeFileSync(join(folder, name), body.replaceAll('\n', '\r\n'), 'ascii');
+      write(floppy, 'INSTALL.BAT', INSTALL_BAT);
+      // Chaining keeps CALL's extra five characters out of the long DOS command line.
+      write(floppy, 'RUN.BAT', `@ECHO OFF\nINSTALL ${args}\n`);
+      for (const marker of ['DISK1.ID', 'DISK2.ID']) write(floppy, marker, marker + '\n');
+      write(floppy, 'CHECK.DAT', 'FROM DISK\n');
+      mkdirSync(join(hardDisk, 'GAMES'));
+      for (const [path, folder] of [
+        [rootDir, 'SANDBOX'],
+        [gamesDir, 'GAMES/SANDBOX'],
+      ]) {
+        if (outcome === 'failure' && path === dest) write(hardDisk, folder, 'Blocks MD\n');
+        else {
+          mkdirSync(join(hardDisk, folder));
+          write(join(hardDisk, folder), 'CHECK.DAT', 'ORIGINAL\n');
+        }
+      }
+      const inspect = [rootDir, gamesDir].map((path) => `IF EXIST ${path}\\CHECK.DAT TYPE ${path}\\CHECK.DAT`).join('\n');
+      write(
+        hardDisk,
+        'AUTOEXEC.BAT',
+        ['@ECHO OFF', 'VER', 'A:', 'SET GMIDIR=', inspect, 'ECHO BEGIN', 'CALL RUN', 'ECHO END', inspect, 'ECHO GMIDIR=[%GMIDIR%]', 'C:\\QUIT', ''].join('\n'),
+      );
+
+      const node = process.execPath;
+      const pc = join(pcjs!, 'tools/pc/pc.js');
+      execFileSync(node, [join(pcjs!, 'tools/diskimage/diskimage.js'), `--dir=${floppy}`, `--output=${dir}/a.json`, '--target=1440K']);
+      execFileSync(node, [pc, '--system=msdos:3.30', `--dir=${hardDisk}`, `--save=${dir}/c.json`]);
+      const command = promisify(execFile)(node, [pc, '--speed=8', '--local', `--disk=${dir}/c.json`, `--diskette=${dir}/a.json`, '--dir=none', '--nosync'], {
+        cwd: dir,
+        timeout: 45000,
+      });
+      let pending = '';
+      const pause = 'Strike a key when ready';
+      command.child.stdout!.on('data', (chunk: string) => {
+        pending += chunk;
+        if (pending.includes(pause)) {
+          pending = '';
+          command.child.stdin!.write(' ');
+        }
+      });
+      const { stdout } = await command;
+      const log = stdout.replaceAll('\r', '');
+      expect(log).toContain('MS-DOS Version 3.30');
+      const [, before, install, after] = /MS-DOS Version 3\.30[^\n]*\n([\s\S]*?)BEGIN\n([\s\S]*?)END\n([\s\S]*)/.exec(log) ?? [];
+      expect(after, log).toBeDefined();
+      expect(after).toContain('GMIDIR=[]');
+      if (outcome === 'usage') {
+        expect(before.trim()).toBe('ORIGINAL\nORIGINAL');
+        expect(after.trim()).toBe('ORIGINAL\nORIGINAL\nGMIDIR=[]');
+        expect(install).toContain('Use INSTALL');
+        expect(install).not.toContain('Installing to');
+        expect(install).not.toContain(pause);
+      } else {
+        expect(install.split(pause)[0]).toContain(`Installing to ${dest}\nSame-name files will be overwritten.`);
+        expect(install).toContain(`Ctrl+C, then Y cancels. Any other key continues.\n${pause}`);
+        if (outcome === 'failure') {
+          expect(install).toContain('INSTALL STOPPED. Check environment, drive, space and disk errors.');
+          expect(after.trim()).toBe('ORIGINAL\nGMIDIR=[]');
+        } else {
+          expect(install).toContain(`CD ${dest}\nCONFIG\nSANDBOX.EXE`);
+          expect(after.trim()).toBe((dest === rootDir ? 'FROM DISK\nORIGINAL' : 'ORIGINAL\nFROM DISK') + '\nGMIDIR=[]');
+        }
+      }
+    },
+    60000,
+  );
 });
