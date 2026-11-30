@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) corrected the editor guide's monster screenshot alternative text and wrote its regression test.
 - OpenAI Codex (GPT-6) fixed the merge gate's per-game Level Map allowlist and wrote the regression tests.
 - OpenAI Codex (GPT-6) fixed narration pronunciation matching for THE CHEZ with a nonbreaking space and wrote the regression tests.
 - OpenAI Codex (GPT-6) documented the graduation ceremony updates in the Pages release notes and wrote the regression test.
