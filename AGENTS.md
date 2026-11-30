@@ -232,9 +232,11 @@ preserve what was there.
 ## Content rules for anything that ships (games, text, art, pages, commit messages)
 
 - **Secret games:**
-  - A game whose `about.json` has `"secret": true` must never be named, counted, linked or
-    hinted at in anything a player sees: the site, the desk, other games, manuals, downloads
-    lists, tours and screenshots. Code, commit messages and history may name it; a developer
+  - A game is secret when its `about.json` has `"secret": true`. Until the player opens that
+    game's gate, it must never be named, counted, linked or hinted at in anything the player
+    sees, including the site, the desk, other games, manuals, downloads lists, tours and
+    screenshots. Once that gate opens, the catalog may show that game's entry and its box
+    may appear on the desk. Code, commit messages and history may name it; a developer
     reading the repository is allowed to find it.
   - Test browsers should start with no felt eggs found, so its box never shows.
 - **Privacy:**
