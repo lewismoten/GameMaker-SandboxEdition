@@ -89,7 +89,8 @@
 }
 
 @media (any-pointer: coarse) {
-  .ach-toast-close {
+  .ach-toast-close,
+  .ach-toast-link {
     min-width: 44px;
     min-height: 44px;
   }

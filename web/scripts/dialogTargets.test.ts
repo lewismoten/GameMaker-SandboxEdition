@@ -136,3 +136,69 @@ it.each([320, 390, 1440].flatMap((width) => (['light', 'dark'] as const).map((th
     }
   },
 );
+
+// Dialogs and achievement toasts opened from home or the desk, before the editor chunk (and its
+// shellTouch.css) has loaded: only the stylesheets main.ts and toast.ts import apply. Dialog text
+// boxes and menus stay out: at 44px several home and desk dialogs overflow a phone (check:dialogs).
+const outsideEditorCss = ['src/editor/shell/editor.css', 'src/editor/shell/dialogsPhone.css', 'src/achievements/toast.css'];
+const outsideEditorHtml = `<dialog class="modal" aria-labelledby="h"><header class="modal-head"><h2 id="h">Import history</h2>
+    <button class="modal-close" aria-label="Close">×</button></header>
+    <div class="buttons"><button class="primary">Done</button></div></dialog>
+  <div class="ach-toasts"><div class="ach-toast"><span class="ach-toast-icon">★</span><div class="ach-toast-text">
+    <span class="ach-toast-kicker">Achievement unlocked</span><strong>Blank slate</strong>
+    <a class="ach-toast-link" href="#/achievements">See all</a></div>
+    <button type="button" class="ach-toast-close" aria-label="Dismiss: Blank slate">×</button></div></div>`;
+
+async function outsideEditorPage(theme: 'light' | 'dark', viewport: { width: number; height: number }, touch: boolean) {
+  const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch });
+  await page.setContent(`<!doctype html><html data-theme="${theme}"><body>${outsideEditorHtml}</body></html>`);
+  for (const file of outsideEditorCss) await page.addStyleTag({ content: readFileSync(file, 'utf8') });
+  await page.locator('dialog').evaluate((d: HTMLDialogElement) => d.showModal());
+  return page;
+}
+
+it.each(['light', 'dark'] as const)('keeps dialog and toast touch targets at least 44px outside the editor at 390px (%s)', async (theme) => {
+  const page = await outsideEditorPage(theme, { width: 390, height: 844 }, true);
+  try {
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    // The ✕ stays a 30px circle; its hit area must cover a 44px square around its center.
+    const missed = await page.locator('.modal-close').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const [cx, cy] = [r.x + r.width / 2, r.y + r.height / 2];
+      const misses: string[] = [];
+      for (const dx of [-21.5, 0, 21.5])
+        for (const dy of [-21.5, 0, 21.5]) {
+          const hit = document.elementFromPoint(cx + dx, cy + dy);
+          if (!hit || !el.contains(hit)) misses.push(`${dx},${dy}`);
+        }
+      return misses;
+    });
+    expect(missed, 'points of the 44px square around the ✕ that miss it').toEqual([]);
+    // The dialog's top layer sits over the toast here, so the toast is measured after the dialog closes.
+    const measure = async (control: ReturnType<typeof page.getByRole>) => {
+      const box = (await control.boundingBox())!; // rounded: layout at DPR 2 lands a hair under whole pixels
+      expect.soft(Math.round(box.width), `${String(control)} width`).toBeGreaterThanOrEqual(44);
+      expect.soft(Math.round(box.height), `${String(control)} height`).toBeGreaterThanOrEqual(44);
+    };
+    await measure(page.getByRole('button', { name: 'Done' }));
+    await page.locator('dialog').evaluate((d: HTMLDialogElement) => d.close());
+    await measure(page.getByRole('button', { name: 'Dismiss: Blank slate' }));
+    await measure(page.getByRole('link', { name: 'See all' }));
+  } finally {
+    await page.close();
+  }
+});
+
+it('leaves the dialog ✕ and toast controls at their desktop sizes on a mouse at 1440px', async () => {
+  const page = await outsideEditorPage('light', { width: 1440, height: 900 }, false);
+  try {
+    const close = (await page.locator('.modal-close').boundingBox())!;
+    expect([Math.round(close.width), Math.round(close.height)]).toEqual([30, 30]); // rounded: the entry animations leave sub-pixel noise
+    expect((await page.getByRole('button', { name: 'Done' }).boundingBox())!.height).toBeLessThan(44);
+    await page.locator('dialog').evaluate((d: HTMLDialogElement) => d.close());
+    expect(Math.round((await page.getByRole('button', { name: 'Dismiss: Blank slate' }).boundingBox())!.height)).toBe(28);
+    expect((await page.getByRole('link', { name: 'See all' }).boundingBox())!.height).toBeLessThan(44);
+  } finally {
+    await page.close();
+  }
+});
