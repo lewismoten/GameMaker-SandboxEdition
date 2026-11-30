@@ -274,7 +274,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed and tested Color help subscription cleanup and course poster PNG encoding.
 - OpenAI Codex fixed and tested viewport clipping for desk screenshots.
 - OpenAI Codex fixed and tested saved map view geometry validation and cleanup when switching maps.
-- OpenAI Codex fixed and tested section-link validation in the built-site SEO audit.
+- OpenAI Codex fixed and tested section-link validation, metadata parsing and JSON-LD address checks in the built-site SEO audit. The audit uses parse5 by Ivan Nikulin and contributors (MIT) and its character reference decoder, entities by Felix Böhm (BSD-2-Clause).
 - OpenAI Codex fixed and tested game lookup for the DOS transferred-game player.
 - OpenAI Codex fixed and tested the Under the Surface title-demo check.
 - OpenAI Codex fixed and tested the simulator’s handling of missing character files.

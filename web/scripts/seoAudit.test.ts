@@ -12,12 +12,12 @@ const description = 'Play a sample DOS game in your browser with a keyboard, gam
 const page = () =>
   `<!doctype html><html lang="en"><head><title>${title}</title>${metaTags({ title, description, url: SITE_URL, image: OG_IMAGE, imageAlt: 'A game title screen' })}</head><body><h1>Sample game</h1><p>Play this sample game in your browser with a keyboard or touch controls. Explore the levels, collect items, and discover what is waiting at the end of the game.</p></body></html>`;
 
-function fixture(run: (dir: string) => void): void {
+function fixture(run: (dir: string) => void, entry = 'index.html'): void {
   const dir = mkdtempSync(join(tmpdir(), 'gm-seo-audit-'));
   try {
-    writeFileSync(join(dir, 'index.html'), page());
+    writeFileSync(join(dir, entry), page());
     writeFileSync(join(dir, 'og-image.png'), 'image placeholder for path validation only');
-    writeFileSync(join(dir, 'sitemap.xml'), `<urlset><url><loc>${SITE_URL}</loc></url></urlset>`);
+    writeFileSync(join(dir, 'sitemap.xml'), `<urlset><url><loc>${SITE_URL}${entry === 'index.html' ? '' : entry}</loc></url></urlset>`);
     writeFileSync(join(dir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}sitemap.xml\n`);
     writeFileSync(join(dir, 'llms.txt'), '# Public games');
     run(dir);
@@ -125,6 +125,81 @@ describe('built-site SEO audit', () => {
         expect(result.stdout).toContain('web-player.html: portable page names an address');
       }
     });
+  });
+
+  const address = SITE_URL + 'web-player.html';
+  const canonical = `<link rel=canonical href="${address}">`;
+  const portableProblem = 'web-player.html: portable page names an address';
+  const jsonLd = (fields: object, attrs = 'type="application/ld+json"') =>
+    `<script ${attrs}>${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', ...fields })}</script>`;
+
+  function checkPortable(extra: string, problems: string[], location: 'head' | 'body' = 'head'): void {
+    fixture((dir) => {
+      const player = page().replace(/<link rel="canonical"[^>]*>|<meta property="og:url"[^>]*>/g, '');
+      writeFileSync(join(dir, 'web-player.html'), player.replace(`</${location}>`, `${extra}</${location}>`));
+      const result = spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+      expect(result.stdout.trim().split('\n')).toEqual([`pages 1, sitemap urls 1, problems ${problems.length}`, ...problems]);
+      expect(result.status).toBe(problems.length ? 1 : 0);
+    }, 'web-player.html');
+  }
+
+  it('Q513 counts the live canonical between comment delimiters in attributes', () => {
+    checkPortable(`<meta name="example" content="<!--"><link rel="canonical" href="${address}"><meta name="example" content="-->">`, [portableProblem]);
+  });
+
+  it('Q513 ignores link examples in templates, textareas and attributes', () => {
+    checkPortable(`<template>${canonical}</template>`, []);
+    checkPortable(`<textarea>${canonical}</textarea>`, [], 'body');
+    checkPortable(`<div data-example='${canonical}'></div>`, [], 'body');
+    checkPortable('<template><meta property="og:url"></template>', []);
+  });
+
+  it('Q513 requires a live canonical in an indexed page head', () => {
+    fixture((dir) => {
+      writeFileSync(join(dir, 'index.html'), page().replace(/<link rel="canonical"[^>]*>/, '<template>$&</template>'));
+      const result = spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+      expect(result.status).toBe(1);
+      expect(result.stdout.trim().split('\n')).toEqual([
+        'pages 1, sitemap urls 1, problems 3',
+        'index.html: no canonical',
+        'index.html: missing or inconsistent og:url',
+        'index.html: expected one canonical',
+      ]);
+    });
+  });
+
+  it('Q514 compares the normalized origin and project directory', () => {
+    checkPortable(jsonLd({ url: address.replace('lewismoten', 'LEWISMOTEN') }), [portableProblem]);
+    checkPortable(jsonLd({ '@id': address.replace('.io/', '.io:443/') }), [portableProblem]);
+    checkPortable(jsonLd({ url: SITE_URL + '../elsewhere/' }), []);
+    checkPortable(jsonLd({ url: address.replace('https:', '') }), [portableProblem]);
+    checkPortable(jsonLd({ url: 'web-player.html' }), []);
+  });
+
+  it('Q515 checks URL arrays and explicit value objects', () => {
+    const elsewhere = 'https://example.org/';
+    checkPortable(jsonLd({ url: [address] }), [portableProblem]);
+    checkPortable(jsonLd({ url: [elsewhere, address, elsewhere] }), [portableProblem]);
+    checkPortable(jsonLd({ url: [address, elsewhere, address] }), [portableProblem]);
+    checkPortable(jsonLd({ url: { '@value': address, '@type': 'https://schema.org/URL' } }), [portableProblem]);
+    checkPortable(jsonLd({ url: [] }), []);
+    checkPortable(jsonLd({ url: [elsewhere, elsewhere + 'page'] }), []);
+  });
+
+  it('Q516 selects JSON-LD by the actual script type and validates its raw text', () => {
+    checkPortable(jsonLd({ url: address }, 'data-label="x > y" type="application/ld+json"'), [portableProblem]);
+    checkPortable(jsonLd({ url: address }, 'type="application/json" data-type="application/ld+json"'), []);
+    checkPortable(jsonLd({ url: address }).replace('</script>', '</script >'), [portableProblem]);
+    checkPortable(`<template>${jsonLd({ url: address })}</template>`, []);
+    checkPortable(jsonLd({ name: '<!--', url: address, description: '-->' }), [portableProblem]);
+    checkPortable("<script type='application/ld+json'>{</script>", ['web-player.html: invalid JSON-LD']);
+  });
+
+  it('Q517 uses the first rel attribute and decodes character references', () => {
+    checkPortable(`<link rel="canonical" href="${address}" rel="alternate">`, [portableProblem]);
+    checkPortable(`<link rel="alternate" href="${address}" rel="canonical">`, []);
+    checkPortable(`<link rel="can&#x6f;nical" href="${address}">`, [portableProblem]);
+    checkPortable(`<link rel="alternate&Tab;canonical" href="${address}">`, [portableProblem]);
   });
 
   it('fails on long descriptions, missing language or Twitter tags, and secret content', () => {
