@@ -32,7 +32,7 @@ function glyph(ch: string): number[] {
 /** How many letters fit across a board `w` blocks wide. */
 export const lettersAcross = (w: number): number => Math.floor((20 * w - 8) / 8);
 
-/** How many lines fit down a board `h` blocks high (`tight`: the lines close together, 8 pixels apart instead of 9, one more line on a two-block board). */
+/** How many lines fit down a board `h` blocks high (`tight`: four lines with closer spacing on a two-block board, 8 pixels apart instead of 9). */
 export const linesDown = (h: number, tight = false): number => Math.floor((20 * h - 4) / (tight ? 8 : 9));
 
 /** The words broken into lines that fit `width` letters, or an error saying they don't. */
@@ -112,7 +112,7 @@ function addLegs(book: Book, pal: Pal): [string, string] {
 
 /**
  * Adds the blocks of a sign called `name` to `book`: `w` blocks wide and `h` high, saying
- * `text` (`tight`: four lines may squeeze onto a two-block board). Returns the block names for StarterMap.sign().
+ * `text` (`tight`: four lines use closer spacing on a two-block board). Returns the block names for StarterMap.sign().
  */
 export function addSign(book: Book, pal: Pal, name: string, text: string, w: number, h = 1, tight = false): Sign {
   if (w < 2 || w > 4) throw new Error(`Sign ${name} should be 2 to 4 blocks wide`);

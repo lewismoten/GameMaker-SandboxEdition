@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 ## Credits
 
 - OpenAI Codex (GPT-6) fixed narration pronunciation matching for THE CHEZ with a nonbreaking space and wrote the regression tests.
+- OpenAI Codex (GPT-6) documented the graduation ceremony updates in the Pages release notes and wrote the regression test.
 - OpenAI Codex (gpt-6.1-sol) preserved published DAST reports after failed refreshes and wrote the real-filesystem regression test.
 - OpenAI Codex (gpt-6.1-sol) serialized concurrent DAST report writers and wrote a regression test using overlapping real CLI processes.
 - OpenAI Codex (gpt-6.1-sol) fixed DAST report ownership after refused renders and wrote real-filesystem regression tests.
