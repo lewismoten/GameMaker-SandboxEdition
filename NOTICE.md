@@ -1929,3 +1929,5 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - **Embroidery EXP reader (November 25, 2026)**: OpenAI Codex added incomplete-record checks and regression tests.
 - **Walkthrough maze walker (November 30, 2026)**: OpenAI Codex (GPT-6) wrote the regression test for short steps in a corridor.
 - **DAST index width (November 30, 2026)**: Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten, fixed the all-games DAST index page overflowing a 320 px phone viewport and added a regression test.
+
+- **Cross-engine smoke completion (November 30, 2026)**: OpenAI Codex (GPT-6) fixed successful flow completion reporting and wrote the WebKit timeout regression test.
