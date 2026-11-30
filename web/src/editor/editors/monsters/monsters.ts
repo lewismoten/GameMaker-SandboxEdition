@@ -16,7 +16,7 @@ import { LASTMON, LASTSL, parseMonsters, serializeMonsters, type Monster } from 
 import { monsterPathEditor } from './monsterPathEditor';
 import { checkBadges } from '../../widgets/checkBadges';
 import { normalize } from '../../../project/files';
-import { noteNewestMonster } from './newestMonster';
+import { forgetUnusedNewestMonster, noteNewestMonster } from './newestMonster';
 import { fitToPane } from '../../core/fitPane';
 import { monsterName, setMonsterName } from './monsterNames';
 import { firstUnusedSlot, noFreeSlotText } from './freeSlot';
@@ -148,6 +148,7 @@ registerEditor(['mon'], (host, project, file) => {
     const to = back ? history.undo(base) : history.redo(base);
     if (!to) return;
     mons.splice(0, mons.length, ...parseMonsters(to));
+    forgetUnusedNewestMonster(project, file, mons);
     base = to;
     lastChange = 0;
     syncHistory();
