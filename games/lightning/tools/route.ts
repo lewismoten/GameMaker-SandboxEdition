@@ -29,7 +29,7 @@ function litNow(bot: StarterBot, level: number): boolean[] {
   return timed.filter((t) => !t.name.endsWith('.lit')).map((t) => bot.sim.w.blkmap[book.n(t.name)] === book.n(t.next));
 }
 
-/** Waits (at most a round and a bit) for the next flash and watches it through: every block lit in the same tick, for LIT ticks. */
+/** Watch the flash and the complete dark interval that follows it. */
 async function flash(bot: StarterBot, level: number, what: string): Promise<void> {
   let waited = 0;
   while (!litNow(bot, level).some(Boolean)) {
@@ -44,6 +44,15 @@ async function flash(bot: StarterBot, level: number, what: string): Promise<void
     await must(bot, bot.tick(), what);
   }
   if (lit !== LIT) throw new Error(`${what}: the flash lasted ${lit} ticks, not ${LIT}`);
+
+  // This is the first dark tick. Look ahead to the next flash, then resume the recorded route here.
+  const afterFlash = bot.snapshot();
+  for (let dark = 0; dark < DARK; dark++) {
+    if (litNow(bot, level).some(Boolean)) throw new Error(`${what}: dark interval lasted ${dark} ticks, expected ${DARK}`);
+    await must(bot, bot.tick(), what);
+  }
+  if (!litNow(bot, level).every(Boolean)) throw new Error(`${what}: dark interval lasted ${DARK + 1} ticks or more for at least one block`);
+  bot.restore(afterFlash);
   bot.say(`${what}: a flash after ${waited} ticks, ${litNow(bot, level).length} blocks lit together for ${lit}`);
 }
 

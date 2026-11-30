@@ -274,6 +274,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed and tested the quiet-period bird check in Seeds and Nests.
 - OpenAI Codex fixed and tested return links between Starter scenes with intro cards.
 - OpenAI Codex fixed and tested the Lightning verification tools.
+- OpenAI Codex (GPT-6.2 Astra) added Lightning’s dark-interval check and its regression tests.
 - OpenAI Codex fixed and tested figure numbering for reused drawings in the Technical Reference booklet.
 - OpenAI Codex fixed and tested BIOS board code validation.
 - OpenAI Codex fixed and tested serial setup confirmation for the Pocket Player.
