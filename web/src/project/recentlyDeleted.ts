@@ -25,46 +25,45 @@ export interface DeletedGame {
   batch?: string;
 }
 
+/** Shelf rows without the saved files, companion or checkpoints. */
+export type DeletedSummary = Omit<DeletedGame, 'record'>;
+
 /** Where deleted games are kept (IndexedDB here; a Map in the tests). */
 export interface DeletedStore {
-  all(): Promise<DeletedGame[]>;
+  all(): Promise<DeletedSummary[]>;
+  get(id: string): Promise<DeletedGame | undefined>;
+  purge(now: number): Promise<void>;
+  clear(): Promise<void>;
   put(g: DeletedGame): Promise<void>;
   remove(id: string): Promise<void>;
 }
 
 /** Days left before it is emptied (at least 1 while it is still kept). */
-export function daysLeft(g: DeletedGame, now = Date.now()): number {
+export function daysLeft(g: DeletedSummary, now = Date.now()): number {
   return Math.max(1, Math.ceil((g.deletedAt + KEEP_MS - now) / 86_400_000));
 }
-
-const expired = (g: DeletedGame, now: number) => now - g.deletedAt >= KEEP_MS;
 
 /** The game's size: its files together. */
 export const bytesOf = (record: Pick<ProjectRecord, 'files'>): number => Object.values(record.files ?? {}).reduce((sum, b) => sum + b.length, 0);
 
-/** Empties the ones kept 7 days. */
-async function purge(store: DeletedStore, now: number): Promise<DeletedGame[]> {
-  const kept: DeletedGame[] = [];
-  for (const g of await store.all()) {
-    if (expired(g, now)) await store.remove(g.id);
-    else kept.push(g);
-  }
-  return kept;
+function summary({ record: _record, ...metadata }: DeletedGame): DeletedSummary {
+  return metadata;
 }
 
 /** Keeps a deleted game (and empties the ones whose week is up). */
 export async function keepDeleted(store: DeletedStore, g: Omit<DeletedGame, 'bytes' | 'deletedAt' | 'name'>, now = Date.now()): Promise<void> {
   await store.put({ ...g, name: g.record.name, deletedAt: now, bytes: bytesOf(g.record) });
-  await purge(store, now);
+  await store.purge(now);
 }
 
 /**
  * The games to list, newest first: a copy of a secret game only while `open` (the gates of
  * secretGames.ts that are open) shows it.
  */
-export async function listDeleted(store: DeletedStore, open: number, now = Date.now()): Promise<DeletedGame[]> {
-  const shown = (g: DeletedGame) => !g.origin || !isOldSecret(g.origin) || secretVisible(g.origin, open);
-  return (await purge(store, now)).filter(shown).sort((a, b) => b.deletedAt - a.deletedAt);
+export async function listDeleted(store: DeletedStore, open: number, now = Date.now()): Promise<DeletedSummary[]> {
+  const shown = (g: DeletedSummary) => !g.origin || !isOldSecret(g.origin) || secretVisible(g.origin, open);
+  await store.purge(now);
+  return (await store.all()).filter(shown).sort((a, b) => b.deletedAt - a.deletedAt);
 }
 
 /** Forgets a game without restoring it (it was brought back another way). */
@@ -72,7 +71,7 @@ export const discardDeleted = (store: DeletedStore, id: string): Promise<void> =
 
 /** Brings a game back: `put` writes its record as it was; the shelf then lets it go. Undefined when it isn't kept. */
 export async function restoreDeleted(store: DeletedStore, id: string, put: (g: DeletedGame) => Promise<void>): Promise<DeletedGame | undefined> {
-  const g = (await store.all()).find((x) => x.id === id);
+  const g = await store.get(id);
   if (!g) return undefined;
   await put(g);
   await store.remove(id);
@@ -81,18 +80,40 @@ export async function restoreDeleted(store: DeletedStore, id: string, put: (g: D
 
 /** Empties the whole shelf now, the hidden ones too. */
 export async function emptyDeleted(store: DeletedStore): Promise<void> {
-  for (const g of await store.all()) await store.remove(g.id);
+  await store.clear();
 }
 
 const DB_NAME = 'gamemaker-recently-deleted';
 const STORE = 'deleted';
+const METADATA = 'metadata';
 let dbPromise: Promise<IDBDatabase> | undefined;
 
 function db(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => void req.result.createObjectStore(STORE, { keyPath: 'id' });
-    req.onsuccess = () => resolve(req.result);
+    const req = indexedDB.open(DB_NAME, 2);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
+      const metadata = d.createObjectStore(METADATA, { keyPath: 'id' });
+      metadata.createIndex('deletedAt', 'deletedAt');
+      // Read old records only once, during the v1 upgrade, to fill the small listing store.
+      const cursor = req.transaction!.objectStore(STORE).openCursor();
+      cursor.onsuccess = () => {
+        const row = cursor.result;
+        if (!row) return;
+        const g = row.value as DeletedGame;
+        if (g && typeof g.id === 'string' && g.record) metadata.put(summary(g));
+        row.continue();
+      };
+    };
+    req.onsuccess = () => {
+      const d = req.result;
+      d.onversionchange = () => {
+        d.close();
+        dbPromise = undefined;
+      };
+      resolve(d);
+    };
     req.onerror = () => {
       dbPromise = undefined;
       reject(req.error);
@@ -101,21 +122,59 @@ function db(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
-function run<T>(mode: IDBTransactionMode, go: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+function run<T>(mode: IDBTransactionMode, go: (tx: IDBTransaction) => () => T): Promise<T> {
   return db().then(
     (d) =>
       new Promise<T>((resolve, reject) => {
-        const tx = d.transaction(STORE, mode);
-        const req = go(tx.objectStore(STORE));
-        tx.oncomplete = () => resolve(req.result);
-        tx.onerror = tx.onabort = () => reject(tx.error ?? req.error);
+        const tx = d.transaction([STORE, METADATA], mode);
+        const result = go(tx);
+        tx.oncomplete = () => resolve(result());
+        tx.onerror = tx.onabort = () => reject(tx.error);
       }),
   );
 }
 
-/** The browser's own shelf. */
+/** The browser's own shelf: records and metadata change in the same transaction. */
 export const browserShelf: DeletedStore = {
-  all: () => run<DeletedGame[]>('readonly', (s) => s.getAll()).then((l) => l.filter((g) => g && typeof g.id === 'string' && g.record)),
-  put: (g) => run('readwrite', (s) => s.put(g)).then(() => undefined),
-  remove: (id) => run('readwrite', (s) => s.delete(id)).then(() => undefined),
+  all: () =>
+    run('readonly', (tx) => {
+      const req = tx.objectStore(METADATA).getAll() as IDBRequest<DeletedSummary[]>;
+      return () => req.result;
+    }),
+  get: (id) =>
+    run('readonly', (tx) => {
+      const req = tx.objectStore(STORE).get(id) as IDBRequest<DeletedGame | undefined>;
+      return () => req.result;
+    }),
+  put: (g) =>
+    run('readwrite', (tx) => {
+      tx.objectStore(STORE).put(g);
+      tx.objectStore(METADATA).put(summary(g));
+      return () => undefined;
+    }),
+  remove: (id) =>
+    run('readwrite', (tx) => {
+      tx.objectStore(STORE).delete(id);
+      tx.objectStore(METADATA).delete(id);
+      return () => undefined;
+    }),
+  purge: (now) =>
+    run('readwrite', (tx) => {
+      const metadata = tx.objectStore(METADATA);
+      const req = metadata.index('deletedAt').openKeyCursor(IDBKeyRange.upperBound(now - KEEP_MS));
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return;
+        tx.objectStore(STORE).delete(cursor.primaryKey);
+        metadata.delete(cursor.primaryKey);
+        cursor.continue();
+      };
+      return () => undefined;
+    }),
+  clear: () =>
+    run('readwrite', (tx) => {
+      tx.objectStore(STORE).clear();
+      tx.objectStore(METADATA).clear();
+      return () => undefined;
+    }),
 };

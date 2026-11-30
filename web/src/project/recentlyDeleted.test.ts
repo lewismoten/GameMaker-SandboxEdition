@@ -29,7 +29,12 @@ const rec = (id: string, size = 10): ProjectRecord => ({
 
 let map: Map<string, DeletedGame>;
 const store: DeletedStore = {
-  all: async () => [...map.values()],
+  all: async () => [...map.values()].map(({ record: _record, ...metadata }) => metadata),
+  get: async (id) => map.get(id),
+  purge: async (now) => {
+    for (const g of map.values()) if (now - g.deletedAt >= KEEP_MS) map.delete(g.id);
+  },
+  clear: async () => map.clear(),
   put: async (g) => void map.set(g.id, g),
   remove: async (id) => void map.delete(id),
 };
@@ -40,7 +45,8 @@ describe('recently deleted', () => {
     await keepDeleted(store, { id: 'a', record: rec('a', 25), imported: false }, 1000);
     const [g] = await listDeleted(store, 0, 2000);
     expect(g).toMatchObject({ id: 'a', name: 'Game a', bytes: 25, deletedAt: 1000 });
-    expect(bytesOf(g.record)).toBe(25);
+    expect(g).not.toHaveProperty('record');
+    expect(bytesOf(map.get('a')!.record)).toBe(25);
   });
 
   it('lists the newest first and counts days left', async () => {
