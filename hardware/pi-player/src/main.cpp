@@ -27,16 +27,24 @@ int main(int argc, char** argv) {
     uint64_t last = SDL_GetPerformanceCounter(); double debt = 0; int step = 0, smokeTicks = 0;
     auto back = [&]() { audio.stop(); game.reset(); debt = 0; };
     while (running) {
+      if (smoke) {
+        if (entries.empty()) throw std::runtime_error("smoke requires a public compatible game");
+        if (step == 1 || (game && smokeTicks >= 3)) {
+          // Deliver a whole tap in one poll batch, both to launch and to return.
+          SDL_Event tap{};
+          tap.key.keysym.sym = step == 1 ? SDLK_RETURN : SDLK_ESCAPE;
+          for (auto type : {SDL_KEYDOWN, SDL_KEYUP}) {
+            tap.type = type;
+            tap.key.state = type == SDL_KEYDOWN ? SDL_PRESSED : SDL_RELEASED;
+            if (SDL_PushEvent(&tap) != 1) throw std::runtime_error("could not queue smoke key event");
+          }
+        }
+      }
+      input.keyPresses.fill(false);
       SDL_Event event;
       while (SDL_PollEvent(&event)) { if (event.type == SDL_QUIT) running = false; input.event(event); }
       input.connect(); auto held = input.held();
-      if (smoke) {
-        if (entries.empty()) throw std::runtime_error("smoke requires a public compatible game");
-        // Exercise the same navigation and launch/back actions, with dummy SDL video/audio.
-        held.fill(false); if (step == 1) held[28] = true;
-        if (step > 1 && smokeTicks >= 3) held[1] = true;
-      }
-      auto pressed = [&](int k) { return held[k] && !previous[k]; };
+      auto pressed = [&](int k) { return input.keyPresses[k] || (held[k] && !previous[k]); };
       uint64_t now = SDL_GetPerformanceCounter(); double elapsed = double(now - last) / SDL_GetPerformanceFrequency(); last = now;
       if (pressed(1)) {
         if (game) { back(); status = "CHOOSE A GAME"; if (smoke) { display.list(entries, selected, status); display.save(shots + "/returned.bmp"); running = false; } }
@@ -46,7 +54,7 @@ int main(int argc, char** argv) {
           if (pressed(72)) selected = (selected + entries.size() - 1) % entries.size();
           if (pressed(80)) selected = (selected + 1) % entries.size();
           if (pressed(28) || pressed(57)) {
-            try { game.reset(new Game(entries[selected])); audio.level(entries[selected].source + ".audio", game->world->level); debt = 0; status.clear(); }
+            try { game.reset(new Game(entries[selected])); audio.level(entries[selected].audioDir, game->world->level); debt = 0; status.clear(); }
             catch (const std::exception& e) { status = "COULD NOT LOAD GAME"; SDL_Log("%s", e.what()); }
           }
         }
@@ -57,7 +65,7 @@ int main(int argc, char** argv) {
           for (int k = 0; k < 128; ++k) w.key(k, held[k]);
           char code = w.tick(); ++smokeTicks;
           if (w.nsnd && w.snd) { int n = w.sndQ[w.nsnd - 1]; audio.play(n, w.snd + n * 72); } w.nsnd = 0;
-          if (old != w.level) audio.level(entries[selected].source + ".audio", w.level);
+          if (old != w.level) audio.level(entries[selected].audioDir, w.level);
           debt -= 1.0 / 18.2;
           if (code == 'W') { back(); status = "GAME COMPLETE"; }
         }

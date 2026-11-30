@@ -5,7 +5,7 @@
 #include <vector>
 #include "gmcfg.h"
 
-struct Entry { std::string id, title, source, cfg; };
+struct Entry { std::string id, title, source, cfg, audioDir{}; };
 std::vector<Entry> library(const std::string& path);
 std::vector<uint8_t> readBytes(const std::string& path);
 struct Game {

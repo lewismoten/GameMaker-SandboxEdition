@@ -20,6 +20,6 @@ build/pi-player: $(SOURCES) $(HEADERS) build/public-games.h
 build/tests: tests.cpp src/files.cpp src/audio.cpp $(HEADERS) build/public-games.h
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests.cpp src/files.cpp src/audio.cpp $(LDFLAGS) $(LDLIBS) -o $@
 check: build/pi-player build/tests
-	SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/tests
+	SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy $(PYTHON) tools/testSidecars.py
 clean:
 	rm -rf build

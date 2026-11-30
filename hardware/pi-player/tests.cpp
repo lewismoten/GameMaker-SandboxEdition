@@ -1,11 +1,27 @@
 // Adapter regressions: real SDL virtual-pad polling and bounded PCM VOC parsing.
 #include "src/audio.h"
 #include "src/input.h"
+#include "src/files.h"
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 static void require(bool ok, const char* message) { if (!ok) throw std::runtime_error(message); }
-int main() {
+static void checkSidecars(const char* path) {
+  auto entries = library(path);
+  require(entries.size() == 3, "two directory games and one bundle expected");
+  for (const auto& entry : entries) {
+    auto dir = std::filesystem::path(entry.audioDir);
+    std::ifstream index(dir / "audio.txt");
+    int level, effect; std::string filename;
+    require((index >> level >> effect >> filename) && level == 0 && effect == 0, "missing level 0 effect 0");
+    auto bytes = readBytes((dir / filename).string());
+    require(std::string(bytes.begin(), bytes.end()) == entry.id, "loaded another game's effect");
+  }
+}
+int main(int argc, char** argv) {
   try {
+    if (argc == 2) checkSidecars(argv[1]);
     require(SDL_Init(SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO) == 0, SDL_GetError());
     Input input;
     int index = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, SDL_CONTROLLER_AXIS_MAX, SDL_CONTROLLER_BUTTON_MAX, 0);

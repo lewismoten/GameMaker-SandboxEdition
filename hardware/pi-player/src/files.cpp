@@ -92,7 +92,8 @@ std::vector<Entry> library(const std::string& path) {
     std::string cfg = (gmp || p.size() < 4 ? p[0] : p[3]) + ".cfg";
     if (!safe(cfg)) return;
     for (const auto& e: out) if (e.id == p[0]) return;
-    out.push_back({p[0], p[1], src, cfg});
+    auto audioDir = gmp ? src + ".audio" : (fs::path(src) / (p[0] + ".audio")).string();
+    out.push_back({p[0], p[1], src, cfg, audioDir});
   };
   if (!fs::is_directory(path)) throw std::runtime_error("library must be a Pocket data directory");
   std::ifstream index(fs::path(path) / "games.txt"); std::string line;
