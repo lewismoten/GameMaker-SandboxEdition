@@ -42,7 +42,6 @@ export function snapshotButton(corner: HTMLElement, screen: Screen, gameId: stri
     e.preventDefault();
     e.stopPropagation();
     if (e.type === 'keydown' && !e.repeat) {
-      button.focus({ preventScroll: true });
       button.click();
     }
   };
