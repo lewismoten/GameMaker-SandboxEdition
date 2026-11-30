@@ -947,6 +947,7 @@ game folder opens in the browser unchanged.
   Face's **Transformers.js** (Apache-2.0), the **phonemizer** package (Apache-2.0) and ONNX
   Runtime (MIT). These are installed by `npm run voice:setup` into a git-ignored folder outside
   the app's own packages, and the model stays on Lewis's computer.
+- **Feelies narration retake (November 30, 2026):** OpenAI Codex (GPT-6), directed by Lewis Moten, corrected the synthesis spelling of Infocom, added regression tests and regenerated Inspector Penn's line with the existing Kokoro-82M v1.0 Emma voice. OpenAI Whisper large-v3 checked the recording. The voice tools and model retain the credits and licenses above.
 - **The wall phone's voices** (`web/public/phone/voice`, on the 1994 desk): every caller's lines
   (Mom, Dad, Grandma, Jenny, Linda, Gus, the 911 dispatcher, the time and weather lines, the Movie
   Line, the ratings council's recording, three answering machines and the Hint Giant of Teddy's Hint Kennel) are
