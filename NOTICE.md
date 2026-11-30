@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) corrected The Thank-You Parade's release note about the dusk street and wrote its regression test.
 - Claude Fable 5.2 found the stale scene-load figures and incomplete release note. OpenAI Codex (GPT-6) corrected both.
 - OpenAI Codex (GPT-6) clarified the earned catalog reveal in the contributor guide and wrote its regression test.
 - OpenAI Codex (GPT-6) fixed Starter metadata parsing in the text-fit check and wrote its regression test.

@@ -1,3 +1,5 @@
+// Release section handling and published summaries of shipped changes.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { REPO, cutRelease, extractSection, hasNoChanges, latestVersion } from '../../../scripts/release/changelog.mjs';
 
@@ -50,5 +52,22 @@ describe('changelog', () => {
     expect(() => cutRelease(empty, { version: '1.1.0', date: 'd', prefix: 'pkg' })).toThrow(/no changes/);
     expect(() => cutRelease(text, { version: '1.0.0', date: 'd', prefix: 'pkg' })).toThrow(/already/);
     expect(() => cutRelease(text, { version: 'x', date: 'd', prefix: 'pkg' })).toThrow(/version/);
+  });
+});
+
+describe('The Thank-You Parade 3.1 release notes', () => {
+  it.each(['CHANGELOG.md', 'changes/release/pages/3.3.0.md'])('%s does not promise a fuse recolor', (file) => {
+    const notes = readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
+    const release = file === 'CHANGELOG.md' ? (extractSection(notes, '3.3.0') ?? '') : notes;
+    const entries = release.split('\n').filter((line) => line.startsWith('- The Thank-You Parade'));
+    expect(entries.length).toBeGreaterThan(0);
+    for (const entry of entries) expect(entry).not.toMatch(/\bfuse\b/i);
+  });
+
+  it('describes the shipped SHUT spacing and dusk street in the detailed release list', () => {
+    const notes = readFileSync(new URL('../../../changes/release/pages/3.3.0.md', import.meta.url), 'utf8');
+    const entry = notes.split('\n').find((line) => line.startsWith('- The Thank-You Parade 3.1:'));
+    expect(entry).toContain('shutter meter reads SHUT evenly');
+    expect(entry).toContain('Cannon Truck has its own dusk street');
   });
 });
