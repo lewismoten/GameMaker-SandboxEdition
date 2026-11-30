@@ -37,3 +37,15 @@ it('reports duplicate uppercase DOS palettes and exits with a failure', () => {
   expect(result.stdout).toContain('1 problem');
   expect(result.status).toBe(1);
 });
+
+it('reports the duplicate palette pair when the disk also contains a directory', () => {
+  mkdirSync(join(disk, 'BOARDS'));
+  const palette = new Uint8Array(768).fill(1);
+  writeFileSync(join(disk, 'a.pal'), palette);
+  writeFileSync(join(disk, 'b.pal'), palette);
+
+  const result = check();
+  expect(result.stderr).toBe('');
+  expect(result.stdout.trim().split('\n')).toEqual([`${relative(join(root, 'games'), fixture)}: identical palettes a.pal, b.pal`, '1 problem']);
+  expect(result.status).toBe(1);
+});
