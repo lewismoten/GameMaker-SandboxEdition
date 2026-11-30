@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) serialized concurrent DAST report writers and wrote a regression test using overlapping real CLI processes.
 - OpenAI Codex (gpt-6.1-sol) fixed DAST report ownership after refused renders and wrote real-filesystem regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed the memory audit's unmatched task filters and wrote regression tests.
 - OpenAI Codex (gpt-6.2-astra) fixed a crash in the duplicate-palette audit when a game's disk/ contains a directory entry, and wrote the regression test.

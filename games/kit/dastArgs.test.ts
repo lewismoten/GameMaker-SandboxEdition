@@ -10,7 +10,7 @@ vi.mock('node:fs', async (original) => ({
   writeFileSync: vi.fn(),
 }));
 
-vi.mock('./dastOutput', () => ({ prepareOutput: vi.fn() }));
+vi.mock('./dastOutput', () => ({ withOutputLock: vi.fn(async (_out: string, _games: string, publish: () => Promise<void>) => publish()) }));
 
 const argv = process.argv;
 afterEach(() => {
