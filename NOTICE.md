@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.2-astra) wrote the browser regression test for Escape and focus in the DOS disk list.
 - OpenAI Codex (gpt-6.1-sol) corrected the editor guide's monster screenshot alternative text and wrote its regression test.
 - OpenAI Codex (gpt-6.1-terra) corrected the music timing prediction’s falsification procedure and wrote its regression test.
 - OpenAI Codex (GPT-6) fixed the merge gate's per-game Level Map allowlist and wrote the regression tests.

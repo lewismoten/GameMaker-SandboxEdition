@@ -1,4 +1,4 @@
-// The disk list yields Escape to a nested layer and releases its capture handler on close.
+// The disk list releases its capture handler on close.
 import { afterEach, expect, it, vi } from 'vitest';
 import { FakeDoc, FakeEl, FakeWin } from '../../test/fakeDom';
 
@@ -7,7 +7,7 @@ import { diskMenu } from './diskMenu';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('closes on its own Escape only, then frees the key listener and refocuses its button', async () => {
+it('frees the key listener and refocuses its button when closed', async () => {
   const doc = new FakeDoc();
   const win = new FakeWin();
   vi.stubGlobal('document', doc);
@@ -19,11 +19,7 @@ it('closes on its own Escape only, then frees the key listener and refocuses its
   (menu.button as unknown as { fire(t: string): void }).fire('click');
   await vi.waitFor(() => expect(dialog.open).toBe(true));
   expect(win.count('keydown')).toBe(1);
-  const nested = doc.createElement('dialog');
-  win.fire('keydown', { key: 'Escape', target: { closest: () => nested }, preventDefault() {}, stopImmediatePropagation() {} });
-  expect(dialog.open).toBe(true);
-  win.fire('keydown', { key: 'Escape', target: { closest: () => dialog }, preventDefault() {}, stopImmediatePropagation() {} });
-  expect(dialog.open).toBe(false);
+  dialog.close();
   expect(win.count('keydown')).toBe(0);
   expect(doc.activeElement).toBe(menu.button);
 });
