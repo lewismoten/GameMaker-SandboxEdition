@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) fixed deferred game-box draws and viewer opens after shelf disposal and wrote the regression tests.
 - OpenAI Codex (GPT-6) fixed the block capacity check for Pass the Pie’s sky variants and wrote the regression tests.
 - OpenAI Codex (GPT-6) corrected the engine release notes for oversized PS/1 voices and wrote the regression test.
 - OpenAI Codex (GPT-6) corrected the DOS fidelity comparator's pixel scores, exact tick count, and handling of empty tick ranges and wrote regression tests.

@@ -78,6 +78,7 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
   };
   const faces = new Map<string, BoxFaces>();
   const slots = new Map<string, HTMLElement>();
+  let gone = false;
   const desk = scene.closest<HTMLElement>('.desk') ?? scene;
   // under the black light: what shows of each box on the shelf (its spine, or its front face out)
   let uv = false;
@@ -110,13 +111,19 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
   const whole = new Set<string>();
   const covered = new Set<string>();
   const completed = (g: CatalogEntry): Promise<BoxFaces | undefined> => {
+    if (gone) return Promise.resolve(undefined);
     let p = complete.get(g.id);
     if (!p) {
       // the cover first; not for the box already drawn with it (the one face out as the shelf went up)
       if (!covered.has(g.id))
         void drawBox(g, { shots: false }).then(
           (f) => {
-            if (!f || whole.has(g.id)) return;
+            if (!f) return;
+            if (gone || whole.has(g.id)) {
+              releaseFaces(f);
+              releaseUv(f);
+              return;
+            }
             releaseFacesOf(g.id);
             faces.set(g.id, f);
             slots.get(g.id)?.replaceChildren(boxModel(f));
@@ -126,6 +133,13 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
       p = drawBox(g)
         .catch(() => undefined)
         .then((f) => {
+          if (gone) {
+            if (f) {
+              releaseFaces(f);
+              releaseUv(f);
+            }
+            return undefined;
+          }
           if (!f) return faces.get(g.id);
           whole.add(g.id);
           releaseFacesOf(g.id);
@@ -141,7 +155,7 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
   };
 
   const face = (id: string) => {
-    if (!slots.has(id)) return;
+    if (gone || !slots.has(id)) return;
     const g = games.find((x) => x.id === id);
     if (g) void completed(g);
     front = id;
@@ -158,7 +172,7 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
       g.original?.manual && hooks.manual
         ? () =>
             void Promise.resolve(hooks.manual!(g, f.front)).then(() => {
-              if (!shelf.isConnected) return;
+              if (gone || !shelf.isConnected) return;
               slots.get(g.id)?.focus({ preventScroll: true });
               void open(g);
             })
@@ -174,20 +188,24 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
         // beside the box: the disks, the manual and the paper that came in it
         extras: boxContents(g, f.front, { insert: () => hooks.insert(g.id), open: () => read?.() }),
         step: async (dir) => {
+          if (gone) return undefined;
           const list = onShelf();
           if (list.length < 2) return undefined;
           const i = list.findIndex((x) => x.id === front);
           const next = list[(i + dir + list.length) % list.length];
           face(next.id);
           await completed(next);
+          if (gone) return undefined;
           return page(next);
         },
       },
     };
   };
   const open = async (g: CatalogEntry, restored?: { turn?: BoxTurn }) => {
+    if (gone) return;
     face(g.id);
     await completed(g);
+    if (gone) return;
     const p = page(g);
     void openBoxViewer(p.entry, p.faces, p.actions, { id: g.id, restored: !!restored, turn: restored?.turn });
   };
@@ -195,7 +213,6 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
   // The boxes are drawn one by one, each when its slot comes near the screen (the slots stand
   // empty at their size until then), so a long shelf, or one off screen, costs no more than the
   // boxes seen. The box face out is drawn first, with its cover painting; its screenshots follow.
-  let gone = false;
   const drawn = new Set<string>();
   const waiting: CatalogEntry[] = [];
   let pumping = false;
