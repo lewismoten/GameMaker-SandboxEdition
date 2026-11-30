@@ -2,7 +2,7 @@
 // when it went, its size and the days left, a Restore button that brings it back exactly as it
 // was, and Empty now to let them all go. The dialog says how much room they take in this browser.
 import { confirmDialog, h, modal, toast } from '../core/ui';
-import { browserShelf, daysLeft, emptyDeleted, bytesOf } from '../../project/recentlyDeleted';
+import { browserShelf, daysLeft, emptyDeleted } from '../../project/recentlyDeleted';
 import { bringBack, shelfList } from './deletedShelf';
 
 /** "3.4 MB" */
@@ -37,7 +37,7 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
               h(
                 'small',
                 null,
-                `Deleted ${new Date(g.deletedAt).toLocaleDateString()} · ${sizeText(bytesOf(g.record))} · ${daysLeft(g)} ${daysLeft(g) === 1 ? 'day' : 'days'} left${g.imported ? ' · was under Imported' : ''}`,
+                `Deleted ${new Date(g.deletedAt).toLocaleDateString()} · ${sizeText(g.bytes)} · ${daysLeft(g)} ${daysLeft(g) === 1 ? 'day' : 'days'} left${g.imported ? ' · was under Imported' : ''}`,
               ),
             ),
             h(

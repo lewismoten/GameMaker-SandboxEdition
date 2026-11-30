@@ -125,7 +125,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex added the level 3 locked-door ground jump to the Your First Game bot check.
 - OpenAI Codex corrected the editor save indicator test for localized times.
 - OpenAI Codex corrected the sound editor’s touch layout and wrote its regression tests.
-- OpenAI Codex fixed and tested Undo after bulk removal of imported games.
+- OpenAI Codex fixed and tested Undo after bulk removal of imported games. OpenAI Codex (gpt-6.1-sol) added indexed expiry, metadata-only shelf listings, direct record lookup and browser regression tests.
 - OpenAI Codex wrote the walkthrough player close regression test.
 - OpenAI Codex fixed and tested keyboard focus updates in home tile collections.
 - OpenAI Codex corrected and tested the CP437 import path in the retro overview.

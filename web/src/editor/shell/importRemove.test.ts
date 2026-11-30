@@ -25,7 +25,10 @@ vi.mock('../../project/storage', () => ({
 vi.mock('../../project/recentlyDeleted', async (original) => {
   const actual = await original<typeof import('../../project/recentlyDeleted')>();
   const kept = new Map<string, DeletedGame>();
-  return { ...actual, browserShelf: { put: (g: DeletedGame) => kept.set(g.id, g), all: () => [...kept.values()], remove: (id: string) => kept.delete(id) } };
+  return {
+    ...actual,
+    browserShelf: { put: (g: DeletedGame) => kept.set(g.id, g), get: (id: string) => kept.get(id), purge: () => {}, remove: (id: string) => kept.delete(id) },
+  };
 });
 vi.mock('./homeOrigin', () => ({ isImported: () => true, originId: vi.fn(), rememberOrigin: vi.fn(), setImported: vi.fn(), forgetOrigin: vi.fn() }));
 vi.mock('../core/ui', () => ({ modal: () => batch, toast: vi.fn() }));
