@@ -1,0 +1,39 @@
+// Run the palette audit against isolated disk fixtures through its real CLI.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+let fixture: string;
+let disk: string;
+
+beforeEach(() => {
+  const scratch = join(root, '.tmp');
+  mkdirSync(scratch, { recursive: true });
+  fixture = mkdtempSync(join(scratch, 'pal-check-'));
+  disk = join(fixture, 'disk');
+  mkdirSync(disk);
+});
+
+afterEach(() => rmSync(fixture, { recursive: true, force: true }));
+
+function check() {
+  return spawnSync(
+    join(root, 'node_modules/.bin/vite-node'),
+    ['-c', join(root, 'scripts/game-build.config.mjs'), join(root, 'games/kit/palCheck.ts'), relative(join(root, 'games'), fixture)],
+    { cwd: join(root, 'web'), encoding: 'utf8' },
+  );
+}
+
+it('reports duplicate uppercase DOS palettes and exits with a failure', () => {
+  writeFileSync(join(disk, 'A.PAL'), new Uint8Array(768).fill(1));
+  writeFileSync(join(disk, 'B.PAL'), new Uint8Array(768).fill(1));
+  writeFileSync(join(disk, 'C.PAL'), new Uint8Array(768).fill(2));
+  const result = check();
+  expect(result.stderr).toBe('');
+  expect(result.stdout).toContain('identical palettes A.PAL, B.PAL');
+  expect(result.stdout).toContain('1 problem');
+  expect(result.status).toBe(1);
+});

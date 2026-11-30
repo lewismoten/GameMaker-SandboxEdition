@@ -16,6 +16,27 @@ function gameWith(pals: string[]): Uint8Array {
 }
 
 describe('mergeIdenticalPalettes', () => {
+  it('groups uppercase DOS palettes without changing their keys', () => {
+    const files = new Map([
+      ['A.PAL', pal(1)],
+      ['B.PAL', pal(1)],
+      ['C.PaL', pal(2)],
+    ]);
+    expect(identicalPalettes(files)).toEqual([['A.PAL', 'B.PAL']]);
+  });
+  it('keeps scene order and repoints mixed-case names in uppercase DOS games', () => {
+    const files = new Map([
+      ['G.GAM', gameWith(['b.pal', 'A.PAL', 'C.PaL'])],
+      ['A.PAL', pal(1)],
+      ['B.PAL', pal(1)],
+      ['C.PaL', pal(2)],
+    ]);
+    expect(identicalPalettes(files)).toEqual([['B.PAL', 'A.PAL']]);
+    expect(mergeIdenticalPalettes(files)).toEqual({ merged: new Map([['A.PAL', 'B.PAL']]), saved: 768 });
+    expect([...files.keys()]).toEqual(['G.GAM', 'B.PAL', 'C.PaL']);
+    expect(parseGame(files.get('G.GAM')!).scenes.map((s) => s.files[0])).toEqual(['b.pal', 'B.PAL', 'C.PaL']);
+    expect(identicalPalettes(files)).toEqual([]);
+  });
   it('keeps the first in scene order, repoints scenes and drops the rest', () => {
     const files = new Map<string, Uint8Array>([
       ['g.gam', gameWith(['b.pal', 'a.pal', 'c.pal', 'b.pal'])],

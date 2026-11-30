@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) fixed case-insensitive DOS palette grouping and merging and wrote the regression tests.
 - OpenAI Codex (gpt-6.1-terra) fixed and tested touch audit measurements for controls outside the viewport.
 - OpenAI Codex (gpt-6.1-terra) fixed Pocket card display settings preservation across directory casing and wrote the regression test.
 - OpenAI Codex (GPT-6) bounded the CYD replay's upcoming-event scans and wrote the regression test.
