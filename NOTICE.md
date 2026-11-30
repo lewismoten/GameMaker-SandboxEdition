@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6.2 Astra) fixed Pocket host-check repository discovery in checkout paths containing spaces and wrote the regression tests.
 - OpenAI Codex (GPT-6.1 Sol) fixed package release retries and partial game-disk test coverage, and wrote the regression tests.
 - OpenAI Codex (GPT-6.1 Sol) fixed the audio audit's input listener identity and wrote regression tests.
 - OpenAI Codex (GPT-6.1 Sol) reproduced and fixed manual printing after closing build notes and wrote its browser regression test.

@@ -4,8 +4,9 @@
 //   GAMEMAKER_POCKET_DIR  the clone of lewismoten/gamemaker-pocket (default: ../gamemaker-pocket beside this repository)
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const repoRoot = new URL('../../', import.meta.url).pathname;
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 /** The Pocket Player repository's folder, with a trailing slash. */
 export const pocketRepoDir = resolve(process.env.GAMEMAKER_POCKET_DIR ?? resolve(repoRoot, '../gamemaker-pocket')) + '/';
