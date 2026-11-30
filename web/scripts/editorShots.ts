@@ -4,8 +4,8 @@
 // A differing pair gets a red-on-black diff image in <out>/diff/. Exit 1 when any pair differs or
 // an earlier shot is missing. Uses Playwright's bundled Chromium only.
 // Usage: npm run editor:shots -- --out <dir> [--compare <earlier dir>] [--only map,music] [--port 5281] [--dist dir] [--url u]
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import type { Page } from 'playwright-core';
 import { stableScreenshot } from './stableScreenshot';
 import { arg, launch, target } from './perfLib';
@@ -33,6 +33,15 @@ if (!outArg) throw new Error('Give --out <dir> for the screenshots.');
 const out = resolve(outArg);
 const compare = arg('compare') ? resolve(arg('compare')!) : undefined;
 const only = arg('only')?.split(',');
+// The real path, following symbolic links; a path not made yet resolves through its nearest existing parent.
+function canonical(path: string): string {
+  if (lstatSync(path, { throwIfNoEntry: false })) return realpathSync(path);
+  const parent = dirname(path);
+  return parent === path ? path : join(canonical(parent), basename(path));
+}
+if (compare && canonical(out) === canonical(compare)) {
+  throw new Error(`--out and --compare must refer to different directories (both are ${canonical(out)}).`);
+}
 mkdirSync(out, { recursive: true });
 
 const srv = await target(5281);
