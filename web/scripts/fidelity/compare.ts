@@ -23,9 +23,13 @@ const share = (t: number, f: number): number => {
   for (let y = 0; y < h; y++) {
     const a = (t * 200 + y) * W * 3;
     const b = (f * h + y) * w * 3;
-    for (let x = 0; x < w * 3; x++) if (web[a + x] === dos[b + x]) same++;
+    for (let x = 0; x < w; x++) {
+      const i = a + x * 3;
+      const j = b + x * 3;
+      if (web[i] === dos[j] && web[i + 1] === dos[j + 1] && web[i + 2] === dos[j + 2]) same++;
+    }
   }
-  return same / (w * h * 3);
+  return same / (w * h);
 };
 const scores: number[] = [];
 let firstBad = -1;
@@ -37,8 +41,12 @@ for (let t = 0; t < ticks; t++) {
   scores.push(best);
   if (firstBad < 0 && best < 0.999) firstBad = clocks[t];
 }
-const exact = scores.filter((s) => s >= 0.999).length;
 const n = scores.length;
+if (n === 0) {
+  console.error(`No web ticks at or after anchor ${tick0}.`);
+  process.exit(1);
+}
+const exact = scores.filter((s) => s === 1).length;
 console.log(`web ticks compared ${n} of ${ticks}, dos frames ${dosFrames}`);
 console.log(
   `mean identical-pixel share ${(scores.reduce((a, b) => a + b, 0) / n).toFixed(4)}; ${exact}/${n} ticks identical; first game tick below 99.9%: ${firstBad}`,
