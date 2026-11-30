@@ -85,3 +85,54 @@ it.each([
     await page.close();
   }
 });
+
+it.each([320, 390, 1440].flatMap((width) => (['light', 'dark'] as const).map((theme) => ({ width, theme }))))(
+  'sizes the populated track picker at $width px in $theme',
+  async ({ width, theme }) => {
+    const touch = width < 600;
+    const page = await browser.newPage({ viewport: { width, height: width === 320 ? 568 : 844 }, hasTouch: touch });
+    try {
+      await page.setContent(`<html lang="en" data-theme="${theme}"><head><title>Track picker</title></head><body>
+        <dialog class="modal" aria-labelledby="picker-title">
+          <header class="modal-head"><h2 id="picker-title">Add a track from another song</h2><button class="modal-close" aria-label="Close">×</button></header>
+          <div class="stack mus-acc">
+            <p class="hint">Pick a track to add to this song with its notes and instrument. The other song stays as it is.</p>
+            <label class="field"><span>Song</span><select><option>SONG.CMF</option></select></label>
+            <div class="mus-pick-tracks" role="group" aria-label="Its tracks">
+              <button type="button">1. Piano · 12 notes</button><button type="button">2. Flute · 8 notes</button><button type="button">3. Bass · 16 notes</button>
+            </div>
+            <div class="buttons"><button type="button">Cancel</button></div>
+          </div>
+        </dialog></body></html>`);
+      for (const file of ['shell/editor.css', 'editors/music/music.css', 'shell/dialogsPhone.css', 'shell/shellTouch.css']) {
+        await page.addStyleTag({ content: readFileSync(`src/editor/${file}`, 'utf8') });
+      }
+      await page.locator('dialog').evaluate((dialog: HTMLDialogElement) => dialog.showModal());
+      expect(await page.evaluate(() => matchMedia('(hover: none) and (pointer: coarse)').matches)).toBe(touch);
+      for (const button of await page.locator('.mus-pick-tracks button').all()) {
+        const rect = await button.boundingBox();
+        expect.soft(rect!.height).toBeGreaterThanOrEqual(touch ? 44 : 28);
+        expect.soft(rect!.width).toBeGreaterThanOrEqual(44);
+      }
+      const fit = await page.locator('dialog').evaluate((dialog) => {
+        const rect = dialog.getBoundingClientRect();
+        return {
+          inView: rect.top >= 0 && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
+          scrollX: dialog.scrollWidth - dialog.clientWidth,
+          scrollY: dialog.scrollHeight - dialog.clientHeight,
+          pageScrollX: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+      expect(fit).toEqual({ inView: true, scrollX: 0, scrollY: 0, pageScrollX: 0 });
+      await page.addScriptTag({ content: readFileSync('../node_modules/axe-core/axe.min.js', 'utf8') });
+      const violations = await page.evaluate(async () => {
+        // @ts-expect-error axe is injected above
+        const result = await axe.run(document.querySelector('dialog'));
+        return result.violations.map((v: { id: string }) => v.id);
+      });
+      expect(violations).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  },
+);
