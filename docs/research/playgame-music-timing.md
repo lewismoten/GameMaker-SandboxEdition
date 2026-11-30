@@ -20,24 +20,24 @@ Sources: `PG:n` is `code/GM/PLAYGAME.C` line n, and `SB:n` is `code/GM/SBMUSIC.C
 
 ## 2. The timing mechanism, with evidence
 
-| What | Source | Shipped EXE | Detail |
-| --- | --- | --- | --- |
-| Hook INT 8 | `DoGame`, PG:877-881 | — | `OldTimer = getvect(8); setvect(8, NewTimer); FastTimer();` before the title song starts (PG:884). Undone at PG:1014-1016. |
-| PIT rate | `FastTimer`, PG:4618-4625 | 0x14F10 | `out 43h,36h; out 40h,FFh; out 40h,1Fh`: divisor 0x1FFF = 8,191, so 1,193,182 / 8,191 = **145.67 Hz** (period **6.865 ms**). `SlowTimer` (0x14EFA) puts back 0xFFFF. |
-| Song clock check | `SOUND.H:40-43`, SB:79 | — | A CMF plays only if its header `clock_ticks` = 146 (`HDRCLK`). All 184 `.cmf` files on the CD say 146, so **1 CMF tick = 1 interrupt**. |
-| Interrupt handler | `NewTimer`, PG:4421-4446 | 0x14A1A-0x14AAC | `test SndClock,7`. On 1 tick in 8 it does `pushf; call far [OldTimer]` (the BIOS handler sends the EOI). On the other 7 it does `sti; out 20h,20h`. Then the PC-speaker step (`sound()`/`nosound()`), then `if (SongInfo == 3) PlayIt()` (0x14A8B-0x14A94), then `SndClock++`. |
-| Song stepper | `PlayIt`, SB:135-205 | 0x1CBA0-0x1CD8B | Decrements a 32-bit `wait`. While it is 0, it dispatches each event and reads the next delta (`getpaws`, SB:207-223, 0x1CD8C). Note-on/off, program change, mode 0x67 and end of song (`sbfd_music_off`, offset = 0: the song loops) are handled. Aftertouch, pitch bend and SysEx are skipped. |
-| FM driver | Creative "FM-Music Functions … 1990", **linked in** (`sbcl.lib`) | string at 0x20440; stubs 0x203A7-0x20435 | No resident driver and no software interrupt. `sbfd_note_on` (0x203CC) builds a MIDI status byte and far-calls the library's event dispatcher (0x20CA4). |
-| Library busy flag | — | 0x20CB1 / 0x20C61 | Both dispatchers do `pushf; cli`, test a busy byte, set it, then `popf`. A call made **while the library is busy returns 0xFFFF and does nothing**, so the event is dropped. |
-| OPL register write | — | 0x207A9 | `out addr; delay d63 loops; out data; delay 7×d63 loops`. |
-| Delay calibration | run by `sbfd_init` (0x20984) from `SoundCard()` (PG:649, 716), before `DoGame` | 0x20704-0x20773 | Hooks INT 8 temporarily, unmasks only IRQ0 and sets the PIT to 7,000 counts (5.866 ms). It counts loops over one period and sets `d63 = (1.5 × loops) >> 10`. Then it restores the PIT divisor to 0 (65,536). Because this runs before `FastTimer`, it does not undo the 145.67 Hz rate. |
+| What               | Source                                                                         | Shipped EXE                              | Detail                                                                                                                                                                                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hook INT 8         | `DoGame`, PG:877-881                                                           | —                                        | `OldTimer = getvect(8); setvect(8, NewTimer); FastTimer();` before the title song starts (PG:884). Undone at PG:1014-1016.                                                                                                                                                                      |
+| PIT rate           | `FastTimer`, PG:4618-4625                                                      | 0x14F10                                  | `out 43h,36h; out 40h,FFh; out 40h,1Fh`: divisor 0x1FFF = 8,191, so 1,193,182 / 8,191 = **145.67 Hz** (period **6.865 ms**). `SlowTimer` (0x14EFA) puts back 0xFFFF.                                                                                                                            |
+| Song clock check   | `SOUND.H:40-43`, SB:79                                                         | —                                        | A CMF plays only if its header `clock_ticks` = 146 (`HDRCLK`). All 184 `.cmf` files on the CD say 146, so **1 CMF tick = 1 interrupt**.                                                                                                                                                         |
+| Interrupt handler  | `NewTimer`, PG:4421-4446                                                       | 0x14A1A-0x14AAC                          | `test SndClock,7`. On 1 tick in 8 it does `pushf; call far [OldTimer]` (the BIOS handler sends the EOI). On the other 7 it does `sti; out 20h,20h`. Then the PC-speaker step (`sound()`/`nosound()`), then `if (SongInfo == 3) PlayIt()` (0x14A8B-0x14A94), then `SndClock++`.                  |
+| Song stepper       | `PlayIt`, SB:135-205                                                           | 0x1CBA0-0x1CD8B                          | Decrements a 32-bit `wait`. While it is 0, it dispatches each event and reads the next delta (`getpaws`, SB:207-223, 0x1CD8C). Note-on/off, program change, mode 0x67 and end of song (`sbfd_music_off`, offset = 0: the song loops) are handled. Aftertouch, pitch bend and SysEx are skipped. |
+| FM driver          | Creative "FM-Music Functions … 1990", **linked in** (`sbcl.lib`)               | string at 0x20440; stubs 0x203A7-0x20435 | No resident driver and no software interrupt. `sbfd_note_on` (0x203CC) builds a MIDI status byte and far-calls the library's event dispatcher (0x20CA4).                                                                                                                                        |
+| Library busy flag  | —                                                                              | 0x20CB1 / 0x20C61                        | Both dispatchers do `pushf; cli`, test a busy byte, set it, then `popf`. A call made **while the library is busy returns 0xFFFF and does nothing**, so the event is dropped.                                                                                                                    |
+| OPL register write | —                                                                              | 0x207A9                                  | `out addr; delay d63 loops; out data; delay 7×d63 loops`.                                                                                                                                                                                                                                       |
+| Delay calibration  | run by `sbfd_init` (0x20984) from `SoundCard()` (PG:649, 716), before `DoGame` | 0x20704-0x20773                          | Hooks INT 8 temporarily, unmasks only IRQ0 and sets the PIT to 7,000 counts (5.866 ms). It counts loops over one period and sets `d63 = (1.5 × loops) >> 10`. Then it restores the PIT divisor to 0 (65,536). Because this runs before `FastTimer`, it does not undo the 145.67 Hz rate.        |
 
 The same code is in the 3.0 distribution player and in an older 2.04 player. Byte signatures, with relocated data offsets wildcarded:
 
-| EXE | `NewTimer` | `PlayIt` | OPL write |
-| --- | --- | --- | --- |
-| `cd/gm/xferplay.exe` (renamed into every 3.0 game) | 0x141B8 | 0x1C330 | 0x1FF3C |
-| `cd/sharware/orb/orb.exe` (2.04) | 0xD1D6 | 0x142C2 | 0x15E5C |
+| EXE                                                | `NewTimer` | `PlayIt` | OPL write |
+| -------------------------------------------------- | ---------- | -------- | --------- |
+| `cd/gm/xferplay.exe` (renamed into every 3.0 game) | 0x141B8    | 0x1C330  | 0x1FF3C   |
+| `cd/sharware/orb/orb.exe` (2.04)                   | 0xD1D6     | 0x142C2  | 0x15E5C   |
 
 **Two clocks, one source.** The game tick (`TimerCounter`, 18.2 Hz) is every 8th interrupt (PG:4423-4428). The main loop polls it (PG:1453). The music (`PlayIt`) runs **inside** the interrupt. A game loop that is late **skips** game ticks (PG:1455). It never delays a music tick.
 
@@ -52,28 +52,28 @@ The same code is in the 3.0 distribution player and in an older 2.04 player. Byt
 
 The delay loop and the calibration loop are the same shape (`nop; inc/dec cx; or; jcc`), so each write's delay is 8 × d63 loops ≈ 8 × 1.5/1,024 × 5,866 µs ≈ **60–69 µs of real time**, rounded down by the integer `d63`. Add two ISA `OUT`s and the call overhead:
 
-| CPU | loops per 5.866 ms | d63 | delay | **µs per OPL write** |
-| --- | ---: | ---: | ---: | ---: |
-| 286-6 (15 clocks/loop) | 2,346 | 3 | 60 µs | **≈ 74** |
-| 286-8 | 3,128 | 4 | 60 µs | **≈ 71** |
-| 286-12 | 4,692 | 6 | 60 µs | **≈ 68** |
-| 486DX2-66 (≈ 6 clocks/loop) | 64,526 | 94 | 68 µs | **≈ 71** |
+| CPU                         | loops per 5.866 ms | d63 | delay | **µs per OPL write** |
+| --------------------------- | -----------------: | --: | ----: | -------------------: |
+| 286-6 (15 clocks/loop)      |              2,346 |   3 | 60 µs |             **≈ 74** |
+| 286-8                       |              3,128 |   4 | 60 µs |             **≈ 71** |
+| 286-12                      |              4,692 |   6 | 60 µs |             **≈ 68** |
+| 486DX2-66 (≈ 6 clocks/loop) |             64,526 |  94 | 68 µs |             **≈ 71** |
 
 The music's dominant cost is therefore **the same on a 286 as on a 486**. DOSBox runs the same calibration against its emulated PIT, so it should land in the same range. **[verify]**
 
 ### Writes per event (library code)
 
-| Event | OPL writes | Library address |
-| --- | ---: | --- |
-| Note on (melody) | 3 (level, A0, B0) | 0x20A62 |
-| … plus instrument reload when the chosen voice last played another channel | +11 | 0x2084B |
-| … plus voice steal when all voices sound | +2 | 0x20904 |
-| Note off of a sounding voice | 2 | 0x209EE |
-| Rhythm-mode drum on / off (channels 11-15) | 4 / 1 | 0x20B13 / 0x20A1E |
-| Program change | 11 × voices of that channel still sounding | 0x20BE6 |
-| Mode change (controller 0x67) | 1 | 0x20BB7 |
-| All notes off (`StopIt`, under `cli`) | 10 | 0x207CF |
-| Load instrument table (`SetInstTable`, once per song load) | 99 | 0x207EF |
+| Event                                                                      |                                 OPL writes | Library address   |
+| -------------------------------------------------------------------------- | -----------------------------------------: | ----------------- |
+| Note on (melody)                                                           |                          3 (level, A0, B0) | 0x20A62           |
+| … plus instrument reload when the chosen voice last played another channel |                                        +11 | 0x2084B           |
+| … plus voice steal when all voices sound                                   |                                         +2 | 0x20904           |
+| Note off of a sounding voice                                               |                                          2 | 0x209EE           |
+| Rhythm-mode drum on / off (channels 11-15)                                 |                                      4 / 1 | 0x20B13 / 0x20A1E |
+| Program change                                                             | 11 × voices of that channel still sounding | 0x20BE6           |
+| Mode change (controller 0x67)                                              |                                          1 | 0x20BB7           |
+| All notes off (`StopIt`, under `cli`)                                      |                                         10 | 0x207CF           |
+| Load instrument table (`SetInstTable`, once per song load)                 |                                         99 | 0x207EF           |
 
 Voice allocation (0x20904, nine melody voices) prefers, in order:
 
@@ -91,14 +91,14 @@ One period is 6.865 ms = **41,190 clocks at 6 MHz, 54,920 at 8 MHz and 82,380 at
 
 I simulated the allocator over every song on the CD (§7). The heaviest single tick per song, at 8 MHz:
 
-| Song (used by) | Loop | Busiest tick | 286-6 | 286-8 | 286-12 | 486-66 | Ticks over 6.865 ms per loop (286-8 / 486-66) |
-| --- | ---: | --- | ---: | ---: | ---: | ---: | --- |
-| `gentle.cmf` (Donut menu) | 184 s | 72 writes, 16 events | 7.0 ms | 6.3 ms | 5.7 ms | 5.2 ms | 0 / 0 |
-| `egyption.cmf` (Donut "Sand Castle") | 191 s | 122 writes, 20 events | 11.1 ms | 10.2 ms | 9.3 ms | 8.7 ms | 10 / 8 (incl. song start, 8.6 ms) |
-| `gmlost.cmf` (Donut "Water Castle") | 196 s | 122 writes, 24 events | 11.5 ms | 10.5 ms | 9.5 ms | 8.7 ms | 5 / 2 |
-| `gmsong2.cmf` (Glub 1 and 2) | 115 s | 126 writes, 25 events | 11.8 ms | 10.8 ms | 9.8 ms | — | 6 / — (song start 9.5 ms) |
-| `gmspace.cmf` (Orb first level) | 117 s | 151 writes, 30 events | 14.2 ms | 13.0 ms | 11.8 ms | — | 9 / — (song start 11.0 ms) |
-| `spooky.cmf` (Donut "Stone Castle") | 210 s | 47 writes | 4.0 ms | 3.7 ms | 3.5 ms | 3.4 ms | 0 / 0 |
+| Song (used by)                       |  Loop | Busiest tick          |   286-6 |   286-8 |  286-12 | 486-66 | Ticks over 6.865 ms per loop (286-8 / 486-66) |
+| ------------------------------------ | ----: | --------------------- | ------: | ------: | ------: | -----: | --------------------------------------------- |
+| `gentle.cmf` (Donut menu)            | 184 s | 72 writes, 16 events  |  7.0 ms |  6.3 ms |  5.7 ms | 5.2 ms | 0 / 0                                         |
+| `egyption.cmf` (Donut "Sand Castle") | 191 s | 122 writes, 20 events | 11.1 ms | 10.2 ms |  9.3 ms | 8.7 ms | 10 / 8 (incl. song start, 8.6 ms)             |
+| `gmlost.cmf` (Donut "Water Castle")  | 196 s | 122 writes, 24 events | 11.5 ms | 10.5 ms |  9.5 ms | 8.7 ms | 5 / 2                                         |
+| `gmsong2.cmf` (Glub 1 and 2)         | 115 s | 126 writes, 25 events | 11.8 ms | 10.8 ms |  9.8 ms |      — | 6 / — (song start 9.5 ms)                     |
+| `gmspace.cmf` (Orb first level)      | 117 s | 151 writes, 30 events | 14.2 ms | 13.0 ms | 11.8 ms |      — | 9 / — (song start 11.0 ms)                    |
+| `spooky.cmf` (Donut "Stone Castle")  | 210 s | 47 writes             |  4.0 ms |  3.7 ms |  3.5 ms | 3.4 ms | 0 / 0                                         |
 
 Across the 52 distinct readable songs, the busiest tick exceeds one period in 33 songs at 6 MHz, 25 at 8 MHz, 22 at 12 MHz and 19 at 486-66. The worst song loses about **0.55% of its loop at 6 MHz and 0.34% at 486-66**.
 
@@ -106,7 +106,7 @@ Across the 52 distinct readable songs, the busiest tick exceeds one period in 33
 
 Ranked by how likely it is to be heard.
 
-1. **Scene change: note progression stops, then the song restarts** (by design, every CPU, **predicted longer on a 286**; sustained sound may bridge the gap). `playscene` ends with `StopSong()` (PG:1532), which does all-notes-off, frees the song and clears `SONGLOADED`. Then comes `FadeAllTo(Black)`, which is CPU-bound palette arithmetic, then the return to `play()`, then the next `playscene`. Its `loadscene` reads the palette, map, blocks, monsters, character, sounds and song, and calls `InitMusic`, which loads the 99-write instrument table. Music starts at `SongInfo |= SONGLOADED` (PG:4289). That is *before* `drawmap` and the fade-in (PG:1397-1399), so on a slow PC the first bars play over a black or fading screen. The same applies to the title, menu, storyline, game-won and game-lost songs: `PlaySong` (PG:759-773) stops the old song first.
+1. **Scene change: note progression stops, then the song restarts** (by design, every CPU, **predicted longer on a 286**; sustained sound may bridge the gap). `playscene` ends with `StopSong()` (PG:1532), which does all-notes-off, frees the song and clears `SONGLOADED`. Then comes `FadeAllTo(Black)`, which is CPU-bound palette arithmetic, then the return to `play()`, then the next `playscene`. Its `loadscene` reads the palette, map, blocks, monsters, character, sounds and song, and calls `InitMusic`, which loads the 99-write instrument table. Music starts at `SongInfo |= SONGLOADED` (PG:4289). That is _before_ `drawmap` and the fade-in (PG:1397-1399), so on a slow PC the first bars play over a black or fading screen. The same applies to the title, menu, storyline, game-won and game-lost songs: `PlaySong` (PG:759-773) stops the old song first.
 2. **F3 toggles the music** (PG:1432-1437). Turning it off calls `StopIt` (offset = 0). Turning it back on resumes **from the start of the song**, not from where it stopped.
 3. **Burst overrun: lost ticks** (every CPU, a little worse on a slow 286; §3).
    - **7 ticks in 8:** the nested `NewTimer` finds `wait == 0` and decrements it to 0xFFFFFFFF. The outer `PlayIt` then overwrites `wait` (SB:203). That tick is lost to the music, though `SndClock` still counts it.
@@ -129,37 +129,37 @@ Ranked by how likely it is to be heard.
 
 ## 5. Falsifiable predictions
 
-| # | Prediction | Falsified if |
-| --- | --- | --- |
-| P1 | In-scene tempo is 145.67 CMF ticks/s (6.865 ms per tick) within 0.6% at every CPU speed. It does not change with game load: same song, quiet screen vs. crowded screen vs. "Simulate" video. | Tempo differs by more than 1% between a 286-class and a fast run, or tracks the game-tick rate. |
-| P2 | Tempo loss appears as **steps of 6.865 ms** at specific song ticks (the busy ticks in §3, such as `egyption.cmf` ticks 0, 1924, 3844, 5764 …), never as a smooth slow-down. The total per loop is within about 2× of §3's estimate at each speed. A slow setting loses at most about 0.2 percentage points more than a fast one. | Smooth drift, or steps somewhere else, or a large difference between speeds. |
-| P3 | At each scene change the music stops, then restarts **from the beginning**. The predicted gap in note progression grows as emulated CPU speed falls; this need not be audible silence. In DOSBox the gap is mostly CPU time (fade arithmetic, file decoding), not disk time. | The music continues across the scene change, resumes mid-song, or the gap does not depend on CPU speed. |
-| P4 | F3 off then F3 on restarts the song from the top. | It resumes where it stopped. |
-| P5 | Donut "Wood Castle" (`gmdoingy.cmf`): the music is correct for about 42.8 s, then turns to noise, silence or a restart. If the unread memory is zero, a freeze of the whole game (keyboard dead) follows. The freeze is several times longer at 286 speed than at fast speed. | The full 4.5-minute song plays correctly. |
-| P6 | Over many scene changes, a few show one FM note held through the black gap. They are more frequent at 286 speed. | No held note in about 200 or more scene changes at 286 speed. A null result here is weak evidence, since the window is small. |
+| #   | Prediction                                                                                                                                                                                                                                                                                                                       | Falsified if                                                                                                                                                                                                                                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1  | In-scene tempo is 145.67 CMF ticks/s (6.865 ms per tick) within 0.6% at every CPU speed. It does not change with game load: same song, quiet screen vs. crowded screen vs. "Simulate" video.                                                                                                                                     | The absolute tempo in any run differs from the predicted rate by more than 0.6%, accounting for measurement uncertainty as described in §7; or tempo differs by more than 1% between a 286-class and a fast run, or tracks the game-tick rate. |
+| P2  | Tempo loss appears as **steps of 6.865 ms** at specific song ticks (the busy ticks in §3, such as `egyption.cmf` ticks 0, 1924, 3844, 5764 …), never as a smooth slow-down. The total per loop is within about 2× of §3's estimate at each speed. A slow setting loses at most about 0.2 percentage points more than a fast one. | Smooth drift, or steps somewhere else, or a large difference between speeds.                                                                                                                                                                   |
+| P3  | At each scene change the music stops, then restarts **from the beginning**. The predicted gap in note progression grows as emulated CPU speed falls; this need not be audible silence. In DOSBox the gap is mostly CPU time (fade arithmetic, file decoding), not disk time.                                                     | The music continues across the scene change, resumes mid-song, or the gap does not depend on CPU speed.                                                                                                                                        |
+| P4  | F3 off then F3 on restarts the song from the top.                                                                                                                                                                                                                                                                                | It resumes where it stopped.                                                                                                                                                                                                                   |
+| P5  | Donut "Wood Castle" (`gmdoingy.cmf`): the music is correct for about 42.8 s, then turns to noise, silence or a restart. If the unread memory is zero, a freeze of the whole game (keyboard dead) follows. The freeze is several times longer at 286 speed than at fast speed.                                                    | The full 4.5-minute song plays correctly.                                                                                                                                                                                                      |
+| P6  | Over many scene changes, a few show one FM note held through the black gap. They are more frequent at 286 speed.                                                                                                                                                                                                                 | No held note in about 200 or more scene changes at 286 speed. A null result here is weak evidence, since the window is small.                                                                                                                  |
 
 ## 6. Test scenarios for the measurement task
 
 Run each at a 286 setting and at a fast setting. For DOSBox: `cycles=fixed 3000` for about a 286-12 and `fixed 2000` for about a 286-8 **[verify the mapping]**, plus `cycles=max`. Use `sbtype=sb2` or `sb1`, `oplmode=opl2`, `BLASTER=A220 I7 D1`, and PLAYGAME configured for Sound Blaster (`config.dat`). PLAYGAME plays music only when `SoundCard()` finds the FM chip.
 
-| # | Game / scene | Action | Expected symptom | Tests |
-| --- | --- | --- | --- | --- |
-| S1 | Donut (`cd/gameware/donut`), menu | Leave the menu for 60 s | Steady `gentle.cmf`, no tick over the period | P1 baseline |
-| S2 | Donut, "Sand Castle" (`egyption.cmf`) | Stand still for 60 s, then walk into a crowd of monsters or scroll for 60 s | Same tempo in both halves. Steps of 6.865 ms at ticks 1924, 3844, 5764 | P1, P2 |
-| S3 | Any game, title/menu with a GIF | Watch the GIF decode while the song plays (it is slow at 286 speed) | Music steady during decoding | P1 |
-| S4 | Donut or Glub, scene change (Glub 1 → Glub 2 both use `gmsong2.cmf`) | Finish a level | Note progression stops, then the same song starts from the top; residual sound may continue. Predicted longer gap at 286 speed | P3 |
-| S5 | Any scene with music | F3, wait 5 s, F3 | Song restarts from the top | P4 |
-| S6 | Donut, "Wood Castle" (`gmdoingy.cmf`) | Play or idle for 90 s | Music breaks at about 42.8 s; possible freeze | P5 |
-| S7 | Scripted loop of scene changes (die/restart or a short link) | 200 or more changes at 286 speed | Occasional held note in the gap | P6 |
-| S8 | Joystick (only if the harness can emulate a game port with no stick) | F8 on, play 60 s at 6 MHz | Tempo about 12% slow while the joystick is on | §4.5 (real hardware is the better test) |
-| S9 | A scene with many digital sounds (VOC) | Trigger pickups | Game stutters; music does not | P1 (rules out VOC as a music stall) |
+| #   | Game / scene                                                         | Action                                                                      | Expected symptom                                                                                                               | Tests                                   |
+| --- | -------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| S1  | Donut (`cd/gameware/donut`), menu                                    | Leave the menu for 60 s                                                     | Steady `gentle.cmf`, no tick over the period                                                                                   | P1 baseline                             |
+| S2  | Donut, "Sand Castle" (`egyption.cmf`)                                | Stand still for 60 s, then walk into a crowd of monsters or scroll for 60 s | Same tempo in both halves. Steps of 6.865 ms at ticks 1924, 3844, 5764                                                         | P1, P2                                  |
+| S3  | Any game, title/menu with a GIF                                      | Watch the GIF decode while the song plays (it is slow at 286 speed)         | Music steady during decoding                                                                                                   | P1                                      |
+| S4  | Donut or Glub, scene change (Glub 1 → Glub 2 both use `gmsong2.cmf`) | Finish a level                                                              | Note progression stops, then the same song starts from the top; residual sound may continue. Predicted longer gap at 286 speed | P3                                      |
+| S5  | Any scene with music                                                 | F3, wait 5 s, F3                                                            | Song restarts from the top                                                                                                     | P4                                      |
+| S6  | Donut, "Wood Castle" (`gmdoingy.cmf`)                                | Play or idle for 90 s                                                       | Music breaks at about 42.8 s; possible freeze                                                                                  | P5                                      |
+| S7  | Scripted loop of scene changes (die/restart or a short link)         | 200 or more changes at 286 speed                                            | Occasional held note in the gap                                                                                                | P6                                      |
+| S8  | Joystick (only if the harness can emulate a game port with no stick) | F8 on, play 60 s at 6 MHz                                                   | Tempo about 12% slow while the joystick is on                                                                                  | §4.5 (real hardware is the better test) |
+| S9  | A scene with many digital sounds (VOC)                               | Trigger pickups                                                             | Game stutters; music does not                                                                                                  | P1 (rules out VOC as a music stall)     |
 
 ## 7. How to detect each symptom in a trace
 
 **Best trace: an OPL register log.** Use DOSBox's raw OPL capture (`.dro`, Ctrl+Alt+F7 in DOSBox 0.74; DOSBox Staging and DOSBox-X have equivalents **[verify which the harness uses]**). It records every register write with millisecond delays. An audio WAV works as a backup with onset detection, but it is coarser.
 
 - **Expected timeline.** Walk the CMF the way `PlayIt` does: skip the leading delta, and an end of song restarts it. The result is a list of (tick, channel, key) note-ons. Key-on in the log is a write to B0-B8 with bit 5 rising.
-- **Tempo (P1).** Pair logged key-ons with expected ones in order, then fit `time = a + b·tick`. Expect `b ≈ 6.865 ms`. A frame-driven player would instead give `b` proportional to the game tick rate, so it would differ between quiet and crowded runs and between CPU speeds.
+- **Tempo (P1).** Pair logged key-ons with expected ones in order, then fit `time = a + b·tick`. For each run, convert the fitted slope in milliseconds to a rate `1,000/b` and compare it with the unrounded PIT rate `1,193,182/8,191` ticks/s, allowing ±0.6%. Report an uncertainty interval for the rate that includes fit and trace timing uncertainty, and state its confidence level and method. An uncertainty interval entirely outside that range falsifies the absolute prediction; one entirely inside supports it. If the interval overlaps a boundary, the absolute test is inconclusive. A frame-driven player would instead give `b` proportional to the game tick rate, so it would differ between quiet and crowded runs and between CPU speeds.
 - **Lost ticks (P2).** The residuals of that fit step up by multiples of 6.865 ms. Each step should follow a write burst lasting longer than about 6.9 ms in the log: count the writes between two key-on groups.
 - **Scene-change gap (P3).** Look for the all-notes-off signature: BD, then B8, B7 … B0 written with key-on cleared, 10 writes back to back. Next comes the instrument-table load: 99 writes to 20-35h, 40-55h, 60-75h, 80-95h, E0-F5h and C0-C8h, about 7 ms. Then the first key-on. OPL gap = all-notes-off to first key-on; measure PCM RMS separately before calling it silence. "Restarts from the top" means the first key-ons match tick 0 of the song.
 - **F3 (P4).** Same signatures without the instrument-table load. Then the first key-ons match tick 0.
