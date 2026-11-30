@@ -1955,4 +1955,5 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) fixed time validation for SPECIALS DATE and wrote the regression test.
 - **Library shelf targets (November 30, 2026)**: OpenAI Codex (GPT-6) adjusted the row count to fit the shelf height and wrote the browser regression test.
 - **Pocket host segment timing (November 30, 2026)**: OpenAI Codex (GPT-6) confirmed the scene-clock reset, fixed pending walkthrough key timing and wrote the regression test. No third-party material was added.
+- **Exit-tick voice reads (November 30, 2026)**: OpenAI Codex (gpt-6.1-sol) fixed pending slow-PC voice reads at scene exit and wrote the fake-clock regression tests.
 - **Pocket level color check (November 30, 2026)**: OpenAI Codex (GPT-6.2 Astra) connected the host check to the firmware renderer and wrote the byte-order regression test. Claude Sonnet 5.5 (Anthropic) later made the check compare exact RGB565 words, run the firmware's own palette refresh, byte-swap setting and off-origin redraws, and added the regression tests.

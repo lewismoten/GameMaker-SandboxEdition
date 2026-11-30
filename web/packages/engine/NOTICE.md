@@ -19,6 +19,7 @@ site editor, DOS executables, or native player shells.
   Visual Studio Code, directed by Lewis.
   OpenAI Codex also fixed and tested decoding of the CP437 house glyph in DOS text files.
   OpenAI Codex (gpt-6.1-sol) capped scene disk charges at the DOS read sizes and tested padded files on scene entry and restore.
+  OpenAI Codex (gpt-6.1-sol) fixed exit-tick voice reads and wrote the fake-clock regression tests.
 
 ## Data, formats, and hardware
 
