@@ -259,8 +259,8 @@
     "chapter": "box",
     "where": "Box: Inspector Penn points at the Feelies under the box",
     "text": "Feelies are extras packed in a game box. Infocom started that. Some were copy protection, like a code wheel. Click one.",
-    "seconds": 8.2,
-    "hash": "0ef6623cc474",
+    "seconds": 8.25,
+    "hash": "6b63fd73c3ed",
     "voice": "f969522e51c0"
   },
   "box-hello": {

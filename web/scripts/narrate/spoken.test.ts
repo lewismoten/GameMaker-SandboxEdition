@@ -37,6 +37,11 @@ describe('sayNumber', () => {
 });
 
 describe('spokenText', () => {
+  it('gives Infocom a distinct pronunciation without changing longer words', () => {
+    expect(spokenText('Infocom started that.', 'kokoro')).toBe('Info-com started that.');
+    expect(spokenText('Infocom started that.')).toBe('Info-com started that.');
+    expect(spokenText('Infocomm and Infocomputer.', 'kokoro')).toBe('Infocomm and Infocomputer.');
+  });
   it('says Linux the usual way', () => expect(spokenText('Windows, Mac or Linux.')).toBe('Windows, Mac or Linnix.'));
   it('pauses at a colon, but not inside a time or a path', () => {
     expect(spokenText('My games: the ones you make here.')).toBe('My games. The ones you make here.');
