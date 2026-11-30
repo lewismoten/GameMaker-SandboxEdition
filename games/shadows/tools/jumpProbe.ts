@@ -3,18 +3,15 @@
 // one picture per tick, the three jumps one above the other, on grass. No picture of Mara in it may ever carry a shadow.
 //   cd web && npx vite-node ../games/shadows/tools/jumpProbe.ts [outDir]
 import { join } from 'node:path';
+import { BLEN, CHARBL, TRANSPARENT, orientIndex } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { Pixels } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
 import { writePng } from '@lewismoten/gamemaker-sandbox-tools/kit/png';
-import { heroPicture } from '../../kit/starter/hero';
 import { SCAN } from '../../kit/starter/ids';
-import { buildAssets } from '../src/assets';
 import { groundColors } from '../src/blocks';
 import { buildLevels } from '../src/levels';
 import { GameSim } from './sim';
 
 const { pal } = buildLevels();
-const hero = buildAssets(pal).plain;
-const names = [...hero.index.keys()];
 const out = process.argv[2];
 const TICKS = 32;
 const ROW = 112;
@@ -29,13 +26,19 @@ async function probe(label: string, script: Script, row: number): Promise<void> 
   for (let t = 0; t < TICKS; t++) {
     script(t, sim);
     await sim.tick();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const c = (sim as any).w.chr;
+    const c = sim.w.chr;
     const fr = c.sequences[c.cseq].frames[c.cframe];
     strip.rect(t * 22, row * ROW + 104, 22, 8, groundColors(pal, 'grass').dark);
     const lift = 19 * 20 - (c.y[0] * 20 + c.y[1]);
-    if (fr) strip.blit(heroPicture(hero, names[fr.pic1] ?? 'stand.top', names[fr.pic2]), t * 22 + 1, row * ROW + 64 - lift, 255);
-    rows.push(`${t} seq${c.cseq} f${c.cframe} ${names[fr?.pic2] ?? fr?.pic2} y=${c.y[0]}.${c.y[1]} x=${c.x[0]}.${c.x[1]}`);
+    if (fr) {
+      // Use the scene's loaded CBL, including the orientation of each half of the pose.
+      for (const [half, index] of [fr.pic1, fr.pic2].entries()) {
+        if (index >= CHARBL) continue;
+        const picture = new Pixels(BLEN, BLEN).map((x, y) => sim.w.cblk[index].pixels[orientIndex(half ? fr.orient >> 4 : fr.orient & 15, x, y)]);
+        strip.blit(picture, t * 22 + 1, row * ROW + 64 - lift + half * BLEN, TRANSPARENT);
+      }
+    }
+    rows.push(`${t} seq${c.cseq} f${c.cframe} ${fr?.pic2} y=${c.y[0]}.${c.y[1]} x=${c.x[0]}.${c.x[1]}`);
   }
   console.log(rows.join('\n'));
 }
