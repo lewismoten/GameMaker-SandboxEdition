@@ -372,8 +372,8 @@ async function main(): Promise<void> {
   writeFileSync(
     join(out, 'index.html'),
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DAST renders</title>
-<style>:root{color-scheme:light dark}body{font:14px system-ui;margin:16px;background:Canvas;color:CanvasText}td,th{padding:2px 10px;text-align:left}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}img{max-width:100%;image-rendering:pixelated;border:1px solid #888}</style>
-<h1>DAST renders</h1><table><tr><th>game<th>GIFs<th>FLIs<th>sheets<th>maps<th>candidates${rows.join('')}</table>
+<style>:root{color-scheme:light dark}body{font:14px system-ui;margin:16px;background:Canvas;color:CanvasText}td,th{padding:2px 10px;text-align:left}.t{overflow-x:auto}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}figcaption{word-break:break-all}img{box-sizing:border-box;max-width:100%;image-rendering:pixelated;border:1px solid #888}</style>
+<h1>DAST renders</h1><div class="t"><table><tr><th>game<th>GIFs<th>FLIs<th>sheets<th>maps<th>candidates${rows.join('')}</table></div>
 <h2>Swastika-like candidates (${all.length})</h2><div class="g">${cand}</div></html>`,
   );
   images++;
