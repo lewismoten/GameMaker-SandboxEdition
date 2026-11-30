@@ -87,12 +87,23 @@ function releaseRepo() {
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root });
   git('init', '--quiet');
   writeFileSync(join(root, 'CHANGELOG.md'), legacy);
+  const dependencies: Record<string, string> = {};
+  const packages: Record<string, { version: string }> = {};
   for (const target of ['engine', 'archives', 'tools']) {
     const dir = join(root, 'web/packages', target);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'CHANGELOG.md'), legacy);
-    writeFileSync(join(dir, 'package.json'), '{"version":"1.1.0"}');
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: target, version: '1.1.0' }));
+    dependencies[target] = '1.1.0';
+    packages[`web/packages/${target}`] = { version: '1.1.0' };
   }
+  writeFileSync(join(root, 'web/package.json'), JSON.stringify({ dependencies }));
+  writeFileSync(join(root, 'package-lock.json'), JSON.stringify({ packages: { web: { dependencies }, ...packages } }));
+  mkdirSync(join(root, 'web/src/credits'), { recursive: true });
+  writeFileSync(
+    join(root, 'web/src/credits/deps.json'),
+    JSON.stringify({ deps: Object.entries(dependencies).map(([name, version]) => ({ name, version, direct: true })) }),
+  );
   git('add', '.');
   git('-c', 'user.email=test@example.com', '-c', 'user.name=Test', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Release fixture');
   git('tag', 'engine-v1.1.0');
@@ -111,6 +122,23 @@ it('uses the fixture repository when the caller sets GIT_DIR', () => {
 function check(root: string) {
   return spawnSync(process.execPath, [require.resolve('vite-node/vite-node.mjs'), join(__dirname, 'check.ts')], { cwd: root, encoding: 'utf8' });
 }
+
+it('reports stale web pins, lock entries and credits after a package release cut', () => {
+  const root = releaseRepo();
+  const cut = spawnSync(process.execPath, [require.resolve('vite-node/vite-node.mjs'), join(__dirname, 'cut.ts'), 'engine', '1.2.0'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  expect(cut.status, cut.stderr).toBe(0);
+
+  const result = check(root);
+  expect(result.status, result.stderr).toBe(1);
+  for (const entry of ['web/package.json', 'package-lock.json (web)', 'package-lock.json (web/packages/engine)', 'web/src/credits/deps.json']) {
+    expect(result.stdout).toContain(`FAIL engine: ${entry} lists 1.1.0, expected 1.2.0`);
+  }
+  expect(result.stdout).toContain('ok   archives');
+  expect(result.stdout).toContain('ok   tools');
+});
 
 it('reports a malformed pages fragment and checks the remaining targets', () => {
   const root = releaseRepo();
@@ -132,7 +160,7 @@ it('reports a malformed pages fragment and checks the remaining targets', () => 
 
 it('fails when the latest tag is ahead of the changelog even after the manifest advances', () => {
   const root = releaseRepo();
-  writeFileSync(join(root, 'web/packages/engine/package.json'), '{"version":"1.2.0"}');
+  writeFileSync(join(root, 'web/packages/engine/package.json'), '{"name":"engine","version":"1.2.0"}');
   const missingRelease = check(root);
   expect(missingRelease.status, missingRelease.stderr).toBe(1);
   expect(missingRelease.stdout).toContain('FAIL engine: 1.1.0 is tagged but the changelog stops at 1.0.0');
@@ -148,7 +176,7 @@ it('requires a note for a source change when the newest release tag is on a side
   git('switch', '-q', '-');
   const dir = join(root, 'web/packages/engine');
   writeFileSync(join(dir, 'CHANGELOG.md'), '# Changelog\n\n## [Unreleased]\n\n## [1.2.0] - 2026-01-02\n\nReleased.\n');
-  writeFileSync(join(dir, 'package.json'), '{"version":"1.2.0"}');
+  writeFileSync(join(dir, 'package.json'), '{"name":"engine","version":"1.2.0"}');
   mkdirSync(join(dir, 'src'));
   writeFileSync(join(dir, 'src/index.ts'), 'export const version = 2;\n');
   git('add', '.');

@@ -71,3 +71,10 @@ describe('The Thank-You Parade 3.1 release notes', () => {
     expect(entry).toContain('Cannon Truck has its own dusk street');
   });
 });
+
+it.each(['CHANGELOG.md', 'changes/release/pages/3.4.0.md'])('keeps the car name together in the Pages 3.4.0 summary in %s', (file) => {
+  const notes = readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
+  const release = file === 'CHANGELOG.md' ? extractSection(notes, '3.4.0') : notes;
+  const summary = release?.split('\n').find((line) => line.startsWith('Three new laser and paper kits'));
+  expect(summary).toContain('THE\u00a0CHEZ');
+});
