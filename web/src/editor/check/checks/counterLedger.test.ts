@@ -46,11 +46,42 @@ describe('counter ledger', () => {
     expect(counters(hub, counterSources([hub, side]), counterLedger([hub, side]))).toEqual([]);
   });
 
+  it('opens a five-token gate with both stages of one pickup', () => {
+    const [hub] = twoScenes(5, 0, 1);
+    Object.assign(hub.bbl[20], { eamt: 2, touchBl: 22 });
+    Object.assign(hub.bbl[22], { effect: 21, eamt: 3, touchBl: 0 });
+    const ledger = counterLedger([hub]);
+    expect(counters(hub, counterSources([hub]), ledger)).toEqual([]);
+    expect(ledger.get(21)?.[0].blocks).toBe(5);
+  });
+
+  it('recognizes a pickup that grows back after its replacement times out', () => {
+    const [hub] = twoScenes(5, 0, 1);
+    hub.bbl[20].touchBl = 22;
+    Object.assign(hub.bbl[22], { ntime: 1, nextBl: 20 });
+    expect(counterLedger([hub]).get(21)?.[0].blocks).toBe(Infinity);
+  });
+
+  it('counts the better of touching a pickup and waiting for it to change', () => {
+    const [hub] = twoScenes(5, 0, 1);
+    Object.assign(hub.bbl[20], { eamt: 2, ntime: 1, nextBl: 22 });
+    Object.assign(hub.bbl[22], { effect: 21, eamt: 3, touchBl: 0, ntime: 1, nextBl: 20 });
+    expect(counterLedger([hub]).get(21)?.[0].blocks).toBe(3);
+  });
+
+  it('keeps a touch cycle finite when each refill costs as much to repeat', () => {
+    const [hub] = twoScenes(5, 0, 1);
+    Object.assign(hub.bbl[20], { eamt: 2, touchBl: 22 });
+    Object.assign(hub.bbl[22], { effect: 21, eamt: -2, touchBl: 20 });
+    expect(counterLedger([hub]).get(21)?.[0].blocks).toBe(2);
+  });
+
   it('counts monsters that turn into a pickup when they die as their own line', () => {
     const [hub, side] = twoScenes(2, 0);
     side.mon.push(...Array.from({ length: 64 }, emptyMonster));
     side.mon[0].pic[0] = [20, 0];
     side.mbl = side.bbl;
+    side.mbl[20].touchBl = 20;
     for (let i = 0; i < 3; i++) side.map.monsters[i] = { ...side.map.monsters[i], monnum: 0, curx: 3 + i, cury: 1 };
     const l = counterLedger([hub, side]);
     expect(l.get(21)).toEqual([expect.objectContaining({ scene: 7, blocks: 0, monsters: 3, monsterCount: 3 })]);
