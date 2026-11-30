@@ -183,7 +183,7 @@ export function diplomaNudge(grades: Readonly<Grades>, finished: ReadonlySet<str
 
 const COUNT_WORDS = ['', 'One', 'Two', 'Three'];
 
-/** The line at the top of the Starters tab when a stage's honors are only 1 to 3 Bs away: "One more B in a 500 course until you earn your next certificate!". The stage with the fewest missing wins (the lower stage on a tie); undefined when none is that close, or when only the diploma is left. A stage whose Bs are all there is the "Ready to graduate" strip's, not this line's. */
+/** The line at the top of the Starters tab when a stage's graduation is only 1 to 3 Bs away: "One more B in a 500 course to unlock graduation." The stage with the fewest missing wins (the lower stage on a tie); undefined when none is that close, or when only the diploma is left. A stage whose Bs are all there is the "Ready to graduate" strip's, not this line's. */
 export function nextCertificateLine(grades: Readonly<Grades>, finished: ReadonlySet<string>): string | undefined {
   let best: { stage: number; missing: number } | undefined;
   for (const [i, c] of CEREMONIES.entries()) {
@@ -195,6 +195,6 @@ export function nextCertificateLine(grades: Readonly<Grades>, finished: Readonly
   if (!best) return undefined;
   const hundreds = best.stage * 100;
   return best.missing === 1
-    ? `One more B in a ${hundreds} course until you earn your next certificate!`
-    : `${COUNT_WORDS[best.missing]} more Bs in ${hundreds} courses until your next certificate!`;
+    ? `One more B in a ${hundreds} course to unlock graduation.`
+    : `${COUNT_WORDS[best.missing]} more Bs in ${hundreds} courses to unlock graduation.`;
 }
