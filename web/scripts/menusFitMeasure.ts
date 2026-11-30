@@ -1,5 +1,5 @@
 // What menusFit.ts measures in an open header menu (the ⋯ More menu, the ⚙ gear menu): it ends inside the
-// viewport, the page did not grow to hold it, and its last item can be scrolled into view inside the menu.
+// viewport, the page did not grow to hold it, and every item can be reached by scrolling inside the menu.
 import type { Page } from 'playwright-core';
 
 /** Problems with the open menu matched by `selector`, measured against the visual viewport; empty when it fits. */
@@ -25,17 +25,24 @@ export async function measureMenu(page: Page, selector: string): Promise<string[
     const scrolls = menu.scrollHeight > menu.clientHeight + 1;
     if (scrolls && !/(auto|scroll)/.test(getComputedStyle(menu).overflowY))
       problems.push(`menu is cut off (${menu.scrollHeight} in ${menu.clientHeight}) and cannot scroll`);
-    // the last item, scrolled to inside the menu, is fully on screen
     const items = [...menu.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.offsetHeight > 0 && el.tagName !== 'HR');
-    const last = items[items.length - 1];
-    if (last) {
-      menu.scrollTop = menu.scrollHeight;
-      const l = last.getBoundingClientRect();
-      const m = menu.getBoundingClientRect();
-      if (l.top < Math.max(m.top, 0) - 1 || l.bottom > Math.min(m.bottom, vh) + 1)
-        problems.push(`last item "${(last.textContent ?? '').trim().slice(0, 24)}" at ${r(l.top)}-${r(l.bottom)} is out of view`);
-      menu.scrollTop = 0;
+    const initialTop = menu.scrollTop;
+    for (const item of items) {
+      const last = item === items.at(-1);
+      if (last) menu.scrollTop = menu.scrollHeight;
+      else if (scrolls) {
+        // Move only the menu. Scrolling an ancestor could hide the very clipping this checks.
+        const rect = item.getBoundingClientRect();
+        menu.scrollTop += rect.top + rect.height / 2 - (b.top + menu.clientTop + menu.clientHeight / 2);
+      }
+      const rect = item.getBoundingClientRect();
+      const label = (item.textContent ?? '').trim().slice(0, 24);
+      if (last && (rect.top < Math.max(b.top, 0) - 1 || rect.bottom > Math.min(b.bottom, vh) + 1))
+        problems.push(`last item "${label}" at ${r(rect.top)}-${r(rect.bottom)} is out of view`);
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      if (!item.contains(hit)) problems.push(`item "${label}" is unreachable`);
     }
+    menu.scrollTop = initialTop;
     return problems;
   }, selector);
 }
