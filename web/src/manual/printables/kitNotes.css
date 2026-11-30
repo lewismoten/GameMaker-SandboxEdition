@@ -52,7 +52,7 @@
   outline-offset: 2px;
 }
 @media print {
-  body > *:not(.kn) {
+  body:has(> dialog.kn[open]) > *:not(.kn) {
     display: none !important;
   }
   .kn,
