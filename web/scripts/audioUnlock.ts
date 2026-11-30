@@ -32,6 +32,9 @@ const hook = () => {
   // count how deep we are inside any input-event listener, so a context made there is caught
   // eslint-disable-next-line @typescript-eslint/unbound-method
   const add = EventTarget.prototype.addEventListener;
+  // eslint-disable-next-line @typescript-eslint/unbound-method
+  const remove = EventTarget.prototype.removeEventListener;
+  const wrappers = new WeakMap<EventListenerOrEventListenerObject, EventListener>();
   const kinds = /^(pointer|mouse|touch|click|key)/;
   EventTarget.prototype.addEventListener = function (
     this: EventTarget,
@@ -40,18 +43,30 @@ const hook = () => {
     o?: boolean | AddEventListenerOptions,
   ) {
     if (fn && kinds.test(type)) {
-      const orig = fn;
-      const wrapped = function (this: unknown, e: Event) {
-        depth++;
-        try {
-          return typeof orig === 'function' ? orig.call(this, e) : orig.handleEvent(e);
-        } finally {
-          depth--;
-        }
-      };
+      let wrapped = wrappers.get(fn);
+      if (!wrapped) {
+        const orig = fn;
+        wrapped = function (this: unknown, e: Event) {
+          depth++;
+          try {
+            return typeof orig === 'function' ? orig.call(this, e) : orig.handleEvent(e);
+          } finally {
+            depth--;
+          }
+        };
+        wrappers.set(fn, wrapped);
+      }
       return add.call(this, type, wrapped, o);
     }
     return add.call(this, type, fn, o);
+  };
+  EventTarget.prototype.removeEventListener = function (
+    this: EventTarget,
+    type: string,
+    fn: EventListenerOrEventListenerObject | null,
+    o?: boolean | EventListenerOptions,
+  ) {
+    return remove.call(this, type, fn && kinds.test(type) ? (wrappers.get(fn) ?? fn) : fn, o);
   };
   const W = function (this: unknown, ...a: ConstructorParameters<typeof AudioContext>) {
     const c = new A(...a);
