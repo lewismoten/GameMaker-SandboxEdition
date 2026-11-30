@@ -1,10 +1,11 @@
 // Exercise DAST ownership and refused CLI retries against real fixture disks and output files.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+import { encodeGif } from '@lewismoten/gamemaker-sandbox-engine/formats/gif';
 import { prepareGameOutput, prepareOutput } from './dastOutput';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -124,4 +125,41 @@ it.each([
   expect(result.stderr).toMatch(/game directory name/);
   files.forEach((f, i) => expect(readFileSync(join(out, f)).equals(before[i]!), f).toBe(true));
   expect(existsSync(join(out, 'second'))).toBe(false);
+});
+
+it('preserves the published page, images and root links when a real refresh fails after rendering images', () => {
+  const disk = join(games, 'fixture/disk');
+  const gif = (color: number) =>
+    encodeGif({ width: 2, height: 2, pixels: new Uint8Array(4).fill(color), palette: Uint8Array.from({ length: 768 }, (_, i) => (i >= 765 ? 63 : 0)) });
+  writeFileSync(join(disk, 'cover.gif'), gif(0));
+  const first = run('fixture');
+  expect(first.status, first.stderr).toBe(0);
+  const snapshot = () =>
+    Object.fromEntries(
+      readdirSync(out, { recursive: true })
+        .map(String)
+        .sort()
+        .filter((name) => statSync(join(out, name)).isFile())
+        .map((name) => [name, readFileSync(join(out, name))]),
+    );
+  const before = snapshot();
+  expect(before['index.html'].toString()).toContain('href="fixture/index.html"');
+  expect(before['fixture/index.html'].toString()).toContain('src="gif/cover.gif@3x.png"');
+  expect(Object.keys(before).filter((name) => name.endsWith('.png'))).toHaveLength(3);
+
+  renameSync(join(disk, 'fixture.gam'), join(disk, 'fixture.saved'));
+  // A changed image is rendered before the missing game file fails parsing.
+  writeFileSync(join(disk, 'cover.gif'), gif(255));
+  const failed = run('fixture');
+  expect(failed.status, failed.stderr).toBe(1);
+  expect(snapshot()).toEqual(before);
+
+  renameSync(join(disk, 'fixture.saved'), join(disk, 'fixture.gam'));
+  rmSync(join(disk, 'cover.gif'));
+  writeFileSync(join(disk, 'replacement.gif'), gif(255));
+  const recovered = run('fixture');
+  expect(recovered.status, recovered.stderr).toBe(0);
+  expect(existsSync(join(out, 'fixture/gif/cover.gif.png'))).toBe(false);
+  expect(existsSync(join(out, 'fixture/gif/replacement.gif.png'))).toBe(true);
+  expect(readdirSync(out).sort()).toEqual(['.dast-output', 'candidates.json', 'fixture', 'index.html']);
 });
