@@ -16,7 +16,11 @@ for (const id of ids) {
     bad++;
     continue;
   }
-  const files = new Map(readdirSync(dir).map((n) => [n, new Uint8Array(readFileSync(join(dir, n)))] as const));
+  const files = new Map(
+    readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map(({ name }) => [name, new Uint8Array(readFileSync(join(dir, name)))] as const),
+  );
   const groups = identicalPalettes(files);
   for (const g of groups) console.log(`${id}: identical palettes ${g.join(', ')}`);
   bad += groups.length;
