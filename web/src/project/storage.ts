@@ -10,7 +10,7 @@ import { GameFiles } from './files';
 import type { Companion } from './companion';
 import { recoverRecord, type Damage } from './recover';
 import { repairedTitle } from './importedTitle';
-import { DAMAGED_SUFFIX, isDamagedCopy, redundantCopies } from './damagedCopies';
+import { DAMAGED_SUFFIX, isDamagedCopy, originalOf, redundantCopies, sameStoredValue } from './damagedCopies';
 
 const DB_NAME = 'gamemaker-web';
 const DB_VERSION = 1;
@@ -128,7 +128,7 @@ const summaries = (rows: ProjectRecord[]): Summary[] => rows.map(({ files: _file
 
 /**
  * Project summaries without their files, newest first. getAll() still loads the files, then drops
- * them. The kept copies of damaged saves (`<id>~damaged`) are not games of their own: see listDamagedCopies.
+ * them. The kept copies of damaged saves are not games of their own: see listDamagedCopies.
  */
 export async function listProjects(): Promise<Summary[]> {
   return summaries((await allRecords()).filter((r) => !isDamagedCopy(r.id)));
@@ -180,7 +180,7 @@ async function pruneNow(): Promise<number> {
 /**
  * A stored project with every intact file. A damaged piece (recover.ts) is left out and listed
  * in `damage`. `keepCopy` (only the editor opening the game passes it): the record as it was
- * stored is first kept whole under `<id>~damaged`, so nothing the person might still want is
+ * stored is first kept whole under a separate ID, so nothing the person might still want is
  * overwritten by the next autosave. A listing, preview or check never makes a copy.
  */
 export async function loadProject(
@@ -194,19 +194,25 @@ export async function loadProject(
   return { record, files, damage };
 }
 
-// Stores the project exactly as it was found, once; failing to is not a reason to stop the open.
-async function keepDamagedCopy(id: string, raw: unknown, name: string): Promise<void> {
-  try {
-    const copyId = id + DAMAGED_SUFFIX;
-    if ((await request<unknown>(PROJECTS, 'readonly', (s) => s.get(copyId))) !== undefined) return;
-    const copy =
-      typeof raw === 'object' && raw
-        ? { ...raw, id: copyId, name: `${name} (damaged copy)` }
-        : { id: copyId, name: `${name} (damaged copy)`, gam: '', updated: Date.now(), files: {} };
-    await request(PROJECTS, 'readwrite', (s) => s.put(copy));
-  } catch {
-    /* the notice still tells what is broken */
-  }
+// Match or add the raw snapshot in one transaction so simultaneous opens keep just one copy.
+async function keepDamagedCopy(id: string, raw: ProjectRecord, name: string): Promise<void> {
+  const firstId = id + DAMAGED_SUFFIX;
+  const copy = { ...raw, name: `${name} (damaged copy)` };
+  await request<ProjectRecord[]>(
+    PROJECTS,
+    'readwrite',
+    (s) => s.getAll(IDBKeyRange.bound(firstId, firstId + '\uffff')),
+    (rows, s) => {
+      const copies = rows.filter((r) => originalOf(r.id) === id);
+      if (!copies.some((r) => sameStoredValue(r, { ...copy, id: r.id }, true))) {
+        const used = new Set(copies.map((r) => r.id));
+        let copyId = firstId;
+        while (used.has(copyId)) copyId += DAMAGED_SUFFIX;
+        s.add({ ...copy, id: copyId });
+      }
+      return rows;
+    },
+  );
 }
 
 /**

@@ -8,7 +8,7 @@ import { checkGame } from './health';
 import { recoverRecord } from './recover';
 import { emptyCompanion } from './companion';
 import { makeCheckpoint } from './checkpoint';
-import { holdsNothingExtra, redundantCopies } from './damagedCopies';
+import { holdsNothingExtra, originalOf, redundantCopies } from './damagedCopies';
 import { fakeProjectDb, type ProjectRow } from '../../test/fakeProjectDb';
 import { FakeDoc, type FakeEl } from '../../test/fakeDom';
 import type { Project } from '../editor/core/project';
@@ -95,6 +95,30 @@ describe('damaged copies are made only by opening the game', () => {
     expect(rows.has('a~damaged')).toBe(false);
     await run(storage.loadProject('a', { keepCopy: true }));
     expect(rows.get('a~damaged')).toMatchObject({ name: 'A (damaged copy)', files: { 'bad.gif': 'oops' } });
+  });
+  it('keeps both damaged saves when the same game is damaged again and autosaved', async () => {
+    const first = damaged();
+    const second = { ...first, files: { ...first.files, 'bad.gif': 'different damage' } };
+    rows.set('a', first);
+    await run(storage.loadProject('a', { keepCopy: true }));
+    rows.set('a', second);
+    const [opened] = await run(Promise.all([storage.loadProject('a', { keepCopy: true }), storage.loadProject('a', { keepCopy: true })]));
+    await run(storage.saveProject('a', 'A', 'game.gam', opened!.files));
+
+    const copies = await run(storage.listDamagedCopies());
+    expect(copies).toHaveLength(2);
+    expect(copies.map((c) => originalOf(c.id))).toEqual(['a', 'a']);
+    expect(copies.map((c) => rows.get(c.id)?.files)).toEqual(expect.arrayContaining([first.files, second.files]));
+    expect((await run(storage.listProjects())).map((p) => p.id)).toEqual(['a']);
+  });
+  it('does not open for editing if the damaged copy cannot be stored', async () => {
+    const raw = damaged();
+    rows.set('a', raw);
+    vi.spyOn(rows, 'set').mockImplementationOnce(() => {
+      throw new DOMException('Storage full', 'QuotaExceededError');
+    });
+    await expect(storage.loadProject('a', { keepCopy: true })).rejects.toMatchObject({ name: 'QuotaExceededError' });
+    expect([...rows.values()]).toEqual([raw]);
   });
   it('listProjects leaves kept copies out; listDamagedCopies has them', async () => {
     rows.set('a', damaged());
