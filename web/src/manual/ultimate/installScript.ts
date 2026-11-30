@@ -4,21 +4,27 @@ import installLabel from './installLabel.png';
 const parts = [
   String.raw`@ECHO OFF
 IF NOT "%2"=="" GOTO usage
+IF "%1"=="" GOTO valid
+IF "%1"=="GAMES" GOTO valid
+IF NOT "%1"=="games" GOTO usage
+:valid
+IF "%GMIDIR%"=="" GOTO choose
+ECHO INSTALL STOPPED. GMIDIR is already set.
+GOTO end
+:choose
+IF NOT "%1"=="" GOTO games
 SET GMIDIR=C:\SANDBOX
 IF NOT "%GMIDIR%"=="C:\SANDBOX" GOTO failed
-IF "%1"=="" GOTO begin
-IF "%1"=="GAMES" GOTO games
-IF "%1"=="games" GOTO games
-GOTO usage
+GOTO begin
 :games
 SET GMIDIR=C:\GAMES\SANDBOX
-IF NOT "%GMIDIR%"=="C:\GAMES\SANDBOX" GOTO failed
-:begin
+IF NOT "%GMIDIR%"=="C:\GAMES\SANDBOX" GOTO failed`,
+  String.raw`:begin
 ECHO Installing to %GMIDIR%
 ECHO Same-name files will be overwritten. Back up saves first.
 ECHO Ctrl+C, then Y cancels. Any other key continues.
-PAUSE`,
-  String.raw`IF NOT EXIST C:\NUL GOTO failed
+PAUSE
+IF NOT EXIST C:\NUL GOTO failed
 IF "%1"=="" GOTO root
 IF EXIST C:\GAMES\NUL GOTO root
 MD C:\GAMES
@@ -56,15 +62,16 @@ ECHO C:
 ECHO CD %GMIDIR%
 ECHO CONFIG
 ECHO SANDBOX.EXE
-GOTO end
+GOTO cleanup
 :failed
 ECHO INSTALL STOPPED. Check environment, drive, space and disk errors.
 ECHO Files already copied remain. The game may be incomplete.
+:cleanup
+SET GMIDIR=
 GOTO end
 :usage
 ECHO Use INSTALL or INSTALL GAMES from the source disk root.
-:end
-SET GMIDIR=`,
+:end`,
 ];
 
 /** The exact listing, also used by the compatibility checks. Save as ASCII with CRLF. */
@@ -124,8 +131,9 @@ export const INSTALL_LESSON = String.raw`
   <p>No argument means the short directory; <code>GAMES</code> adds the parent directory.
   Other arguments print usage without copying. The first pause warns about overwriting.
   Use a new directory for a different game or release, and back up saves and sound settings
-  before reinstalling. The script uses and clears the environment variable <code>GMIDIR</code>;
-  if DOS cannot make room for it in the environment, the value check stops the installation.</p>
+  before reinstalling. The script stops if <code>GMIDIR</code> is already set. Otherwise it
+  sets the variable and checks that DOS had room for it. If you cancel at a pause, type
+  <code>SET GMIDIR=</code> to clear the installer’s value before trying again.</p>
   ${listing(0)}
   <h3>2. Make the directories</h3>
   <p>Check the hard disk, make <code>GAMES</code> first if needed, then make the game’s

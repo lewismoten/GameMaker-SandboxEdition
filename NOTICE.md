@@ -320,6 +320,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed and tested Windows paths in release size checks.
 - OpenAI Codex fixed and tested partial Stage Box output recovery.
 - OpenAI Codex corrected and tested the one-disk installer wording in the guide.
+- OpenAI Codex (gpt-6.2-astra) fixed and tested the guide installer’s handling of a caller’s existing GMIDIR variable.
 - OpenAI Codex fixed and tested the left hedge and title demo checks in Scroll or Stay.
 - OpenAI Codex fixed and tested waterfall screenshot selection in the developer tools.
 - OpenAI Codex fixed and tested temporary file cleanup in the Pocket Player controls check.
