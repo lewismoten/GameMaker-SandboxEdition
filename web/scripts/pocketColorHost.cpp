@@ -1,5 +1,6 @@
 // Capture the Pocket firmware's level pixels on a host. Only the panel and control overlay are stubs.
 #include <cstdio>
+#include <cstring>
 #ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
@@ -24,19 +25,33 @@ static struct {
   void drawControls() {}
 } ov;
 static struct {
+  uint8_t pal[768];
+  bool palChanged;
+} assets;
+// POCKET_SWAP_BYTES is the firmware's own tftHw.setSwapBytes(...) value (read from src/main.cpp by the checker).
+// Without the swap the panel library sends each word low byte first; with it, high byte first.
+static struct {
   void pushImage(int x, int y, int w, int h, const uint16_t* words) {
     for (int j = 0; j < h; ++j) {
       for (int i = 0; i < w; ++i) {
         const uint16_t word = *words++;
-        frame[y + j][x + i][0] = word & 255;  // The board transmits each word low byte first.
-        frame[y + j][x + i][1] = word >> 8;
+        const uint8_t lo = word & 255, hi = word >> 8;
+        frame[y + j][x + i][0] = POCKET_SWAP_BYTES ? hi : lo;
+        frame[y + j][x + i][1] = POCKET_SWAP_BYTES ? lo : hi;
       }
     }
   }
 } tft;
 
-// Verbatim definitions of panel565, setPalette6 and drawRegion from the selected board source.
+// Verbatim definitions of panel565, refreshPalette and drawRegion from the selected board source.
 #include "pocketColorFirmware.inc"
+
+// The game's own palette refresh, fed through the same assets.pal / palChanged it reads during play.
+static void loadPalette(const uint8_t* p768) {
+  memcpy(assets.pal, p768, 768);
+  assets.palChanged = true;
+  refreshPalette();
+}
 
 int main() {
 #ifdef _WIN32
@@ -48,7 +63,7 @@ int main() {
   uint8_t palette[768] = {63, 0, 0, 0, 63, 0, 0, 0, 63};
   blocks[1] = 1;
   blocks[gm::BLEN] = 2;
-  setPalette6(palette);
+  loadPalette(palette);
   drawRegion(0, 0, 3, 3);
   // The 2x2 red/green, blue/red corner enlarged to 3x3. Check the bytes in transmission order.
   const uint8_t red[] = {0xf8, 0x00}, green[] = {0x07, 0xe0}, blue[] = {0x00, 0x1f};
@@ -69,7 +84,25 @@ int main() {
       fread(palette, sizeof palette, 1, stdin) != 1 || fread(blocks, sizeof blocks, 1, stdin) != 1) return 2;
   world.mx = origin[0];
   world.my = origin[1];
-  setPalette6(palette);
+  loadPalette(palette);
   drawRegion(0, 0, VIEW_W, VIEW_H);
-  return fwrite(frame, sizeof frame, 1, stdout) == 1 ? 0 : 2;
+  static uint8_t full[VIEW_H][VIEW_W][2];
+  memcpy(full, frame, sizeof frame);
+
+  // The firmware redraws moving heroes and monsters as dirty rectangles with nonzero origins and heights over
+  // a band. Each must reproduce exactly what the full frame holds in that rectangle.
+  const int rects[][4] = {{37, 41, 113, 97}, {1, 1, 2, 2}, {250, 130, 331, 244}, {VIEW_W - 61, VIEW_H - 73, VIEW_W, VIEW_H}, {7, 0, 8, VIEW_H}};
+  for (const auto& r : rects) {
+    memset(frame, 0xAA, sizeof frame);
+    drawRegion(r[0], r[1], r[2], r[3]);
+    for (int y = r[1]; y < r[3]; ++y) {
+      for (int x = r[0]; x < r[2]; ++x) {
+        if (memcmp(frame[y][x], full[y][x], 2)) {
+          fprintf(stderr, "Pocket dirty rectangle (%d,%d)-(%d,%d) differs from the full frame at (%d,%d)\n", r[0], r[1], r[2], r[3], x, y);
+          return 3;
+        }
+      }
+    }
+  }
+  return fwrite(full, sizeof full, 1, stdout) == 1 ? 0 : 2;
 }
