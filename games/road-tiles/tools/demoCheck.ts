@@ -20,11 +20,11 @@ const r = await replay(
   { maxMinutes: 8 },
 );
 const WANT = '2 3 4 1';
-const seen = r.scenes.slice(0, 4).join(' ');
+const seen = r.scenes.join(' ');
 if (r.error) console.log(r.error);
 console.log(`demo: scenes entered ${r.scenes.join(' ')}; ${r.keysLeft} keys unplayed`);
-if (seen !== WANT || r.keysLeft) {
-  console.error(`demoCheck: expected scenes ${WANT} (the three levels, the ending) with every key played; got ${seen}`);
+if (!r.won || r.error !== undefined || seen !== WANT || r.keysLeft !== 0) {
+  console.error(`demoCheck: expected scenes ${WANT} (the three levels, the ending) with a successful win, no replay error and every key played; got ${seen}`);
   process.exit(1);
 }
 console.log('demoCheck ok: followed the round corners, up and down the diagonals, and across grass, sand and the bridge, reached the ending');

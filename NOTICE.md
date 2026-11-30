@@ -64,7 +64,8 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
-- OpenAI Codex (GPT-6) fixed archive replay origin detection and wrote the regression tests for timestamped deployments.
+- OpenAI Codex (gpt-6.1-sol) fixed archive replay origin detection and wrote the regression tests for timestamped deployments.
+- OpenAI Codex (gpt-6.1-sol) fixed Road Tiles’ route continuity checks and wrote the regression tests.
 - OpenAI Codex (gpt-6.2-astra) restored lists in the static magazine and wrote the cover disk regression test.
 - OpenAI Codex (gpt-6.2-astra) fixed the Level check's count of successive pickup rewards and wrote the regression tests.
 - OpenAI Codex (gpt-6.2-astra) wrote the browser regression test for Escape and focus in the DOS disk list.

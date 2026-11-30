@@ -33,8 +33,7 @@ const cell = (bot: StarterBot): Spot => [Math.floor((bot.px.x + 10) / 20), Math.
 
 /** He must be standing on a block of road: its name has to be one of these. */
 const ROAD = /^(road|corner|bend|diag|tip|cross|tee|bridge|finish)/;
-function onRoad(bot: StarterBot, level: number, what: string): void {
-  const [x, y] = cell(bot);
+function onRoad(bot: StarterBot, level: number, what: string, [x, y]: Spot = cell(bot)): void {
   const name = levels[level].map.at(x, y);
   if (!ROAD.test(name)) throw new Error(`${what}: he should be on the road, but block ${x},${y} is ${name}`);
 }
@@ -65,12 +64,14 @@ async function bump(bot: StarterBot, key: Key, what: string): Promise<{ x: numbe
   return last;
 }
 
-/** Goes to block column `x`, then row `y` (the road's corner), checking he is on road at the end. */
+/** Goes to block column `x`, then row `y` (the road's corner), checking every cell along each straight. */
 async function along(bot: StarterBot, level: number, x: number, y: number, what: string): Promise<void> {
   const [cx, cy] = cell(bot);
   if (x !== cx) await must(bot, bot.walk(x, what), what);
   if (y > cy) await must(bot, bot.climb('down', y, what), what);
   if (y < cy) await must(bot, bot.climb('up', y, what), what);
+  for (let column = Math.min(cx, x); column <= Math.max(cx, x); column++) onRoad(bot, level, what, [column, cy]);
+  for (let row = Math.min(cy, y); row <= Math.max(cy, y); row++) onRoad(bot, level, what, [x, row]);
   onRoad(bot, level, what);
 }
 
