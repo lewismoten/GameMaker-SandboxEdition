@@ -1,5 +1,6 @@
 // Guards for the guide's printable listing; real COMMAND.COM execution is a separate check.
 import { describe, expect, it } from 'vitest';
+import { runBatch } from '../../retro/dos/batch';
 import { BOX } from './chaptersBox';
 import { INSTALL_BAT, INSTALL_LESSON } from './installScript';
 
@@ -17,6 +18,39 @@ describe('Chapter 18 DOS installation example', () => {
     const oneDisk = [parts[0], parts[1], parts[2].replace('1 of 2', '1 of 1'), parts[4]].join('\n');
     expect(oneDisk.match(/^COPY /gm)).toHaveLength(1);
     expect(oneDisk).not.toMatch(/neither pass|both passes|copy passes/i);
+  });
+
+  it.each([
+    { args: ['BAD', 'EXTRA'], message: /Use INSTALL/ },
+    { args: ['BAD'], message: /Use INSTALL/ },
+    { args: [], message: /GMIDIR is already set/ },
+    { args: ['GAMES'], message: /GMIDIR is already set/ },
+    { args: ['games'], message: /GMIDIR is already set/ },
+  ])('exits before changing a preset GMIDIR with arguments $args', async ({ args, message }) => {
+    const output: string[] = [];
+    const unexpected = () => {
+      throw new Error('The installer should exit before pausing or accessing files');
+    };
+    // Supply the caller's value and echo any attempted assignment while tracing the early exits.
+    const listing = INSTALL_BAT.replaceAll('%GMIDIR%', 'C:\\CALLER').replace(/^SET /gm, 'ECHO SET ');
+    await runBatch(
+      {
+        out: (line) => output.push(line),
+        print: unexpected,
+        prompt: unexpected,
+        clear: unexpected,
+        execute: unexpected,
+        exists: unexpected,
+        findBat: unexpected,
+        waitKey: unexpected,
+        breakTyped: () => false,
+        terminate: unexpected,
+      },
+      listing,
+      'INSTALL',
+      args,
+    );
+    expect(output).toEqual([expect.stringMatching(message)]);
   });
 
   it('teaches literal drive-relative A:INSTALL only after selecting the floppy root', () => {
