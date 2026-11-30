@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.2-astra) wrote the Stick Man Stars release note about leaving stars and its regression test.
 - OpenAI Codex (gpt-6.1-sol) strengthened the Junior Lab phone case floor test across the exterior mesh and wrote its protrusion mutation fixture.
 - OpenAI Codex (gpt-6.1-sol) capped scene disk charges at the DOS read sizes and wrote regression tests for padded files on scene entry and restore.
 - OpenAI Codex (gpt-6.1-sol) fixed and tested saved imported-game tag filters after reload.
