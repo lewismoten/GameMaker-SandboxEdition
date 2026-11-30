@@ -37,6 +37,10 @@ describe('sayNumber', () => {
 });
 
 describe('spokenText', () => {
+  it.each(['pocket', 'kokoro'] as const)('says THE CHEZ with either space for %s', (engine) => {
+    expect(spokenText('THE CHEZ needs charging.', engine)).toBe('the Shae needs charging.');
+    expect(spokenText('THE\u00a0CHEZ needs charging.', engine)).toBe('the Shae needs charging.');
+  });
   it('gives Infocom a distinct pronunciation without changing longer words', () => {
     expect(spokenText('Infocom started that.', 'kokoro')).toBe('Info-com started that.');
     expect(spokenText('Infocom started that.')).toBe('Info-com started that.');
