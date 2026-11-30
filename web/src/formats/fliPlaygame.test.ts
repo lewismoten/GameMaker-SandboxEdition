@@ -223,8 +223,13 @@ function playLikeDos(file: Uint8Array, memory: number): DosPlay {
 }
 
 const GAMES = join(__dirname, '../../../games');
-const diskFlis = (): { name: string; bytes: Uint8Array }[] =>
-  readdirSync(GAMES)
+// Package publication deliberately omits disks; a partial local build must fail verification.
+const packageOnly = process.env.GM_SKIP_GAME_BUILD === '1';
+const diskFlis = (): { name: string; bytes: Uint8Array }[] => {
+  const games = readdirSync(GAMES);
+  const missing = games.filter((g) => existsSync(join(GAMES, g, 'build.ts')) && !existsSync(join(GAMES, g, 'disk')));
+  expect(missing, 'Missing built game disks. Run npm run build:games from the repository root.').toEqual([]);
+  return games
     .filter((g) => existsSync(join(GAMES, g, 'disk')))
     .flatMap((g) =>
       readdirSync(join(GAMES, g, 'disk'))
@@ -232,6 +237,7 @@ const diskFlis = (): { name: string; bytes: Uint8Array }[] =>
         .sort()
         .map((f) => ({ name: `${g}/${f}`, bytes: new Uint8Array(readFileSync(join(GAMES, g, 'disk', f))) })),
     );
+};
 
 /** What fli.ts draws after each of the first frameCount frames. */
 function webFrames(bytes: Uint8Array): { pixels: Uint8Array; palette: Uint8Array }[] {
@@ -306,9 +312,7 @@ describe('PLAYGAME port', () => {
     expect(fliFaults(file)).toEqual([{ kind: 'big', frame: 0, value: size }]);
   });
 
-  // Skipped, like the next one, where the games' disks are not built (the package publish workflows).
-  const noDisks = !existsSync(join(GAMES, 'carl/disk/cover.fli'));
-  it.skipIf(noDisks)(
+  it.skipIf(packageOnly)(
     'plays every game .FLI with a small buffer, frame for frame as fli.ts draws it',
     () => {
       const files = diskFlis();
@@ -329,15 +333,12 @@ describe('PLAYGAME port', () => {
   );
 
   const BROKEN_IN_DOSBOX = ['carl/cover.fli', 'goat/card4.fli', 'blaster/intro.fli'];
-  const haveDisks = BROKEN_IN_DOSBOX.every((n) => existsSync(join(GAMES, n.replace('/', '/disk/'))));
-  it.skipIf(!haveDisks)("plays the FLIs Lewis saw break in DOSBox: Carl's cover, the goat's Stable card, Blaster's intro", () => {
+  it.skipIf(packageOnly).each(BROKEN_IN_DOSBOX)('plays the FLI that broke in DOSBox: %s', (name) => {
     // carl/cover.fli had a 63,446-byte BRUN chunk; goat/card4.fli a 24,082-byte LC chunk and,
     // on frame 1, a line of 128 packets (a negative count to PLAYGAME at any buffer size);
     // blaster/intro.fli a 64,806-byte chunk.
-    for (const name of BROKEN_IN_DOSBOX) {
-      const bytes = new Uint8Array(readFileSync(join(GAMES, name.replace('/', '/disk/'))));
-      expect(playLikeDos(bytes, BUFFER).failure, name).toBeUndefined();
-    }
+    const bytes = new Uint8Array(readFileSync(join(GAMES, name.replace('/', '/disk/'))));
+    expect(playLikeDos(bytes, BUFFER).failure, name).toBeUndefined();
   });
 
   it('breaks on an LC line of 128 packets (DoLineCompress reads the count as a signed char)', () => {
@@ -375,7 +376,7 @@ describe('PLAYGAME port', () => {
     }
   });
 
-  it("sets a split frame 0's palette after its bands, so the last picture never shows in new colors", () => {
+  it.skipIf(packageOnly)("sets a split frame 0's palette after its bands, so the last picture never shows in new colors", () => {
     for (const { name, bytes } of diskFlis()) {
       const anim = parseFli(bytes);
       const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -386,9 +387,13 @@ describe('PLAYGAME port', () => {
     }
   });
 
-  it('finds no chunk in the games bigger than FLI_CHUNK_MAX', () => {
-    for (const { name, bytes } of diskFlis()) expect(Math.max(...chunkSizes(bytes)), name).toBeLessThanOrEqual(FLI_CHUNK_MAX);
-  }, 30_000);
+  it.skipIf(packageOnly)(
+    'finds no chunk in the games bigger than FLI_CHUNK_MAX',
+    () => {
+      for (const { name, bytes } of diskFlis()) expect(Math.max(...chunkSizes(bytes)), name).toBeLessThanOrEqual(FLI_CHUNK_MAX);
+    },
+    30_000,
+  );
 });
 
 describe('encodeFli chunk limit', () => {
@@ -413,17 +418,21 @@ describe('encodeFli chunk limit', () => {
     });
   }
 
-  it('re-encodes game animations to the same frames', () => {
-    const sample = diskFlis().filter((_, i) => i % 9 === 0);
-    for (const { name, bytes } of sample) {
-      const before = decodeFliFrames(bytes);
-      const after = decodeFliFrames(encodeFliFrames(before));
-      expect(after.frames.length, name).toBe(before.frames.length);
-      after.frames.forEach((f, i) => {
-        if (!equal(f.pixels, before.frames[i].pixels) || !equal(f.palette, before.frames[i].palette)) expect.fail(`${name} frame ${i} differs`);
-      });
-    }
-  }, 30_000);
+  it.skipIf(packageOnly)(
+    're-encodes game animations to the same frames',
+    () => {
+      const sample = diskFlis().filter((_, i) => i % 9 === 0);
+      for (const { name, bytes } of sample) {
+        const before = decodeFliFrames(bytes);
+        const after = decodeFliFrames(encodeFliFrames(before));
+        expect(after.frames.length, name).toBe(before.frames.length);
+        after.frames.forEach((f, i) => {
+          if (!equal(f.pixels, before.frames[i].pixels) || !equal(f.palette, before.frames[i].palette)) expect.fail(`${name} frame ${i} differs`);
+        });
+      }
+    },
+    30_000,
+  );
 });
 
 function le32(v: number): number[] {

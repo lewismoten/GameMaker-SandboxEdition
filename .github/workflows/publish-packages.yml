@@ -96,8 +96,20 @@ jobs:
             tag="$pkg-v$version"
             sbom="$RUNNER_TEMP/$pkg-$version.sbom.cdx.json"
             npm run release:sbom -- "$pkg" "$version" --out "$sbom"
-            (cd "web/packages/$pkg" && npm publish --ignore-scripts)
             node scripts/release/section.mjs "web/packages/$pkg/CHANGELOG.md" "$version" > "$RUNNER_TEMP/$pkg-notes.md"
+            packed="$RUNNER_TEMP/$pkg-pack.json"
+            (cd "web/packages/$pkg" && npm pack --ignore-scripts --json --pack-destination "$RUNNER_TEMP") > "$packed"
+            artifact="$RUNNER_TEMP/$(node -p "require('$packed')[0].filename")"
+            integrity=$(node -p "require('$packed')[0].integrity")
+            if ! (cd "web/packages/$pkg" && npm publish "$artifact" --ignore-scripts); then
+              # A previous attempt may have published but failed to create its GitHub Release.
+              name=$(node -p "require('./web/packages/$pkg/package.json').name")
+              published=$(npm view "$name@$version" dist.integrity)
+              if [[ -z "$integrity" || "$published" != "$integrity" ]]; then
+                echo "::error::Published artifact does not match $pkg $version."
+                exit 1
+              fi
+            fi
             gh release create "$tag" --title "$pkg $version" --notes-file "$RUNNER_TEMP/$pkg-notes.md" "$sbom"
           done
         env:
