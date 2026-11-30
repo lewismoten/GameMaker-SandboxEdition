@@ -76,6 +76,16 @@ describe('the magazine as plain text', () => {
     expect(JSON.parse(JSON.stringify(await magazineText(catalog)))).toEqual(MAGAZINE);
   });
 
+  it('groups the cover disk instructions into one list in magazine.html', () => {
+    const page = staticPages(catalog).find((p) => p.file === 'magazine.html')!;
+    const steps = /<h5>How to use the disk<\/h5>([\s\S]*?)<p>Snowbound:/.exec(page.html)?.[1];
+    expect(steps?.trim().replace(/>\s+</g, '><')).toBe(
+      '<ul><li>Slip the disk into drive A: and type A: at the C:\\&#62; prompt.</li>' +
+        '<li>Type SNOWBND and press Enter. The game starts from the disk.</li>' +
+        '<li>No floppy drive handy? Play it here, no disk needed.</li></ul>',
+    );
+  });
+
   it('is in magazine.html, and no secret game is in it', () => {
     const page = staticPages(catalog).find((p) => p.file === 'magazine.html')!;
     expect(page.html.length).toBeGreaterThan(20000);
