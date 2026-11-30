@@ -35,12 +35,12 @@ import {
   type Coord,
   type World,
 } from './world';
-import { parseBlocks, BACKBL as NBACK, MONBL as NMON, CHARBL as NCHR } from '../formats/blocks';
-import { parseCharacter } from '../formats/character';
-import { parseMonsters } from '../formats/monster';
+import { parseBlocks, BLOCK_SIZE, BACKBL as NBACK, MONBL as NMON, CHARBL as NCHR } from '../formats/blocks';
+import { parseCharacter, CHR_RECORD_SIZE } from '../formats/character';
+import { parseMonsters, MONSTER_SIZE } from '../formats/monster';
 import { parseMap } from '../formats/map';
-import { parsePalette } from '../formats/palette';
-import { parseSoundSet, type SoundSet } from '../formats/sound';
+import { parsePalette, PALETTE_SIZE } from '../formats/palette';
+import { parseSoundSet, NUMFREQ, type SoundSet } from '../formats/sound';
 import { MAXSCENELINKS, NOSCENE, type Game } from '../formats/game';
 import { TICK_RATE } from '../audio/cmfPlayer';
 import { musicHoldMs, sceneLoadMs, scrollCost, SlowCpu, tickCost, vocStallMs, vocWontFit, type PcCosts } from './slowPc';
@@ -181,11 +181,23 @@ export function loadScene(
 const LOADSCENE_SLOTS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
 export const LOADGAME_SLOTS: readonly number[] = [0, 2, 3, 4, 6, 7];
 
+/** Fixed read requests in PLAYGAME.C loadscene/loadspecmap/loadspecmon/loadspecblk/loadspecsnd. */
+const SCENE_READ_BYTES: readonly number[] = [
+  PALETTE_SIZE,
+  MLEN * MWID * 2 + LASTMM * 10,
+  NBACK * BLOCK_SIZE,
+  LASTMON * MONSTER_SIZE,
+  NMON * BLOCK_SIZE,
+  CHR_RECORD_SIZE,
+  NCHR * BLOCK_SIZE,
+  LASTSND * (NUMFREQ * 2 + 9),
+];
+
 /**
  * The byte count of each file a scene load reads from disk, in the order it reads them: every named slot of
  * `slots`, then the song when there is a card to play it on (loadscene only calls InitMusic with CARDEXIST).
  * A blank slot opens nothing. A named file the disk does not have costs its directory search (0 bytes).
- * The .snd counts whole (loadspecsnd reads its 2,430 byte table, which is the whole file). Nothing is cached:
+ * Fixed-size reads charge at most the DOS request, even if the file has trailing bytes. The song counts whole. Nothing is cached:
  * PLAYGAME reads a scene afresh every time it starts one, after a lost life too.
  */
 export function sceneReads(
@@ -197,7 +209,7 @@ export function sceneReads(
   const reads: number[] = [];
   for (const slot of card ? [...slots, 8] : slots) {
     const f = sceneFile(s.game, scnum, slot);
-    if (f) reads.push(s.m.files.get(f)?.length ?? 0);
+    if (f) reads.push(Math.min(s.m.files.get(f)?.length ?? 0, SCENE_READ_BYTES[slot] ?? Infinity));
   }
   return reads;
 }

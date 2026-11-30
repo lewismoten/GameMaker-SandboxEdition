@@ -182,8 +182,8 @@ describe('the pause between scenes on each preset (sceneLoadMs of the files load
   const ms = (choice: SpeedChoice, r: number[]) => Math.round(sceneLoadMs(costsFor(choice), r) * 10) / 10;
 
   it('reads the files the source loads: nine with a sound card, eight without, seven for F6', () => {
-    expect(reads).toEqual([768, 22000, 63000, 19200, 42000, 7568, 21000, 2430, 19479]);
-    expect(reads.reduce((a, b) => a + b, 0)).toBe(197_445);
+    expect(reads).toEqual([768, 22000, 63000, 19200, 42000, 3784, 21000, 2430, 19479]);
+    expect(reads.reduce((a, b) => a + b, 0)).toBe(193_661);
     expect(sceneReads(s, 2, false)).toEqual(reads.slice(0, 8)); // no card: InitMusic is not called
     expect(f6).toEqual([768, 63000, 19200, 42000, 21000, 2430, 19479]); // LoadGame: the save holds map and character
     expect(f6.reduce((a, b) => a + b, 0)).toBe(167_877);
@@ -191,10 +191,10 @@ describe('the pause between scenes on each preset (sceneLoadMs of the files load
 
   it('a level change costs each preset its own disk: about 2 s on the PS/1 down to a quarter second on a 486', () => {
     expect(ms('today', reads)).toBe(0);
-    expect(ms('486', reads)).toBe(239.6); // 9 x 12 ms + 197,445 / 1500
-    expect(ms('386', reads)).toBe(408.8); // 9 x 18 ms + 197,445 / 800
-    expect(ms('286', reads)).toBe(763.6); // 9 x 30 ms + 197,445 / 400
-    expect(ms('ps1', reads)).toBe(2036.3); // 9 x 80 ms + 197,445 / 150
+    expect(ms('486', reads)).toBe(237.1); // 9 x 12 ms + 193,661 / 1500
+    expect(ms('386', reads)).toBe(404.1); // 9 x 18 ms + 193,661 / 800
+    expect(ms('286', reads)).toBe(754.2); // 9 x 30 ms + 193,661 / 400
+    expect(ms('ps1', reads)).toBe(2011.1); // 9 x 80 ms + 193,661 / 150
     expect(sceneLoadMs(TURBO_OFF, reads)).toBe(0); // the desk turbo has no disk figures
   });
 
@@ -209,7 +209,7 @@ describe('the pause between scenes on each preset (sceneLoadMs of the files load
   it('a blank slot opens nothing', () => {
     const game = parseGame(files.get('donut.gam')!);
     game.scenes[2].files[3] = ''; // no monsters named: loadscene skips the slot (NoMons)
-    expect(sceneReads({ game, m: { files } }, 2, true)).toEqual([768, 22000, 63000, 42000, 7568, 21000, 2430, 19479]);
-    expect(ms('ps1', sceneReads({ game, m: { files } }, 2, true))).toBe(1828.3);
+    expect(sceneReads({ game, m: { files } }, 2, true)).toEqual([768, 22000, 63000, 42000, 3784, 21000, 2430, 19479]);
+    expect(ms('ps1', sceneReads({ game, m: { files } }, 2, true))).toBe(1803.1);
   });
 });

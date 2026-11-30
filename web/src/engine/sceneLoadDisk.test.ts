@@ -6,6 +6,7 @@ import { Recorder } from '@lewismoten/gamemaker-sandbox-engine/engine/recorder';
 import { playScene, sceneReads, type Session } from '@lewismoten/gamemaker-sandbox-engine/engine/scene';
 import { sceneLoadMs, SPEED_PRESETS, TURBO_OFF, type PcCosts } from '@lewismoten/gamemaker-sandbox-engine/engine/slowPc';
 import { newCharInfo } from '@lewismoten/gamemaker-sandbox-engine/engine/world';
+import { CHR_RECORD_SIZE } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
 import { PALETTE_SIZE } from '@lewismoten/gamemaker-sandbox-engine/formats/palette';
 import { GameFiles } from '../project/files';
 import { testGame } from '../editor/check/testGame';
@@ -33,8 +34,12 @@ const ROWS = ['##########', '#S......E#', '##########'];
  * Starts the test game's level on `pc` and returns the clock (ms) at the first frame of play, the
  * Session (for its sceneLoad record) and how many times the scene was entered (2 with `restart`).
  */
-async function firstPlayFrame(pc: PcCosts | undefined, opts: { card?: boolean; restart?: boolean } = {}) {
+async function firstPlayFrame(pc: PcCosts | undefined, opts: { card?: boolean; restart?: boolean; palette?: Uint8Array } = {}) {
   const t = testGame(ROWS);
+  if (opts.palette) {
+    t.game.scenes[2].files[0] = 'test.pal';
+    t.files.set('test.pal', opts.palette);
+  }
   const audio = new WalkAudio();
   audio.card = opts.card ?? true;
   audio.musicEnabled = opts.card ?? true;
@@ -91,8 +96,12 @@ async function firstPlayFrame(pc: PcCosts | undefined, opts: { card?: boolean; r
  * Enter through their menus. Returns the Session (sceneLoad is then the F6 charge), the clock when F6 was
  * pressed and the clock at the first frame of play after it.
  */
-async function saveThenLoad(pc: PcCosts | undefined) {
+async function saveThenLoad(pc: PcCosts | undefined, palette?: Uint8Array) {
   const t = testGame(ROWS);
+  if (palette) {
+    t.game.scenes[2].files[0] = 'test.pal';
+    t.files.set('test.pal', palette);
+  }
   const audio = new WalkAudio();
   audio.card = true;
   audio.musicEnabled = true;
@@ -158,9 +167,9 @@ describe('scene-load disk cost (sceneLoadMs)', () => {
     expect(sceneLoadMs(ps1, [1500])).toBeCloseTo(80 + 10, 9);
     expect(sceneLoadMs(at, [4000, 0])).toBeCloseTo(30 + 10 + 30, 9);
     // a Donut level's nine files (cd/gameware/donut: palette, map, blocks, monsters, character, sounds, song)
-    const donut = [768, 22000, 63000, 19200, 42000, 7568, 21000, 2430, 19479];
-    expect(sceneLoadMs(ps1, donut)).toBeCloseTo(9 * 80 + 197445 / 150, 6); // about 2.0 s
-    expect(sceneLoadMs(at, donut)).toBeCloseTo(9 * 30 + 197445 / 400, 6); // about 0.76 s
+    const donut = [768, 22000, 63000, 19200, 42000, 3784, 21000, 2430, 19479];
+    expect(sceneLoadMs(ps1, donut)).toBeCloseTo(9 * 80 + 193661 / 150, 6); // about 2.0 s
+    expect(sceneLoadMs(at, donut)).toBeCloseTo(9 * 30 + 193661 / 400, 6); // about 0.75 s
   });
 
   it('charges every preset, slowest disk first: only Today and the desk turbo (no disk figures) load at once', () => {
@@ -178,10 +187,31 @@ describe('scene-load disk cost (sceneLoadMs)', () => {
 });
 
 describe('the files a scene load reads (sceneReads)', () => {
+  it.each([
+    [0, 768], // 256 RGB triples
+    [1, 22000], // map cells and placed monsters
+    [2, 63000], // 150 background blocks
+    [3, 19200], // 64 monsters
+    [4, 42000], // 100 monster blocks
+    [5, 3784], // one character record; DOS does not read the second player
+    [6, 21000], // 50 character blocks
+    [7, 2430], // speaker frequencies and digital sound names
+  ])('caps slot %i at the DOS request of %i bytes', (slot, requested) => {
+    const t = testGame(ROWS);
+    t.game.scenes[0].files[slot] = 'padded.dat';
+    const s = { game: t.game, m: { files: { get: (n: string) => t.files.get(n) } } };
+    for (const length of [requested - 1, requested, 1024 * 1024]) {
+      t.files.set('padded.dat', new Uint8Array(length));
+      const reads = sceneReads(s, 0, false);
+      expect(reads).toEqual([Math.min(length, requested)]);
+      expect(sceneLoadMs(SPEED_PRESETS.ps1, reads)).toBeCloseTo(80 + Math.min(length, requested) / 150, 9);
+    }
+  });
+
   it('reads each named slot, skips blank ones, and the song only with a card', () => {
     const t = testGame(ROWS);
     const s = { game: t.game, m: { files: { get: (n: string) => t.files.get(n) } } };
-    const sizes = ['test.map', 'test.bbl', 'test.chr', 'test.cbl'].map((n) => t.files.get(n)!.length);
+    const sizes = ['test.map', 'test.bbl', 'test.chr', 'test.cbl'].map((n) => (n === 'test.chr' ? CHR_RECORD_SIZE : t.files.get(n)!.length));
     expect(sceneReads(s, 2, true)).toEqual(sizes); // pal, mon, mbl, snd and song are blank
     t.game.scenes[2].files[8] = 'tune.cmf';
     t.files.set('tune.cmf', new Uint8Array(1234));
@@ -196,9 +226,25 @@ describe('the files a scene load reads (sceneReads)', () => {
 });
 
 describe('playScene on a slow disk', () => {
+  it('charges the same scene entry time for a palette padded to 1 MiB', async () => {
+    const normal = await firstPlayFrame(SPEED_PRESETS.ps1, { palette: new Uint8Array(768) });
+    const padded = await firstPlayFrame(SPEED_PRESETS.ps1, { palette: new Uint8Array(1024 * 1024) });
+    expect(padded.s.sceneLoad).toEqual(normal.s.sceneLoad);
+    expect(padded.starts).toEqual(normal.starts);
+  });
+
+  it('charges the same F6 restore time for a palette padded to 1 MiB', async () => {
+    const normal = await saveThenLoad(SPEED_PRESETS.ps1, new Uint8Array(768));
+    const padded = await saveThenLoad(SPEED_PRESETS.ps1, new Uint8Array(1024 * 1024));
+    expect(normal.phase).toBe('done');
+    expect(padded.phase).toBe('done');
+    expect(padded.s.sceneLoad).toEqual(normal.s.sceneLoad);
+    expect(padded.backAt - padded.pressedF6).toBe(normal.backAt - normal.pressedF6);
+  });
+
   it('holds the black screen for the read on every preset, and not on Today or the desk turbo', async () => {
     const t = testGame(ROWS);
-    const bytes = ['test.map', 'test.bbl', 'test.chr', 'test.cbl'].reduce((a, n) => a + t.files.get(n)!.length, 0);
+    const bytes = CHR_RECORD_SIZE + ['test.map', 'test.bbl', 'test.cbl'].reduce((a, n) => a + t.files.get(n)!.length, 0);
     const today = await firstPlayFrame(undefined);
     expect(today.s.sceneLoad).toBeUndefined();
     const turbo = await firstPlayFrame(TURBO_OFF);
