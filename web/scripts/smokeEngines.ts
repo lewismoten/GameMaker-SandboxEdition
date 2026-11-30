@@ -217,6 +217,7 @@ async function runProfile(browser: Browser, eng: string, prof: string, base: str
       };
       try {
         await Promise.race([fn(run), new Promise((_, no) => setTimeout(() => no(new Error('flow timeout 75 s')), 75000))]);
+        checks.set(`${name}: ran to the end`, 'ok');
       } catch (e) {
         checks.set(`${name}: ran to the end`, `FAIL: ${String(e).split('\n')[0].slice(0, 80)}`);
       }
