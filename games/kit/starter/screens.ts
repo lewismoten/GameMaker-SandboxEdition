@@ -168,12 +168,14 @@ export function paper(pal: Pal, book: Book, heading: string): Pixels {
   const p = scene(pal, book, 176, 11);
   bevel(p, 22, 0, 276, 200, pal.r('parch'), 3, 2);
   p.rect(26, 4, 268, 194, c('parch', 4));
-  // drawn at 2x, the paper holds 17 characters a line: a longer heading goes onto two lines, split at the space nearest its middle
+  // At 2x the paper holds 17 characters a line. Split longer headings at the nearest space to the middle, or at the middle for an unbroken word.
   if (heading.length <= 17) centered(p, 14, heading, c('wood', 1), 2);
   else {
     const spaces = [...heading].flatMap((ch, i) => (ch === ' ' ? [i] : []));
-    const at = spaces.reduce((a, b) => (Math.abs(b - heading.length / 2) < Math.abs(a - heading.length / 2) ? b : a));
-    [heading.slice(0, at), heading.slice(at + 1)].forEach((l, i) => centered(p, 5 + i * 15, l, c('wood', 1), 2));
+    const at = spaces.length
+      ? spaces.reduce((a, b) => (Math.abs(b - heading.length / 2) < Math.abs(a - heading.length / 2) ? b : a))
+      : Math.floor(heading.length / 2);
+    [heading.slice(0, at), heading.slice(at + (spaces.length ? 1 : 0))].forEach((l, i) => centered(p, 5 + i * 15, l, c('wood', 1), 2));
   }
   remember(p, { kind: 'paper', words: heading });
   return p;
