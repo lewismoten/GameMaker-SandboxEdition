@@ -2,16 +2,16 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 
-function sweep(root: string, dist: string, patterns: string) {
+function sweep(root: string, dist: string, patterns: string, path = process.env.PATH) {
   return spawnSync('bash', [fileURLToPath(new URL('./leakSweep.sh', import.meta.url)), dist, 'HEAD'], {
     cwd: root,
     encoding: 'utf8',
     timeout: 10000,
-    env: { ...process.env, HOME: join(root, 'FixturePrivateHome'), GM_LEAK_PATTERNS: patterns },
+    env: { ...process.env, PATH: path, HOME: join(root, 'FixturePrivateHome'), GM_LEAK_PATTERNS: patterns },
   });
 }
 
@@ -127,9 +127,28 @@ it('handles comments, CRLF, invalid patterns and missing explicit files', () => 
     writeFileSync(patterns, ' # ignored\r\n  \r\n  HiddenValue \r\n');
     writeFileSync(join(dist, 'test.txt'), 'HiddenValue');
     expect(run().status).toBe(1);
-    writeFileSync(patterns, '(');
-    expect(run().status).toBe(2);
+    writeFileSync(patterns, '# ignored\n-first-rule\n(InvalidRuleCanary');
+    const invalid = run();
+    expect(invalid.status).toBe(2);
+    expect(invalid.stderr).toMatch(/extra pattern 2/i);
+    expect(invalid.stdout + invalid.stderr).not.toContain('InvalidRuleCanary');
     rmSync(patterns);
     expect(run().status).toBe(2);
+    mkdirSync(patterns);
+    expect(run().status).toBe(2);
+  });
+});
+
+it('reports the numbered build rule when grep fails during its scan', () => {
+  fixture('FixturePrivateSurname', (dist) => {
+    const root = dirname(dist);
+    const bin = join(root, 'bin');
+    mkdirSync(bin);
+    // Simulate a read error when grep reaches the fixture build.
+    const grep = ['#!/bin/sh', 'for arg do', '  case "$arg" in /*-dist) exit 2;; esac', 'done', 'PATH="${PATH#*:}" exec grep "$@"'].join('\n');
+    writeFileSync(join(bin, 'grep'), grep, { mode: 0o755 });
+    const result = sweep(root, dist, join(root, 'patterns.local'), bin + ':' + process.env.PATH);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/pattern 1\b/i);
   });
 });
