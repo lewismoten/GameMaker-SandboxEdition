@@ -1947,3 +1947,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - **DAST index width (November 30, 2026)**: Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten, fixed the all-games DAST index page overflowing a 320 px phone viewport and added a regression test.
 
 - **Cross-engine smoke completion (November 30, 2026)**: OpenAI Codex (GPT-6) fixed successful flow completion reporting and wrote the WebKit timeout regression test.
+- OpenAI Codex (GPT-6) fixed time validation for SPECIALS DATE and wrote the regression test.

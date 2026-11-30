@@ -9,7 +9,10 @@ function parseToday(text: string | null | undefined): Date | undefined {
   const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2}))?$/.exec(text?.trim() ?? '');
   if (!m) return undefined;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const date = new Date(y, mo - 1, d, m[4] ? Number(m[4]) : 12, m[5] ? Number(m[5]) : 0);
+  const hour = Number(m[4] ?? 12);
+  const minute = Number(m[5] ?? 0);
+  if (hour > 23 || minute > 59) return undefined;
+  const date = new Date(y, mo - 1, d, hour, minute);
   return date.getMonth() === mo - 1 && date.getDate() === d ? date : undefined;
 }
 
