@@ -1,4 +1,4 @@
-// The kept copies of damaged saves (`<id>~damaged`, made by storage.ts loadProject when the
+// The kept copies of damaged saves (one or more `~damaged` suffixes, made when the
 // editor opens a damaged game) and the rule for letting one go: a copy goes only when its
 // original is still stored, reads back with no damage (recover.ts), and the copy holds nothing
 // the original lacks (the same files, byte for byte; any companion or checkpoints the copy has,
@@ -11,7 +11,7 @@ export const DAMAGED_SUFFIX = '~damaged';
 export const isDamagedCopy = (id: string): boolean => id.endsWith(DAMAGED_SUFFIX);
 
 /** The id of the game a kept copy was made from. */
-export const originalOf = (copyId: string): string => copyId.slice(0, -DAMAGED_SUFFIX.length);
+export const originalOf = (copyId: string): string => copyId.replace(/(?:~damaged)+$/, '');
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
 
@@ -27,16 +27,27 @@ function plain(value: object): boolean {
 }
 
 /** Deep equality of stored values: bytes by content, arrays and plain records by their entries. */
-function same(a: unknown, b: unknown): boolean {
-  if (!isObject(a) || !isObject(b)) return a === b;
+export function sameStoredValue(a: unknown, b: unknown, exact = false, ancestors = new WeakSet<object>()): boolean {
+  if (!isObject(a) || !isObject(b)) return exact ? Object.is(a, b) : a === b;
+  if (exact && Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+  if (exact && ArrayBuffer.isView(a) && ArrayBuffer.isView(b)) {
+    // A view also keeps its offset and backing buffer when IndexedDB clones it.
+    return a.byteOffset === b.byteOffset && a.byteLength === b.byteLength && sameStoredValue(a.buffer, b.buffer, true);
+  }
   const x = bytes(a);
   const y = bytes(b);
   if (x || y) return !!x && !!y && x.length === y.length && x.every((v, i) => v === y[i]);
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
   } else if (!plain(a) || !plain(b)) return false;
+  // An unfamiliar or cyclic damaged value is safest kept as another copy.
+  if (ancestors.has(a)) return false;
+  ancestors.add(a);
   const ka = Object.keys(a);
-  return ka.length === Object.keys(b).length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && same(a[k], b[k]));
+  const equal =
+    ka.length === Object.keys(b).length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && sameStoredValue(a[k], b[k], exact, ancestors));
+  ancestors.delete(a);
+  return equal;
 }
 
 /** True when the copy holds nothing that its stored original lacks, and the original reads back clean. */
@@ -45,11 +56,11 @@ export function holdsNothingExtra(copy: unknown, original: unknown, originalId: 
   if (recoverRecord(originalId, original).damage.length) return false;
   if (!isObject(copy.files) || !isObject(original.files)) return false;
   // the files byte-match, both ways
-  if (!same(copy.files, original.files)) return false;
+  if (!sameStoredValue(copy.files, original.files)) return false;
   // every other thing the copy kept (companion, checkpoints, .gam name…) the original has as it is
   for (const [k, v] of Object.entries(copy)) {
     if (k === 'id' || k === 'name' || k === 'updated' || k === 'files' || v === undefined) continue;
-    if (!same(v, original[k])) return false;
+    if (!sameStoredValue(v, original[k])) return false;
   }
   return true;
 }
