@@ -112,7 +112,7 @@ export function levelNext(pal: Pal): Level {
   };
 }
 
-/** A little house from column x0 to x1: two rows of wall with windows under a roof. */
+/** A little house from column x0 to x1: three rows of wall with windows under a roof. */
 export function house(m: MountainMap, x0: number, x1: number, wall: string, win: string): void {
   for (let x = x0; x <= x1; x++) {
     for (const y of [GROUND - 3, GROUND - 2, GROUND - 1]) m.set(x, y, (x - x0) % 3 === 2 && y === GROUND - 2 ? win : wall);
