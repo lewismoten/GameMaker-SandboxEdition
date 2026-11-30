@@ -112,7 +112,8 @@ export function openKitNotes(kit: LaserKit, href: string, from?: HTMLElement): v
   const body = h('div', { class: 'kn-body', tabindex: 0, role: 'region', 'aria-label': 'Build notes' }, wait);
   const save = h('a', { class: 'oc-btn kn-save', role: 'button', 'aria-disabled': 'true' }, 'Save as web page');
   // a link with role=button: Space presses it like a button
-  save.addEventListener('keydown', (e) => e.key === ' ' && save.getAttribute('aria-disabled') !== 'true' && (e.preventDefault(), save.click()));
+  save.addEventListener('keydown', (e) => e.key === ' ' && e.preventDefault());
+  save.addEventListener('keyup', (e) => e.key === ' ' && save.getAttribute('aria-disabled') !== 'true' && save.click());
   const print = h('button', { type: 'button', class: 'oc-btn', disabled: true, onclick: () => window.print() }, 'Print or save as PDF');
   const close = h('button', { type: 'button', class: 'oc-btn', onclick: () => dialog.close() }, 'Close');
   dialog.append(

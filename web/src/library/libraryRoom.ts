@@ -163,15 +163,20 @@ export function makeRoom(actions: RoomActions): { el: HTMLElement; refresh(): vo
     side.style.setProperty('--gap', `${b.gap}%`);
   });
   let shelf: RoomShelf | undefined;
-  // as many spines as fit the two runs of shelf on the far wall (two rows each), the last one "more on this shelf"
+  // As many spines as fit the far wall's shelves, with a second row only when both rows have 24 px targets.
   const layout = () => {
     if (!shelf) return;
     const cols = Math.max(1, Math.floor((sides[0].clientWidth + 2) / 26)) || 5;
-    sides.forEach((s) => s.style.setProperty('--cols', String(cols)));
-    const cap = cols * 2 * 2;
+    const rows = sides[0].getBoundingClientRect().height * (1 - spineBox(true).gap / 100) >= 48 ? 2 : 1;
+    sides.forEach((s) => {
+      s.style.setProperty('--cols', String(cols));
+      s.style.setProperty('--rows', String(rows));
+    });
+    const perSide = cols * rows;
+    const cap = perSide * sides.length;
     const list = shelf.items.length <= cap ? shelf.items : [...shelf.items.slice(0, cap - 1), shelf.more()];
-    sides[0].replaceChildren(...list.slice(0, cols * 2));
-    sides[1].replaceChildren(...list.slice(cols * 2));
+    sides[0].replaceChildren(...list.slice(0, perSide));
+    sides[1].replaceChildren(...list.slice(perSide));
   };
   const catalogSpot = catalogArt();
   const copierSpot = copierArt();
