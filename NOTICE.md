@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) fixed the Corner View title demo check's complete scene trail and captured error validation and wrote separate regression fixtures for errors, extra scenes, skipped scenes and unplayed keys.
 - OpenAI Codex (gpt-6.1-sol) fixed archive replay origin detection and wrote the regression tests for timestamped deployments.
 - OpenAI Codex (gpt-6.1-sol) fixed Road Tiles’ route continuity checks and wrote the regression tests.
 - OpenAI Codex (gpt-6.2-astra) restored lists in the static magazine and wrote the cover disk regression test.

@@ -8,9 +8,9 @@ export interface DemoReplay {
 
 /** The reason the demo fails, or undefined when it passes. */
 export function judgeDemo(r: DemoReplay): string | undefined {
-  if (r.error) return `the replay stopped on an error: ${r.error instanceof Error ? (r.error.stack ?? r.error.message) : String(r.error)}`;
-  const seen = r.scenes.slice(0, 4).join(' ');
-  if (seen !== '2 3 4 1' || r.keysLeft) {
+  if (r.error !== undefined) return `the replay stopped on an error: ${r.error instanceof Error ? (r.error.stack ?? r.error.message) : String(r.error)}`;
+  const seen = r.scenes.join(' ');
+  if (seen !== '2 3 4 1' || r.keysLeft !== 0) {
     return `expected scenes 2 3 4 1 (three levels, the ending) with every key played; got ${seen} with ${r.keysLeft} keys unplayed`;
   }
   return undefined;
