@@ -146,4 +146,10 @@ describe('VOC disk read in playScene', () => {
     expect(vocStallMs(SPEED_PRESETS.ps1, r.voice.length)).toBe(80);
     expect(r.hold.every((ms) => ms === 0)).toBe(true);
   });
+
+  it('documents the open-only cost of an oversized PS/1 voice in the engine release notes', () => {
+    const notes = readFileSync(new URL('../../../changes/release/engine/3.3.0.md', import.meta.url), 'utf8');
+    const entry = notes.split('\n').find((line) => line.includes('`vocWontFit`'));
+    expect(entry).toMatch(/open.*allocat.*fail.*skip.*transfer/i);
+  });
 });
