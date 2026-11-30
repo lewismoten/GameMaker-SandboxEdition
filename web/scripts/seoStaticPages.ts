@@ -69,7 +69,12 @@ function magazineHtml(): string {
     .map(({ issue, sections }) => {
       const body = sections
         .map(({ title, items }) => {
-          const text = items.map((i) => {
+          const text = items.map((i, index) => {
+            if (i.tag === 'li') {
+              const open = items[index - 1]?.tag === 'li' ? '' : '<ul>';
+              const close = items[index + 1]?.tag === 'li' ? '' : '</ul>';
+              return `${open}<li>${escapeHtml(i.text)}</li>${close}`;
+            }
             const tag = i.tag === 'h3' ? 'h4' : i.tag === 'h4' ? 'h5' : i.tag === 'q' ? 'blockquote' : 'p';
             return `<${tag}>${escapeHtml(i.text)}</${tag}>`;
           });
