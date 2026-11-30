@@ -149,10 +149,21 @@ describe('nextCertificateLine', () => {
   it('counts what is missing and words it', () => {
     const s5 = stage(5);
     const need = needed(CEREMONIES[4]);
-    expect(nextCertificateLine(grade(s5.slice(0, need - 1), 'B'), none)).toBe('One more B in a 500 course until you earn your next certificate!');
-    expect(nextCertificateLine(grade(s5.slice(0, need - 2), 'B'), none)).toBe('Two more Bs in 500 courses until your next certificate!');
-    expect(nextCertificateLine(grade(s5.slice(0, need - 3), 'B'), none)).toBe('Three more Bs in 500 courses until your next certificate!');
+    expect(nextCertificateLine(grade(s5.slice(0, need - 1), 'B'), none)).toBe('One more B in a 500 course to unlock graduation.');
+    expect(nextCertificateLine(grade(s5.slice(0, need - 2), 'B'), none)).toBe('Two more Bs in 500 courses to unlock graduation.');
+    expect(nextCertificateLine(grade(s5.slice(0, need - 3), 'B'), none)).toBe('Three more Bs in 500 courses to unlock graduation.');
     expect(nextCertificateLine(grade(s5.slice(0, need - 1), 'C'), none)).toBeUndefined();
+  });
+  it('the final B unlocks graduation, and finishing graduation earns the certificate', () => {
+    const c = CEREMONIES[4];
+    const games = stage(5);
+    const g = grade(games.slice(0, needed(c) - 1), 'B');
+    expect(ceremonyState(c, g, none).state).toBe('locked');
+    expect(nextCertificateLine(g, none)).toBe('One more B in a 500 course to unlock graduation.');
+    g[games[needed(c) - 1]] = 'B';
+    expect(ceremonyState(c, g, none).state).toBe('open');
+    expect(nextCertificateLine(g, none)).toBeUndefined();
+    expect(ceremonyState(c, g, new Set([c.id])).state).toBe('earned');
   });
   it('picks the fewest missing, the lower stage on a tie', () => {
     const g = { ...grade(stage(2).slice(0, needed(CEREMONIES[1]) - 2), 'B'), ...grade(stage(4).slice(0, needed(CEREMONIES[3]) - 1), 'B') };

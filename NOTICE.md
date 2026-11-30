@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 ## Credits
 
 - OpenAI Codex (GPT-6.1 Sol) fixed the music track picker’s touch targets and wrote the browser regression test.
+- OpenAI Codex (GPT-6.1 Sol) corrected the next graduation message and its regression tests.
 - OpenAI Codex (GPT-6.2 Astra) validated the memory audit’s cycle count and wrote regression tests.
 - OpenAI Codex (GPT-6.2 Astra) fixed Pocket host-check repository discovery in checkout paths containing spaces and wrote the regression tests.
 - OpenAI Codex (GPT-6.1 Sol) fixed package release retries and partial game-disk test coverage, and wrote the regression tests.
