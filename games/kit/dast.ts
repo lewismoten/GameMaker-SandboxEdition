@@ -6,7 +6,7 @@
 // spaced), sheets/ (block, monster and character sheets at 3x), map/ (every map whole at 1x), turned/ (for each
 // picture one sheet: the picture and its silhouette, plain and turned 90 and 180 degrees), swastika/ (crops of
 // candidates) and index.html, a contact page. <out>/index.html lists the games and the candidates.
-import { mkdirSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -21,6 +21,7 @@ import { readDisk } from '@lewismoten/gamemaker-sandbox-tools/kit/gameSim';
 import { scenePixels } from '../../web/src/gfx/levelPicture';
 import { fromIndexed, grid, rotationSheet, shelfSheet, silhouette, toPng, type Pix } from '@lewismoten/gamemaker-sandbox-tools/kit/dastImage';
 import { findSwastikaLike, type Hit } from '@lewismoten/gamemaker-sandbox-tools/kit/dastSymmetry';
+import { prepareGameOutput, prepareOutput } from './dastOutput';
 
 // --sheet adds sheet.png per game: one contact sheet of every GIF, the middle frame of every FLI, the block, monster and
 // character sheets and the maps (shrunk to fit), block sheets with their silhouette beside them, so a first look is one picture. --unseen leaves out pictures an earlier game in the same run already showed.
@@ -174,9 +175,7 @@ async function renderGame(
   search: boolean,
   sheet: boolean,
 ): Promise<{ page: string; cands: Candidate[]; counts: Record<string, number> }> {
-  const dir = join(out, id);
-  rmSync(dir, { recursive: true, force: true });
-  mkdirSync(dir, { recursive: true });
+  const dir = prepareGameOutput(out, id);
   const disk = readDisk(join(gamesDir, id, 'disk'));
   const files = new GameFiles(disk);
   const col = new Collector(id, dir);
@@ -326,7 +325,7 @@ async function renderGame(
     ? `<h2>Swastika-like candidates <small>${cands.length}</small></h2><div class="g">${cands.map((c) => `<figure><img src="${c.crop}" alt=""><figcaption>${c.kind}: ${c.where} (x${c.count}; turn ${c.rot}, mirror ${c.mirror})</figcaption></figure>`).join('')}</div>`
     : '<h2>Swastika-like candidates <small>0</small></h2>';
   const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DAST: ${id}</title>
-<style>:root{color-scheme:light dark}body{font:14px system-ui;margin:16px;background:Canvas;color:CanvasText}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}figure{margin:0}img{max-width:100%;image-rendering:pixelated;border:1px solid #888}small{opacity:.6}figcaption{word-break:break-all}</style>
+<style>:root{color-scheme:light dark}body{font:14px system-ui;margin:16px;background:Canvas;color:CanvasText}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}figure{margin:0}img{box-sizing:border-box;max-width:100%;image-rendering:pixelated;border:1px solid #888}small{opacity:.6}figcaption{word-break:break-all}</style>
 <h1>DAST: ${id}</h1><p><a href="../index.html">all games</a></p>${candHtml}${body}</html>`;
   writeFileSync(join(dir, 'index.html'), page);
   return { page: `${id}/index.html`, cands, counts };
@@ -338,7 +337,7 @@ async function main(): Promise<void> {
   const out = resolve(outAt >= 0 ? args[outAt + 1] : join(gamesDir, '..', '.for-lewis', 'research', 'dast', 'renders'));
   const search = !args.includes('--no-search');
   const sheet = args.includes('--sheet');
-  const rest = args.filter((a, i) => !a.startsWith('--') && i !== outAt + 1);
+  const rest = args.filter((a, i) => !a.startsWith('--') && (outAt < 0 || i !== outAt + 1));
   const ids = args.includes('--all')
     ? readdirSync(gamesDir).filter((id) => existsSync(join(gamesDir, id, 'about.json')) && existsSync(join(gamesDir, id, 'disk')))
     : rest;
@@ -346,7 +345,7 @@ async function main(): Promise<void> {
     console.log('usage: npm run dast -- <id>... | --all [--out dir] [--no-search] [--sheet] [--unseen]');
     process.exit(1);
   }
-  mkdirSync(out, { recursive: true });
+  prepareOutput(out, gamesDir);
   const t0 = Date.now();
   const rows: string[] = [];
   const all: Candidate[] = [];
