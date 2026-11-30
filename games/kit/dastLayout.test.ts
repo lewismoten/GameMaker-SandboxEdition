@@ -33,6 +33,10 @@ it('fits the gallery and its images inside the available width at 320px', async 
     const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
     await page.goto(pathToFileURL(join(out, 'fixture/index.html')).href);
     const image = page.locator('.g figure img');
+    await page.goto(pathToFileURL(join(out, 'index.html')).href);
+    expect(await page.locator('table tr').count()).toBeGreaterThan(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.goto(pathToFileURL(join(out, 'fixture/index.html')).href);
     expect(await image.count()).toBe(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     expect(await image.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(
