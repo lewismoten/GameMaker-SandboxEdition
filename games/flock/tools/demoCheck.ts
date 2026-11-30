@@ -26,6 +26,7 @@ for (const k of keys) {
     await sim.tick();
     ticks++;
     const now = birds();
+    if (now.length !== 5) throw new Error(`demoCheck: expected five birds, found ${now.length}`);
     flown = Math.max(flown, Math.abs(now[0].x - start[0].x));
     now.forEach((b, n) => {
       drift = Math.max(drift, Math.abs(b.x - now[0].x - (start[n].x - start[0].x)), Math.abs(b.y - now[0].y - (start[n].y - start[0].y)));
