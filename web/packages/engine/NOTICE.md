@@ -18,6 +18,7 @@ site editor, DOS executables, or native player shells.
   This npm package was extracted and documented with OpenAI Codex (GPT-6) in
   Visual Studio Code, directed by Lewis.
   OpenAI Codex also fixed and tested decoding of the CP437 house glyph in DOS text files.
+  OpenAI Codex (gpt-6.1-sol) capped scene disk charges at the DOS read sizes and tested padded files on scene entry and restore.
 
 ## Data, formats, and hardware
 
