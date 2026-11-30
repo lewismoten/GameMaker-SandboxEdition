@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) bounded the CYD replay's upcoming-event scans and wrote the regression test.
 - OpenAI Codex (gpt-6.1-sol) fixed deferred game-box draws and viewer opens after shelf disposal and wrote the regression tests.
 - OpenAI Codex (GPT-6) fixed the block capacity check for Pass the Pie’s sky variants and wrote the regression tests.
 - OpenAI Codex (GPT-6) corrected the engine release notes for oversized PS/1 voices and wrote the regression test.

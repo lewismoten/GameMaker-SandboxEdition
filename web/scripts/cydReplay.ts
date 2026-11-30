@@ -102,7 +102,8 @@ export async function measureCyd(files: Map<string, Uint8Array>, walk: Walkthrou
       ticks++;
       // Keep a checkpoint up to six ticks before each upcoming jump, so a recorded
       // late start is not mistaken for a genuinely narrow two-sided timing window.
-      for (const e of events.slice(index)) {
+      for (let lookahead = index; lookahead < events.length; lookahead++) {
+        const e = events[lookahead];
         if (e.tick > clock + 6) break;
         if (e.tick >= clock && !(e.key & 128) && jumpKeys.has(e.key) && !beforeJumps.has(e.tick))
           beforeJumps.set(e.tick, { state: sim.snapshot(), tick: clock });
