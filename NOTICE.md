@@ -64,6 +64,8 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) preserved published DAST reports after failed refreshes and wrote the real-filesystem regression test.
+- OpenAI Codex (gpt-6.1-sol) serialized concurrent DAST report writers and wrote a regression test using overlapping real CLI processes.
 - OpenAI Codex (gpt-6.1-sol) fixed DAST report ownership after refused renders and wrote real-filesystem regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed the memory audit's unmatched task filters and wrote regression tests.
 - OpenAI Codex (gpt-6.2-astra) fixed a crash in the duplicate-palette audit when a game's disk/ contains a directory entry, and wrote the regression test.
@@ -604,6 +606,7 @@ game folder opens in the browser unchanged.
 - **Source README ownership clarification (November 12, 2026)**: **Hermes Agent running OpenAI Codex GPT-6.1 Sol**, directed by Lewis Moten, clarified the owning source areas for native download wrappers, notices and the EPUB ZIP writer. No implementation or third-party material changed.
 - **AI setup landscape fit (November 12, 2026)**: Hermes Agent running OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, adjusted the short-landscape grid and added a browser layout regression. No new third-party material or game assets were added.
 - **Carl keyboard traversal (November 12, 2026)**: Hermes Agent running OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, added Enter as an alternate buzz key, a basic-key walkthrough and keyboard regressions. Existing art, music and extra controls are preserved.
+- **DAST invalid game IDs (November 30, 2026)**: Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten, made the DAST command reject an invalid game ID before it prepares or writes any output, with a regression test that a rejected run leaves earlier reports unchanged.
 - **Keyboard sweep 2 (November 12, 2026)**: Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten and continuing a draft by Hermes Agent running OpenAI Codex (GPT-6.1 Sol), added Enter as a second key for rising right in Loaf #13 and for rebooting a board in Ohm Sweet Ohm, with a basic-key bot route and regression tests. Existing art, music and extra controls are preserved.
 
 - **Camera log for progress shots (November 13 to 14, 2026)** (`web/packages/tools/src/kit/cameraLog.ts`, the games' `tools/shots.ts`): **Claude Fable 5.2** (Anthropic), directed by Lewis Moten, wrote the camera log that reads the screen's real position from the engine during a bot run, after its review of that day's game changes found the old 120-pixel guess wrong after vertical scrolling; **Claude Sonnet 5.5** (Anthropic) finished it with a test and docs.

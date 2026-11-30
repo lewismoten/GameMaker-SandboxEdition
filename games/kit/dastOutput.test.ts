@@ -8,6 +8,9 @@ vi.mock('node:fs', async (original) => ({
   ...(await original<typeof import('node:fs')>()),
   existsSync: vi.fn(() => true),
   mkdirSync: vi.fn(),
+  openSync: vi.fn(() => 42),
+  closeSync: vi.fn(),
+  unlinkSync: vi.fn(),
   rmSync: vi.fn(() => {
     throw new Error('unexpected removal');
   }),
