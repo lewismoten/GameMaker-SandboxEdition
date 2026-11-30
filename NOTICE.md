@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 ## Credits
 
 - Claude Fable 5.2 found the stale scene-load figures and incomplete release note. OpenAI Codex (GPT-6) corrected both.
+- OpenAI Codex (GPT-6) fixed Starter metadata parsing in the text-fit check and wrote its regression test.
 - OpenAI Codex (gpt-6.2-astra) wrote the Stick Man Stars release note about leaving stars and its regression test.
 - OpenAI Codex (gpt-6.1-sol) strengthened the Junior Lab phone case floor test across the exterior mesh and wrote its protrusion mutation fixture.
 - OpenAI Codex (gpt-6.1-sol) capped scene disk charges at the DOS read sizes and wrote regression tests for padded files on scene entry and restore.
