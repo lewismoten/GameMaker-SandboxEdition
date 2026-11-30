@@ -79,13 +79,15 @@ async function main(): Promise<number> {
   const report: Record<string, unknown> = {};
   let srv: Target | undefined;
   let browser: Browser | undefined;
-  let phase = 'starting target';
+  let phase = 'validating options';
   let failed = false;
   const fail = (where: string, error: unknown) => {
     failed = true;
     console.error(`perf:memory failed while ${where}:`, error);
   };
   try {
+    if (!Number.isSafeInteger(cycles) || cycles < 1) throw new Error('--cycles must be a positive safe integer');
+    phase = 'starting target';
     const server = await target(5195);
     srv = server;
     phase = 'launching browser';

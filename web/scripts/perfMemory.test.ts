@@ -28,7 +28,9 @@ const mocks = vi.hoisted(() => {
   const close = vi.fn(async () => {});
   const stop = vi.fn(() => {});
   const browser = { close, newContext: async () => ({ newPage: async () => page, newCDPSession: async () => cdp }) };
+  const args: Record<string, string | undefined> = {};
   return {
+    args,
     click,
     cdp,
     takeSnapshot,
@@ -42,7 +44,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('./perfLib', () => ({
-  arg: (name: string) => ({ only: 'walkthrough', cycles: '6', out: '/unused' })[name],
+  arg: (name: string) => mocks.args[name],
   launch: mocks.launch,
   target: mocks.target,
   OBSERVE: () => {},
@@ -55,6 +57,8 @@ const originalArgv = process.argv;
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
+  mocks.args = { only: 'walkthrough', cycles: '6', out: '/unused' };
+  mocks.target.mockReset().mockResolvedValue({ base: 'http://example.invalid', stop: mocks.stop });
   process.argv = [...originalArgv, '--snapshot'];
   process.exitCode = undefined;
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -68,6 +72,36 @@ afterEach(() => {
 });
 
 describe('memory CLI completion', () => {
+  it.each(['Infinity', '1e309', '9007199254740992', '0', '-1', '1.5', 'NaN', 'oops', ''])(
+    'rejects invalid cycle count %j before starting the target',
+    async (cycles) => {
+      mocks.args.cycles = cycles;
+      // Bound the pre-fix run: invalid counts must never reach target startup.
+      mocks.target.mockRejectedValueOnce(new Error('unexpected target startup'));
+      await import('./perfMemory');
+      expect(process.exitCode).toBe(1);
+      expect(console.error).toHaveBeenCalledWith(
+        'perf:memory failed while validating options:',
+        expect.objectContaining({ message: expect.stringContaining('--cycles must be a positive safe integer') }),
+      );
+      expect(mocks.target).not.toHaveBeenCalled();
+      expect(mocks.launch).not.toHaveBeenCalled();
+      expect(mocks.writeFileSync).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['1', 1],
+    [undefined, 4],
+  ])('measures %s cycles with status 0', async (cycles, expected) => {
+    mocks.args.cycles = cycles;
+    await import('./perfMemory');
+    expect(process.exitCode).toBe(0);
+    expect(mocks.click).toHaveBeenCalledTimes(expected * 6);
+    expect(mocks.writeFileSync).toHaveBeenCalledWith(expect.any(String), expect.stringContaining(`"cycles": ${expected}`));
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it('finishes six walkthrough cycles and both snapshots, then awaits cleanup with status 0', async () => {
     let finishClose!: () => void;
     let startedClose!: () => void;
