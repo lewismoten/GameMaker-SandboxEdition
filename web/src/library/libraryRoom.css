@@ -241,7 +241,7 @@
   height: var(--h);
   display: grid;
   grid-template-columns: repeat(var(--cols, 5), 24px);
-  grid-template-rows: repeat(2, minmax(24px, 1fr));
+  grid-template-rows: repeat(var(--rows, 2), minmax(24px, 1fr));
   gap: var(--gap, 4%) 2px;
   overflow: hidden;
 }
