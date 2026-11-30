@@ -84,7 +84,8 @@ for (const s of screens) {
 // (only the Starters draw their pages this way)
 const isStarter = (() => {
   try {
-    return readFileSync(join(here, '..', id, 'about.json'), 'utf8').includes('"series": "starter"');
+    const about = JSON.parse(readFileSync(join(here, '..', id, 'about.json'), 'utf8')) as { series?: string };
+    return about.series === 'starter';
   } catch {
     return false;
   }
