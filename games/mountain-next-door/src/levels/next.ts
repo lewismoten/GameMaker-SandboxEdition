@@ -116,7 +116,7 @@ export function levelNext(pal: Pal): Level {
 export function house(m: MountainMap, x0: number, x1: number, wall: string, win: string): void {
   for (let x = x0; x <= x1; x++) {
     for (const y of [GROUND - 3, GROUND - 2, GROUND - 1]) m.set(x, y, (x - x0) % 3 === 2 && y === GROUND - 2 ? win : wall);
-    // the eaves' row: under the upper row it is all roof (roofM's open top is only for a single row)
+    // roofF fills the eaves with uncapped shingles beneath the ridge.
     m.set(x, GROUND - 4, x === x0 ? 'roofL' : x === x1 ? 'roofR' : 'roofF');
   }
   for (let x = x0 + 1; x < x1; x++) m.set(x, GROUND - 5, x === x0 + 1 ? 'roofL' : x === x1 - 1 ? 'roofR' : 'roofM');

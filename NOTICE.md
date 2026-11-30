@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) corrected the house roof placement comment in The Mountain Moved Next Door and tested it against the roof tiles.
 - OpenAI Codex (GPT-6) fixed and tested copy recognition for linked games, ZIP imports, desk disks, and DOS game folders. OpenAI Codex (GPT-6.2 Astra) found and fixed three follow-up issues with designer saves, catalog copy selection, and linked copies’ notes, and wrote their regression tests.
 - OpenAI Codex (GPT-6) reproduced and fixed the DOS designer regressions in reading original disks and saving to existing game copies, and added regression tests.
 - OpenAI Codex refreshed the slow-test list, corrected fast-test selection for games, and sped up test fixtures and the Pocket writer’s self-check.
