@@ -1,4 +1,4 @@
-// A broken lit twin must fail the route even while the engine keeps ticking.
+// Check the observed storm timing against broken block timers on the built disk.
 import { existsSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { bgBlock } from '@lewismoten/gamemaker-sandbox-engine/engine/world';
@@ -23,3 +23,15 @@ it.skipIf(!existsSync(new URL('../disk/one.bbl', import.meta.url)))('rejects a f
   });
   await expect(flashAndRumble(bot)).rejects.toThrow(`the flash lasted ${LIT + 1} ticks`);
 });
+
+it.skipIf(!existsSync(new URL('../disk/one.bbl', import.meta.url))).each([DARK - 1, DARK + 1])(
+  'rejects a complete dark interval of %i ticks at the first sign',
+  async (duration) => {
+    const bot = new StarterBot(new GameSim());
+    const { book, timed } = buildLevels().levels[0];
+    for (const block of timed.filter((t) => !t.name.endsWith('.lit'))) {
+      bgBlock(bot.sim.w, book.n(block.name)).ntime = duration;
+    }
+    await expect(flashAndRumble(bot)).rejects.toThrow(`the sky: dark interval lasted ${duration} ticks`);
+  },
+);
