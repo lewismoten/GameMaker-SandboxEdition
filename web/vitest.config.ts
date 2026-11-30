@@ -11,6 +11,7 @@ const fast = !!process.env.GM_FAST_TESTS;
 const appFiles = [
   'scripts/aiSetupLayout.test.ts',
   'scripts/aiSetupMargin.test.ts',
+  'scripts/deskKeyTemplate.test.ts',
   'scripts/dialogLayouts.test.ts',
   'scripts/editorOverviewTouch.test.ts',
   'scripts/machineSettingsBrowser.test.ts',
