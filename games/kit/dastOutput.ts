@@ -1,5 +1,5 @@
 // DAST may refresh its own reports. Other directories, including old unmarked renders, stay with their owner.
-import { lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 
 const marker = '.dast-output';
@@ -29,8 +29,9 @@ export function prepareOutput(out: string, games: string): void {
     const stat = lstatSync(join(out, name), { throwIfNoEntry: false });
     if (stat && (!marked || !stat.isFile() || stat.nlink !== 1)) throw new Error(`Refusing to replace unverified DAST output: ${join(out, name)}`);
   }
+  if (!marked && lstatSync(out, { throwIfNoEntry: false }) && readdirSync(out).length)
+    throw new Error(`Refusing to claim a nonempty DAST output directory: ${out}`);
   mkdirSync(out, { recursive: true });
-  if (!marked) writeFileSync(join(out, marker), 'DAST reports\n', { flag: 'wx' });
 }
 
 export function prepareGameOutput(out: string, id: string): string {
@@ -40,8 +41,9 @@ export function prepareGameOutput(out: string, id: string): string {
   const stat = lstatSync(dir, { throwIfNoEntry: false });
   if (stat) {
     if (!stat.isDirectory() || !owns(dir, label)) throw new Error(`Refusing to replace a directory without its DAST output marker: ${dir}`);
-    rmSync(dir, { recursive: true });
   }
+  if (!owns(out, 'DAST reports\n')) writeFileSync(join(out, marker), 'DAST reports\n', { flag: 'wx' });
+  if (stat) rmSync(dir, { recursive: true });
   mkdirSync(dir);
   writeFileSync(join(dir, marker), label, { flag: 'wx' });
   return dir;
