@@ -4,10 +4,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { extractSection, hasNoChanges, latestVersion } from '../../../scripts/release/changelog.mjs';
+import type { DepsFile, Lockfile } from '../../src/credits/lockDeps';
 import { TARGETS, commitsSince, lastTag, repoRoot } from './git';
 import { pendingNotes, readFragments, unknownTargetFolders } from './fragments';
 
 const root = repoRoot();
+const app = JSON.parse(readFileSync(join(root, 'web/package.json'), 'utf8')) as { dependencies: Record<string, string> };
+const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')) as Lockfile;
+const credits = JSON.parse(readFileSync(join(root, 'web/src/credits/deps.json'), 'utf8')) as DepsFile;
 const unknownFolders = unknownTargetFolders(root);
 for (const folder of unknownFolders) console.log(`FAIL fragments: unknown target folder ${folder}`);
 let failed = unknownFolders.length > 0;
@@ -38,7 +42,16 @@ for (const t of Object.values(TARGETS)) {
   if (src.length && !cutUntagged && hasNoChanges(pending))
     problems.push(`${src.length} commits since ${tag || 'the start'}, but Unreleased and fragments list nothing`);
   if (t.manifest) {
-    const version = (JSON.parse(readFileSync(join(root, t.manifest), 'utf8')) as { version: string }).version;
+    const { name, version } = JSON.parse(readFileSync(join(root, t.manifest), 'utf8')) as { name: string; version: string };
+    const recorded = {
+      'web/package.json': app.dependencies[name],
+      'package-lock.json (web)': lock.packages.web?.dependencies?.[name],
+      [`package-lock.json (${t.path})`]: lock.packages[t.path]?.version,
+      'web/src/credits/deps.json': credits.deps.find((dep) => dep.direct && dep.name === name)?.version,
+    };
+    for (const [file, actual] of Object.entries(recorded)) {
+      if (actual !== version) problems.push(`${file} lists ${actual ?? 'no version'}, expected ${version}`);
+    }
     const latest = latestCut;
     const taggedVersion = tag.slice(t.prefix.length + 2);
     const cmp = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });

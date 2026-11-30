@@ -135,7 +135,7 @@ Full list: [changes/release/pages/3.5.0.md](https://github.com/lewismoten/GameMa
 
 ## [3.4.0] - 2026-11-09
 
-Three new laser and paper kits on the box shelf (the Snowbound puzzle box, the In The Year 2000! cryptex and a paper THE CHEZ), Pocket Player opens a game's Details first, Rain on the Path 1.2, and better search descriptions.
+Three new laser and paper kits on the box shelf (the Snowbound puzzle box, the In The Year 2000! cryptex and a paper THE CHEZ), Pocket Player opens a game's Details first, Rain on the Path 1.2, and better search descriptions.
 
 ### Added
 
