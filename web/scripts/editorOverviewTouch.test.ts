@@ -28,6 +28,29 @@ it('counts a pseudo-element hit area only when it really receives pointer hits',
   expect((await page.evaluate(measureTargets, 390)).under24).toHaveLength(1);
 });
 
+it('measures a below-fold grip and restores page and panel scrolling', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
+  try {
+    await page.setContent(`<style>
+      body { margin: 0; height: 1800px }
+      .panel { position: absolute; top: 900px; left: 30px; width: 200px; height: 120px; overflow: auto }
+      .contents { position: relative; height: 600px }
+      .grip { position: absolute; top: 400px; left: 40px; width: 8px; height: 16px }
+      .grip::before { content: ''; position: absolute; inset: -4px -8px }
+    </style><div class="panel"><div class="contents"><div class="grip" tabindex="0" aria-label="Resize"></div></div></div>`);
+    await page.evaluate(() => {
+      window.scrollTo(0, 100);
+      document.querySelector('.panel')!.scrollTop = 20;
+    });
+    const result = await page.evaluate(measureTargets, 360);
+    expect(result.under24).toEqual([]);
+    expect(result.expanded).toHaveLength(1);
+    expect(await page.evaluate(() => [window.scrollY, document.querySelector('.panel')!.scrollTop])).toEqual([100, 20]);
+  } finally {
+    await page.close();
+  }
+});
+
 it('gives standalone Overview links a 24px target without phone overflow', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(inject('appBase'));
