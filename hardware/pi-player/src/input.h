@@ -3,7 +3,7 @@
 #include <SDL.h>
 #include <array>
 struct Input {
-  std::array<bool, 128> keys{};
+  std::array<bool, 128> keys{}, keyPresses{};
   SDL_GameController* pad = nullptr;
   ~Input() { if (pad) SDL_GameControllerClose(pad); }
   static int scan(SDL_Keycode k) {
@@ -16,9 +16,17 @@ struct Input {
   }
   void event(const SDL_Event& e) {
     if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
-      int s = scan(e.key.keysym.sym); if (s) keys[s] = e.type == SDL_KEYDOWN;
+      int s = scan(e.key.keysym.sym);
+      if (s) {
+        bool down = e.type == SDL_KEYDOWN;
+        if (down && !e.key.repeat && !keys[s]) keyPresses[s] = true;
+        keys[s] = down;
+      }
     }
-    if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) keys.fill(false);
+    if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+      keys.fill(false);
+      keyPresses.fill(false);
+    }
     if (e.type == SDL_CONTROLLERDEVICEREMOVED && pad && e.cdevice.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad))) {
       SDL_GameControllerClose(pad); pad = nullptr;
     }

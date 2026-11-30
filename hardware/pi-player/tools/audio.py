@@ -6,7 +6,7 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('disk', type=Path)
-parser.add_argument('sidecar', type=Path, help='bundle.GMP.audio (or data-directory.audio)')
+parser.add_argument('sidecar', type=Path, help='bundle.GMP.audio or data-directory/<games.txt entry ID>.audio')
 parser.add_argument('--game', help='GAM filename if more than one exists')
 args = parser.parse_args()
 files = {p.name.lower(): p for p in args.disk.iterdir() if p.is_file()}

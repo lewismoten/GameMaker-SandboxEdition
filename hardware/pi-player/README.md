@@ -63,13 +63,22 @@ Files, decoding and allocation stay outside that callback. Missing audio devices
 silent play with a diagnostic.
 
 VOC is an optional first cut for **effect clips**. The Pocket packer removes VOC names
-and bytes, so generate a separate host sidecar from the original DOS disk:
+and bytes. After packing the library, extract the clips from the original DOS disk.
+For a GMP bundle, append `.audio` to its filename:
 
 ```sh
 python3 tools/audio.py ../../games/sandcast/disk library/pocket/SANDCAST.GMP.audio
 ```
 
-The sidecar lives at `<source>.audio/audio.txt`; each row is `level effect filename`.
+For a directory library, use the entry ID (the first field in `games.txt`) and put
+`<entry-id>.audio` beside `games.txt`. For example:
+
+```sh
+python3 tools/audio.py ../../games/sandcast/disk library/pocket/sandcast.audio
+```
+
+If you used the old shared sidecar, extract each original disk again into its own
+directory. Each sidecar has an `audio.txt` with one `level effect filename` row per clip.
 The tool follows version 3.00 GAM adventure scenes and SND effect names in order,
 copying the original VOC bytes. Keep the original game's licenses/notices with it.
 The SDL adapter decodes mono PCM8 (blocks 1/2), PCM16 (block 9) and silence (block 3),
@@ -87,10 +96,12 @@ python3 tools/check.py library/pocket/SANDCAST.GMP sandcast
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/pi-player --smoke /tmp/pi-shots library/pocket
 ```
 
-`make check` tests a real SDL virtual controller (arrows, Cross, Options, Circle,
+`make check` verifies effect extraction and lookup for two directory games with the
+same effect slot and a GMP bundle. It also tests a real SDL virtual controller (arrows, Cross, Options, Circle,
 keyboard coexistence, disconnect and focus loss), VOC PCM8/16 and malformed files, and
 the dummy audio callback. `--smoke` uses SDL's dummy backends to render the list, launch
-and advance a game, then use the ordinary Back path; it writes actual framebuffer BMPs.
+and advance a game, then return to the list. It queues each Return and Escape tap
+in a single poll batch and writes the resulting framebuffer BMPs.
 It opens no visible window. It does not simulate completing a level.
 
 `tools/check.py` runs the unchanged `web/scripts/pocketHostCheck.ts` first: recorded
