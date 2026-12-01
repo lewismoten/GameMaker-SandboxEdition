@@ -34,16 +34,14 @@ const hasReference = (kids: Inline[]) => DEV.test(blockText({ tag: 'p', kids }))
 function builderText(kids: Inline[]): Inline[] {
   const text = blockText({ tag: 'p', kids });
   if (!DEV.test(text)) return kids;
-  const kept: Inline[] = [];
+  const ranges: [number, number][] = [];
   let offset = 0;
-  for (const clause of text.split(/(?<=[.;])(?=\s)/)) {
+  for (const clause of clauses(text, codeRanges(kids))) {
     const end = offset + clause.length;
-    if (!DEV.test(clause)) {
-      const start = kept.length ? offset : end - clause.trimStart().length;
-      kept.push(...sliceInline(kids, start, end));
-    }
+    if (!DEV.test(clause)) ranges.push([ranges.length ? offset : end - clause.trimStart().length, end]);
     offset = end;
   }
+  const kept = sliceInline(kids, ranges).flat();
   // A surviving clause that used to introduce a tool note now ends the entry.
   function finish(nodes: Inline[]) {
     const last = nodes.at(-1);
@@ -54,20 +52,54 @@ function builderText(kids: Inline[]): Inline[] {
   return kept;
 }
 
-/** Take a range in the visible text, retaining the marks around each surviving piece. */
-function sliceInline(kids: Inline[], start: number, end: number): Inline[] {
-  const result: Inline[] = [];
+/** Where each inline code span sits in the visible text; a command's punctuation does not end a clause. */
+function codeRanges(kids: Inline[], offset = 0, out: [number, number][] = []): [number, number][] {
   for (const kid of kids) {
-    if (end <= 0) break;
     const length = typeof kid === 'string' ? kid.length : blockText({ tag: 'p', kids: kid.kids }).length;
-    if (start < length) {
-      if (typeof kid === 'string') result.push(kid.slice(Math.max(0, start), end));
-      else result.push({ ...kid, kids: sliceInline(kid.kids, start, end) });
+    if (typeof kid !== 'string') {
+      if (kid.tag === 'code') out.push([offset, offset + length]);
+      else codeRanges(kid.kids, offset, out);
     }
-    start -= length;
-    end -= length;
+    offset += length;
   }
-  return result;
+  return out;
+}
+
+/** Split after a period or semicolon followed by space, except inside inline code. */
+function clauses(text: string, code: [number, number][]): string[] {
+  const parts: string[] = [];
+  let from = 0;
+  let span = 0;
+  for (const m of text.matchAll(/(?<=[.;])(?=\s)/g)) {
+    while (span < code.length && code[span][1] <= m.index) span++;
+    if (span < code.length && code[span][0] < m.index) continue;
+    parts.push(text.slice(from, m.index));
+    from = m.index;
+  }
+  parts.push(text.slice(from));
+  return parts;
+}
+
+/** Take sorted, disjoint ranges of the visible text in one forward pass, retaining the marks around each surviving piece. */
+function sliceInline(kids: Inline[], ranges: [number, number][]): Inline[][] {
+  const pieces: Inline[][] = ranges.map(() => []);
+  let first = 0;
+  let offset = 0;
+  for (const kid of kids) {
+    const length = typeof kid === 'string' ? kid.length : blockText({ tag: 'p', kids: kid.kids }).length;
+    const end = offset + length;
+    while (first < ranges.length && ranges[first][1] <= offset) first++;
+    const inside: number[] = [];
+    for (let i = first; i < ranges.length && ranges[i][0] < end; i++) inside.push(i);
+    if (typeof kid === 'string') for (const i of inside) pieces[i].push(kid.slice(Math.max(0, ranges[i][0] - offset), ranges[i][1] - offset));
+    else
+      sliceInline(
+        kid.kids,
+        inside.map((i) => [ranges[i][0] - offset, ranges[i][1] - offset]),
+      ).forEach((sub, j) => pieces[inside[j]].push({ ...kid, kids: sub }));
+    offset = end;
+  }
+  return pieces;
 }
 
 function readable(b: Block): Block[] {

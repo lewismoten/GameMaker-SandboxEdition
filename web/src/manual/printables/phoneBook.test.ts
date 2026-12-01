@@ -104,6 +104,25 @@ describe('phoneChapters (the real README and parts list)', () => {
     expect(chapter?.blocks).toEqual([{ tag: 'ul', items: [[{ tag: 'strong', kids: ['Fit the cover.'] }], [{ tag: 'em', kids: ['Test the dial.'] }]] }]);
   });
 
+  it('does not end a clause at punctuation inside inline code', () => {
+    const [chapter] = phoneChapters('# Kit\nFit the cover. Run `npm run build; echo done`.', '');
+    expect(chapter.blocks).toEqual([{ tag: 'p', kids: ['Fit the cover.'] }]);
+  });
+
+  it('filters long formatted paragraphs in linear time', () => {
+    const time = (n: number) => {
+      const begin = performance.now();
+      const [chapter] = phoneChapters('# Kit\n' + '**Fit**. '.repeat(n) + 'Run shell.ts.', '');
+      expect(blockText(chapter.blocks[0])).toBe('Fit. '.repeat(n).trimEnd());
+      return performance.now() - begin;
+    };
+    time(500);
+    const small = time(1000);
+    const large = time(8000);
+    // Linear work grows 8x; the quadratic slicing grew about 64x.
+    expect(large).toBeLessThan(Math.max(small, 5) * 25);
+  });
+
   it('keeps builder guidance in a table cell that also mentions a tool', () => {
     const [chapter] = phoneChapters('# Kit\nCheck | Result | Tool\n---|---|---\nDial | Adjust the spring; run picsim.py. | shell.ts', '');
     expect(chapter.blocks[0]).toMatchObject({ tag: 'table', rows: [[['Dial'], ['Adjust the spring.'], []]] });
