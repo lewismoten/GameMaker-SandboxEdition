@@ -97,7 +97,7 @@
     },
     {
       "head": "Make it yours",
-      "html": "<h1>Make it yours</h1><p>Try one change at a time, and play after each:</p><ul><li>Change the jump key on the Character tab to a different key, then fix the sign and the controls list to match.</li><li>Make a third leap on the number pad's 7 (scan code 71) the same as Q.</li><li>Lower a shelf until a plain jump reaches it, and see how the level feels without a reason for E.</li><li>Add a second jelly beside the first, and throw twice.</li></ul><p>The home page's <b>Starters</b> tab has more small games like this one. Kit's Moves shows what a key does while it is held.</p>"
+      "html": "<h1>Make it yours</h1><p>Try one change at a time, and play after each:</p><ul><li>Change the jump key on the Character tab to a different key, then fix the sign and the controls list to match.</li><li>Make a third leap on the number pad's 7 (scan code 71) the same as Q.</li><li>Lower a shelf until a plain jump reaches it, and see how the level feels without a reason for E.</li><li>Add a second jelly beside the first, and throw twice.</li></ul><p>The home page's <b>Starters</b> tab has more small games like this one. The Starter about moving shows what a key does while it is held.</p>"
     }
   ]
 }
