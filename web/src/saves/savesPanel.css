@@ -466,6 +466,20 @@ dialog.modal .sv-inf {
   .sv-backup-tools {
     width: 100%;
   }
+  /* the score and name boxes share the phone's width instead of pushing Name past the edge */
+  .sv-scores input[type='number'] {
+    width: 6.5em;
+  }
+  .sv-scores input[type='text'] {
+    width: 100%;
+    min-width: 0;
+  }
+  .sv-scores td:has(> input[type='text']) {
+    width: 100%;
+  }
+  .sv-scores td:last-child {
+    width: auto;
+  }
 }
 
 /* a phone held sideways: the chips keep one short row (dialogsPhone.css makes .sv a column and lets a list area shrink), and the part chosen gets the rest */
