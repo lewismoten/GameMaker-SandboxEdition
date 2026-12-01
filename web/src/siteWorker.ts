@@ -50,6 +50,7 @@ const CACHE = PREFIX + 'browse';
 const STAGE_PREFIX = PREFIX + 'stage:';
 const STAGE = STAGE_PREFIX + VERSION;
 const META = './__gm-version.json';
+const BROWSING_MATCH = { ignoreSearch: true, ignoreVary: true };
 const PRECACHE = ${JSON.stringify(o.precache.map(rel))};
 const GROUPS = ${JSON.stringify(o.groups)};
 const ASSETS = new Set(${JSON.stringify(o.assets)});
@@ -112,8 +113,12 @@ self.addEventListener('install', (event) => {
     const stage = await caches.open(STAGE);
     await Promise.all(PRECACHE.map(async (path) => {
       const url = SCOPE + path;
-      if (unchanged(path, before) && (await cache.match(url))) return; // kept from the last version
-      const cached = legacy && unchanged(path, legacy.version) && await legacy.store.match(url);
+      let cached;
+      if (unchanged(path, before)) {
+        if (await cache.match(url)) return; // already available under the canonical URL
+        cached = await cache.match(url, BROWSING_MATCH);
+      }
+      if (!cached && legacy && unchanged(path, legacy.version)) cached = await legacy.store.match(url, BROWSING_MATCH);
       const res = cached || await fetch(new Request(url, { cache: 'no-cache' }));
       if (!res.ok) throw new Error('precache ' + path + ': ' + res.status);
       await stage.put(url, res);
@@ -153,7 +158,8 @@ self.addEventListener('activate', (event) => {
       const stage = await caches.open(STAGE);
       for (const req of await stage.keys()) await cache.put(req, await stage.match(req));
     }
-    await cache.put(META, new Response(JSON.stringify({ version: VERSION, groups: GROUPS, assets: [...ASSETS], migrated: true }), { headers: { 'content-type': 'application/json' } }));
+    const saveVersion = (migrated) => cache.put(META, Response.json({ version: VERSION, groups: GROUPS, assets: [...ASSETS], migrated }));
+    await saveVersion(!!before.migrated);
     // The shell is in the browsing cache now. Discard staging for this registration.
     for (const k of await caches.keys()) if (k.startsWith(STAGE_PREFIX)) await caches.delete(k);
     const legacy = await legacyBrowsing(before);
@@ -171,6 +177,7 @@ self.addEventListener('activate', (event) => {
         }
       }
     }
+    if (!before.migrated) await saveVersion(true);
     await self.clients.claim();
   })());
 });
@@ -262,7 +269,7 @@ self.addEventListener('fetch', (event) => {
         }
       }
     }
-    const hit = await cache.match(req, { ignoreSearch: true, ignoreVary: true }); // a host's Vary: Origin would miss a module script's request
+    const hit = await cache.match(req, BROWSING_MATCH); // a host's Vary: Origin would miss a module script's request
     if (hit) return withRange(req, hit);
     try {
       const res = await fetch(req);

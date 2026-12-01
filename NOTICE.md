@@ -539,6 +539,8 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed project backup file-name preservation and added a round-trip test (November 22, 2026).
 - OpenAI Codex updated the SDK consumer verifier and its regression tests (November 22, 2026).
 - OpenAI Codex scoped the site and exported game worker caches and migrated unchanged browsing entries from the shared cache, including offline shell reuse and recovery after an intermediate upgrade or a single quota failure, with lifecycle tests.
+- OpenAI Codex (GPT-6) fixed retries after interrupted browsing cache migrations and wrote the lifecycle regression tests.
+- OpenAI Codex (GPT-6) fixed offline updates after visits with a query string and tested shell reuse from both browsing caches.
 - OpenAI Codex fixed Reload after another tab activates an update and tested both click orderings.
 - OpenAI Codex fixed ZIP end-record validation and added regression tests for archive comments and empty ZIP prefixes (November 22, 2026).
 - OpenAI Codex added ZIP entry CRC-32 validation and regression tests (November 22, 2026).

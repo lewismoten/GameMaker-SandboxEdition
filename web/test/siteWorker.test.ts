@@ -155,6 +155,42 @@ it('repairs an intermediate scoped cache while preserving newer scoped responses
   expect(await (await h.request('desk/new.png')).text()).toBe('scoped');
 });
 
+it('retries an interrupted browsing migration on the next activation', async () => {
+  const options = { groups: migrationGroups, precache: [] };
+  const first = harness('one', options);
+  const paths = ['desk/a.png', 'desk/b.png'];
+  await seedLegacy(first, paths);
+  const browsing = offlineNames(base).browsing;
+  first.beforePut.mockImplementation((name, url) => {
+    if (name === browsing && url === base + paths[0]) {
+      first.beforePut.mockReset();
+      throw new Error('interrupted write');
+    }
+  });
+  await first.lifecycle('install');
+  await expect(first.lifecycle('activate')).rejects.toThrow('interrupted write');
+  const cache = await first.caches.open(browsing);
+  const metadata = async () => (await cache.match('__gm-version.json'))?.json();
+  expect.soft(await metadata()).toMatchObject({ version: 'one', groups: migrationGroups, migrated: false });
+
+  const second = harness('two', options, first.stores);
+  await second.lifecycle('install');
+  await second.lifecycle('activate');
+  for (const path of paths) expect.soft(await (await cache.match(path))?.text()).toBe(path);
+  expect(await metadata()).toMatchObject({ version: 'two', migrated: true });
+});
+
+it('keeps a completed browsing migration across updates', async () => {
+  const h = harness('two', { groups: migrationGroups, precache: [] });
+  const cache = await h.caches.open(offlineNames(base).browsing);
+  await cache.put('__gm-version.json', Response.json({ groups: migrationGroups, migrated: true }));
+  await seedLegacy(h, ['desk/old.png']);
+  await h.lifecycle('install');
+  await h.lifecycle('activate');
+  expect(await cache.match('desk/old.png')).toBeUndefined();
+  expect(await (await cache.match('__gm-version.json'))?.json()).toMatchObject({ version: 'two', migrated: true });
+});
+
 it('stages the unchanged legacy shell while offline', async () => {
   const h = harness('two', { groups: migrationGroups, precache: ['index.html'] });
   await seedLegacy(h, ['index.html']);
@@ -164,6 +200,21 @@ it('stages the unchanged legacy shell while offline', async () => {
   await h.lifecycle('activate');
   expect(await (await h.request('index.html')).text()).toBe('index.html');
   expect(h.fetcher).not.toHaveBeenCalled();
+});
+
+it.each(['legacy', 'scoped'])('stages the queried home from the %s browsing cache under its canonical URL', async (source) => {
+  const h = harness('two', { groups: migrationGroups, precache: ['./'] });
+  const browsing = await h.caches.open(offlineNames(base).browsing);
+  const cache = source === 'legacy' ? await h.caches.open('gm-site-v2') : browsing;
+  await cache.put('__gm-version.json', Response.json({ groups: migrationGroups }));
+  const visit = new Request(base + '?visit=1', { headers: { 'Accept-Language': 'en' } });
+  await cache.put(visit, new Response('cached home', { headers: { Vary: 'Accept-Language' } }));
+
+  await h.lifecycle('install');
+  expect(h.fetcher).not.toHaveBeenCalled();
+  expect(await browsing.match(base)).toBeUndefined();
+  await h.lifecycle('activate');
+  expect(await (await browsing.match(base))?.text()).toBe('cached home');
 });
 
 it('skips a browsing entry that exceeds quota and finishes activation', async () => {
