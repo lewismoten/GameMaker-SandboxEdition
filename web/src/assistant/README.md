@@ -41,9 +41,9 @@ What lets an AI tool open, check and change a game.
     terse definitions), result budgets and compaction near the limit (`compact.ts`).
     `archive.ts` keeps text for `recall` in sessionStorage, per game: entries longer than
     6,000 characters are cut there with an ellipsis, and older entries are dropped to keep
-    retained text within 400,000 characters. Storage failures leave the current archive in
-    memory only. `tokens.ts` estimates tokens for the gauge; `trim.ts` cuts older results as
-    they are sent.
+    retained text within 400,000 characters and the archive within 1,000 entries. Storage
+    failures leave the current archive in memory only. `tokens.ts` estimates tokens for the
+    gauge; `trim.ts` cuts older results as they are sent.
   - `chatTools.ts` binds the shared tools, `map_sketch` (`mapSketch.ts`, a map as text) and
     the tab's screenshot to the open project; `session.ts` holds the conversation and what the
     model can do; `prompt.ts` has the system prompts (a compact one under 8k) and briefs.

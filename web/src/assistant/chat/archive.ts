@@ -19,6 +19,8 @@ interface ArchiveStore {
 
 const ENTRY_MAX = 6000;
 const TOTAL_MAX = 400_000;
+/** Entries kept at most, so empty or short ones can't pile up without end. */
+const COUNT_MAX = 1000;
 
 /** sessionStorage for one game; nothing is kept when it is unavailable. */
 export function sessionArchive(projectId: string): ArchiveStore {
@@ -64,7 +66,7 @@ export class Archive {
   add(e: ArchiveEntry): void {
     this.entries.push({ ...e, text: e.text.length > ENTRY_MAX ? `${e.text.slice(0, ENTRY_MAX)}…` : e.text });
     let total = this.entries.reduce((n, x) => n + x.text.length, 0);
-    while (total > TOTAL_MAX && this.entries.length > 1) total -= this.entries.shift()!.text.length;
+    while ((total > TOTAL_MAX || this.entries.length > COUNT_MAX) && this.entries.length > 1) total -= this.entries.shift()!.text.length;
     this.store?.save(this.entries);
   }
 
