@@ -44,6 +44,10 @@ import {diffDisks,formatDiff} from '@lewismoten/gamemaker-sandbox-tools/disk-dif
 import {releaseNotes} from '@lewismoten/gamemaker-sandbox-tools/release-notes';
 for(const name of ['actors','align','coverPaint','disk','fadeOut','fliClips','hopBot','levelPicture','menuVersion','microText','palRamps','photo','png','quantize','raytrace','recordedDemo','road3d','routeChecks','saveSlots','sceneInit','screenText','sdftext','song','songFx','synthParts','textfit','transforms'])
   await import('@lewismoten/gamemaker-sandbox-tools/kit/'+name);
+// Every public mesh declaration must have an importable runtime in the packed package.
+for (const entry of ${JSON.stringify(pack.files.filter((file) => /^dist\/types\/mesh\/[^/]+\.d\.ts$/.test(file.path)).map((file) => file.path.replace('dist/types/', '').replace(/\.d\.ts$/, '')))})
+  await import('@lewismoten/gamemaker-sandbox-tools/' + entry);
+await assert.rejects(import('@lewismoten/gamemaker-sandbox-tools/mesh/trinketTool.test'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 for (const entry of ['image/animatedGif', 'image/surface', 'kit/laserPreview', 'kit/vocRate', 'mesh/trinketTool'])
   await import('@lewismoten/gamemaker-sandbox-tools/' + entry);
 assert.equal(libraryDefaultPalette().length,768);assert.deepEqual(libraryDefaultPalette().slice(0,3),Uint8Array.of(0,0,0));const changed=libraryDefaultPalette();changed[0]=63;assert.equal(libraryDefaultPalette()[0],0);

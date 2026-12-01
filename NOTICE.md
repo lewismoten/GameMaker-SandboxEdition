@@ -64,6 +64,8 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) completed the tools package’s mesh runtime entries and wrote the runtime and packed-package regression checks.
+
 - OpenAI Codex (GPT-6) aligned text thumbnail crops with whole glyph cells and wrote the edge-pixel regression test.
 - OpenAI Codex (GPT-6) fixed courier storage-failure results and retry messages and wrote the regression tests.
 - OpenAI Codex (gpt-6.2-astra) added the release check for stale package versions in the web app, lockfile and credits, and wrote its regression test.

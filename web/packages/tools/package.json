@@ -150,6 +150,7 @@
       "gamemaker-source": "./src/mesh/trinketTool.ts",
       "import": "./dist/mesh/trinketTool.js"
     },
+    "./mesh/*.test": null,
     "./mesh/*": {
       "types": "./dist/types/mesh/*.d.ts",
       "gamemaker-source": "./src/mesh/*.ts",

@@ -143,3 +143,5 @@ Selective VOC spectral measurements and the Hann-windowed sinc rate reducer (`sr
 `kit/flashMeter` follows the W3C's WCAG 2 relative luminance and success criterion 2.3.1 thresholds, as published; no W3C code included.
 
 OpenAI Codex fixed and tested Starter card overflow detection.
+
+OpenAI Codex (gpt-6.1-sol) completed the mesh runtime entries and wrote the runtime and packed-package regression checks.
