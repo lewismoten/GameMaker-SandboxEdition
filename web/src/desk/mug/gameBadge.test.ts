@@ -12,15 +12,17 @@ import { GAME_MUGS } from './gameMugArt';
 const game = (id: string) => new URL(`../../../../games/${id}/`, import.meta.url);
 const teddy = GAME_MUGS.find((m) => m.game === 'teddy')!;
 // The built disks are git-ignored output (npm ci builds them); without them the tests that
-// need a title picture are skipped (the blank picture stands in so the suites still collect).
+// need a title picture are skipped, each on its own games' disks (the blank picture stands in
+// so the suites still collect).
 const titleOf = (id: string) => new URL('disk/title.gif', game(id));
-const hasDisks = ['teddy', 'depth', ...GAME_MUGS.filter((m) => m.ink).map((m) => m.game)].every((id) => existsSync(titleOf(id)));
+const has = (...ids: string[]) => ids.every((id) => existsSync(titleOf(id)));
+const inkGames = GAME_MUGS.filter((m) => m.ink).map((m) => m.game);
 const blank = { width: 320, height: 200, pixels: new Uint8Array(320 * 200), palette: new Uint8Array(768) };
-const picture = (id: string) => (hasDisks ? decodeGif(new Uint8Array(readFileSync(titleOf(id)))) : blank);
+const picture = (id: string) => (has(id) ? decodeGif(new Uint8Array(readFileSync(titleOf(id)))) : blank);
 const screen = picture('teddy');
-const box = hasDisks ? JSON.parse(readFileSync(new URL('about.json', game('teddy')), 'utf8')).box : {};
+const box = has('teddy') ? JSON.parse(readFileSync(new URL('about.json', game('teddy')), 'utf8')).box : {};
 
-describe.skipIf(!hasDisks)('composeBadge', () => {
+describe.skipIf(!has('teddy'))('composeBadge', () => {
   const badge = composeBadge(screen, undefined, box, teddy);
 
   it('is see-through at the corners', () => {
@@ -67,7 +69,7 @@ describe('cropCenterX', () => {
   });
 });
 
-describe.skipIf(!hasDisks)('centerY', () => {
+describe.skipIf(!has('teddy'))('centerY', () => {
   const at = (b: { data: Uint32Array }, x: number, y: number) => b.data[y * BADGE_W + x];
   const plain = composeBadge(screen, undefined, box, { ...teddy, strip: false });
   const lowered = composeBadge(screen, undefined, box, { ...teddy, strip: false, centerY: 90 });
@@ -87,13 +89,12 @@ describe.skipIf(!hasDisks)('centerY', () => {
   });
 });
 
-describe.skipIf(!hasDisks)('lettering', () => {
+describe('lettering', () => {
   const base = { title: [56, 40, 264, 112] as [number, number, number, number], centerX: 160 };
-  const depth = picture('depth');
   const lettering = { lines: ['DEPTH', 'PERCEPTION'], scales: [6, 3], fill: ['#ffffff', '#7fc4ff'], extrude: '#0a1c5a', centerY: 80 };
-  const fresh = composeBadge(depth, undefined, {}, { ...base, lettering });
 
-  it('sets fresh lettering with a dark outline and an extruded edge, on a ribbon', () => {
+  it.skipIf(!has('depth'))('sets fresh lettering with a dark outline and an extruded edge, on a ribbon', () => {
+    const fresh = composeBadge(picture('depth'), undefined, {}, { ...base, lettering });
     expect(fresh.data.filter((v) => v === 0xffffffff).length).toBeGreaterThan(100);
     expect(fresh.data.filter((v) => v === 0xff1a0f12).length).toBeGreaterThan(300);
     expect(fresh.data.filter((v) => v === 0xff5a1c0a).length).toBeGreaterThan(100);
@@ -101,6 +102,7 @@ describe.skipIf(!hasDisks)('lettering', () => {
     expect(fresh.data[80 * BADGE_W + 60] >>> 24).toBe(255);
   });
 
+  // needs no game disk: the lettering uses the bundled font
   it('makes the first line bigger than the second', () => {
     const same = letteringImage({ ...lettering, scales: [3, 3] }, 0xff000000, (h) => parseInt(h.slice(1), 16) | 0xff000000);
     const big = letteringImage(lettering, 0xff000000, (h) => parseInt(h.slice(1), 16) | 0xff000000);
@@ -108,7 +110,7 @@ describe.skipIf(!hasDisks)('lettering', () => {
   });
 });
 
-describe.skipIf(!hasDisks)('mend', () => {
+describe.skipIf(!has('teddy'))('mend', () => {
   it('tiles the columns beside a box over it, row by row', () => {
     const base = { title: [6, 10, 312, 86] as [number, number, number, number], centerX: 160 };
     const flat = { width: 320, height: 200, pixels: new Uint8Array(320 * 200), palette: screen.palette };
@@ -129,7 +131,7 @@ describe('ink: a solid ribbon behind the lettering', () => {
     expect(m.mask.every((v) => v === 1)).toBe(true);
   });
 
-  it.skipIf(!hasDisks)('shows no picture between or inside the letters of any badge that names its ink', () => {
+  it.skipIf(!has(...inkGames))('shows no picture between or inside the letters of any badge that names its ink', () => {
     for (const mug of GAME_MUGS.filter((m) => m.ink)) {
       const scr = decodeGif(new Uint8Array(readFileSync(new URL('disk/title.gif', game(mug.game)))));
       const about = JSON.parse(readFileSync(new URL('about.json', game(mug.game)), 'utf8')).box ?? {};
