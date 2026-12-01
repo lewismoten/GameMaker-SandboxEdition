@@ -2,12 +2,14 @@
 // must be a key some section backs up, a key marked not backed up, or one of the names below
 // that aren't storage keys at all (events, CSS classes, a cache). Every IndexedDB database
 // opened must be backed up or marked not, and each store's name and version must match its owner's.
+// The SDK packages' sources are read too: the engine keeps sound settings in localStorage.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DATABASES_NOT_BACKED_UP, KEYS_NOT_BACKED_UP, sectionOfKey, STORES, type StoreSpec } from './inventory';
 
 const SRC = join(__dirname, '..');
+const PACKAGES = join(SRC, '..', 'packages');
 
 /** gm-* names in storage-using files that are events, CSS classes or ids, not stored keys. */
 const NOT_KEYS = new Set([
@@ -67,9 +69,11 @@ function files(dir: string): string[] {
   });
 }
 
-const sources = files(SRC)
-  .filter((p) => !p.includes(`${join(SRC, 'backup')}`))
-  .map((p) => ({ path: relative(SRC, p), text: readFileSync(p, 'utf8') }));
+const packageSources = readdirSync(PACKAGES).flatMap((name) => files(join(PACKAGES, name, 'src')));
+const sources = [...files(SRC).filter((p) => !p.includes(`${join(SRC, 'backup')}`)), ...packageSources].map((p) => ({
+  path: relative(SRC, p),
+  text: readFileSync(p, 'utf8'),
+}));
 
 describe('backup inventory', () => {
   it('places every gm-* storage key', () => {
@@ -90,7 +94,8 @@ describe('backup inventory', () => {
     const unplaced: string[] = [];
     for (const f of sources) {
       if (!f.text.includes('indexedDB.open(')) continue;
-      for (const m of f.text.matchAll(/DB_NAME\s*=\s*'([^']+)'/g))
+      // any database name in a file that opens one, however its constant is named
+      for (const m of f.text.matchAll(/'(gamemaker-[a-z0-9-]+)'/g))
         if (!backedUp.has(m[1]) && !(m[1] in DATABASES_NOT_BACKED_UP)) unplaced.push(`${m[1]} (${f.path})`);
     }
     expect(unplaced).toEqual([]);

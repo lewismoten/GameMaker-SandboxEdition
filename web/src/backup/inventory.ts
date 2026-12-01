@@ -36,6 +36,7 @@ export type StoreId = keyof typeof STORES;
 export const DATABASES_NOT_BACKED_UP: Record<string, string> = {
   'gamemaker-web-player': 'the web player page’s own saves (hostedPlayer/), on whatever site hosts it; it exports them itself',
   'gamemaker-recently-deleted': 'games deleted in the last 7 days, kept so they can be brought back; a backup holds only the games that are listed',
+  'gamemaker-deep-search': 'the home page search’s index of words inside games (editor/shell/deepStore.ts), worked out again from the games',
 };
 
 /** Save ids (project/storage.ts saves store) that are a section of their own rather than a game's saves. */
@@ -106,6 +107,7 @@ export const LOCAL_KEYS: Record<SectionId, { keys: string[]; prefixes?: string[]
       'gm-starter-done-filter',
       'gm-starter-level',
       'gm-volume',
+      'gm-sound-mix',
       'gm-screen-keys',
       'gm-touch-controls',
       'gm-hardware-setup',
