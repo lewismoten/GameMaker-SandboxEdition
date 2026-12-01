@@ -38,7 +38,8 @@ export function speedPick(corner: HTMLElement, speed: SpeedSetting): HTMLSelectE
 }
 
 /**
- * Shift+F6 switches between gameplay and the toolbar while plain Tab stays a DOS key. The
+ * Meta (Cmd or Windows key) + F6 switches between gameplay and the toolbar while plain Tab stays a DOS key. Shift, Ctrl and Alt are DOS keys the engine would
+ * hand to a pending key wait, so the shortcut uses Meta, which the engine ignores. The
  * toolbar is the corner plus the on-screen keys panel (screenKeys.ts), which sits in the
  * container outside the corner and stops key events itself, so the shortcut is heard on the
  * container in the capture phase, before either can swallow it.
@@ -50,14 +51,14 @@ export function toolbarKeyboard(
   picker: HTMLSelectElement,
   releaseKeys: () => void,
 ): void {
-  const hint = 'Shift+F6 switches between the game and toolbar';
+  const hint = 'Cmd or Windows key + F6 switches between the game and toolbar';
   canvas.title = hint;
   canvas.setAttribute('aria-description', hint);
   const inToolbar = (t: Element) => corner.contains(t) || t.closest('.gm-osk') !== null;
   container.addEventListener(
     'keydown',
     (e) => {
-      if (e.key !== 'F6' || !e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key !== 'F6' || !e.metaKey || e.shiftKey || e.altKey || e.ctrlKey) return;
       const t = e.target;
       const fromGame = t === canvas;
       if (!fromGame && !(t instanceof Element && inToolbar(t))) return;

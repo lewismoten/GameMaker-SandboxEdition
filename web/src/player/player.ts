@@ -184,7 +184,7 @@ export function mountPlayer(container: HTMLElement, files: GameFiles, gamFile: s
       corner.prepend(back);
     }
     toolbarKeyboard(container, canvas, corner, speedPick(corner, speed), () => machine.keyboard.releaseAll());
-    start.querySelector('small')!.append(' · Shift+F6 for toolbar');
+    start.querySelector('small')!.append(' · Cmd/Win+F6 for toolbar');
     unkeys = screenKeys(container, corner, canvas);
   }
 
