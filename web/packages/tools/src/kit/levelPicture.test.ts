@@ -13,6 +13,9 @@ describe('openingTop', () => {
       ]),
     ).toBe(16);
   });
+  it('is row 0 for a hero with no sprites', () => {
+    expect(openingTop([])).toBe(0);
+  });
   it('ignores sprites in other columns', () => {
     expect(
       openingTop([
@@ -37,5 +40,11 @@ describe('renderRegion', () => {
   it('is unchanged for whole rows', () => {
     const p = renderRegion(map, bg, [], [], 0, 1, 2, 3);
     expect([0, 19, 20, 59].map((y) => p.get(0, y))).toEqual([1, 1, 2, 3]);
+  });
+  it('draws past the map edges as black instead of throwing', () => {
+    const top = renderRegion(map, bg, [], [], 0, -2, 2, 4);
+    expect([0, 39, 40, 79].map((y) => top.get(0, y))).toEqual([0, 0, 0, 1]);
+    const bottom = renderRegion(map, bg, [], [], 0, 98, 2, 4);
+    expect([0, 19, 20, 39, 40, 79].map((y) => bottom.get(0, y))).toEqual([98, 98, 99, 99, 0, 0]);
   });
 });
