@@ -36,7 +36,7 @@ function builderText(kids: Inline[]): Inline[] {
   if (!DEV.test(text)) return kids;
   const kept: Inline[] = [];
   let offset = 0;
-  for (const clause of text.split(/(?<=[.;])(?=\s)/)) {
+  for (const clause of clauses(text, codeRanges(kids))) {
     const end = offset + clause.length;
     if (!DEV.test(clause)) {
       const start = kept.length ? offset : end - clause.trimStart().length;
@@ -52,6 +52,34 @@ function builderText(kids: Inline[]): Inline[] {
   }
   finish(kept);
   return kept;
+}
+
+/** Where each inline code span sits in the visible text; a command's punctuation does not end a clause. */
+function codeRanges(kids: Inline[], offset = 0, out: [number, number][] = []): [number, number][] {
+  for (const kid of kids) {
+    const length = typeof kid === 'string' ? kid.length : blockText({ tag: 'p', kids: kid.kids }).length;
+    if (typeof kid !== 'string') {
+      if (kid.tag === 'code') out.push([offset, offset + length]);
+      else codeRanges(kid.kids, offset, out);
+    }
+    offset += length;
+  }
+  return out;
+}
+
+/** Split after a period or semicolon followed by space, except inside inline code. */
+function clauses(text: string, code: [number, number][]): string[] {
+  const parts: string[] = [];
+  let from = 0;
+  let span = 0;
+  for (const m of text.matchAll(/(?<=[.;])(?=\s)/g)) {
+    while (span < code.length && code[span][1] <= m.index) span++;
+    if (span < code.length && code[span][0] < m.index) continue;
+    parts.push(text.slice(from, m.index));
+    from = m.index;
+  }
+  parts.push(text.slice(from));
+  return parts;
 }
 
 /** Take a range in the visible text, retaining the marks around each surviving piece. */

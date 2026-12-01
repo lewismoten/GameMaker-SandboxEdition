@@ -104,6 +104,11 @@ describe('phoneChapters (the real README and parts list)', () => {
     expect(chapter?.blocks).toEqual([{ tag: 'ul', items: [[{ tag: 'strong', kids: ['Fit the cover.'] }], [{ tag: 'em', kids: ['Test the dial.'] }]] }]);
   });
 
+  it('does not end a clause at punctuation inside inline code', () => {
+    const [chapter] = phoneChapters('# Kit\nFit the cover. Run `npm run build; echo done`.', '');
+    expect(chapter.blocks).toEqual([{ tag: 'p', kids: ['Fit the cover.'] }]);
+  });
+
   it('keeps builder guidance in a table cell that also mentions a tool', () => {
     const [chapter] = phoneChapters('# Kit\nCheck | Result | Tool\n---|---|---\nDial | Adjust the spring; run picsim.py. | shell.ts', '');
     expect(chapter.blocks[0]).toMatchObject({ tag: 'table', rows: [[['Dial'], ['Adjust the spring.'], []]] });
