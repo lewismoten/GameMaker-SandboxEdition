@@ -6,7 +6,7 @@
 import type { Result, StarterBot } from '../../kit/starter/bot';
 import { ORIGIN } from '../../kit/starter/map';
 import { L0, L1, L2, L4 } from '../src/levels';
-import { BIG1, BIG2, BIG3, BOT, BOT_SCORE, COTTAGE, POP_SCORE, SHED, STAR, STAR_LIFE, STAR_SPEED, TOWER } from '../src/monsters';
+import { BIG1, BIG2, BIG3, BOT, BOT_SCORE, COTTAGE, FAKE, FAKE_LIFE, POP_SCORE, SHED, STAR, STAR_LIFE, STAR_SPEED, TOWER } from '../src/monsters';
 import { GATE_STARS, PICK_SCORE } from '../src/pickStar';
 import { KEYS } from '../../kit/starter/blocks';
 import { SCAN_JUMP, SCAN_THROW } from '../src/hero';
@@ -35,6 +35,9 @@ export function foes(bot: StarterBot, ...n: number[]): number[] {
 /** Ticks a star lives and the sparkle after it, so a throw has finished by then. */
 const THROW_WATCH = 45;
 
+/** Ticks a fake star (a popped bot's replacement) was seen during the current throw's watch. */
+let fakeTicks = 0;
+
 /** Presses Enter like a person (a tap), then waits for the star to land or fizzle. */
 async function throwStar(bot: StarterBot, what: string, checkRange = false): Promise<void> {
   bot.sim.press(SCAN_THROW);
@@ -46,12 +49,28 @@ async function throwStar(bot: StarterBot, what: string, checkRange = false): Pro
     for (let t = 0; t < THROW_WATCH; t++) {
       farthest = Math.max(farthest, ...foes(bot, STAR));
       await must(bot, bot.tick(), 'watching the star');
+      if (foes(bot, FAKE).length) fakeTicks++;
     }
     // The final tick replaces the star with its sparkle before the route samples its position.
     const range = STAR_SPEED * (STAR_LIFE - 1);
     if (farthest - origin < range) throw new Error(`The star flew ${farthest - origin} pixels, expected at least ${range}`);
-  } else await must(bot, bot.wait(THROW_WATCH), 'watching the star');
+  } else
+    for (let t = 0; t < THROW_WATCH; t++) {
+      await must(bot, bot.tick(), 'watching the star');
+      if (foes(bot, FAKE).length) fakeTicks++;
+    }
   bot.say(`threw a star ${what}, score ${bot.sim.ci.score}`);
+}
+
+/** A popped bot leaves one fake star: seen for its whole lifetime (the throw's watch may end first), then gone. */
+async function fakeCheck(bot: StarterBot, what: string): Promise<void> {
+  for (let t = 0; t < FAKE_LIFE + 6 && foes(bot, FAKE).length; t++) {
+    await must(bot, bot.tick(), 'watching the fake star');
+    fakeTicks++;
+  }
+  if (foes(bot, FAKE).length) throw new Error(`${what}: the fake star never faded (seen ${fakeTicks} ticks)`);
+  if (fakeTicks < FAKE_LIFE - 3 || fakeTicks > FAKE_LIFE + 3)
+    throw new Error(`${what}: the fake star was seen ${fakeTicks} ticks, expected about ${FAKE_LIFE}`);
 }
 
 const countAll = (bot: StarterBot, kinds: number[]) => foes(bot, ...kinds).length;
@@ -71,8 +90,12 @@ async function popWhenNear(bot: StarterBot, kinds: number[], what: string, lo = 
   for (let tries = 0; tries < 400; tries++) {
     const x = bot.px.x;
     if (foes(bot, ...kinds).some((f) => f - x >= lo && f - x <= hi)) {
+      fakeTicks = 0;
       await throwStar(bot, what);
-      if (countAll(bot, kinds) < before) return;
+      if (countAll(bot, kinds) < before) {
+        if (kinds.includes(BOT)) await fakeCheck(bot, what);
+        return;
+      }
     } else await must(bot, bot.wait(3), 'waiting for one to come by');
   }
   throw new Error(`${what}: never popped one`);
