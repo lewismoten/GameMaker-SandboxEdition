@@ -82,6 +82,7 @@ const { openBoxViewer, boxModel } = await import('./boxViewer');
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(drawBox).mockReset();
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() });
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
   vi.stubGlobal(
@@ -165,4 +166,35 @@ it('does not return a viewer page when a pending step finishes after disposal', 
   pending.resolve(faces());
   expect(await stepping).toBeUndefined();
   expect(active.size).toBe(0);
+});
+
+it('can activate the same shelf button again after both renders fail before intersection', async () => {
+  vi.mocked(drawBox).mockResolvedValueOnce(faces()).mockResolvedValueOnce(faces());
+  const shelf = (await gameShelf(new ShelfElement() as unknown as HTMLElement, games, { insert: vi.fn() }))!;
+  const slot = (shelf.element as unknown as ShelfElement).children.flatMap((row) => row.children)[1];
+  const activate = slot.attrs.onclick as () => void;
+  vi.mocked(drawBox).mockRejectedValueOnce(new Error('cover unavailable')).mockRejectedValueOnce(new Error('box unavailable'));
+  activate();
+  await settle();
+  expect(openBoxViewer).not.toHaveBeenCalled();
+
+  const recovered = faces();
+  vi.mocked(drawBox).mockResolvedValueOnce(faces()).mockResolvedValueOnce(recovered);
+  activate();
+  await settle();
+  expect(vi.mocked(openBoxViewer).mock.calls[0]?.[1]).toBe(recovered);
+  shelf.dispose();
+});
+
+it('keeps the current viewer page when the next box cannot render', async () => {
+  vi.mocked(drawBox).mockResolvedValueOnce(faces()).mockResolvedValueOnce(faces());
+  const shelf = (await gameShelf(new ShelfElement() as unknown as HTMLElement, games, { insert: vi.fn(), restore: 'one' }))!;
+  await settle();
+  const actions = vi.mocked(openBoxViewer).mock.calls[0][2];
+  vi.mocked(drawBox).mockRejectedValueOnce(new Error('cover unavailable')).mockRejectedValueOnce(new Error('box unavailable'));
+  await expect(actions.step!(1)).resolves.toBeUndefined();
+  const recovered = faces();
+  vi.mocked(drawBox).mockResolvedValueOnce(faces()).mockResolvedValueOnce(recovered);
+  expect((await actions.step!(1))?.faces).toBe(recovered);
+  shelf.dispose();
 });
