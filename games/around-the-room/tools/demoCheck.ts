@@ -7,7 +7,13 @@ import { parseRecording } from '@lewismoten/gamemaker-sandbox-engine/formats/rec
 import { encodeKeys } from '../../../web/src/walkthrough/format';
 import { replay } from '../../kit/walkthrough';
 
-const keys = parseRecording(new Uint8Array(readFileSync(new URL('../disk/demo.rec', import.meta.url)))).slice(0, -2); // without the Esc
+const recorded = parseRecording(new Uint8Array(readFileSync(new URL('../disk/demo.rec', import.meta.url))));
+const ending = recorded.slice(-2).map((k) => k.key);
+if (ending.join(' ') !== '1 129') {
+  console.error(`demoCheck: expected the recording to end with Esc pressed and released (1 129); got ${ending.join(' ')}`);
+  process.exit(1);
+}
+const keys = recorded.slice(0, -2); // without the Esc
 const r = await replay(
   'around-the-room',
   {
