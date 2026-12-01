@@ -110,6 +110,23 @@ it('switches between DOS input and native toolbar navigation', async () => {
     expect(await shiftF6(true)).toEqual({ prevented: true, onCanvas: true });
     expect(await shiftF6(false)).toEqual({ prevented: true, onCanvas: false });
     expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
+    // toolbar -> game, then Meta comes up before F6: the next F6 repeat targets the canvas without
+    // metaKey and must not reach the engine's key queue or wake a pending key wait
+    await page.evaluate(
+      'fixture.keyboard.typed.length = 0; fixture.wait.done = false; void fixture.machine.pauseTimeKey().then(() => { fixture.wait.done = true; })',
+    );
+    await page.keyboard.down('Meta');
+    await page.keyboard.down('F6');
+    expect(await page.locator('canvas:focus').count()).toBe(1);
+    await page.keyboard.up('Meta');
+    await page.keyboard.down('F6'); // auto-repeat of the held F6, Meta already up
+    await page.keyboard.up('F6');
+    expect(await page.evaluate('fixture.keyboard.typed.length')).toBe(0);
+    expect(await page.evaluate('fixture.wait.done')).toBe(false);
+    expect(await page.locator('canvas:focus').count()).toBe(1);
+    await page.keyboard.press('Meta+F6');
+    expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
+    await page.keyboard.press('Meta+F6');
     const custom = await page.evaluate(`(() => {
       const costs = { ...fixture.speed.slowPc, tickMs: 6 };
       const speed = { slowPc: costs };
