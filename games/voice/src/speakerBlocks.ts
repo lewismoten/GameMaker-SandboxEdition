@@ -6,6 +6,12 @@
 //   lower     the same speaker, but its counter goes DOWN by one (counter 23): the other sound,
 //             the "a counter went down" one, so a different voice. It becomes `hush` as well.
 //   hush      the horn without its waves: nothing more to say.
+//   farewell  level 3's speaker: it looks like `speaker` and plays its counter's voice too, but
+//             becomes `sounding`, so a player with the sound off can see how long the line lasts.
+//   sounding  `hush` that gives birth to the `waves` monster (waves.ts) on the next game
+//             tick, then becomes `hush` itself as the hero is still touching it. Background blocks
+//             animate on the scene's clock, from when it starts; a monster's lifetime starts when
+//             it is born, so only a monster can show a span that starts at a touch.
 import { outline } from '@lewismoten/gamemaker-sandbox-tools/kit/blit';
 import { Pixels } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
 import { PULL, type Book } from '../../kit/starter/book';
@@ -31,19 +37,22 @@ function horn(pal: Pal, waves: boolean, tint: 'gold' | 'stone'): Pixels {
     p.set(6 + x, top, metal[4]);
   }
   p.rect(13, 3, 1, 12, metal[1]);
-  if (waves) {
-    const w = pal.c('white', 3);
-    for (const [x, r] of [
-      [15, 3],
-      [17, 5],
-    ] as const) {
-      for (let dy = -r; dy <= r; dy++) {
-        const dx = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)) * 0.45);
-        p.set(x + dx - 1, 9 + dy, w);
-      }
+  if (waves) drawWaves(p, pal);
+  return outline(p, pal.c('ink', 0), { transparent: skyOf(pal) });
+}
+
+/** The horn's two sound waves, `out` pixels further from its mouth (the waves monster pulses them). */
+export function drawWaves(p: Pixels, pal: Pal, out = 0): void {
+  const w = pal.c('white', 3);
+  for (const [x, r] of [
+    [15, 3],
+    [17, 5],
+  ] as const) {
+    for (let dy = -r; dy <= r; dy++) {
+      const dx = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)) * 0.45);
+      p.set(x + dx - 1 + out, 9 + dy, w);
     }
   }
-  return outline(p, pal.c('ink', 0), { transparent: skyOf(pal) });
 }
 
 /** Adds the speaker blocks to `book` (after addStarterBlocks and the signs). */
@@ -52,4 +61,6 @@ export function addSpeakerBlocks(book: Book, pal: Pal): void {
   book.add('hush', horn(pal, false, 'stone'), air);
   book.add('speaker', horn(pal, true, 'gold'), { ...air, effect: HEARD, eamt: 1, touch: 'hush' });
   book.add('lower', horn(pal, true, 'gold'), { ...air, effect: SPOKEN, eamt: -1, touch: 'hush' });
+  book.add('sounding', horn(pal, false, 'stone'), { ...air, touch: 'hush' });
+  book.add('farewell', horn(pal, true, 'gold'), { ...air, effect: HEARD, eamt: 1, touch: 'sounding' });
 }

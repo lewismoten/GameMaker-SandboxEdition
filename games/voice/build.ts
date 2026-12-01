@@ -29,6 +29,7 @@ import { TITLE, buildGame } from './src/game';
 import { HERO_HIT_POINTS, HERO_LIVES } from './src/hero';
 import { buildLevels } from './src/levels';
 import { HEARD, SPOKEN } from './src/speakerBlocks';
+import { addWaveBlocks, addWavesMonster, finishWaveBlocks } from './src/waves';
 import { song } from './src/song';
 import { CREDITS, HOWTO, LOST, STORY, WON } from './src/text';
 
@@ -38,16 +39,21 @@ const disk = new Disk(join(here, 'disk'));
 const { book, pal, levels } = buildLevels();
 const heroBlocks = buildHeroBlocks(pal);
 const monsterBlocks = buildMonsterBlocks(pal);
+addWaveBlocks(monsterBlocks, pal);
 const hero = heroPicture(heroBlocks, 'stand.top', 'stand');
 const cheer = heroPicture(heroBlocks, 'cheer.top', 'jump');
 // a speaker as a picture to stand in the title
 const crate = heroPicture(book, 'sky', 'speaker').map((_x, _y, c) => (c === skyOf(pal) ? 255 : c));
 
-// the game's shared data: one block set, one palette, one hero, an (empty) set of monsters, one song
+// the game's shared data: one block set, one palette, one hero, a set of monsters (only level 3's sound waves appear), one song
 disk.put('vo.pal', serializePalette(pal.pal));
-disk.put('vo.bbl', serializeBlocks(book.finish()));
+const blocks = book.finish();
+finishWaveBlocks(blocks, book);
+disk.put('vo.bbl', serializeBlocks(blocks));
 disk.put('vo.mbl', serializeBlocks(monsterBlocks.finish()));
-disk.put('vo.mon', serializeMonsters(buildMonsters(monsterBlocks)));
+const monsters = buildMonsters(monsterBlocks);
+addWavesMonster(monsters, monsterBlocks);
+disk.put('vo.mon', serializeMonsters(monsters));
 disk.put('hero.cbl', serializeBlocks(heroBlocks.finish()));
 const heroChar = buildHero(heroBlocks, { heldRise: { push: 12 } });
 heroChar.meter[KEYS] = INF_REPEAT; // no keys in this game
