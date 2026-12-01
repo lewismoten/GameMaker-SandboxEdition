@@ -171,6 +171,12 @@ describe('achievements catalog', () => {
     expect(shownText(egg, true).title).toBe(egg.title);
   });
 
+  it('keeps the breed and adventure count out of the locked egg-teddy hint', () => {
+    const { desc } = shownText(achievementById('egg-teddy')!, false);
+    expect(desc).not.toMatch(/\bcorgis?\b/i);
+    expect(desc).not.toMatch(/\b(?:three|3)\b/i);
+  });
+
   it('names no game kept out of sight', () => {
     // every games/<id> whose about.json says "secret": true: neither its id nor its title may appear
     const root = join(__dirname, '../../../games');
