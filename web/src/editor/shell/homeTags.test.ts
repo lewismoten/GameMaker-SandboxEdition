@@ -34,7 +34,7 @@ it.each([true, false])('validates the saved tag only after loading (matching gam
   box.fire('focusin');
   box.fire('pointerdown');
   filters.readTags();
-  await vi.waitFor(() => expect(select).toHaveBeenCalledWith('imported'));
+  await vi.waitFor(() => expect(select).toHaveBeenCalledWith('imported'), { interval: 1 });
   expect(tagShown('platform')).toBe(!matching);
   if (matching) expect(tagShown('maze')).toBe(true);
   const options = box.children.find((el) => el.tag === 'select')!.children;

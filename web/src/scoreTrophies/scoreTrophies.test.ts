@@ -98,7 +98,7 @@ describe('only real play of a catalog game counts', () => {
     expect(scoreHook('project:abc')).toBeUndefined();
     expect(scoreHook('bundle:teddy')).toBeUndefined();
     scoreHook('game:teddy')!(1234, 'lost', 234);
-    await vi.waitFor(async () => expect(await loadScores()).toEqual({ best: { teddy: 1234 }, total: 234, plays: 1 }));
+    await vi.waitFor(async () => expect(await loadScores()).toEqual({ best: { teddy: 1234 }, total: 234, plays: 1 }), { interval: 1 });
   });
 });
 

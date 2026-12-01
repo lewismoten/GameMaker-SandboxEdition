@@ -30,7 +30,7 @@ it.each([
   try {
     process.argv = ['node', 'fuzzFiles.ts', '--type', 'gam', ...args];
     await import('./fuzzFiles');
-    await vi.waitFor(() => expect(error.mock.calls.length + exit.mock.calls.length).toBeGreaterThan(0));
+    await vi.waitFor(() => expect(error.mock.calls.length + exit.mock.calls.length).toBeGreaterThan(0), { interval: 1 });
     expect(error).toHaveBeenCalledWith(expect.stringMatching(diagnostic));
     expect(process.exitCode).toBe(1);
     expect(log.mock.calls.flat().join(' ')).not.toContain('No problems.');

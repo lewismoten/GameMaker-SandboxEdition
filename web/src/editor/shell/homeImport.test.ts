@@ -80,7 +80,7 @@ it('shows both colliding loose MAP paths in the No game found dialog without cre
       return file;
     });
     const importing = importPicked(nav, files);
-    await vi.waitFor(() => expect(modal).toHaveBeenCalledWith('No game found', expect.any(Function)));
+    await vi.waitFor(() => expect(modal).toHaveBeenCalledWith('No game found', expect.any(Function)), { interval: 1 });
     const dialog = doc.body.children.at(-1)!;
     expect(dialog.open).toBe(true);
     const paragraphs = dialog.children.filter((el) => el.tag === 'p').map((el) => el.children[0].textContent);
@@ -190,7 +190,7 @@ it.each([
     const data = name === 'disk.zip' ? await createZip([{ name: 'LEVEL.GAM', data: serializeGame(game) }]) : new Uint8Array(32);
     const refresh = vi.fn();
     const work = importPicked(nav, [new File([Uint8Array.from(data)], name)], refresh, panel);
-    await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(save).toHaveBeenCalledOnce(), { interval: 1 });
     const dialog = doc.body.children.find((el) => el.tag === 'dialog')!;
     if (action === 'Escape') dialog.fire('cancel');
     else dialog.children[0].children[1].fire('click');
@@ -234,7 +234,7 @@ it('tells a save failure in a toast after the panel was closed while saving', as
     const data = await createZip([{ name: 'LEVEL.GAM', data: new Uint8Array(32) }]);
     const refresh = vi.fn();
     const work = importPicked(nav, [new File([Uint8Array.from(data)], 'disk.zip')], refresh, panel);
-    await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(save).toHaveBeenCalledOnce(), { interval: 1 });
     const dialog = doc.body.children.find((el) => el.tag === 'dialog')!;
     dialog.fire('cancel');
     expect(dialog.open).toBe(false);
