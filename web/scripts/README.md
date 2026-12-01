@@ -430,6 +430,7 @@ Run selected files with `npx vitest run scripts/<file>.test.ts`. Browser tests u
 - `cydReplay.test.ts` — replays a built walkthrough and measures landings and jump timing slack.
 - `cydScore.test.ts` — checks the CYD scoring penalties, missing inputs and provisional results.
 - `deskTargetSizes.test.ts` — measures the desk controls’ rendered hit targets.
+- `deskTouchTargets.test.ts` — on a phone's touch screen at 390, 375 and 360 px, each small desk control's hit area is 44 px tall, as wide as its neighbors allow.
 - `dialogAccessibility.test.ts` — checks shared modal names against visible headings.
 - `dialogLayouts.test.ts` — checks the Community proposal form and the speaker-enabled sound effect footer on narrow phones.
 - `dialogTargets.test.ts` — checks visible dialog controls’ hit targets.

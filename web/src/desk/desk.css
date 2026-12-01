@@ -2039,3 +2039,49 @@
 .desk.rl-dark[data-zoom='false'][data-power='on'] .crt {
   --glow-a: 0.75;
 }
+
+/* On a touch screen the case and monitor controls take a 44px tall hit area round the same
+   drawing (the project's touch rule), as wide as 44px where their neighbors leave room; where they
+   sit closer (Turbo and Reset, the chin buttons), each hit area reaches its neighbor's. The
+   modem's speed button grows up, over the part of the monitor chin the modem hides, and
+   leaves the dial below it. Screenshot stays close on its left, by the degauss plate; Enlarge
+   reaches 22px right of its center. The degauss plate keeps its 25px: on a phone the modem
+   and the chin buttons cover most of it, and lifting it over them would change the drawing.
+   Insets count from inside each button's 1px border. */
+@media (any-pointer: coarse) {
+  .case button.case-btn,
+  .mhz,
+  .monitor .enlarge {
+    z-index: 1;
+  }
+
+  .case button.case-btn.round::before {
+    inset: -11px -9px;
+  }
+
+  .case button.case-btn.power::before {
+    inset: -13px -7px;
+  }
+
+  .mhz {
+    position: relative;
+  }
+
+  .mhz::before,
+  .modem-speed::before {
+    content: '';
+    position: absolute;
+  }
+
+  .mhz::before {
+    inset: -7px 0;
+  }
+
+  .modem-speed::before {
+    inset: -20px -1px -1px;
+  }
+
+  .monitor .enlarge::before {
+    inset: -11px -10px -11px -5px;
+  }
+}
