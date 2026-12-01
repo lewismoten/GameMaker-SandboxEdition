@@ -201,9 +201,6 @@
   .snd-item button.snd-col {
     min-height: 44px;
   }
-  .snd-top {
-    row-gap: 8px;
-  }
   .snd-fit-option {
     min-height: 44px;
     align-items: center;

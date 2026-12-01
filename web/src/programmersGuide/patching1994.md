@@ -1059,8 +1059,8 @@ Timer ticks a scroll move is spread over
 
 | Offset | Width | Stock bytes | Allowed |
 | ------ | ----- | ----------- | ------- |
-| 12B8Eh | 2     | 06 00       | 1–60    |
-| 12BA0h | 2     | 06 00       | 1–60    |
+| 12B8Eh | 2     | 06 00       | 2–60    |
+| 12BA0h | 2     | 06 00       | 2–60    |
 
 **play.fadeSteps** — gameplay: Fade length. Experimental. Stock: 65.
 

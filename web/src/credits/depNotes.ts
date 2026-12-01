@@ -12,6 +12,7 @@ export const DEP_NOTES: Record<string, string> = {
   '@types/node': 'Type descriptions of Node.js, for the build scripts and tests.',
   'playwright-core': 'Drives a headless Chrome for the tour check (npm run tour:check).',
   'axe-core': 'Finds accessibility problems on the pages the tour check plays (npm run tour:check).',
+  parse5: 'Reads the built pages as HTML without running them, for the SEO audit.',
   prettier: 'Lays out the code the same way everywhere (npm run format).',
   eslint: 'Checks the code for likely mistakes (npm run lint).',
   '@eslint/js': 'ESLint’s recommended JavaScript rules.',

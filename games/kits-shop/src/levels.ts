@@ -96,7 +96,7 @@ function shop(book: Book, pal: Pal, signs: Record<SignName, Sign>): StarterMap {
   ]);
   g.put(1, 6, 'b');
   for (const x of [12, 23, 52]) g.put(x, GROUND - 1, 'b');
-  for (const x of [8, 17, 46]) g.put(x, GROUND - 1, 'f');
+  for (const x of [8, 17, 53]) g.put(x, GROUND - 1, 'f');
   const rows = g.rows();
   const m = cash(new StarterMap(book, rows), rows);
   // the building: a dim brick wall behind the stalls, an awning across the front, the roof's edge, two windows and the SHOP board over the doorway
