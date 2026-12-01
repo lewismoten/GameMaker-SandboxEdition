@@ -149,14 +149,15 @@ export function loadCourier(): Courier {
   }
 }
 
-export function saveCourier(c: Courier): boolean {
+/** Trip changes require a saved copy; mail and stamps may stay for this visit after a failed write. */
+export function saveCourier(c: Courier, keepUnsaved = true): boolean {
   const snapshot = JSON.stringify({ ...c, welcomed: c.welcomed.slice(-REPLAY_LIMIT), hosted: c.hosted.slice(-REPLAY_LIMIT) });
   try {
     localStorage.setItem(KEY, snapshot);
     unsavedCourier = undefined;
   } catch {
     // storage blocked or full: the letter is kept for this visit only
-    unsavedCourier = snapshot;
+    if (keepUnsaved) unsavedCourier = snapshot;
     return false;
   }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(COURIER_CHANGED));
