@@ -334,6 +334,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed and tested fallback folder names on the Sample CD.
 - OpenAI Codex corrected the Course 1 figure output path in the script guide and wrote its regression test.
 - OpenAI Codex (gpt-6.2-astra) clarified the script guide's path conventions and extended the regression test.
+- OpenAI Codex (gpt-6.1-sol) fixed and tested the script guide checks for LF and CRLF checkouts.
 - OpenAI Codex fixed and tested circular slide list handling in Pocket Player exports.
 - OpenAI Codex fixed and tested Color help subscription cleanup and course poster PNG encoding.
 - OpenAI Codex fixed and tested viewport clipping for desk screenshots.
