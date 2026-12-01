@@ -2,7 +2,7 @@
 import type { StarterBot } from './bot';
 import { SCAN } from './ids';
 
-export async function checkEntranceWalk(bot: StarterBot, left: number, right: number): Promise<void> {
+export async function checkEntranceWalk(bot: StarterBot, left: number, right: number, expectedY?: number): Promise<void> {
   for (const [dir, column] of [
     ['left', left],
     ['right', right],
@@ -16,5 +16,7 @@ export async function checkEntranceWalk(bot: StarterBot, left: number, right: nu
     bot.sim.release(SCAN[dir]);
     const landed = await bot.land();
     if (landed || Math.abs(bot.px.x - goal) > 6) throw new Error(`Entrance walk ${dir} to column ${column} stopped at x=${bot.px.x}: ${landed ?? 'blocked'}`);
+    if (expectedY !== undefined && bot.px.y !== expectedY)
+      throw new Error(`Entrance walk ${dir} to column ${column} landed at y=${bot.px.y}, expected ${expectedY}`);
   }
 }
