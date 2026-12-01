@@ -48,9 +48,9 @@ export const ANIMATION: Course = {
         },
         {
           fig: 'anim-water',
-          alt: 'Top: four blocks of blue water with a wave crest and a white glint on top, the crest moving a quarter of a wave to the right in each block. Bottom: six water blocks in a row, in the order one, two, three, four, one, two, forming a continuous rolling wave with no join between blocks.',
+          alt: 'Four water blocks across the top show a white glint moving left along with the blue wave. Below, six copies of the first block touch edge to edge, with one glint on each wave.',
           caption:
-            'Top: four frames, each 5 pixels further along. Bottom: the frames laid in a row, then the ring starting again. The wave runs on across every join.',
+            'Read the top row from left to right. The wave moves 5 pixels left each frame and wraps around. The bottom row shows one moment on the map. Repeat the same frame and the wave continues across every join.',
         },
         {
           p: 'The same rule makes water tile. The wave goes up and down by the same amount at the left and right edges of the block, so a row of water blocks is one long wave. Move the whole block by whole pixels and every frame keeps that edge.',

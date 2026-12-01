@@ -36,13 +36,11 @@ const water = (shift: number): Pixels => {
 };
 function figWater(): void {
   const frames = [0, 5, 10, 15].map(water);
-  const loop = new Pixels(20 * 6, 20, C.sky);
-  [0, 1, 2, 3, 0, 1].forEach((f, i) => loop.blit(frames[f], i * 20, 0));
-  const same = new Pixels(20 * 5, 20, C.sky);
-  for (let i = 0; i < 5; i++) same.blit(frames[0], i * 20, 0);
-  const out = new Pixels(Math.max(frames.length * 24 - 4, loop.w), 20 + 20 + 12, C.bg);
+  const same = new Pixels(20 * 6, 20, C.sky);
+  for (let x = 0; x < same.w; x += 20) same.blit(frames[0], x, 0);
+  const out = new Pixels(same.w, 20 + 20 + 12, C.bg);
   out.blit(strip(frames, 4), 0, 0);
-  out.blit(loop, 0, 32);
+  out.blit(same, 0, 32);
   writePng(`${OUT}anim-water.png`, out, kitPal, 4);
   console.log(
     'water: frames distinct',
@@ -71,10 +69,7 @@ function torch(frame: number): Pixels {
 }
 function figTorch(): void {
   const frames = [0, 1, 2, 3].map(torch);
-  const wall = new Pixels(20 * 4, 20, C.bg);
-  [0, 1, 2, 3].forEach((f, i) => wall.blit(frames[f], i * 20, 0));
   writePng(`${OUT}anim-torch.png`, strip(frames, 4), kitPal, 4);
-  void wall;
 }
 
 /** Pictures side by side with a gap and an arrow between, on a copy of `palBytes` with two unused entries set to gray and white. */

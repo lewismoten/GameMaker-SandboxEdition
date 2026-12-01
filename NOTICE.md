@@ -1970,3 +1970,5 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - **Pocket host segment timing (November 30, 2026)**: OpenAI Codex (GPT-6) confirmed the scene-clock reset, fixed pending walkthrough key timing and wrote the regression test. No third-party material was added.
 - **Exit-tick voice reads (November 30, 2026)**: OpenAI Codex (gpt-6.1-sol) fixed pending slow-PC voice reads at scene exit and wrote the fake-clock regression tests.
 - **Pocket level color check (November 30, 2026)**: OpenAI Codex (GPT-6.2 Astra) connected the host check to the firmware renderer and wrote the byte-order regression test. Claude Sonnet 5.5 (Anthropic) later made the check compare exact RGB565 words, run the firmware's own palette refresh, byte-swap setting and off-origin redraws, and added the regression tests.
+
+- OpenAI Codex (GPT-6) corrected the block animation lesson’s water figure and descriptions, removed the unused torch wall, and tested the rendered tiles and figure generator.
