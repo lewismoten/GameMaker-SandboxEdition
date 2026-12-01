@@ -12,6 +12,6 @@ Print layout is in real inches (`mugLayout.ts`, `mugSizes.ts`); keep sizes true 
 
 Must not: be imported from outside `desk/` except through the dynamic load of `desk/desk.ts` (the desk is its own chunk), and never from `dos.html` or `retro/` (`dosPage/boundary.test.ts`).
 
-Tests: `gameBadge.test.ts`, `mug3d.test.ts`, `mugArtList.test.ts`. The image-based badge tests in `gameBadge.test.ts` are skipped when their required built game disks are absent; a passing run without those fixtures does not check the badge images.
+Tests: `gameBadge.test.ts`, `mug3d.test.ts`, `mugArtList.test.ts`. Each image-based badge test in `gameBadge.test.ts` is skipped when the built game disks it reads are absent; a passing run without those fixtures does not check those badge images. The tests that need no disk (the lettering scale, the crop, the ink mask) always run.
 
 Check: `cd web && npx vitest run src/desk/mug`; look at the badges at 1x and zoomed, as a stranger would.
