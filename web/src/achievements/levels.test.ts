@@ -1,7 +1,10 @@
 // Leveled achievements: each level is an achievement of its own (so it counts in every total), the old tier ids
 // are kept as levels, levels rise in goal, standing and next goal come from the record, count levels read the
 // distinct listed games in it, and an older record (before levels existed) merges and reads cleanly.
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { cdCatalog, type CdCatalogEntry } from '../../scripts/cdGames';
+import { isSpecialGame } from '../project/special';
 
 const saves: Record<string, Record<string, Uint8Array>> = {};
 vi.mock('../project/storage', () => ({
@@ -60,6 +63,10 @@ describe('level families', () => {
 describe('count levels', () => {
   const listed = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `g${i}`, gam: `g${i}.gam` })) as never[];
 
+  it.each(COUNT_LEVELS['games-finished'].goals)('describes finishing %i different listed games', (count) => {
+    expect(achievementById(`games-finished-${count}`)?.desc).toBe(`Finished ${count} different listed games.`);
+  });
+
   it('unlock in order as distinct listed games are played, ignoring unlisted ones', async () => {
     await loadAchievements();
     for (const id of ['g0', 'g1', 'g2', 'g2', 'unlisted']) await remember('played', id);
@@ -75,8 +82,24 @@ describe('count levels', () => {
     expect(goalTargets(listed(12), 'sandbox')).toEqual([]);
   });
 
-  it('goals are reachable with the games the site lists', () => {
-    for (const { goals } of Object.values(COUNT_LEVELS)) expect(Math.max(...goals)).toBeLessThanOrEqual(25);
+  type Game = Pick<CdCatalogEntry, 'id' | 'gam' | 'walkthrough'>;
+  function availableGames(catalog: readonly Game[], family: keyof typeof COUNT_LEVELS): number {
+    const eligible = catalog.filter((game) => game.gam && (family !== 'walks-watched' || game.walkthrough));
+    return new Set(eligible.map((game) => game.id)).size;
+  }
+
+  it('has enough listed games for every count milestone with the secret gates closed and no Specials available', () => {
+    const catalog = cdCatalog(resolve(__dirname, '../../../cd')).filter((game) => !isSpecialGame(game));
+    for (const family of ['games-played', 'games-finished', 'walks-watched'] as const) {
+      expect(availableGames(catalog, family)).toBeGreaterThanOrEqual(Math.max(...COUNT_LEVELS[family].goals));
+    }
+  });
+
+  it('falls one game short of the top watched milestone when a walkthrough repeats', () => {
+    const goal = Math.max(...COUNT_LEVELS['walks-watched'].goals);
+    const games = Array.from({ length: goal - 1 }, (_, i) => ({ id: `g${i}`, gam: 'game.gam', walkthrough: 'walkthrough.json' }));
+    const catalog = [...games, games[0], { id: 'no-recording', gam: 'game.gam' }, { id: 'no-game', gam: null, walkthrough: 'walkthrough.json' }];
+    expect(availableGames(catalog, 'walks-watched')).toBe(goal - 1);
   });
 });
 
