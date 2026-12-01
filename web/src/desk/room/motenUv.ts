@@ -25,10 +25,10 @@ export function motenUv(desk: HTMLElement): () => void {
     // The picture the poster already shows (the AVIF or WebP it hangs as, 256 or 512 px across),
     // once it has loaded: the full-size JPEG is 96 KB more, for a poster 230 px across on the desk.
     const shown = poster.querySelector('img');
-    const start = () => (img.src = shown?.currentSrc || SRC);
+    const start = () => (img.src = (shown?.naturalWidth && shown.currentSrc) || SRC);
     if (shown && !shown.complete) {
       shown.addEventListener('load', start, { once: true });
-      shown.addEventListener('error', start, { once: true });
+      shown.addEventListener('error', () => (img.src = SRC), { once: true });
     } else start();
   };
   const watch = new MutationObserver(make);

@@ -107,11 +107,11 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
       releaseUv(old);
     }
   };
-  const complete = new Map<string, Promise<BoxFaces | undefined>>();
+  const complete = new Map<string, Promise<void>>();
   const whole = new Set<string>();
   const covered = new Set<string>();
-  const completed = (g: CatalogEntry): Promise<BoxFaces | undefined> => {
-    if (gone) return Promise.resolve(undefined);
+  const completed = async (g: CatalogEntry): Promise<BoxFaces | undefined> => {
+    if (gone) return undefined;
     let p = complete.get(g.id);
     if (!p) {
       // the cover first; not for the box already drawn with it (the one face out as the shelf went up)
@@ -138,20 +138,23 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
               releaseFaces(f);
               releaseUv(f);
             }
-            return undefined;
+            return;
           }
-          if (!f) return faces.get(g.id);
+          if (!f) {
+            if (!faces.has(g.id)) complete.delete(g.id);
+            return;
+          }
           whole.add(g.id);
           releaseFacesOf(g.id);
           faces.set(g.id, f);
           uvGame(f, g);
           slots.get(g.id)?.replaceChildren(boxModel(f));
           glow(g.id);
-          return f;
         });
       complete.set(g.id, p);
     }
-    return p;
+    await p;
+    return faces.get(g.id);
   };
 
   const face = (id: string) => {
@@ -165,8 +168,7 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
   };
 
   const onShelf = () => games.filter((g) => slots.has(g.id));
-  const page = (g: CatalogEntry): BoxViewerPage => {
-    const f = faces.get(g.id)!; // taken down only after completed(), which sets them
+  const page = (g: CatalogEntry, f: BoxFaces): BoxViewerPage => {
     // the manual or a piece of paper read from the box: put it down and the box is back in hand
     const read =
       g.original?.manual && hooks.manual
@@ -193,10 +195,10 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
           if (list.length < 2) return undefined;
           const i = list.findIndex((x) => x.id === front);
           const next = list[(i + dir + list.length) % list.length];
+          const nextFaces = await completed(next);
+          if (gone || !nextFaces) return undefined;
           face(next.id);
-          await completed(next);
-          if (gone) return undefined;
-          return page(next);
+          return page(next, nextFaces);
         },
       },
     };
@@ -204,9 +206,9 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
   const open = async (g: CatalogEntry, restored?: { turn?: BoxTurn }) => {
     if (gone) return;
     face(g.id);
-    await completed(g);
-    if (gone) return;
-    const p = page(g);
+    const f = await completed(g);
+    if (gone || !f) return;
+    const p = page(g, f);
     void openBoxViewer(p.entry, p.faces, p.actions, { id: g.id, restored: !!restored, turn: restored?.turn });
   };
 
