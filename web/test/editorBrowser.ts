@@ -40,10 +40,10 @@ export async function editorBrowser() {
     const dir = resolve(root, 'packages', name);
     const pkg = JSON.parse(readFileSync(resolve(dir, 'package.json'), 'utf8')) as {
       name: string;
-      exports: Record<string, { 'gamemaker-source'?: string }>;
+      exports: Record<string, { 'gamemaker-source'?: string } | null>;
     };
     return Object.entries(pkg.exports).flatMap(([key, entry]) =>
-      entry['gamemaker-source']
+      entry?.['gamemaker-source']
         ? [
             {
               find: new RegExp('^' + (key === '.' ? pkg.name : pkg.name + key.slice(1)) + '$'),
