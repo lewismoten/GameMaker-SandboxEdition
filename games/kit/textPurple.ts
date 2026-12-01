@@ -137,6 +137,8 @@ interface Walk {
   want: RGB;
   chosen: boolean;
   out: TextPurpleFinding[];
+  /** The slide lists on the path being walked: a list inside itself is skipped. */
+  active?: Set<string>;
 }
 
 /** ShowGraphic on `file`: `cols` is the NewCols passed in (undefined: the game's `colors`). */
@@ -190,7 +192,14 @@ function walk(k: Walk, file: string, s: Screen, colors: Uint8Array, where: strin
     // A list called without NewCols makes its own (zeroed here, as the engine does).
     const c = cols ?? new Uint8Array(768);
     if (!cols) s.from = '(a zeroed list palette)';
-    for (const entry of parseSlideList(bytes)) walk(k, entry.name, s, colors, `${where}${file} > `, c);
+    const active = (k.active ??= new Set());
+    const name = file.toLowerCase();
+    active.add(name);
+    for (const entry of parseSlideList(bytes)) {
+      if (active.has(entry.name.toLowerCase())) console.warn(`textPurple: skipped a cyclic slide list: ${where}${file} > ${entry.name}`);
+      else walk(k, entry.name, s, colors, `${where}${file} > `, c);
+    }
+    active.delete(name);
   }
 }
 
