@@ -12,7 +12,21 @@ const cd = resolve(import.meta.dirname, '../../cd');
 
 const same = (a: Uint8Array, b: Uint8Array) => Buffer.compare(a, b) === 0;
 
+function expectSameParts(parts: Map<string, Uint8Array>, again: Map<string, Uint8Array>) {
+  expect([...again.keys()]).toEqual([...parts.keys()]);
+  for (const [key, part] of parts) expect(same(part, again.get(key)!), key).toBe(true);
+}
+
 describe('zipShare', () => {
+  it.each([0, 1])('rejects a second split with only %i of two parts', (count) => {
+    const parts = new Map([
+      ['a.zip', Uint8Array.of(1)],
+      ['b.zip', Uint8Array.of(2)],
+    ]);
+    const incomplete = new Map([...parts].slice(0, count));
+    expect(() => expectSameParts(parts, incomplete)).toThrow();
+  });
+
   it('splits every Starter and joins each back into its ZIP', { timeout: 120_000 }, async () => {
     const files = cdFiles(cd);
     const starters = cdCatalog(cd).filter((e) => e.series === 'starter');
@@ -38,7 +52,6 @@ describe('zipShare', () => {
     // the same input splits the same way (blob names are content hashes)
     const again = shareZips(zips);
     expect([...again.blobs.keys()]).toEqual([...blobs.keys()]);
-    const first = [...parts.values()];
-    expect([...again.parts.values()].every((p, i) => same(p, first[i]))).toBe(true);
+    expectSameParts(parts, again.parts);
   });
 });

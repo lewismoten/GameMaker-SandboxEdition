@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) fixed the Starter ZIP repeatability check and wrote the regression cases for missing parts.
 - OpenAI Codex (gpt-6.2-astra) fixed the CD demo harness’s clock and browser-global cleanup and wrote its regression tests.
 - OpenAI Codex (gpt-6.1-sol) completed the tools package’s mesh runtime entries and wrote the runtime and packed-package regression checks.
 
