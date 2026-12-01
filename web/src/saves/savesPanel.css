@@ -466,19 +466,34 @@ dialog.modal .sv-inf {
   .sv-backup-tools {
     width: 100%;
   }
-  /* the score and name boxes share the phone's width instead of pushing Name past the edge */
-  .sv-scores input[type='number'] {
-    width: 6.5em;
+}
+
+/* narrow screens: each high-score row is a grid of #, a score box wide enough for -2147483648, and a
+   name box that takes the rest; warnings go on their own line under the boxes */
+@media (max-width: 720px) {
+  .sv-scores tr {
+    display: grid;
+    grid-template-columns: 2.5em calc(11ch + 3em) minmax(0, 1fr);
+    align-items: center;
   }
-  .sv-scores input[type='text'] {
-    width: 100%;
+  .sv-scores th,
+  .sv-scores td,
+  .sv-scores tbody th {
+    width: auto;
     min-width: 0;
   }
-  .sv-scores td:has(> input[type='text']) {
+  .sv-scores input[type='number'],
+  .sv-scores input[type='text'] {
     width: 100%;
   }
-  .sv-scores td:last-child {
-    width: auto;
+  .sv-scores .sv-warn-cell,
+  .sv-scores thead th:last-child {
+    grid-column: 2 / -1;
+    padding-top: 0;
+  }
+  .sv-scores .sv-warn-cell:empty,
+  .sv-scores thead th:last-child {
+    padding: 0;
   }
 }
 
