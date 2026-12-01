@@ -46,6 +46,8 @@ export const BOT = 17;
 export const TWINK = 18;
 export const SHOOT = 19;
 export const FAKE = 20;
+/** Ticks a spam bot's fake star lasts before it fades away. */
+export const FAKE_LIFE = 18;
 export const FORK_COT = 21;
 export const FORK_TOW = 22;
 export const CONF_BIG = 23;
@@ -428,7 +430,7 @@ export function monsterSet(mb: Book): Monster[] {
   set[FORK_TOW] = lit('forktow');
   set[OLD_BIG] = lit('oldbig');
   // a popped bot leaves a dull gray fake star that fades away (no points: fake stars are worth nothing)
-  set[FAKE] = mon(anim('fake', 4), { power: 250, thru: 1, end: 18 });
+  set[FAKE] = mon(anim('fake', 4), { power: 250, thru: 1, end: FAKE_LIFE });
   set[BOT] = mon(anim('bot', 4), { power: 150, thru: 1, newmon: FAKE, upscore: BOT_SCORE }, pace(5, 1));
   // the night sky's twinkles sit still and blink; a shooting star glides down the sky and back, for looks only
   set[TWINK] = mon(anim('twk', 9), { power: 250, thru: 1 });
