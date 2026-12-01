@@ -97,7 +97,7 @@ interface Screen {
   unknown: boolean;
 }
 
-/** Display_File restores the backdrop every 16 lines. GPutChar paints only the set font bits. */
+/** Display_File restores the backdrop every 16 lines. GWrite ends a line at a NUL; GPutChar paints only the set font bits. */
 function lowestContrast(s: Screen, bytes: Uint8Array, ink: RGB) {
   const seen = new Set<number>();
   let worst: { paper: RGB; contrast: number; line: number } | undefined;
@@ -105,6 +105,7 @@ function lowestContrast(s: Screen, bytes: Uint8Array, ink: RGB) {
     const y = 40 + (i % 16) * 8;
     for (let c = 0; c < text.length; c++) {
       const code = text.charCodeAt(c);
+      if (code === 0) break; // GWrite stops at a NUL (code/GM/GRAPHC.C)
       if (code >= 128) continue;
       for (let row = 0; row < 8; row++) {
         const bits = FONT_CP437[code * 8 + row];

@@ -64,3 +64,15 @@ it('walks a list named twice side by side, which is not a cycle', () => {
     warn.mockRestore();
   }
 });
+
+it('samples nothing after a NUL, where GWrite stops drawing', () => {
+  const game = newGame();
+  game.scenes[0].files[4] = 'story.txt';
+  vi.mocked(readDisk).mockReturnValue(
+    new Map([
+      ['scene.gam', serializeGame(game)],
+      ['story.txt', new Uint8Array([0x00, 0x41])],
+    ]),
+  );
+  expect(textPurpleOfGame('sample', '.', {})).toEqual([]);
+});
