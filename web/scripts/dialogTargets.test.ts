@@ -64,6 +64,25 @@ it('keeps DOS player touch targets at least 44px in both dimensions in landscape
   }
 });
 
+// The DOS player also opens as the editor Overview's DOS player tab, outside any dialog.
+it.each([390, 375, 360])('keeps DOS player selects at least 44px tall on the Overview tab at %d px', async (width) => {
+  const page = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    await page.setContent(`<main><div class="dp"><div class="dp-main"><label>Menu color <select><option>Yellow</option></select></label></div>
+      <div class="dp-preview"><select aria-label="Screen"><option>Main menu</option></select>
+      <div class="dp-row dp-move"><label class="dp-mini">Move<select><option>Frame</option></select></label></div></div></div></main>`);
+    for (const file of ['shell/editor.css', 'editors/integrator/dosPlayer/playerPanel.css', 'shell/dialogsPhone.css', 'shell/shellTouch.css']) {
+      await page.addStyleTag({ content: readFileSync(`src/editor/${file}`, 'utf8') });
+    }
+    for (const name of ['Menu color', 'Screen', 'Move']) {
+      const box = (await page.getByRole('combobox', { name }).boundingBox())!;
+      expect.soft(Math.round(box.height), `${name} select height`).toBeGreaterThanOrEqual(44);
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 it.each([
   { width: 320, height: 568 },
   { width: 568, height: 320 },
