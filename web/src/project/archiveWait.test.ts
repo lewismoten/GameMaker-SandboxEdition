@@ -69,7 +69,7 @@ describe('archiveWait', () => {
     const a = fetchArchive('./games/x/a/a.zip', undefined, wait('a'));
     const failed = expect(a).rejects.toThrow('Controlled archive refusal');
     const b = fetchArchive('./games/x/b/b.zip', undefined, wait('b'));
-    await vi.waitFor(() => expect(release.size).toBe(2));
+    await vi.waitFor(() => expect(release.size).toBe(2), { interval: 1 });
     expect(region.textContent).toBe('Preparing b… (still building)');
     release.get('b')!();
     await b;

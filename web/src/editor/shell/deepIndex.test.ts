@@ -28,7 +28,7 @@ describe('deep index', () => {
     const more = vi.fn();
     const idx = createDeepIndex({ store, extract: extractDeep, idle: async () => undefined, onMore: more });
     idx.start([source('cd:a', 'The purple dragon sleeps'), source('cd:b', 'Nothing here')]);
-    await vi.waitFor(() => expect(idx.progress.done).toBe(2));
+    await vi.waitFor(() => expect(idx.progress.done).toBe(2), { interval: 1 });
     const hits = idx.find(['dragon']);
     expect([...hits.keys()]).toEqual(['cd:a']);
     expect(hintOf(hits.get('cd:a')!)).toBe('found in README.DOC');
@@ -42,11 +42,11 @@ describe('deep index', () => {
     const reads = { n: 0 };
     const first = createDeepIndex({ store, extract: extractDeep, idle: async () => undefined, onMore: () => undefined });
     first.start([source('cd:a', 'dragon', reads)]);
-    await vi.waitFor(() => expect(first.progress.done).toBe(1));
+    await vi.waitFor(() => expect(first.progress.done).toBe(1), { interval: 1 });
     const idle = vi.fn(async () => undefined);
     const second = createDeepIndex({ store, extract: extractDeep, idle, onMore: () => undefined });
     second.start([source('cd:a', 'dragon', reads)]);
-    await vi.waitFor(() => expect(second.progress.done).toBe(1));
+    await vi.waitFor(() => expect(second.progress.done).toBe(1), { interval: 1 });
     expect(reads.n).toBe(1);
     expect(idle).not.toHaveBeenCalled();
     expect(second.find(['dragon']).size).toBe(1);
@@ -57,11 +57,11 @@ describe('deep index', () => {
     const bad: DeepSource = { ...source('cd:a', ''), readFiles: () => Promise.reject(new Error('offline')) };
     const first = createDeepIndex({ store, extract: extractDeep, idle: async () => undefined, onMore: () => undefined });
     first.start([bad]);
-    await vi.waitFor(() => expect(first.progress.done).toBe(1));
+    await vi.waitFor(() => expect(first.progress.done).toBe(1), { interval: 1 });
     const reads = { n: 0 };
     const second = createDeepIndex({ store, extract: extractDeep, idle: async () => undefined, onMore: () => undefined });
     second.start([source('cd:a', 'needle', reads)]);
-    await vi.waitFor(() => expect(second.progress.done).toBe(1));
+    await vi.waitFor(() => expect(second.progress.done).toBe(1), { interval: 1 });
     expect(reads.n).toBe(1);
     expect(second.find(['needle']).size).toBe(1);
   });
@@ -70,7 +70,7 @@ describe('deep index', () => {
     const broken: DeepStore = { get: () => Promise.reject(new Error('no')), put: () => Promise.reject(new Error('full')) };
     const idx = createDeepIndex({ store: broken, extract: extractDeep, idle: async () => undefined, onMore: () => undefined });
     idx.start([source('cd:a', 'dragon')]);
-    await vi.waitFor(() => expect(idx.progress.done).toBe(1));
+    await vi.waitFor(() => expect(idx.progress.done).toBe(1), { interval: 1 });
     expect(idx.find(['dragon']).size).toBe(1);
   });
 
@@ -79,7 +79,7 @@ describe('deep index', () => {
     const bad: DeepSource = { ...source('cd:x', ''), readFiles: () => Promise.reject(new Error('offline')) };
     const idx = createDeepIndex({ store, extract: extractDeep, idle: async () => undefined, onMore: () => undefined });
     idx.start([bad, source('cd:a', 'dragon')]);
-    await vi.waitFor(() => expect(idx.progress.done).toBe(2));
+    await vi.waitFor(() => expect(idx.progress.done).toBe(2), { interval: 1 });
     expect([...idx.find(['dragon']).keys()]).toEqual(['cd:a']);
   });
 
@@ -112,11 +112,11 @@ describe('deep index', () => {
       idle: async () => undefined,
     });
     await deep.focus();
-    await vi.waitFor(() => expect(deep.find('felt').size).toBe(1));
+    await vi.waitFor(() => expect(deep.find('felt').size).toBe(1), { interval: 1 });
     expect([...deep.find('felt').keys()]).toEqual(['cd:plain']);
     listed = [mk('plain'), mk('hidden')]; // unlocked: listed now
     await deep.focus();
-    await vi.waitFor(() => expect(deep.find('felt').has('cd:hidden')).toBe(true));
+    await vi.waitFor(() => expect(deep.find('felt').has('cd:hidden')).toBe(true), { interval: 1 });
     listed = [mk('plain')]; // locked again
     expect(deep.find('felt').has('cd:hidden')).toBe(false);
     deep.stop();

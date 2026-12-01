@@ -45,7 +45,7 @@ it('exits 1 for a WebKit flow timeout when the Chromium flow completes', async (
   vi.spyOn(perf, 'target').mockResolvedValue({ base: 'http://smoke.test', stop });
 
   const run = import('./smokeEngines');
-  await vi.waitFor(() => expect(stalledGoto).toHaveBeenCalled());
+  await vi.waitFor(() => expect(stalledGoto).toHaveBeenCalled(), { interval: 1 });
   await vi.advanceTimersByTimeAsync(75000);
   await run;
 

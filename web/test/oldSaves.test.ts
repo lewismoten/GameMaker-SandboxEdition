@@ -191,7 +191,7 @@ it('mounts the project slot when a catalog game has the same ID and slot name', 
     });
     vi.spyOn(storage, 'loadSaveData').mockImplementation(async (id) => buckets[id] ?? {});
     await import('../src/play');
-    await vi.waitFor(() => expect(mountPlayer).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(mountPlayer).toHaveBeenCalledOnce(), { interval: 1 });
     const [, files] = vi.mocked(mountPlayer).mock.calls[0];
     expect(files.get('game0.sav')).toEqual(projectSlot);
     expect(files.has('game1.sav')).toBe(false);

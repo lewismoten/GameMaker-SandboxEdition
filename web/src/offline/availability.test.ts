@@ -44,7 +44,7 @@ it('restores an unavailable action and its labels on reconnect', async () => {
   const label = { remove: vi.fn() };
   vi.stubGlobal('document', { createTextNode: () => label });
   markOfflineAction(control as unknown as HTMLElement, './missing.zip');
-  await vi.waitFor(() => expect(attrs.get('aria-disabled')).toBe('true'));
+  await vi.waitFor(() => expect(attrs.get('aria-disabled')).toBe('true'), { interval: 1 });
   const blocked = new Event('click', { cancelable: true });
   control.dispatchEvent(blocked);
   expect(blocked.defaultPrevented).toBe(true);

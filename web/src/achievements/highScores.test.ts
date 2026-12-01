@@ -114,7 +114,7 @@ it('initial scan and player-open checks find saved tables and preserve the first
   delete state.saves[SAVE_ID];
   forgetForTests();
   playSaves('game:two', 'ONE.GAM');
-  await vi.waitFor(async () => expect((await loadAchievements()).unlocked['play-all-mine']).toBeTypeOf('number'));
+  await vi.waitFor(async () => expect((await loadAchievements()).unlocked['play-all-mine']).toBeTypeOf('number'), { interval: 1 });
   await achievementsWritten();
 });
 

@@ -166,7 +166,7 @@ describe('opening and restoring a damaged project', () => {
     for (const [name, bytes] of Object.entries(expectedFiles)) expect(workspace.project.files.get(name)).toEqual(bytes);
     expect(workspace.project.companion).toEqual(truncated ? notes : undefined);
     const message = truncated ? /game\.gam is cut short/i : /editor-only notes.*damaged/i;
-    await vi.waitFor(() => expect(elements(doc.body).map((el) => el.textContent)).toContainEqual(expect.stringMatching(message)));
+    await vi.waitFor(() => expect(elements(doc.body).map((el) => el.textContent)).toContainEqual(expect.stringMatching(message)), { interval: 1 });
 
     const refresh = vi.fn();
     vi.mocked(ui.toast).mockClear();
