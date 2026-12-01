@@ -97,7 +97,7 @@ interface Screen {
   unknown: boolean;
 }
 
-/** Display_File restores the backdrop every 16 lines. GPutChar paints only the set font bits. */
+/** Display_File restores the backdrop every 16 lines. GWrite ends a line at a NUL; GPutChar paints only the set font bits. */
 function lowestContrast(s: Screen, bytes: Uint8Array, ink: RGB) {
   const seen = new Set<number>();
   let worst: { paper: RGB; contrast: number; line: number } | undefined;
@@ -105,6 +105,7 @@ function lowestContrast(s: Screen, bytes: Uint8Array, ink: RGB) {
     const y = 40 + (i % 16) * 8;
     for (let c = 0; c < text.length; c++) {
       const code = text.charCodeAt(c);
+      if (code === 0) break; // GWrite stops at a NUL (code/GM/GRAPHC.C)
       if (code >= 128) continue;
       for (let row = 0; row < 8; row++) {
         const bits = FONT_CP437[code * 8 + row];
@@ -137,6 +138,8 @@ interface Walk {
   want: RGB;
   chosen: boolean;
   out: TextPurpleFinding[];
+  /** The slide lists on the path being walked: a list inside itself is skipped. */
+  active?: Set<string>;
 }
 
 /** ShowGraphic on `file`: `cols` is the NewCols passed in (undefined: the game's `colors`). */
@@ -190,7 +193,14 @@ function walk(k: Walk, file: string, s: Screen, colors: Uint8Array, where: strin
     // A list called without NewCols makes its own (zeroed here, as the engine does).
     const c = cols ?? new Uint8Array(768);
     if (!cols) s.from = '(a zeroed list palette)';
-    for (const entry of parseSlideList(bytes)) walk(k, entry.name, s, colors, `${where}${file} > `, c);
+    const active = (k.active ??= new Set());
+    const name = file.toLowerCase();
+    active.add(name);
+    for (const entry of parseSlideList(bytes)) {
+      if (active.has(entry.name.toLowerCase())) console.warn(`textPurple: skipped a cyclic slide list: ${where}${file} > ${entry.name}`);
+      else walk(k, entry.name, s, colors, `${where}${file} > `, c);
+    }
+    active.delete(name);
   }
 }
 

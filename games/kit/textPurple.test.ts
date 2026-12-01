@@ -26,3 +26,53 @@ it('flags black ink on a black strip and identifies the occupied line on the sec
   expect(inkFlagged(finding)).toBe(true);
   expect(finding).toMatchObject({ contrast: 1, paper: [0, 0, 0], where: 'menu 0:4 story.txt (line 17)' });
 });
+
+const listGame = (files: [string, Uint8Array][]) => {
+  const game = newGame();
+  game.scenes[0].files[4] = 'a.lst';
+  vi.mocked(readDisk).mockReturnValue(new Map([['scene.gam', serializeGame(game)], ...files]));
+};
+const ascii = (s: string) => new TextEncoder().encode(s);
+
+it('skips a slide list that names itself, with a warning, and keeps walking its siblings', () => {
+  listGame([
+    ['a.lst', ascii('a.lst\r\nb.txt')],
+    ['b.txt', ascii('Hello')],
+  ]);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const findings = textPurpleOfGame('sample', '.', {});
+    expect(findings.map((f) => f.where)).toEqual(['menu 0:4 a.lst > b.txt (line 1)']);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('a.lst > a.lst'));
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it('walks a list named twice side by side, which is not a cycle', () => {
+  listGame([
+    ['a.lst', ascii('b.lst\r\nb.lst')],
+    ['b.lst', ascii('c.txt')],
+    ['c.txt', ascii('Hello')],
+  ]);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const findings = textPurpleOfGame('sample', '.', {});
+    expect(findings.map((f) => f.where)).toEqual(['menu 0:4 a.lst > b.lst > c.txt (line 1)', 'menu 0:4 a.lst > b.lst > c.txt (line 1)']);
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it('samples nothing after a NUL, where GWrite stops drawing', () => {
+  const game = newGame();
+  game.scenes[0].files[4] = 'story.txt';
+  vi.mocked(readDisk).mockReturnValue(
+    new Map([
+      ['scene.gam', serializeGame(game)],
+      ['story.txt', new Uint8Array([0x00, 0x41])],
+    ]),
+  );
+  expect(textPurpleOfGame('sample', '.', {})).toEqual([]);
+});
