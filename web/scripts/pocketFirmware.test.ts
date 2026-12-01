@@ -1,10 +1,24 @@
-// Firmware download destinations decode spaces in a checkout path; downloads use a local stub.
+// Pocket firmware download destinations, packaged notices, and third-party credits.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+
+it('credits the pinned LittleFS adapter and core in the firmware notices and root inventory', () => {
+  const firmware = readFileSync(new URL('../public/pocket/fw/NOTICES.txt', import.meta.url), 'utf8');
+  const inventory = readFileSync(new URL('../../NOTICE.md', import.meta.url), 'utf8');
+  for (const [source, license, copyright] of [
+    ['joltwallet/esp_littlefs', '41873c20fb5cdbcf28d7d6cc04e4bcb4a1305317/LICENSE', 'Copyright 2020 Brian Pugh'],
+    ['littlefs-project/littlefs', 'f53a0cc961a8acac85f868b431d2f3e58e447ba3/LICENSE.md', 'Copyright (c) 2022, The littlefs authors.'],
+  ]) {
+    expect(firmware).toContain(`https://github.com/${source}/blob/${license}`);
+    expect(firmware).toContain(copyright);
+    expect(inventory).toContain(source);
+  }
+  expect(firmware).toContain('Copyright (c) 2017, Arm Limited. All rights reserved.');
+});
 
 it('downloads into a fresh checkout whose path contains a space', () => {
   const root = mkdtempSync(join(tmpdir(), 'firmware checkout '));
