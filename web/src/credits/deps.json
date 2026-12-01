@@ -926,6 +926,18 @@
       "repo": "https://github.com/pillarjs/encodeurl"
     },
     {
+      "name": "entities",
+      "version": "8.1.0",
+      "license": "BSD-2-Clause",
+      "runtime": false,
+      "direct": false,
+      "usedBy": [
+        "parse5"
+      ],
+      "author": "Felix Boehm",
+      "repo": "https://github.com/fb55/entities"
+    },
+    {
       "name": "es-define-property",
       "version": "1.0.1",
       "license": "MIT",
@@ -1988,6 +2000,16 @@
       ],
       "author": "Sindre Sorhus",
       "repo": "https://github.com/sindresorhus/p-locate"
+    },
+    {
+      "name": "parse5",
+      "version": "8.0.1",
+      "license": "MIT",
+      "runtime": false,
+      "direct": true,
+      "usedBy": [],
+      "author": "Ivan Nikulin",
+      "repo": "https://github.com/inikulin/parse5"
     },
     {
       "name": "parseurl",
