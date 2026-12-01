@@ -18,7 +18,8 @@ type ManifestFile = Record<string, unknown> & { file: string };
 type OutputFiles = { file?: string; colors?: ManifestFile; supports?: ManifestFile | null };
 type Item = Record<string, unknown> & OutputFiles & { id: string; log: string };
 
-function filenames(item: OutputFiles) {
+function filenames(item: OutputFiles | null | undefined) {
+  if (!item || typeof item !== 'object') return [];
   return [item.file, item.colors?.file, item.supports?.file].filter((name): name is string => typeof name === 'string' && !!name);
 }
 
@@ -214,7 +215,7 @@ export async function runTrinketTool<D extends TrinketToolDef>(tool: TrinketTool
     writeFileSync(stagedManifest, JSON.stringify({ key, game, items }, null, 1) + '\n');
     for (const name of new Set(items.flatMap(filenames))) renameSync(join(staging, name), join(out, name));
     const kept = new Set(['manifest.json', ...items.flatMap(filenames)]);
-    const stale = [...new Set(previous?.items?.flatMap(filenames))].filter(
+    const stale = [...new Set(Array.isArray(previous?.items) ? previous.items.flatMap(filenames) : [])].filter(
       (name) => !kept.has(name) && win32.basename(name) === name && name !== '.' && name !== '..',
     );
     if (stale.length) {

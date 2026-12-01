@@ -93,6 +93,14 @@ it('confines stale manifest entries to files directly inside the output director
   expect(readFileSync(note, 'utf8')).toBe('mine');
 });
 
+it('replaces a manifest whose items are damaged on a forced build', async () => {
+  for (const items of [[null, 5, { file: 7 }], 'nope']) {
+    writeFileSync(join(out, 'manifest.json'), JSON.stringify({ items }));
+    await runTrinketTool({ ...sampleTool(['fresh']), defs: [] });
+    expect(JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')).items).toEqual([]);
+  }
+});
+
 function runCaller(body) {
   const entry = join(out, 'caller.mjs');
   buildSync({
