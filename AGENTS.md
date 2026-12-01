@@ -41,44 +41,14 @@ npm run lint                                       # ESLint (type-aware) on web/
 npx tsc --noEmit -p .                              # typecheck
 npx vitest run                                     # tests
 npx vite-node ../games/<id>/build.ts               # rebuild a game's disk/
-npx vite-node ../games/<id>/tools/check.ts         # bot plays it; must win without losing a life
-npx vite-node ../games/<id>/tools/walkthrough.ts   # re-record its walkthrough (uses { clips: true })
-npx vite-node ../games/kit/clipCheck.ts <id>       # no voice clip cut off at a level start or end
-npx vite-node ../games/kit/textfitCheck.ts <id>    # text fits its DOS screens
-npx vite-node ../games/kit/hiddenView.ts <id>      # tin hearts and eggs are out of sight
-npx vite-node ../games/kit/levelCheck.ts <id>      # the editor's Level check finds nothing new
-npx vite-node ../games/kit/palCheck.ts [id]        # no byte-identical .pal files on a disk (the build merges them)
-npx vite-node ../games/kit/tinHearts.ts check      # every heart is found when touched
-npx vite-node ../games/kit/playtime.ts             # the only writer of box play hours
-npx vite-node ../games/kit/versionCheck.ts         # a game changed since the last push to master has a higher version
 npm run heavy -- <command...>                  # a heavy job (build, full vitest, verify:perf, check:games, walkthrough recording) in one of 2 shared slots; waits while the load is over 20; log in ~/.cache/gamemaker-heavy/log.tsv
-npm run check:games                                # all of the game checks above, every game, a table
+npm run check:games                                # all of the game checks (docs/agents/commands.md), every game, a table
 npm run check:games -- --game <id> --quick         # one game, without the reproducibility rebuild
-npm run walk:auto -- <folder|.zip> [--budget ms-per-scene] [--game NAME.GAM] [--out w.json] [--basic-keys]  # the editor's walkthrough bot on any game; a table per scene; exits 1 if it didn't win; --basic-keys: arrows, Space and Enter only
-npm run check:dialogs [-- --only id,id]          # every pop-up dialog fits 375×812, 390×844, 360×740 (and 844×390 as advice) with no scrolling, close and primary buttons in view, light and dark; exits 1 on a failure
-npm run check:menus [-- --theme light|dark]        # the header's More and gear menus end on screen and scroll inside themselves at short phone and desktop sizes; exits 1 on a failure
-npm run check:offline -- --dist <scratch production build>  # "Play offline" really works: downloads the copy, goes offline, then the web home, a Starter, the desk, the phone's recorded clips and the tour's voice work and no request fails; 3 to 6 minutes; needs a scratch `vite build --outDir` (through npm run heavy --)
-npm run check:keys [-- id ...]                     # keyboard accessibility: each walkthrough's share of arrows/Space/Enter presses, its diagonals and other keys; suggestions
-npm run editor:touch -- <route> [--out dir]       # touch audit of one editor route at iPad and iPhone sizes: controls under 44 px, overflow, axe, screenshots
-npm run check:gestures -- [--route r] [--out dir]  # map editor touch gestures (pinch, pan, paint, stray stroke, long-press) with real touch events at iPad and iPhone sizes; PASS/FAIL per step; exits 1 on a FAIL
-npm run check:audio-unlock -- [--engines webkit,chromium] [--page desk,home]  # desk makes its AudioContext outside input handlers and it runs after the first tap; headless WebKit is not iOS proof
-npm run replay:log -- <log.jsonl> [--session id] [--out dir]  # replay a game the dev interaction log (the 🐵 switch) recorded, headless; checks each snapshot; PNG frames with --out; exits 1 on divergence
-npm run verify:perf                            # performance budgets (bytes, requests, INP at 4x) on a scratch production build, about 70 s; --update rewrites web/scripts/perfBudgets.json on purpose
-(cd .. && npm run look -- [<shot>] [--out f.jpg] [--ocr] [--expect "text"])  # a snapshot or saved shot of a screen through the Ghost Jack camera bridge (127.0.0.1:8787); --ocr prints the text tesseract reads, --expect exits 1 unless it is there
-npm run badges:similar                             # advisory: achievement badges that look alike in gray or to color-blind eyes; HTML report in .for-lewis/research/badges-similar/
-npm run release:sbom -- <pages|engine|archives|tools> [version] [--out file]  # write a CycloneDX release attachment; relative output paths start where the command was run
-npm run release:draft -- <pages|engine|archives|tools>  # pending fragments and legacy Unreleased notes, plus commit suggestions (prints; never writes)
-npm run release:cut -- <target> <version>          # Unreleased becomes a dated version; sets a package's version
 npm run verify:changed [-- --base <ref>]           # the pre-merge check: prettier + eslint on changed files, tsc (whole project), vitest --changed, release:check if package src or a release fragment changed; prints the check:games command for a changed game; the full one is root npm run verify
-npm run release:check                              # a package whose src changed since its tag needs a fragment or Unreleased line (in root npm run verify)
-npm run domains:check                              # every made-up domain is still unregistered (whois + DNS; needs network)
-npm run dosbox                                     # dosbox/ (git-ignored) to mount as C: in DOSBox (open DOSBox or any window only when Lewis is away)
-npm run voice                                      # tour voice clips for new or changed lines (local Pocket TTS; -- --only <id> retakes one)
-npm run voice:all                                  # every tour voice clip again
-npm run voice:check                                # Whisper hears every tour clip and lists words said wrong (retake those)
-npm run voice:setup                                # once: Kokoro (Gwinn's voice) into the git-ignored .narrate/
-npm run video:transcript -- <youtube-id>      # the maintainer's own Library videos: captions and transcript from the audio (local only; needs yt-dlp, ffmpeg, whisper-cli, large-v3)
 ```
+
+The other commands (single-game checks, editor audits, voice, release, camera, perf) are in
+`docs/agents/commands.md`; look there before assuming a check doesn't exist.
 
 After changing a game, rebuild it and run its checks (`npm run check:games -- --game <id>` runs
 all checks and verifies two independent builds match byte for byte). `disk/`, `walkPaths.json`
@@ -249,77 +219,19 @@ preserve what was there.
     tin hearts' nod to the maintainer's pacemaker (on the cast page and in TURBO BUTTON), and the
     flashing-lights Starter's design guidance on photosensitivity (plain words about design, no
     medical detail).
-- **Made-up domains** must be listed in `web/src/manual/magazine/mockSites.json` and pass `npm run domains:check`; a test fails on any unlisted domain.
 - **Clowns are always friendly.** Never scary, villains or jump scares. The maintainer, Doc Leo,
   is in a clown club that entertains children.
-- **Trademarks:** use generic words instead of casual trademarks ("building blocks", not a
-  brand). Lyrics quoted word for word and historical tech names (Sound Blaster, MS-DOS,
-  VGA…) stay; NOTICE.md lists them.
 - **US English:** color, gray, center, everywhere.
 - **One voice:** site text outside the 1990s in-story voice is one person, so no "we", "our" or
   "us".
-- **Spelling:** these notes are for you, not the player. Don't repeat them in game or site
-  text ("two n's", "no clown nose", "never Dr."); just get them right.
-  - **Gwinn** (two n's) is the troublemaker dog.
-  - **Teddy** is the corgi; his ears match (neither is shorter).
-  - **Doc Leo** is never "Dr. Leo".
-  - **Clown Club** is the club's name, spelled normally (never "Klown Klub"); wherever it is
-    lettered in a picture (signs, box art), the "o" in "Clown" is drawn as a red rubber nose.
-  - **THE CHEZ** is a tomato-red 1976½ CitiCar with a black roof and only the door window
-    from the side (no back passenger window). It has two charcoal stripes with red between them and a white pinstripe,
-    stepping up in an S behind the door; white wheels; square bumpers; and the charge port
-    at the rear passenger side. From behind it has a back window. Draw it with `games/kit/chez.ts`. Teddy rides in
-    the front passenger seat, looking out the door window. Keep "THE CHEZ" together on one line
-    (a non-breaking space on the site; never wrapped between the words in a game). It's
-    electric: it has a motor (an "engine" only inside a dream), no hood (the battery is under
-    the seat), one windshield wiper and no defroster.
-  - **Kit** is the Starters' hero. Kit and the eight helpers who take turns leading Starters
-    (`web/src/project/starterHeroes.ts`) are "they" in player text.
-- **Bard of Bizarre credits:** music and vocals made with Riffusion (now Google Flow
-  Music); lyrics shaped by ChatGPT from the maintainer's prompts. Exceptions are noted in
-  NOTICE.md. Riffusion, Producer.ai and Google Flow Music are one service under successive
-  names (Riffusion renamed itself Producer.ai; Google bought it); never present them as
-  different companies.
-- **Facts and jokes:**
-  - Use the maintainer's personal facts as given. Don't invent family or history details.
-  - Background you were given isn't game text: leave out anything that explains itself to
-    the player.
-  - When revising, keep deliberate jokes and numbers as they are.
-- **Printables:** colors bleed past the cut line, stickers are at least 1 inch, and there are
-  no dashed cut marks (a cutting machine cuts them).
-- **The web player** is "sort of an emulator", not a true DOS emulator; never call rebuilt menus
-  "the original DOS Game-Maker".
-- **Where it's read:** text must hold wherever it's read. A README is read on GitHub and on
-  npm, and a DOS export's credits shouldn't mention the web.
-- **Originality:**
-  - Write manuals and text fresh. Don't copy RSD's printed manual.
-  - The maintainer's reference photos are reference only, unless they're asked for. The person
-    in game art is always Doc Leo, never Lewis: green tie, purple shirt, dark blue corduroy
-    jacket, tattered fedora.
 - **Starters** (`"series": "starter"`) appear on the desk only on its Sample CD. The web Guide can
   link directly to a playable level or open its map in the editor. The editor's Starters tab
   also provides access for learning. Keep Starters off downloads lists and omit retail boxes,
   manuals, Level Maps and goodies. Per-level notes go in the project sidecar.
-- **Game bar:** a Sandbox game aims for a 15+ minute walkthrough and a "wow" (story, wit,
-  sound, animated transitions, palette-swapped variety); collecting alone isn't fun. A level
-  that ends on a timer shows an on-screen countdown or meter. Specials are for young adults:
-  sharp, witty writing and real challenge, still all-ages clean.
-- **Art budget:** each game draws its own art in a style of its own; don't import Starter or
-  other games' art. Audit unused pictures and blocks before calling a game full. Signs use the
-  kit's plaques (`starter/microPlaque.ts`, `games/kit/README.md`), which share letter tiles.
-- **Game conventions:** walking characters and monsters face four directions (heroes also
-  have a climbing view) unless they should look the same every way. A sign tells the player
-  how to save, at least in the level after an egg. Walking stays fast, and levels work for
-  slow hands that can't tap or alternate keys quickly. The player exits the moment they touch
-  a visible door. Notice lines are 30 characters or fewer.
-- **Jumping and scrolling:** no jumping again before landing unless the game means it (a jet
-  pack, a special ability). The kit hero's held-rise jump is the model (`heldRise`;
-  `games/kit/midairJump.ts` lists heroes that can jump again). Space jumps, Enter fires, and
-  heroes fire the way they face (`facingCheck.ts`). Design jumps around PLAYGAME's scroll thresholds.
-  `ChangeScroll` uses the hero's screen position, so landing alone doesn't recenter the view (`code/GM/PLAYGAME.C:3910`).
-  Fix these in hero data and the kit, not one level at a time.
-- **Voice clips:** a level's ending voice must play to the end (the next scene's intro cuts
-  it). Bots wait for clips (`sim.waitForClip()`). Score and pickup sounds must not cut voices.
+- **More content rules** (trademarks, spelling, Bard credits, facts and jokes, printables,
+  the web player, originality, game bar, art budget, game conventions, jumping and scrolling,
+  voice clips, made-up domains) are in `docs/agents/content-rules.md`. They are as binding as
+  these; read them before writing game text, art or printables.
 
 ## Credits
 
@@ -343,7 +255,7 @@ in your report what credits you added.
 
 ## Before you finish
 
-Run format, lint, tsc and vitest. Run the game checks above for any game you touched. Look at
+Run format, lint, tsc and vitest. Run the game checks (`docs/agents/commands.md`) for any game you touched. Look at
 art, printables and screens, and listen to voices, before calling them done. Look at art as a
 stranger would, at 1x and zoomed, for what a child would point out: a trail that reads as a
 body function, rude shapes, crosses, swastikas in tiled maps, look-alikes of famous
