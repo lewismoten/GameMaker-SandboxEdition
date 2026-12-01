@@ -55,16 +55,38 @@ export function toolbarKeyboard(
   canvas.title = hint;
   canvas.setAttribute('aria-description', hint);
   const inToolbar = (t: Element) => corner.contains(t) || t.closest('.gm-osk') !== null;
+  // True from the shortcut's first keydown until F6 comes up. Releasing Meta first leaves the next
+  // auto-repeat F6 aimed at the now-focused canvas without metaKey, which would reach the engine.
+  let ownF6 = false;
+  window.addEventListener('blur', () => (ownF6 = false));
+  container.addEventListener(
+    'keyup',
+    (e) => {
+      if (e.key !== 'F6' || !ownF6) return;
+      ownF6 = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    true,
+  );
   container.addEventListener(
     'keydown',
     (e) => {
+      if (e.key === 'F6' && ownF6 && e.repeat) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (e.key !== 'F6' || !e.metaKey || e.shiftKey || e.altKey || e.ctrlKey) return;
       const t = e.target;
       const fromGame = t === canvas;
       if (!fromGame && !(t instanceof Element && inToolbar(t))) return;
       e.preventDefault();
       e.stopPropagation();
-      if (!e.repeat) (fromGame ? picker : canvas).focus();
+      if (!e.repeat) {
+        ownF6 = true;
+        (fromGame ? picker : canvas).focus();
+      }
     },
     true,
   );
