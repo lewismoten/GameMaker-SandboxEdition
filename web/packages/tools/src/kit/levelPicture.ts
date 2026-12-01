@@ -12,6 +12,7 @@ import { Pixels } from './pixels';
  * climb or a drop the screen rests somewhere else (33 pixels past center), so ask the bot's run: kit/cameraLog.ts.
  */
 export function openingTop(hero: { x: number; y: number }[]): number {
+  if (hero.length === 0) return 0;
   const col = hero[0].x;
   return Math.max(...hero.filter((s) => s.x === col).map((s) => s.y)) + 1 - 6;
 }
@@ -38,6 +39,8 @@ export function renderRegion(
   const p = new Pixels(w * 20, h * 20);
   for (let by = 0; by < h; by++)
     for (let bx = 0; bx < w; bx++) {
+      // cells outside the 100 by 100 map stay black (index 0)
+      if (x0 + bx < 0 || x0 + bx >= 100 || y0 + by < 0 || y0 + by >= 100) continue;
       const b = bg[map.blocks[(y0 + by) * 100 + x0 + bx]];
       for (let i = 0; i < 400; i++) p.px[(by * 20 + Math.floor(i / 20)) * p.w + bx * 20 + (i % 20)] = b.pixels[i];
     }
