@@ -1092,7 +1092,7 @@ game folder opens in the browser unchanged.
     Calendar; [tednasmith.com](https://www.tednasmith.com/tolkien/the-nazgul/) ([Archived Ted Nasmith’s The Nazgûl](https://web.archive.org/web/20250817133910/http://www.tednasmith.com/tolkien/the-nazgul/))), scanned with the title
     lettered over it. `OPENPAP.GIF`, a falcon turning into an F-16, may be **Jody Sjogren**'s
     _Metamorphosis II: Falconfyre_ (1986;
-    [Wright State University](https://wright.libraryhost.com/repositories/2/top_containers/6194)),
+    [Wright State University](https://wright.libraryhost.com/repositories/2/top_containers/6194) ([Archived Wright State University archive container](https://web.archive.org/web/20261201155558/https://wright.libraryhost.com/repositories/2/top_containers/6194))),
     which was not confirmed. The figure of cloud over a runway in `ENDPAP.GIF` is a painting or
     photo collage whose source was not identified. All are **under copyright**, not licensed by
     this project.
@@ -1557,7 +1557,7 @@ A firmware for the ESP32-3248S035 board that plays the Starter games, and an ins
 OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, added capture-matrix validation and failure regressions to the PLAYGAME measurement collector and plotter (`tools/dosbox-286/`).
 
 Built with [TypeScript](https://www.typescriptlang.org/) ([Archived TypeScript project](https://web.archive.org/web/20261118025054/https://www.typescriptlang.org/)) (Apache-2.0),
-[Vite](https://vite.dev/) ([Archived Vite project](https://web.archive.org/web/20241002112457/https://vitejs.dev/)), [Vitest](https://vitest.dev/) ([Archived Vitest project](https://web.archive.org/web/20261121053836/https://vitest.dev/)) and vite-node (MIT, both from the
+[Vite](https://vite.dev/) ([Archived Vite project](https://web.archive.org/web/20261201082029/https://vite.dev/)), [Vitest](https://vitest.dev/) ([Archived Vitest project](https://web.archive.org/web/20261121053836/https://vitest.dev/)) and vite-node (MIT, both from the
 Vitest project), and
 `@types/node` (MIT), and checked with [Prettier](https://prettier.io/) ([Archived Prettier project](https://web.archive.org/web/20261117201724/https://prettier.io/)) and
 [ESLint](https://eslint.org/) ([Archived ESLint project](https://web.archive.org/web/20261118040147/https://eslint.org/)) with `@eslint/js`, `typescript-eslint`, `eslint-config-prettier`
@@ -1771,7 +1771,7 @@ The 3D-printed shell, dial, button caps and battery box (`tools/shell.ts`, `shel
 by this repository's trinket tools, designed by Claude Sonnet 5.5 (Anthropic) under Lewis Moten's direction. The AAA cells'
 maker "ZORP" is invented. The shell is untested: nothing has been printed.
 
-The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/thing:3153349) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) for its one-piece spring and frame, clip-on finger stop, center screw through flat-printed parts, and digits beneath the finger holes. The phone kit uses its own geometry and spring parameters. OpenAI Codex documented this credit and added its regression test.
+The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/thing:3153349) ([Archived Rotary Dial mechanism page](https://web.archive.org/web/20251121182448/https://www.thingiverse.com/thing:3153349)) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); [Archived CC BY 4.0 license](https://web.archive.org/web/20261130222514/https://creativecommons.org/licenses/by/4.0/)) for its one-piece spring and frame, clip-on finger stop, center screw through flat-printed parts, and digits beneath the finger holes. The phone kit uses its own geometry and spring parameters. OpenAI Codex documented this credit and added its regression test.
 
 - **Embroidery generator and Maximus's patch** (`web/packages/tools/src/embroidery/`, `games/maximus/patch/`, `web/src/desk/boxes/patchModel.ts`): the stitch generator, the DST, EXP and PES writers, the single-line lettering, the stitch simulation and the patch design were written by **Claude Sonnet 5.5** (Anthropic), directed by Lewis Moten. The file layouts follow the public descriptions of the Tajima DST, Melco EXP and Brother PES/PEC formats kept by the open embroidery projects (Embroidermodder's libembroidery, MIT, and pyembroidery, MIT); no code or data was copied, and the PES thread-chart indices are approximate. The patch uses only the game's own colors and words. Nothing has been sewn on a real machine.
 
