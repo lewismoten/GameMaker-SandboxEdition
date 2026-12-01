@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, inject, it } from 'vitest';
 import type { IndexHtmlTransformContext } from 'vite';
 import { chromium, type Page } from 'playwright-core';
+// parse5 (Ivan Nikulin and contributors, MIT) parses the generated HTML without running it.
+import { parse, type DefaultTreeAdapterMap } from 'parse5';
 import { cdCatalog, cdSecretCatalog } from '../../scripts/cdGames';
 import { gamePageHtml, guidePageHtml, seoPages, staticPageHtml } from '../../scripts/seoBuild';
 import { readingPages } from '../../scripts/seoReadings';
@@ -36,9 +38,21 @@ function page(name: string): string {
   return hook(readFileSync(join(__dirname, '../..', name), 'utf8'), { filename: `/site/${name}`, path: `/${name}` });
 }
 
-/** The JSON-LD nodes in a page. */
+type ParentNode = DefaultTreeAdapterMap['parentNode'];
+
+/** The JSON-LD nodes in a page, read from parsed HTML so a commented-out script doesn't count. */
 function jsonLd(html: string): Record<string, unknown>[] {
-  return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => graphFrom(m[1]));
+  const scripts: string[] = [];
+  const walk = (node: ParentNode) => {
+    for (const child of node.childNodes) {
+      if (!('tagName' in child)) continue;
+      if (child.tagName === 'script' && child.attrs.some((a) => a.name === 'type' && a.value === 'application/ld+json'))
+        scripts.push(child.childNodes.map((t) => ('value' in t ? t.value : '')).join(''));
+      walk(child);
+    }
+  };
+  walk(parse(html));
+  return scripts.flatMap(graphFrom);
 }
 
 function graphFrom(scriptText: string): Record<string, unknown>[] {
@@ -428,6 +442,12 @@ describe('seoBuild', () => {
     } finally {
       await browser.close();
     }
+  });
+
+  it('reads no JSON-LD from a graph inside an HTML comment', () => {
+    const graph = JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'VideoGame', name: 'Hidden', url: SITE_URL }] });
+    expect(jsonLd(`<!--<script type="application/ld+json">${graph}</script>-->`)).toEqual([]);
+    expect(jsonLd(`<script type="application/ld+json">${graph}</script>`)).toEqual([expect.objectContaining({ name: 'Hidden' })]);
   });
 
   const game = { '@type': 'VideoGame', name: 'Example game' };
