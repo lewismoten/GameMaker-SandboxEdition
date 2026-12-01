@@ -245,7 +245,22 @@ try {
   // the engines run side by side (one browser each); an engine's sizes run one after another
   await Promise.all(
     active.map(async (eng) => {
-      const browser = eng === 'chromium' ? await launch() : await types[eng as keyof typeof types].launch();
+      let browser: Browser;
+      try {
+        browser = eng === 'chromium' ? await launch() : await types[eng as keyof typeof types].launch();
+      } catch (e) {
+        // installed but cannot start (a host missing system libraries): skip it, like an engine that is not installed
+        console.log(
+          `Skipping ${eng}: cannot launch (${
+            String(e)
+              .split('\n')
+              .find((l) => /lib|missing|Executable/i.test(l))
+              ?.trim() ?? 'see error'
+          }).`,
+        );
+        for (const prof of profiles) results.delete(`${eng} ${prof}`);
+        return;
+      }
       try {
         for (const prof of profiles) {
           const checks = results.get(`${eng} ${prof}`)!;
