@@ -47,7 +47,7 @@ export const PLAYING_ACHIEVEMENTS: readonly Achievement[] = [
   ...(
     [
       ['games-played', 'playedCount', '🎲', ['Shelf browser', 'Game hopper', 'Arcade regular'], 'Played'],
-      ['games-finished', 'finishedCount', '🏅', ['Seen the ending', 'Ending collector', 'Credits connoisseur'], 'Played to the ending'],
+      ['games-finished', 'finishedCount', '🏅', ['Seen the ending', 'Ending collector', 'Credits connoisseur'], 'Finished'],
     ] as const
   ).flatMap(([family, from, icon, titles, verb]) =>
     COUNT_LEVELS[family].goals.map((count, i): Achievement => ({
