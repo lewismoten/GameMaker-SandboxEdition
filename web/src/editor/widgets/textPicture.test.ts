@@ -24,12 +24,32 @@ describe('textColors', () => {
 });
 
 describe('textTilePicture', () => {
+  it('preserves every pixel of the glyph in column 16, row 12', () => {
+    const bytes = new TextEncoder().encode(
+      Array(12)
+        .fill('A'.repeat(15) + 'H')
+        .join('\r\n'),
+    );
+    const page = textPicture(bytes, 3);
+    const tile = textTilePicture(bytes, 3);
+    const expected = [];
+    const actual = [];
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        expected.push(page[(40 + 11 * 8 + y) * 320 + 40 + 15 * 8 + x]);
+        actual.push(tile[(11 * 8 + y) * TEXT_TILE.width + 15 * 8 + x]);
+      }
+    }
+    expect(expected).toContain(3);
+    expect(actual).toEqual(expected);
+  });
+
   it('shows the top left of the first page at full size, with the first glyphs inside the tile', () => {
     const bytes = new TextEncoder().encode('HELLO WORLD\r\nSECOND LINE');
     const tile = textTilePicture(bytes, 3);
     expect(tile.length).toBe(TEXT_TILE.width * TEXT_TILE.height);
     const page = textPicture(bytes, 3);
-    expect(tile[4 * TEXT_TILE.width + 4 + 1]).toBe(page[40 * 320 + 40 + 1]);
+    expect(tile[1]).toBe(page[40 * 320 + 40 + 1]);
     expect(tile.some((v) => v === 3)).toBe(true);
   });
 });
