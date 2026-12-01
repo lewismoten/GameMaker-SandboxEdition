@@ -1,5 +1,6 @@
 // Capture the scaled desk at two sizes, with hearts and trophies on display.
 // The populated egg perch is rendered alone in a separate browser context.
+// Both secret gates stay closed (AGENTS.md): every heart but one game's, and one egg short.
 // Usage: npm run desk:dast -- --base http://localhost:5191 --out <dir> [--theme dark|light]
 // Needs a server you started (never port 5173). Headless Playwright Chromium, closed in a finally.
 import { mkdirSync } from 'node:fs';
@@ -7,6 +8,8 @@ import { join } from 'node:path';
 import { deskShotClip } from './deskShotClip';
 import { arg, launch } from './perfLib';
 import { assertTheme, forceTheme } from './forceTheme';
+import { CLOCK_HEART } from '../src/tinHearts/deskHearts';
+import { EGGS_NEEDED } from '../src/eggs/eggGate';
 
 const base = arg('base') ?? 'http://localhost:5191';
 const out = arg('out') ?? 'desk-dast';
@@ -39,7 +42,9 @@ try {
     return (await m.huntStates()).map((s) => s.id);
   })()`);
   await probe.close();
-  console.log(`${heartIds.length} hearts in the hunt`);
+  // one game's heart left unfound keeps the hearts gate shut (the clock's alone would not: grandfathering)
+  const shown = heartIds.filter((id) => id !== heartIds.find((h) => h !== CLOCK_HEART));
+  console.log(`${shown.length} of ${heartIds.length} hearts in the hunt on display`);
 
   for (const [name, w, h] of [['wide', 1440, 900] as const, ['phone', 390, 844] as const]) {
     const options = { viewport: { width: w, height: h }, deviceScaleFactor: name === 'wide' ? 2 : 1 };
@@ -53,7 +58,7 @@ try {
       } catch {
         /* storage blocked */
       }
-    }, heartIds);
+    }, shown);
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'load' });
     await page.waitForSelector('.desk-scene', { timeout: 60000 });
@@ -74,9 +79,12 @@ try {
 
     const fixture = await browser.newContext(options);
     await forceTheme(fixture, theme);
-    await fixture.addInitScript((eggs) => {
-      localStorage.setItem('gm-eggs', JSON.stringify(Object.fromEntries(eggs.map((id) => [id, 'added']))));
-    }, EGG_GAMES);
+    await fixture.addInitScript(
+      (eggs) => {
+        localStorage.setItem('gm-eggs', JSON.stringify(Object.fromEntries(eggs.map((id) => [id, 'added']))));
+      },
+      EGG_GAMES.slice(0, EGGS_NEEDED - 1),
+    );
     const eggPage = await fixture.newPage();
     const fixtureUrl = new URL('/egg-perch-fixture', base).href;
     await eggPage.route(fixtureUrl, (route) =>
