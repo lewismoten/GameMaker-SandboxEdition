@@ -78,8 +78,11 @@ function secretHits(text: string): string[] {
   );
 }
 
-function expectGameTitle(renderedTitle: string, gameTitle: string) {
+async function expectGameTitle(reader: Page, gameTitle: string) {
+  expect(await reader.locator('head title').count(), `${gameTitle} live head title count`).toBe(1);
+  const renderedTitle = await reader.title();
   expect(renderedTitle, gameTitle).toBe(`${gameTitle} · play in your browser · ${PRODUCT}`);
+  return renderedTitle;
 }
 
 describe('seoBuild', () => {
@@ -436,9 +439,25 @@ describe('seoBuild', () => {
       const reader = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
       await reader.route('**/*', (route) => route.abort());
       await reader.setContent(html, { waitUntil: 'domcontentloaded' });
-      const title = await reader.title();
-      expect(title).toBe('Wrong');
-      expect(() => expectGameTitle(title, game.title)).toThrow();
+      expect(await reader.title()).toBe('Wrong');
+      await expect(expectGameTitle(reader, game.title)).rejects.toThrow(game.title);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it('rejects a stale second head title only when it is live', async () => {
+    const game = playable[0];
+    const html = gamePageHtml(play, game);
+    const stale = '<title>Wrong</title>';
+    const browser = await chromium.launch();
+    try {
+      const reader = await browser.newPage({ javaScriptEnabled: false });
+      await reader.route('**/*', (route) => route.abort());
+      await reader.setContent(html.replace('</title>', `</title><!--${stale}-->`), { waitUntil: 'domcontentloaded' });
+      await expectGameTitle(reader, game.title);
+      await reader.setContent(html.replace('</title>', `</title>${stale}`), { waitUntil: 'domcontentloaded' });
+      await expect(expectGameTitle(reader, game.title)).rejects.toThrow('live head title count');
     } finally {
       await browser.close();
     }
@@ -486,7 +505,6 @@ describe('seoBuild', () => {
         const parsed = await reader.evaluate((src) => {
           const attrs = (selector: string, name: string) => [...document.querySelectorAll(selector)].map((e) => e.getAttribute(name));
           return {
-            title: document.title,
             ogTitle: attrs('head meta[property="og:title"]', 'content'),
             twitterTitle: attrs('head meta[name="twitter:title"]', 'content'),
             canonical: attrs('head link[rel="canonical"]', 'href'),
@@ -498,11 +516,11 @@ describe('seoBuild', () => {
             preview: [...document.querySelectorAll('main img')].filter((img) => img.getAttribute('src') === src).map((img) => img.getAttribute('alt')),
           };
         }, `./og/${g.id}.png`);
-        expectGameTitle(parsed.title, g.title);
-        expect(parsed.ogTitle, g.id).toEqual([parsed.title]);
-        expect(parsed.twitterTitle, g.id).toEqual([parsed.title]);
-        expect(titles.has(parsed.title), parsed.title).toBe(false);
-        titles.add(parsed.title);
+        const title = await expectGameTitle(reader, g.title);
+        expect(parsed.ogTitle, g.id).toEqual([title]);
+        expect(parsed.twitterTitle, g.id).toEqual([title]);
+        expect(titles.has(title), title).toBe(false);
+        titles.add(title);
         expect(parsed.canonical, g.id).toEqual([url]);
         expect(parsed.ogImage, g.id).toEqual([`${SITE_URL}og/${g.id}.png`]);
         const expectedAlt = `${g.title} — Play in your browser · ${PRODUCT}`;

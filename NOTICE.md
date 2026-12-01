@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) connected the commented-title regression test to the browser title check used for every game page and added coverage for duplicate live titles.
 - OpenAI Codex (gpt-6.1-terra) fixed the color lesson foreground check and wrote its regression test.
 - OpenAI Codex (GPT-6) fixed the Starter ZIP repeatability check and wrote the regression cases for missing parts.
 - OpenAI Codex (gpt-6.2-astra) fixed the CD demo harness’s clock and browser-global cleanup and wrote its regression tests.
