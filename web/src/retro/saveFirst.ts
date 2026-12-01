@@ -57,7 +57,7 @@ export function askSaveFirst(d: OpenDesigner, readOnly = false): Promise<string 
         'div',
         { class: 'sf-box' },
         h('h2', { id: 'sf-title' }, 'Save your changes first?'),
-        h('p', null, `The ${d.title} has changes that aren’t saved. Game-Maker will close to play the game.`),
+        h('p', null, `The ${d.title} has changes that aren’t saved. Game-Maker will close first, so the PC can play a game or change disks.`),
         readOnly ? h('p', null, `${where} can’t be changed, so they’ll go into a new copy of the game on the hard disk (C:\\GM).`) : null,
         current
           ? h('p', null, 'They’ll be saved to ', h('b', null, exts.map((x) => current.toUpperCase() + x).join(' and ')), readOnly ? '.' : ` in ${where}.`)

@@ -22,7 +22,7 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
       const list = await shelfList();
       const total = list.reduce((sum, g) => sum + g.bytes, 0);
       info.textContent = list.length
-        ? `A deleted game stays here for 7 days, with its files, notes and checkpoints, then goes for good. These ${list.length === 1 ? 'game takes' : `${list.length} games take`} ${sizeText(total)} in this browser.`
+        ? `A deleted game stays here for 7 days, with its files, notes and checkpoints, then goes for good. ${list.length === 1 ? 'This game takes' : `These ${list.length} games take`} ${sizeText(total)} in this browser.`
         : 'Nothing was deleted in the last 7 days.';
       empty.disabled = !list.length;
       body.replaceChildren(

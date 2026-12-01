@@ -59,7 +59,9 @@ async function remove(p: ProjectSummary, refresh: () => Promise<void>): Promise<
   if (!stored) return refresh();
   const origin = originId(p.id);
   const imported = isImported(p.id);
-  await shelve(p.id); // kept 7 days (Recently deleted…), whatever the Undo below does
+  // kept 7 days (Recently deleted…), whatever the Undo below does; no shelf copy, no delete
+  // (as Remove all imported does, importRemove.ts)
+  if (!(await shelve(p.id))) return toast(`Kept “${p.name}” because an Undo copy could not be saved.`, 'error');
   await deleteProject(p.id);
   forgetOrigin(p.id);
   setImported(p.id, false);
