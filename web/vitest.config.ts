@@ -12,6 +12,7 @@ const appFiles = [
   'scripts/aiSetupLayout.test.ts',
   'scripts/aiSetupMargin.test.ts',
   'scripts/deskKeyTemplate.test.ts',
+  'scripts/deskTouchTargets.test.ts',
   'scripts/dialogLayouts.test.ts',
   'scripts/editorOverviewTouch.test.ts',
   'scripts/machineSettingsBrowser.test.ts',

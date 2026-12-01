@@ -50,10 +50,10 @@ function overlaps(boxes: Box[], gap = 0): string[] {
   return found;
 }
 
-it.each([390, 1440].flatMap((width) => (['light', 'dark'] as const).map((theme) => ({ width, theme }))))(
+it.each([390, 375, 360, 1440].flatMap((width) => (['light', 'dark'] as const).map((theme) => ({ width, theme }))))(
   'prints every template word apart and whole at $width px ($theme)',
   async ({ width, theme }) => {
-    const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
+    const context = await browser.newContext({ viewport: { width, height: ({ 390: 844, 375: 812, 360: 740 } as Record<number, number>)[width] ?? 900 } });
     try {
       await forceTheme(context, theme);
       const page = await context.newPage();
@@ -61,6 +61,7 @@ it.each([390, 1440].flatMap((width) => (['light', 'dark'] as const).map((theme) 
       const template = page.getByRole('group', { name: 'Game-Maker key template' });
       await template.waitFor({ timeout: 60_000 });
       await assertTheme(page, theme);
+      await template.scrollIntoViewIfNeeded(); // below the fold on a short phone
       // the board may still be settling its scale: measure once two reads agree
       let last = '';
       await expect
@@ -81,7 +82,7 @@ it.each([390, 1440].flatMap((width) => (['light', 'dark'] as const).map((theme) 
         ),
       ).toEqual([]);
       // on a phone the words print without a padded target, so their buttons can't cover a neighbor either
-      if (width === 390) expect(overlaps(words.flatMap((w) => (w.button ? [w.button] : [])))).toEqual([]);
+      if (width < 600) expect(overlaps(words.flatMap((w) => (w.button ? [w.button] : [])))).toEqual([]);
       // every word is whole: inside each scrolling or clipping box around the template, and on screen
       const cut = words.flatMap(({ text }) =>
         clips

@@ -474,6 +474,7 @@ dialog.modal .dp-preview [hidden] {
   .dp .dp-arrow,
   .dp .dp-tab,
   .dp input:is([type='text'], [type='number'], .dp-text),
+  .dp select,
   dialog.modal[open] .dp select,
   .dp summary {
     min-height: 44px;

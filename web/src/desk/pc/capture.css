@@ -178,3 +178,22 @@
 .desk[data-zoom='false'] .desk-capture:has(> .cap-menu:not([hidden])) {
   z-index: 40;
 }
+
+/* On a touch screen: 44px tall hit areas that meet between the buttons (desk.css's
+   coarse-pointer rule gives Enlarge the rest of the row). */
+@media (any-pointer: coarse) {
+  .desk-capture .cap-btn {
+    position: relative;
+  }
+
+  .desk-capture .cap-btn::before {
+    content: '';
+    position: absolute;
+    inset: -11px -3px;
+  }
+
+  .desk-capture .cap-rec::before {
+    left: -3px;
+    right: -5px;
+  }
+}

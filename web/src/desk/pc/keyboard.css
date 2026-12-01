@@ -92,7 +92,7 @@
   }
 
   .keyboard button.kt-label:nth-child(even) {
-    top: 62%;
+    top: 72%;
   }
 
   /* narrower, from its right end, so it stands clear of SETUP */

@@ -35,6 +35,7 @@
     "scripts/cydReplay.test.ts",
     "scripts/deadCode.test.ts",
     "scripts/deskTargetSizes.test.ts",
+    "scripts/deskTouchTargets.test.ts",
     "scripts/dialogAccessibility.test.ts",
     "scripts/dialogLayouts.test.ts",
     "scripts/dialogTargets.test.ts",

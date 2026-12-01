@@ -44,3 +44,16 @@
     transform: none;
   }
 }
+
+/* a 44px touch hit area round the same drawing */
+@media (any-pointer: coarse) {
+  .toy-whistle {
+    position: relative;
+  }
+
+  .desk-scene .toy-whistle::before {
+    content: '';
+    position: absolute;
+    inset: -10px 0;
+  }
+}
