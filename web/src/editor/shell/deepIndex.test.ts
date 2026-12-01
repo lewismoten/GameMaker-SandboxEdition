@@ -52,6 +52,20 @@ describe('deep index', () => {
     expect(second.find(['dragon']).size).toBe(1);
   });
 
+  it('retries a failed read on the next visit', async () => {
+    const { store } = memoryStore();
+    const bad: DeepSource = { ...source('cd:a', ''), readFiles: () => Promise.reject(new Error('offline')) };
+    const first = createDeepIndex({ store, extract: extractDeep, idle: async () => undefined, onMore: () => undefined });
+    first.start([bad]);
+    await vi.waitFor(() => expect(first.progress.done).toBe(1));
+    const reads = { n: 0 };
+    const second = createDeepIndex({ store, extract: extractDeep, idle: async () => undefined, onMore: () => undefined });
+    second.start([source('cd:a', 'needle', reads)]);
+    await vi.waitFor(() => expect(second.progress.done).toBe(1));
+    expect(reads.n).toBe(1);
+    expect(second.find(['needle']).size).toBe(1);
+  });
+
   it('still works when the store is broken', async () => {
     const broken: DeepStore = { get: () => Promise.reject(new Error('no')), put: () => Promise.reject(new Error('full')) };
     const idx = createDeepIndex({ store: broken, extract: extractDeep, idle: async () => undefined, onMore: () => undefined });

@@ -62,10 +62,10 @@ export function createDeepIndex(o: Options) {
         if (mine !== epoch) return;
         const [files, more] = await Promise.all([s.readFiles(), s.readExtras()]);
         got = await o.extract({ names: s.names, files, ...more });
+        void o.store.put(id, got).catch(() => undefined);
       } catch {
         got = []; // unreadable now: its names and words stay searchable the usual way
       }
-      void o.store.put(id, got).catch(() => undefined);
     }
     if (mine !== epoch) return;
     parts.set(s.key, got);
