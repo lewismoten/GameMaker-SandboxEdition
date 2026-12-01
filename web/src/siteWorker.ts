@@ -30,6 +30,23 @@ export function groupOf(path: string): string | undefined {
   return `${parts[0]}/`;
 }
 
+/** Generated notes for developers (the voice clip lists): in the repository, not on the site or in the offline copy. */
+export const isDevOnly = (path: string): boolean => /^(tour|phone)\/voice\/README\.md$/.test(path);
+
+/**
+ * The content hash of each group (by groupKey) from each file's own hash. sw.js and the files
+ * the site never publishes (isDevOnly) are left out, so editing a note keeps its group's cache.
+ */
+export function siteGroupHashes(files: Map<string, string>, digest: (text: string) => string): Record<string, string> {
+  const groups = new Map<string, string[]>();
+  for (const [f, h] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const g = groupOf(f);
+    if (g === undefined || f === 'sw.js' || isDevOnly(f)) continue;
+    groups.set(g, [...(groups.get(g) ?? []), `${f}:${h}`]);
+  }
+  return Object.fromEntries([...groups].map(([g, lines]) => [groupKey(g), digest(lines.join('\n'))]));
+}
+
 interface SiteWorkerOptions {
   /** Changes whenever anything in the build does (the worker's file must change for browsers to update). */
   version: string;
