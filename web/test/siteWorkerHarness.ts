@@ -3,9 +3,14 @@ import { runInNewContext } from 'node:vm';
 import { vi } from 'vitest';
 import { siteWorkerSource } from '../src/siteWorker';
 export const base = 'https://example.test/project/';
-export function harness(version: string, options: Partial<Parameters<typeof siteWorkerSource>[0]> = {}) {
-  const stores = new Map<string, Map<string, Response>>();
-  const key = (u: string | Request) => new URL(typeof u === 'string' ? u : u.url, base).href.split('?')[0];
+export function harness(version: string, options: Partial<Parameters<typeof siteWorkerSource>[0]> = {}, stores = new Map<string, Map<Request, Response>>()) {
+  const key = (req: Request, ignoreSearch?: boolean) => {
+    const url = new URL(req.url);
+    url.hash = '';
+    if (ignoreSearch) url.search = '';
+    return url.href;
+  };
+  const asRequest = (u: string | Request) => (typeof u === 'string' ? new Request(new URL(u, base)) : u);
   const beforePut = vi.fn<(name: string, url: string) => void>();
   const claim = vi.fn(async () => {});
   const caches = {
@@ -15,14 +20,31 @@ export function harness(version: string, options: Partial<Parameters<typeof site
     open: async (n: string) => {
       if (!stores.has(n)) stores.set(n, new Map());
       const store = stores.get(n)!;
+      const findRequest = (req: Request, { ignoreSearch, ignoreVary }: CacheQueryOptions = {}) => {
+        const url = key(req, ignoreSearch);
+        for (const [saved, response] of store) {
+          if (key(saved, ignoreSearch) !== url) continue;
+          const vary = response.headers.get('vary');
+          if (ignoreVary || !vary || vary.split(',').every((field) => saved.headers.get(field.trim()) === req.headers.get(field.trim()))) return saved;
+        }
+      };
       return {
-        match: async (u: string | Request) => store.get(key(u))?.clone(),
-        put: async (u: string | Request, r: Response) => {
-          beforePut(n, key(u));
-          store.set(key(u), r.clone());
+        match: async (u: string | Request, options?: CacheQueryOptions) => {
+          const saved = findRequest(asRequest(u), options);
+          return saved && store.get(saved)?.clone();
         },
-        keys: async () => [...store.keys()].map((u) => new Request(u)),
-        delete: async (u: string | Request) => store.delete(key(u)),
+        put: async (u: string | Request, r: Response) => {
+          const req = asRequest(u);
+          beforePut(n, key(req));
+          const saved = findRequest(req);
+          if (saved) store.delete(saved);
+          store.set(req, r.clone());
+        },
+        keys: async () => [...store.keys()],
+        delete: async (u: string | Request) => {
+          const saved = findRequest(asRequest(u));
+          return !!saved && store.delete(saved);
+        },
       };
     },
   };
@@ -56,5 +78,5 @@ export function harness(version: string, options: Partial<Parameters<typeof site
         respondWith: (p: Promise<Response>) => p.then(resolve, reject),
       }),
     );
-  return { registration, skipWaiting, beforePut, claim, caches, handlers, fetcher, lifecycle, request };
+  return { registration, skipWaiting, beforePut, claim, caches, stores, handlers, fetcher, lifecycle, request };
 }
