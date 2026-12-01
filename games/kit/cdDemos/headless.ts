@@ -13,45 +13,60 @@ import { GameFiles } from '../../../web/src/project/files';
 import { rng } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
 
 const FRAME_MS = 1000 / 60;
-let now = 0;
-const frames = new Map<number, (t: number) => void>();
-let nextFrame = 0;
-/** Work the next frame waits for (a bot thinking between two game ticks). */
-let gate: Promise<unknown> | undefined;
+let running = false;
 
-/** Installs the browser stand-ins once (canvas, window, animation frames, a virtual clock). */
-function install(): void {
-  const g = globalThis as Record<string, unknown>;
-  if (g.__headless) return;
-  g.__headless = true;
-  Object.defineProperty(globalThis, 'performance', { value: { now: () => now }, configurable: true });
-  const target = { addEventListener() {}, removeEventListener() {} };
-  g.window = target;
-  // a frame every FRAME_MS of virtual time, run as soon as the event loop is free
+/** Installs a clock and browser stand-ins for one run, preserving the host's own properties. */
+async function withHeadlessClock<T>(seed: number, run: (clock: { gate?: Promise<unknown> }) => Promise<T>): Promise<T> {
+  if (running) throw new Error('A headless game is already running');
+  let now = 0;
+  const frames = new Map<number, (t: number) => void>();
+  let nextFrame = 0;
+  let scheduled: NodeJS.Immediate | undefined;
+  // A bot can finish thinking before the next frame advances the clock.
+  const clock: { gate?: Promise<unknown> } = {};
   const pump = async () => {
-    if (gate) {
-      const g = gate;
-      gate = undefined;
-      await g;
+    if (clock.gate) {
+      const gate = clock.gate;
+      clock.gate = undefined;
+      await gate;
     }
+    scheduled = undefined;
     now += FRAME_MS;
     const callbacks = [...frames.values()];
     frames.clear();
     for (const cb of callbacks) cb(now);
   };
-  let scheduled = false;
-  g.requestAnimationFrame = (cb: (t: number) => void) => {
-    if (!scheduled) {
-      scheduled = true;
-      setImmediate(() => {
-        scheduled = false;
-        void pump();
-      });
-    }
-    frames.set(++nextFrame, cb);
-    return nextFrame;
+
+  const saved = new Map<string, PropertyDescriptor | undefined>();
+  const realRandom = Math.random;
+  const standIns = {
+    performance: { now: () => now },
+    window: { addEventListener() {}, removeEventListener() {} },
+    requestAnimationFrame(cb: (t: number) => void) {
+      scheduled ??= setImmediate(() => void pump());
+      frames.set(++nextFrame, cb);
+      return nextFrame;
+    },
+    cancelAnimationFrame: (id: number) => frames.delete(id),
   };
-  g.cancelAnimationFrame = (id: number) => frames.delete(id);
+  running = true;
+  try {
+    for (const [key, value] of Object.entries(standIns)) {
+      saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+      Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
+    }
+    Math.random = rng(seed);
+    return await run(clock);
+  } finally {
+    clearImmediate(scheduled);
+    frames.clear();
+    Math.random = realRandom;
+    for (const [key, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+    running = false;
+  }
 }
 
 function fakeCanvas(): HTMLCanvasElement {
@@ -110,53 +125,49 @@ export async function runHeadless(
   gam: string,
   o: { record?: boolean; playback?: Uint8Array; seed?: number; maxTicks?: number } & RunHooks,
 ): Promise<RunResult> {
-  install();
-  const random = rng(o.seed ?? 1);
-  const realRandom = Math.random;
-  Math.random = random;
-  const audio = new AudioEngine();
-  audio.musicEnabled = false;
-  audio.soundEnabled = false;
-  const m = new Machine(fakeCanvas(), files, audio);
-  if (o.onPresent) {
-    const present = m.presentFrame.bind(m);
-    m.presentFrame = (show?: boolean) => {
-      if (show !== false) o.onPresent!(m, m.now());
-      present(show);
-    };
-  }
-  let session: Session | undefined;
-  let lastClock = -1;
-  let ticks = 0;
-  let stop = false;
-  const finished = runGame(m, gam, {
-    record: o.record,
-    playback: o.playback,
-    onSession: (s) => {
-      session = s;
-      if (o.onScene) s.onScene = o.onScene;
-      o.onSession?.(s);
-    },
-    onFrame: (w) => {
-      if (stop || !session) return;
-      if (w.clock !== lastClock) {
-        lastClock = w.clock;
-        ticks++;
-        const r = o.onTick?.(w, session, m);
-        if (r instanceof Promise) gate = r;
-        if (r === true || ticks >= (o.maxTicks ?? Infinity)) stop = true;
+  return withHeadlessClock(o.seed ?? 1, async (clock) => {
+    const audio = new AudioEngine();
+    audio.musicEnabled = false;
+    audio.soundEnabled = false;
+    const m = new Machine(fakeCanvas(), files, audio);
+    try {
+      if (o.onPresent) {
+        const present = m.presentFrame.bind(m);
+        m.presentFrame = (show?: boolean) => {
+          if (show !== false) o.onPresent!(m, m.now());
+          present(show);
+        };
       }
-      o.onFrame?.(w, session, m);
-      if (stop) m.destroy();
-    },
-  }).catch((e: Error) => {
-    if (e.name !== 'Error' || e.message !== 'Game aborted') throw e;
+      let session: Session | undefined;
+      let lastClock = -1;
+      let ticks = 0;
+      let stop = false;
+      await runGame(m, gam, {
+        record: o.record,
+        playback: o.playback,
+        onSession: (s) => {
+          session = s;
+          if (o.onScene) s.onScene = o.onScene;
+          o.onSession?.(s);
+        },
+        onFrame: (w) => {
+          if (stop || !session) return;
+          if (w.clock !== lastClock) {
+            lastClock = w.clock;
+            ticks++;
+            const r = o.onTick?.(w, session, m);
+            if (r instanceof Promise) clock.gate = r;
+            if (r === true || ticks >= (o.maxTicks ?? Infinity)) stop = true;
+          }
+          o.onFrame?.(w, session, m);
+          if (stop) m.destroy();
+        },
+      }).catch((e: Error) => {
+        if (e.name !== 'Error' || e.message !== 'Game aborted') throw e;
+      });
+      return { session: session!, machine: m, rec: o.record ? session?.rec.save() : undefined };
+    } finally {
+      m.destroy();
+    }
   });
-  try {
-    await finished;
-  } finally {
-    Math.random = realRandom;
-    m.destroy();
-  }
-  return { session: session!, machine: m, rec: o.record ? session?.rec.save() : undefined };
 }
