@@ -1977,3 +1977,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - **Pocket level color check (November 30, 2026)**: OpenAI Codex (GPT-6.2 Astra) connected the host check to the firmware renderer and wrote the byte-order regression test. Claude Sonnet 5.5 (Anthropic) later made the check compare exact RGB565 words, run the firmware's own palette refresh, byte-swap setting and off-origin redraws, and added the regression tests.
 
 - OpenAI Codex (GPT-6) corrected the block animation lesson’s water figure and descriptions, removed the unused torch wall, and tested the rendered tiles and figure generator.
+- OpenAI Codex (GPT-6) added the road-height check and its regression tests for the Heat Waves entrance walk.
