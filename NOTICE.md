@@ -81,6 +81,8 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.1-terra) fixed home search retry behavior and wrote its regression test.
 - Claude Fable 5.2 found the stale scene-load figures and incomplete release note. OpenAI Codex (GPT-6) corrected both.
 - OpenAI Codex (gpt-6.2-astra) clarified the earned catalog reveal in the contributor guide and wrote its regression test.
+- OpenAI Codex (gpt-6.2-astra) found that the contributor guide's test-profile rule left the tin hearts out; Claude Sonnet 5.5 required both secret gates closed in test profiles and tightened the guidance test.
+- A Claude review found that the desk DAST shots opened the tin hearts gate and that the guidance test let weakened wording through; Claude Opus 5.5 kept both gates closed in those shots, made the test match the whole rule and wrote the regression tests.
 - OpenAI Codex (GPT-6) fixed Starter metadata parsing in the text-fit check and wrote its regression test.
 - OpenAI Codex (gpt-6.2-astra) wrote the Stick Man Stars release note about leaving stars and its regression test.
 - OpenAI Codex (gpt-6.1-sol) strengthened the Junior Lab phone case floor test across the exterior mesh and wrote its protrusion mutation fixture.
