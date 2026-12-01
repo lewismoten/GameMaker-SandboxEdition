@@ -175,10 +175,12 @@ export const boxChapter: Chapter = {
       optional: true,
     },
     {
-      // the pause lets the box viewer come back by itself, before the next step looks for it
+      // the pause lets the box viewer come back by itself, before the next step looks for it;
+      // said only while the hint book the tour opened is still up (not on a phone, which has no shelf)
       id: 'box-back',
       action: 'say',
       say: 'Put the hint book down, and the box comes right back to you.',
+      when: hintCard.shown,
       optional: true,
     },
     {
