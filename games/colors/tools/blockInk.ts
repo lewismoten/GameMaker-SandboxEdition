@@ -9,3 +9,8 @@ export function shapeDifference(pa: Uint8Array, pb: Uint8Array, sky: number): nu
   for (let i = 0; i < pa.length; i++) if (hasInk(pa[i], sky) !== hasInk(pb[i], sky)) diff++;
   return diff / pa.length;
 }
+
+/** Reject a lesson block whose foreground is entirely missing. */
+export function requireForeground(name: string, pixels: Uint8Array, sky: number): void {
+  if (!pixels.some((pixel) => hasInk(pixel, sky))) throw new Error(`colorCheck: ${name} has no foreground`);
+}
