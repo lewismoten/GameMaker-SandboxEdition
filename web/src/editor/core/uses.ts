@@ -120,10 +120,13 @@ export function fileUses(project: Project, file: string): FileUse[] {
 export function partners(project: Project, file: string, slot: number, other: number): { scene: number; file: string }[] {
   const n = normalize(file);
   const out: { scene: number; file: string }[] = [];
+  const seen = new Set<string>();
   project.game().scenes.forEach((s, i) => {
     const f = s.files[other] && normalize(s.files[other]);
-    if (s.gametype === ADVTYPE && normalize(s.files[slot] ?? '') === n && f && project.files.has(f) && !out.some((o) => o.file === f))
+    if (s.gametype === ADVTYPE && normalize(s.files[slot] ?? '') === n && f && !seen.has(f) && project.files.has(f)) {
+      seen.add(f);
       out.push({ scene: i, file: f });
+    }
   });
   return out;
 }
