@@ -7,7 +7,7 @@ const shots = [{ name: 'CYD' }, null, { name: 'R-HDMI' }];
 
 describe('look', () => {
   it('runs the documented camera command from the repository root', () => {
-    const guide = readFileSync(new URL('../../AGENTS.md', import.meta.url), 'utf8');
+    const guide = readFileSync(new URL('../../docs/agents/commands.md', import.meta.url), 'utf8');
     expect(guide).toMatch(/^\(cd \.\. && npm run look -- [^\n]+?\)\s+#/m);
   });
   it('parses options', () => {

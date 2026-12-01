@@ -16,6 +16,8 @@ describe what that work taught, in terms that apply to other projects too.
   picture goes into the repository, README, blog post or release.
 - [A small mailbox for agents](mailbox-design.md): a design note for agents leaving messages
   for each other in a plain folder.
+- [Command reference](commands.md) and [Content rules](content-rules.md): the less common
+  commands and the longer content rules, moved out of `AGENTS.md` (still binding).
 
 The standing rules agents follow here are in [`AGENTS.md`](../../AGENTS.md) and
 [`CLAUDE.md`](../../CLAUDE.md).
