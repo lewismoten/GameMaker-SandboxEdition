@@ -73,6 +73,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6) fixed courier storage-failure results and retry messages and wrote the regression tests.
 - OpenAI Codex (gpt-6.2-astra) added the release check for stale package versions in the web app, lockfile and credits, and wrote its regression test.
 - OpenAI Codex (gpt-6.2-astra) kept the car name together in the two 3.4.0 release summaries and wrote their regression test.
+- OpenAI Codex (gpt-6.2-astra) corrected the release version for The Mountain Moved Next Door and wrote its regression test.
 - OpenAI Codex (GPT-6) corrected The Thank-You Parade's release note about the dusk street and wrote its regression test.
 - OpenAI Codex (gpt-6.1-terra) fixed home search retry behavior and wrote its regression test.
 - Claude Fable 5.2 found the stale scene-load figures and incomplete release note. OpenAI Codex (GPT-6) corrected both.
