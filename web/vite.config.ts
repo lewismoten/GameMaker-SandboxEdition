@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { hashText } from './src/export/serviceWorker';
-import { groupKey, groupOf, isHashed, siteWorkerSource } from './src/siteWorker';
+import { isDevOnly, isHashed, siteGroupHashes, siteWorkerSource } from './src/siteWorker';
 import { cdGames, cdSecretCatalog } from './scripts/cdGames';
 import { gzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
@@ -84,13 +84,7 @@ function groupHashes(bundle: Bundle): Record<string, string> {
   const files = new Map<string, string>();
   for (const f of publicTree()) files.set(f, digest(readFileSync(resolve(publicDir, f))));
   for (const [f, item] of Object.entries(bundle)) files.set(f, digest(item.type === 'chunk' ? item.code : item.source));
-  const groups = new Map<string, string[]>();
-  for (const [f, h] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const g = groupOf(f);
-    if (g === undefined || f === 'sw.js') continue;
-    groups.set(g, [...(groups.get(g) ?? []), `${f}:${h}`]);
-  }
-  return Object.fromEntries([...groups].map(([g, lines]) => [groupKey(g), digest(lines.join('\n'))]));
+  return siteGroupHashes(files, digest);
 }
 
 /**
@@ -102,9 +96,6 @@ function appShell(bundle: Bundle): string[] {
   // './' is index.html: fetched once, under the name the browser asks for
   return [...new Set(['./', ...pageGraph(bundle, 'index.html', false).filter((f) => f !== 'index.html'), ...icons])];
 }
-
-/** Generated notes for developers (the voice clip lists): in the repository, not on the site or in the offline copy. */
-const DEV_ONLY = /^(tour|phone)\/voice\/README\.md$/;
 
 const TEXT_FILE = /\.(html|js|css|json|svg|txt|xml|webmanifest)$/i;
 
@@ -131,7 +122,7 @@ function offlineFiles(bundle: Bundle, forArchive = false): [string, number, numb
         ? /^(sw\.js$|offline\.json$|archive\.json$|games\/extra-\d+\.json$)/
         : /^(og\/|og-image\.|robots\.txt$|sitemap\.xml$|llms\.txt$|sw\.js$|index\.html$|archive\.html$|web-player\.html$|player\/|trinkets\/|laser\/|pocket\/)/
     ).test(f) &&
-    !DEV_ONLY.test(f) &&
+    !isDevOnly(f) &&
     !/^videos\/walk-[0-9a-f]+\.json$/.test(f) && // a secret game's walkthrough: fetched only once it is revealed
     !/^(offline\.[a-f0-9]+\.zip$|offline\.json$|archive\.json$|games\/extra-\d+\.json$)/.test(f) &&
     (!/^games\/(gameware|shareware|originals)\//.test(f) || /\.(zip|zpart|gmpak)$|\/walkthrough\.json\.gz$/.test(f));
@@ -210,7 +201,7 @@ function noDotfiles(): Plugin {
     },
     closeBundle() {
       if (existsSync(outDir)) sweep(outDir);
-      for (const f of publicTree().filter((p) => DEV_ONLY.test(p))) rmSync(resolve(outDir, f), { force: true });
+      for (const f of publicTree().filter(isDevOnly)) rmSync(resolve(outDir, f), { force: true });
     },
   };
 }

@@ -3,7 +3,8 @@ import { runInNewContext } from 'node:vm';
 import { serviceWorkerSource } from '../src/export/serviceWorker';
 import { offlineNames } from '../src/offline/archiveStore';
 import { describe, expect, it } from 'vitest';
-import { groupKey, groupOf, siteWorkerSource, WORKER_GROUP_OF } from '../src/siteWorker';
+import { groupKey, groupOf, siteGroupHashes, siteWorkerSource, WORKER_GROUP_OF } from '../src/siteWorker';
+import { hashText } from '../src/export/serviceWorker';
 
 import { base, harness } from './siteWorkerHarness';
 
@@ -24,6 +25,23 @@ const PATHS = [
 ];
 
 describe('site service worker', () => {
+  it('keeps a group and the worker version when only a developer note changes', () => {
+    const digest = (text: string) => hashText(text);
+    const build = (note: string) =>
+      siteGroupHashes(
+        new Map([
+          ['tour/voice/README.md', digest(note)],
+          ['tour/voice/a.mp3', digest('clip')],
+        ]),
+        digest,
+      );
+    const before = build('first');
+    const after = build('second');
+    expect(after).toEqual(before);
+    expect(hashText(JSON.stringify([after, []]))).toBe(hashText(JSON.stringify([before, []])));
+    expect(siteGroupHashes(new Map([['tour/voice/a.mp3', digest('changed')]]), digest)).not.toEqual(before);
+  });
+
   it('versions a game by its folder, a folder of pictures as one, and pages and catalogs on their own', () => {
     expect(groupOf('assets/desk-CtzsCBvT.js')).toBeUndefined();
     expect(groupOf('games/originals/teddy/teddy.gam')).toBe('games/originals/teddy/');
