@@ -1978,3 +1978,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 
 - OpenAI Codex (GPT-6) corrected the block animation lesson’s water figure and descriptions, removed the unused torch wall, and tested the rendered tiles and figure generator.
 - OpenAI Codex (GPT-6) added the road-height check and its regression tests for the Heat Waves entrance walk.
+- OpenAI Codex (gpt-6.2-astra) optimized the editor’s scene partner lookup and wrote its regression test.

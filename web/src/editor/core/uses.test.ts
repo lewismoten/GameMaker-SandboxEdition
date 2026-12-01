@@ -1,10 +1,10 @@
 // "What uses this?": block uses in maps, chains, monsters and heroes; colors in blocks.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GameFiles } from '../../project/files';
 import { emptyCompanion } from '../../project/companion';
 import { normalizeScene, sceneFiles } from '../editors/animation/scene/sceneModel';
 import { Project } from './project';
-import { blockUses, colorUses, embeddedFiles, fileUses, listRuns, sceneUses } from './uses';
+import { blockUses, colorUses, embeddedFiles, fileUses, listRuns, partners, sceneUses } from './uses';
 import { newGame, emptyScene, serializeGame, ADVTYPE } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { newBlockSet, serializeBlocks } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { newMap, serializeMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
@@ -48,6 +48,42 @@ function project(): Project {
 describe('uses', () => {
   it('names the scene slots that use a file', () => {
     expect(sceneUses(project(), 'one.map').map((u) => u.text)).toEqual(['Meadow · map']);
+  });
+
+  it('keeps the first scene for each graphics set without rescanning earlier partners', () => {
+    const p = project();
+    const scenes = p.game().scenes;
+    const expected = Array.from({ length: 120 }, (_, i) => {
+      const file = `gfx${i}.cbl`;
+      p.files.set(file, new Uint8Array());
+      const scene = emptyScene(ADVTYPE);
+      scene.files[5] = 'HERO.CHR';
+      scene.files[6] = file.toUpperCase();
+      const first = scenes.push(scene) - 1;
+      return { scene: first, file };
+    });
+    const repeat = emptyScene(ADVTYPE);
+    repeat.files[5] = 'hero.chr';
+    repeat.files[6] = expected[0].file;
+    scenes.push(repeat);
+
+    // Count predicate visits during lookup so the work bound is independent of timing.
+    let visits = 0;
+    const some = Array.prototype.some;
+    const spy = vi.spyOn(Array.prototype, 'some').mockImplementation(function (this: unknown[], predicate, thisArg) {
+      return some.call(this, (value, i, array) => {
+        visits++;
+        return predicate.call(thisArg, value, i, array);
+      });
+    });
+    let result;
+    try {
+      result = partners(p, 'hero.chr', 5, 6);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(result).toEqual(expected);
+    expect(visits).toBeLessThanOrEqual(scenes.length);
   });
 
   it('finds a background block on maps and in chains', () => {
