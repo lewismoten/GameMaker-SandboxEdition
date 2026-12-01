@@ -64,6 +64,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.2-astra) fixed the CD demo harness’s clock and browser-global cleanup and wrote its regression tests.
 - OpenAI Codex (gpt-6.1-sol) completed the tools package’s mesh runtime entries and wrote the runtime and packed-package regression checks.
 
 - OpenAI Codex (gpt-6.2-astra) fixed the black-light poster’s JPEG fallback and tested source selection for loaded and failed images.

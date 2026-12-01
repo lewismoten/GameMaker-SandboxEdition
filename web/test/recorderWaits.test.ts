@@ -1,12 +1,18 @@
 // Tests: demo playback through screens that read keys — DOS recordings count GetKey
 // polls during those screens (Nebula's demo.rec has gaps of 26058 and 39455 polls).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Recorder } from '@lewismoten/gamemaker-sandbox-engine/engine/recorder';
 import { serializeRecording } from '@lewismoten/gamemaker-sandbox-engine/formats/recording';
 
 const nebula = new Uint8Array(readFileSync(join(__dirname, '../../cd/gameware/nebula/demo.rec')));
+
+function hostGlobals() {
+  return ['performance', 'window', 'requestAnimationFrame', 'cancelAnimationFrame', '__headless'].map((key) =>
+    Object.getOwnPropertyDescriptor(globalThis, key),
+  );
+}
 
 describe('demo playback across key-reading screens', () => {
   it('treats a DOS recording as counting waits and catches up after a screen', () => {
@@ -56,11 +62,30 @@ describe('demo playback across key-reading screens', () => {
 
   it("Linear Volume's own demo plays past its drop screen (it once waited for Enter forever)", async () => {
     const { loadCdGame, runHeadless } = await import('../../games/kit/cdDemos/headless');
+    const before = hostGlobals();
+    const random = Math.random;
     let ticks = 0;
     await runHeadless(loadCdGame('gameware', 'volume'), 'volume.gam', {
       maxTicks: 160,
       onTick: () => void ticks++,
     });
     expect(ticks).toBeGreaterThanOrEqual(160);
+    expect(hostGlobals()).toEqual(before);
+    expect(Math.random).toBe(random);
   }, 60000);
+
+  it('releases the queued frame and restores the host if a game fails to start', async () => {
+    const { loadCdGame, runHeadless } = await import('../../games/kit/cdDemos/headless');
+    const before = hostGlobals();
+    const random = Math.random;
+    vi.useFakeTimers({ toFake: ['setImmediate', 'clearImmediate'] });
+    try {
+      await expect(runHeadless(loadCdGame('gameware', 'volume'), 'missing.gam', {})).rejects.toThrow('Missing missing.gam');
+      expect(vi.getTimerCount()).toBe(0);
+      expect(hostGlobals()).toEqual(before);
+      expect(Math.random).toBe(random);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
