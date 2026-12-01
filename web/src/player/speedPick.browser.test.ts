@@ -23,7 +23,9 @@ it('switches between DOS input and native toolbar navigation', async () => {
           speed, record: true, back: { href: '#games', label: 'All games' }, snapshotId: 'test',
           onFrame: world => { playerX = world.chr.x[0]; },
         });
-        export const keyboard = player.machine.keyboard;`,
+        export const keyboard = player.machine.keyboard;
+        export const machine = player.machine;
+        export const wait = { done: false };`,
       resolveDir: process.cwd(),
     },
     bundle: true,
@@ -49,9 +51,12 @@ it('switches between DOS input and native toolbar navigation', async () => {
     expect(await page.locator('canvas:focus').count()).toBe(1);
     expect(await page.evaluate('fixture.keyboard.down.has(15)')).toBe(true);
     await page.waitForFunction('fixture.playerX > 1');
-    await page.keyboard.press('Shift+F6');
+    // a DOS key wait must outlive the trip into the toolbar and back
+    await page.evaluate('fixture.keyboard.typed.length = 0; void fixture.machine.pauseTimeKey().then(() => { fixture.wait.done = true; })');
+    await page.keyboard.press('Meta+F6');
     expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await page.evaluate('fixture.keyboard.down.size')).toBe(0);
+    expect(await page.evaluate('fixture.wait.done')).toBe(false);
     await page.keyboard.up('Tab');
     expect(await select.inputValue()).toBe('286');
     await page.keyboard.press('Home');
@@ -71,7 +76,7 @@ it('switches between DOS input and native toolbar navigation', async () => {
     await page.keyboard.press('Escape');
     await keyMap.waitFor({ state: 'hidden' });
     expect(await page.locator('canvas:focus').count()).toBe(1);
-    await page.keyboard.press('Shift+F6');
+    await page.keyboard.press('Meta+F6');
     expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
     await page.keyboard.press('ArrowRight');
     expect(await page.evaluate('fixture.speed.slowPc')).toEqual(costsFor('ps1'));
@@ -81,24 +86,24 @@ it('switches between DOS input and native toolbar navigation', async () => {
     expect(await toggle.evaluate((el) => el === document.activeElement)).toBe(true);
     await page.keyboard.press('Enter');
     expect(await toggle.getAttribute('aria-expanded')).toBe('true');
-    await page.keyboard.press('Shift+F6');
+    await page.keyboard.press('Meta+F6');
     expect(await page.locator('canvas:focus').count()).toBe(1);
     // the on-screen keys panel sits outside the corner and stops key events itself
-    await page.keyboard.press('Shift+F6');
+    await page.keyboard.press('Meta+F6');
     expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
     const inPanel = () => page.evaluate(() => document.activeElement?.closest('.gm-osk') != null);
     for (let n = 0; n < 10 && !(await inPanel()); n++) await page.keyboard.press('Tab');
     expect(await inPanel()).toBe(true);
-    await page.keyboard.press('Shift+F6');
+    await page.keyboard.press('Meta+F6');
     expect(await page.locator('canvas:focus').count()).toBe(1);
     await page.keyboard.down('Tab');
     expect(await page.evaluate('fixture.keyboard.down.has(15)')).toBe(true);
     await page.keyboard.up('Tab');
     expect(await page.evaluate('fixture.keyboard.down.size')).toBe(0);
-    // a held Shift+F6 (auto-repeat) doesn't flip focus back and forth; the browser never gets it
+    // a held Meta+F6 (auto-repeat) doesn't flip focus back and forth; the browser never gets it
     const shiftF6 = (repeat: boolean) =>
       page.evaluate((repeat) => {
-        const e = new KeyboardEvent('keydown', { key: 'F6', code: 'F6', shiftKey: true, repeat, bubbles: true, cancelable: true });
+        const e = new KeyboardEvent('keydown', { key: 'F6', code: 'F6', metaKey: true, repeat, bubbles: true, cancelable: true });
         document.activeElement!.dispatchEvent(e);
         return { prevented: e.defaultPrevented, onCanvas: document.activeElement?.tagName === 'CANVAS' };
       }, repeat);
