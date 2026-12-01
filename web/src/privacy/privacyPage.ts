@@ -79,7 +79,7 @@ export function renderPrivacy(el: HTMLElement): void {
           'li',
           null,
           h('strong', null, 'Your own AI. '),
-          'If you set up the Assistant, your messages, and the parts of your game the Assistant reads to answer, go to the address you typed, such as a model on your own computer or an OpenAI-style service you chose. The key goes only there. Nothing is sent until you set it up and send something, and Forget in AI setup removes the address and key.',
+          'If you set up the Assistant, your messages, and the parts of your game the Assistant reads to answer, go to the address you typed, such as a model on your own computer or an OpenAI-style service you chose. The key goes only there. Opening AI setup asks the address in its box for a list of models, which sends none of your messages or games; nothing else is sent until you save it and send something. Forget in AI setup removes the address and key.',
         ),
         h(
           'li',
