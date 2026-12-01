@@ -9,7 +9,7 @@
 import { deltaEBytes as deltaE, simulateBytes as simulate, type Rgb, type Vision } from '@lewismoten/gamemaker-sandbox-engine/gfx/colorVision';
 import { skyOf } from '../../kit/starter/palette';
 import { buildLevels } from '../src/levels';
-import { hasInk, shapeDifference } from './blockInk';
+import { hasInk, requireForeground, shapeDifference } from './blockInk';
 
 const { book, pal } = buildLevels();
 const sky = skyOf(pal);
@@ -31,6 +31,8 @@ const LEVELS: { level: number; safe: string; hot: string; mustTell: Partial<Reco
 
 let bad = 0;
 for (const { level, safe, hot, mustTell } of LEVELS) {
+  requireForeground(safe, book.pics.get(safe)!.px, sky);
+  requireForeground(hot, book.pics.get(hot)!.px, sky);
   const shape = shapeDifference(book.pics.get(safe)!.px, book.pics.get(hot)!.px, sky);
   for (const v of KINDS) {
     const color = deltaE(mean(safe, v), mean(hot, v));
