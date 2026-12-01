@@ -7,6 +7,7 @@ import { addStamp, loadCourier, COURIER_KEY } from './courierStore';
 import { decodeCapsule, encodeCapsule, gameHash } from './capsule';
 import { isCourierId } from './courierId';
 import { callHome, receive, sendScoot, sendVisitorHome } from './trips';
+import { arrivalText } from './courierText';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -22,13 +23,70 @@ beforeEach(() => {
     removeItem: (k: string) => on.delete(k),
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const byHash = new Map(['snowbound'].map((id) => [gameHash(id), id]));
 const game = (h: number) => byHash.get(h);
 const stored = () => on.get(COURIER_KEY);
 
 describe('trips', () => {
+  it('keeps a failed arrival retryable before and after reload', async () => {
+    const out = sendScoot()!;
+    const a = loadCourier();
+    at('B');
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    expect(receive(out, game)).toEqual({ kind: 'refused', why: 'storage' });
+    expect(arrivalText(receive(out, game))).toMatch(/keep.*file.*try again/i);
+    expect(loadCourier().visitor).toBeUndefined();
+    expect(loadCourier().hosted).toEqual([]);
+    vi.resetModules();
+    const reloaded = await import('./trips');
+    const store = await import('./courierStore');
+    expect(store.loadCourier().visitor).toBeUndefined();
+    write.mockRestore();
+    expect(reloaded.receive(out, game)).toEqual({ kind: 'visitor', world: a.home!.world });
+    expect(store.loadCourier().hosted).toEqual([a.out]);
+    expect(reloaded.receive(out, game)).toEqual({ kind: 'refused', why: 'replay' });
+  });
+
+  it('keeps a failed homecoming retryable before and after reload', async () => {
+    // A fresh module also discards any other test's visit-only storage fallback.
+    vi.resetModules();
+    const trips = await import('./trips');
+    const store = await import('./courierStore');
+    const out = trips.sendScoot()!;
+    const a = store.loadCourier();
+    at('B');
+    trips.receive(out, game);
+    store.addStamp({ kind: 'sample-cd' });
+    const b = store.loadCourier();
+    const back = trips.sendVisitorHome()!;
+    at('A');
+    const before = stored();
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    expect(trips.receive(back, game)).toEqual({ kind: 'refused', why: 'storage' });
+    expect(store.loadCourier().out).toBe(a.out);
+    expect(store.loadCourier().welcomed).toEqual([]);
+    expect(store.loadCourier().postcards).toEqual([]);
+    expect(stored()).toBe(before);
+    vi.resetModules();
+    const reloaded = await import('./trips');
+    const reloadedStore = await import('./courierStore');
+    expect(reloadedStore.loadCourier().out).toBe(a.out);
+    write.mockRestore();
+    expect(reloaded.receive(back, game)).toEqual({ kind: 'home', postcards: 1 });
+    expect(reloadedStore.loadCourier().out).toBeUndefined();
+    expect(reloadedStore.loadCourier().postcards).toEqual([{ world: b.home!.world, from: b.home!.id, stamps: [{ kind: 'sample-cd' }] }]);
+    expect(reloaded.receive(back, game)).toEqual({ kind: 'refused', why: 'replay' });
+  });
+
   it('withholds the first departure when storage is full', () => {
     const write = vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
       throw new DOMException('Full', 'QuotaExceededError');

@@ -78,6 +78,8 @@ export function arrivalText(a: Arrival): string {
   if (a.kind === 'home') return a.postcards ? 'Welcome home, Scoot! Its new postcards are in Postcards.' : 'Welcome home, Scoot!';
   if (a.kind === 'visitor') return `A courier from ${worldName(a.world)} arrived. It stays until it is sent home.`;
   switch (a.why) {
+    case 'storage':
+      return 'The trip could not be saved. Keep the trip file and try again.';
     case 'mine':
       return 'That trip file was made on this screen. Open it on another screen for Scoot to visit there.';
     case 'replay':

@@ -10,7 +10,7 @@ import { publicCatalog } from './stamps';
 import { makeCourierId } from './courierId';
 
 /** Why an arriving capsule was turned away: one this screen wrote, a trip that came before, a visitor already here, a full satchel, no catalog to read it with, or a bad file. */
-type Refusal = 'mine' | 'replay' | 'busy' | 'full' | 'catalog' | CapsuleProblem;
+type Refusal = 'mine' | 'replay' | 'busy' | 'full' | 'catalog' | 'storage' | CapsuleProblem;
 
 export type Arrival = { kind: 'home'; postcards: number } | { kind: 'visitor'; world: number } | { kind: 'refused'; why: Refusal };
 
@@ -67,7 +67,7 @@ export function receive(bytes: Uint8Array, game: (hash: number) => string | unde
     }
     c.welcomed.push(cap.trip);
     if (c.out === cap.trip) delete c.out;
-    saveCourier(c);
+    if (!saveCourier(c, false)) return refuse('storage');
     return { kind: 'home', postcards: n };
   }
   if (c.hosted.includes(cap.trip) || c.visitor?.trip === cap.trip) return refuse('replay');
@@ -77,7 +77,7 @@ export function receive(bytes: Uint8Array, game: (hash: number) => string | unde
   if (capsuleSize({ ...cap, from: me.id, postcards }) === Infinity) return refuse('full');
   c.visitor = { trip: cap.trip, home: cap.home, world: cap.world, postcards };
   c.hosted.push(cap.trip);
-  saveCourier(c);
+  if (!saveCourier(c, false)) return refuse('storage');
   return { kind: 'visitor', world: cap.world };
 }
 
