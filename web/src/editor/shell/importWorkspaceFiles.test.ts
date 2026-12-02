@@ -71,12 +71,14 @@ it.each(['Cancel', 'Replace'])('names the scenes that use a file an import repla
   const result = importWorkspaceFiles(project, files);
   const dialog = doc.body.children.find((el) => el.tag === 'dialog' && el.open)!;
   expect(dialog).toBeDefined();
-  const text = dialog.children[1].children[0].textContent;
+  const list = dialog.children[2];
+  expect(list.tag).toBe('ul');
+  const text = list.children.map((li) => li.children[0].textContent).join(' ');
   expect(text).toContain('A.MAP');
   expect(text).toContain('Cave');
   expect(text).toContain('all 2 places');
   expect(project.files.has('b.map')).toBe(false);
-  dialog.children[2].children.find((button) => button.children[0].textContent === choice)!.fire('click');
+  dialog.children[3].children.find((button) => button.children[0].textContent === choice)!.fire('click');
   expect(await result).toBe(choice === 'Replace');
   expect(project.files.get('a.map')).toEqual(Uint8Array.of(choice === 'Replace' ? 2 : 1));
   expect(project.files.has('b.map')).toBe(choice === 'Replace');

@@ -138,8 +138,8 @@ export function replaceMessage(project: Project, file: string, source: string): 
   return `Replace ${file.toUpperCase()} with the copied ${source.toUpperCase()}? Its current contents and editor extras will be replaced.${list ? ` Used by: ${list}` : ''}`;
 }
 
-/** Files a sidebar import would overwrite that something still uses, each with its references; '' when none. */
-export function importReplaceMessage(project: Project, incoming: GameFiles): string {
+/** Files a sidebar import would overwrite that something still uses, one line each with its references; none when none. */
+export function importReplaceLines(project: Project, incoming: GameFiles): string[] {
   const lines: string[] = [];
   for (const [name, bytes] of incoming.entries()) {
     const current = project.files.get(name);
@@ -147,7 +147,7 @@ export function importReplaceMessage(project: Project, incoming: GameFiles): str
     const list = ownerList(project, name, 'it changes');
     if (list) lines.push(`${name.toUpperCase()} is used by: ${list}`);
   }
-  return lines.length ? `Importing replaces files that are in use. ${lines.join(' ')}` : '';
+  return lines;
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
