@@ -7,7 +7,7 @@ The Owner's Guide for the desk (`dosManual.ts`, its chapters in `dosManualFront.
 screens `figures.ts`, its registration record `regRecord.ts`), the web Guide (`webManual.ts`), and
 each original game's printed manual (`gameManual.ts`). Manuals and Starter lessons share
 the retry dialog in `loadManual.ts` when their pages cannot load. `fonts/` holds the handwriting font
-(Caveat, with its OFL). `readView.ts` is how every document is read, Pages (a page at a time)
+(Caveat, with its OFL). `printTitle.ts` sets the page's title while the print dialog is open, so "Save as PDF" names the file and its Title after the publication, not the site. `readView.ts` is how every document is read, Pages (a page at a time)
 or Scroll (every page in one column; a phone's default), with the bar's Pages | Scroll pair
 and the choice kept per browser; `scrollPages.ts` is the Scroll column, drawing pages as they
 near the view and telling the page in view. `readSize.ts` is the size pages are shown at (Fit

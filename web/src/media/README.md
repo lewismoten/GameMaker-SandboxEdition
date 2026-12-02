@@ -4,7 +4,7 @@ Part of the [source map](../README.md).
 
 Demo playback (`.REC`, `demo.ts`), previews (`demoPreview.ts`, which demo
 `demoKind.ts`, the recording one plays `demoSource.ts`), demos added for CD games (`extraDemos.ts`, `addedDemo.ts`), the attract mode
-(`attractDemo.ts`), the demos' sound choice (`demoAudio.ts`) and which player may play
+(`attractDemo.ts`), the demos' sound choice (`demoAudio.ts`, applied to the game's audio engine by `demoAudioEngine.ts`) and which player may play
 (`mediaFocus.ts`); saving the screen as video (MP4 or WebM: `video.ts`, `frames.ts`, `mp4Mux.ts`),
 animated GIF (`gifEncode.ts`) or WAV (`wav.ts`). How they fit together is below.
 
