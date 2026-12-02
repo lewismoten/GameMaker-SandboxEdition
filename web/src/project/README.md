@@ -39,6 +39,9 @@ and damaged backup copies stay unchanged. An already repaired name needs no furt
   stage's padlock, open and earned states and the desk frame's level; the games are `games/graduation-*`), and the Bard of Bizarre's collections (`bizarre.ts`), a game's title as boxes print it
   (`gameTitle.ts`), its DOS folder name (`dosDir.ts`) and what a 1990s buyer asked first:
   floppies, hard disk and download time (`diskFacts.ts`).
+- The Starters' course grades (`grades.ts`: every Starter is a course, the best result ever is its grade, a retake can only raise it; pure rules, `ceremonies.ts` adds the stages and the GPA) and which hero leads each Starter (`starterHeroes.ts`, from about.json `"hero"`; a Starter added later waits in `ADDED_LATER` so no other game's hero changes).
+- The Specials, limited-time games (`special.ts`: about.json `"series": "special"`, listed only while their window is open or this browser kept them; windows in `specials/registry.ts`).
+- `scenePalette.ts`: the palette a file is shown with, from the game's scenes. The editor's Project and the Assistant's render tools (and the MCP server) share it, so all see the same picture.
 - A game's version, "major.minor" (`gameVersion.ts`): `games/<id>/about.json` `"version"`, which the
   catalog carries; the home page's byline, the manual cover and the box back's small print show it.
 - `saveData/` reads and writes a game's saves, high scores and save backups, shared by the web's

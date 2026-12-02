@@ -6,7 +6,7 @@ Entry point: `bbs.ts` (TERMINAL.EXE and its dialing directory), started from the
 
 - Mail for Scoot: `courierMail.ts` sends a board's letter (`courier/tables.ts`) as a QWK mail packet the first time a call to it connects; SCOOT.EXE reads it.
 - Terminal and line: `bbs.ts`, `term.ts` (the screen, pipe color codes, status bar), `pacedQueue.ts` and `wrapWords.ts` (text paced by the line speed), `lineSpeed.ts` and `lineSpeedControls.ts` (the modem speed, with page controls), `modem.ts` (dial sounds), `transfer.ts`, `pkunzip.ts`, `pager.ts`.
-- THE -= S A N D B O X =- BBS: `sandbox.ts`, `bbsName.ts` (+ `.css`), `ansiArt.ts`, `ratio.ts`, `rsdLine.ts`, `signup.ts`, `signupAccounts.ts`, `warezArea.ts`, `ticTacToe.ts` and `ticTacToeDoor.ts`, `pickup.ts`, `fileId.ts`, `bardMonths.ts`.
+- THE -= S A N D B O X =- BBS: `sandbox.ts`, `bbsName.ts` (+ `.css`), `ansiArt.ts`, `ratio.ts`, `rsdLine.ts`, `signup.ts`, `signupAccounts.ts`, `warezArea.ts` (with `warezList.ts`, the releases and access code, apart so the C: drive's downloads listing does not load the terminal), `ticTacToe.ts` and `ticTacToeDoor.ts`, `pickup.ts`, `fileId.ts`, `bardMonths.ts`.
 - The GIF Gallery: `gifArea.ts`, `gallery.ts`, `gallery.json`.
 - The Sofa: `sofa.ts`, `sofaFiles.ts`, `sofaPhone.ts`, `sofaPictures.ts`, `sofaSpam.ts`.
 - Text telephones: `tdd.ts`, `baudot.ts`, `ttyInfo.ts`, `ttyTalk.ts`.

@@ -18,6 +18,8 @@ Tests: `boxAddress`, `boxUv`, `boxUvRelease`, `feelies`, `kitAssemblyModel`, `la
 
 Check: `cd web && npx vitest run src/desk/boxes`; then turn a box and a trinket in the viewer and look at them zoomed.
 
+`kitAssemblyLoops.ts` turns a laser-kit part's cut and engraved outlines into plain millimeter loops (its 2 mm layout pad removed).
+
 `kitAssemblyModel.ts` uses the Snowbound and Year 2000 laser builders' nominal cut loops and engraving directly,
 with a pose and assembly caption for each physical piece. `kitAssemblyDraw.ts` extrudes these loops (including holes)
 through 3 mm plywood and shares the feelie turntable camera. `kitAssemblyViewer.ts` loads only when a supported kit

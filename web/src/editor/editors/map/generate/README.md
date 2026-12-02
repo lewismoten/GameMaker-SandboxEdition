@@ -9,6 +9,7 @@ Offers seeded layouts with real block previews and validation, then places the c
 - [`generateDialog.ts`](generateDialog.ts): Presents seeded layout offers, role requirements, actual block previews, validation/bot status, layout application, and optional scene creation.
 - [`makeScenes.ts`](makeScenes.ts): Plans eligible proposed links, generates verified maps, creates scenes and return links, and reports skipped proposals.
 - [`place.ts`](place.ts): Places generated cells with terrain adaptation, selects usable monster IDs, replaces area monsters, and builds seeded offers.
+- [`platformBotWorker.ts`](platformBotWorker.ts): The module worker behind the client below: plays one generated side-view layout off the main thread so the dialog stays responsive.
 - [`platformBotClient.ts`](platformBotClient.ts): Runs each side-view validation job in a module worker, forwards required files, and terminates/rejects on cancellation.
 
 ## Loading and development

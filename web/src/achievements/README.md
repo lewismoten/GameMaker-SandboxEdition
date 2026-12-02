@@ -84,6 +84,7 @@ backup or a stale tab brings back the unlocks it holds but doesn't lift the cuto
 `highScores.ts` checks one game's persisted `.his` overlay: ten complete DOS records,
 nonzero scores (the engine's display rule), and the same nonblank name after trimming
 and case folding. It never pools games or falls back to another table on the disk.
+`highScoreTable.ts` reads one game's `.his` table for All Mine, apart so a page that only counts achievements loads the reader just for a save that has a table.
 `playSaves.ts` supplies the actual web and desk/DOS `onFileWrite` callback: keep the
 usual save badge, persist first, then reread the authoritative table. Opening either
 player also checks its saved table; `start.ts` scans on startup and coalesced save changes.
