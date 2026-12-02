@@ -8,7 +8,7 @@ import WebSocket from 'ws';
 import { EditorBridge } from './bridge';
 import { callTool } from './server';
 import { Roots } from './roots';
-import { readToEditor } from '../../src/assistant/bridge/protocol';
+import { MAX_MESSAGE, readToEditor } from '../../src/assistant/bridge/protocol';
 
 const ORIGIN = 'http://localhost:5173';
 let bridge: EditorBridge;
@@ -68,6 +68,23 @@ describe('the editor bridge', () => {
     await t.welcomed();
     expect(bridge.paired).toBe(true);
     t.ws.close();
+  });
+
+  it('drops a tab that sends a bad frame without stopping the server, and settles its call', async () => {
+    bridge = new EditorBridge();
+    const port = await bridge.start();
+    const t = tab(port, bridge.code);
+    await t.welcomed();
+    const pending = bridge.call('editor_state', {});
+    t.ws.send(Buffer.alloc(MAX_MESSAGE + 1));
+    expect(await t.closed).toBe(1009);
+    expect((await pending).content).toEqual([{ type: 'text', text: 'The editor tab disconnected before answering.' }]);
+    expect(bridge.paired).toBe(false);
+    const again = tab(port, bridge.code);
+    await again.welcomed();
+    expect(bridge.paired).toBe(true);
+    again.ws.close();
+    await again.closed;
   });
 
   it('sends the game tools to the paired tab once open_game targets the editor', async () => {

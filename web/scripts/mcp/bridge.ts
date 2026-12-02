@@ -62,6 +62,9 @@ export class EditorBridge {
     const send = (m: ToEditor) => ws.send(JSON.stringify(m));
     const timer = setTimeout(() => ws.close(4000, 'No pairing code'), HELLO_MS);
     let paired = false;
+    // A bad frame (too big, malformed) errors this socket alone; ws then closes it, and the close
+    // handler below settles any waiting calls. Without a listener the error would end the server.
+    ws.on('error', () => undefined);
     ws.on('message', (data) => {
       const m = readToServer(Buffer.isBuffer(data) ? data.toString('utf8') : Buffer.from(data as ArrayBuffer).toString('utf8'));
       if (!paired) {
