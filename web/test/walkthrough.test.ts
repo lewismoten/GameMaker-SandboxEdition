@@ -3,9 +3,14 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { clock, decodeKeys, encodeKeys, youtubeChapters, youtubeText, type Walkthrough } from '../src/walkthrough/format';
+import { parseGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+import { clock, decodeKeys, encodeKeys, keysAt, youtubeChapters, youtubeText, type Walkthrough } from '../src/walkthrough/format';
 import { SegmentRecorder, seeded } from '../src/walkthrough/runtime';
-
+import { SceneSim } from '../src/editor/check/sim';
+import { diskFiles } from '../../games/kit/walkthrough';
+import { ORIGIN } from '../../games/kit/starter/map';
+import { SEQ } from '../../games/kit/starter/ids';
+import { L2 } from '../../games/walk-the-ground/src/levels';
 import { nextHostSegment } from '../scripts/pocketHostSegment';
 
 const gamesDir = join(__dirname, '../../games');
@@ -14,11 +19,49 @@ const walkthroughs = readdirSync(gamesDir)
   .map((id) => JSON.parse(readFileSync(join(gamesDir, id, 'walkthrough.json'), 'utf8')) as Walkthrough);
 
 describe('walkthrough keys', () => {
-  it('uses the shovel in the Dig It trapdoor lesson', () => {
-    const segment = walkthroughs.find((walk) => walk.game === 'walk-the-ground')?.segments.find((scene) => scene.scene === 3);
-    if (!segment) throw new Error('Missing trapdoor lesson');
-    const keys = decodeKeys(segment.keys).map(({ key }) => key);
-    expect(keys.filter((key) => key === 28 || key === 156)).toEqual([28, 156]);
+  it.each([
+    ['saved', true],
+    ['at spawn', false],
+  ] as const)('starts the Dig It scoop above the shaft (%s)', async (recording, expected) => {
+    const walk = walkthroughs.find((walk) => walk.game === 'walk-the-ground')!;
+    const segment = walk.segments.find((scene) => scene.scene === 3)!;
+    let tick = 0;
+    const events = decodeKeys(segment.keys).map(({ key, delta }) => ({ key, tick: (tick += delta) }));
+    const enter = events.filter(({ key }) => (key & 0x7f) === 28);
+    expect(enter.map(({ key }) => key)).toEqual([28, 156]);
+    let keys = segment.keys;
+    if (recording === 'at spawn') {
+      // Move only Enter. Every movement stays on its recorded tick.
+      enter[0].tick = 1;
+      enter[1].tick = 2;
+      keys = encodeKeys(keysAt(events.sort((a, b) => a.tick - b.tick)));
+    }
+    const player = new SegmentRecorder({ ...walk, segments: [{ ...segment, keys }] });
+    player.begin();
+    player.enterScene(segment.scene);
+
+    const files = diskFiles(walk.game);
+    const game = parseGame(files.get('dg.gam')!);
+    const entry = game.scenes[2].links.find((link) => link.toScene === segment.scene)!;
+    const sim = new SceneSim(game, segment.scene, files, entry.to);
+    while (player.keysLeft) {
+      for (const key of player.doPlayback()) {
+        if (key < 0x80) sim.press(key);
+        else sim.release(key & 0x7f);
+      }
+      await sim.tick();
+      const { chr } = sim.w;
+      if (chr.cseq === SEQ.dig) {
+        expect(chr.y[0] - ORIGIN).toBe(L2.surface - 1);
+        const col = chr.x[0] - ORIGIN;
+        expect(
+          L2.shaft.some((shaftCol) => shaftCol === col),
+          `scoop started in column ${col}`,
+        ).toBe(expected);
+        return;
+      }
+    }
+    throw new Error('Kit never started the scoop in the trapdoor lesson');
   });
 
   it('round-trip, with gaps past 16 bits', () => {
