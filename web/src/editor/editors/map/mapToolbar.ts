@@ -67,9 +67,9 @@ export function mapToolbar(editor: Context) {
       onclick: () => {
         if (!editor.showLinks) linksBtn.click();
         const at = editor.viewport.at();
-        editor.markers.addExit({ x: Math.min(MLEN - 1, Math.floor(at.x)), y: Math.min(MWID - 1, Math.floor(at.y)) });
-        editor.placingExit = true;
-        toast('Tap the map where the exit goes, or drag the gold marker. Esc cancels.');
+        // arm the tap only for an exit that was really added (a rejected add has shown its error)
+        editor.placingExit = editor.markers.addExit({ x: Math.min(MLEN - 1, Math.floor(at.x)), y: Math.min(MWID - 1, Math.floor(at.y)) }) !== undefined;
+        if (editor.placingExit) toast('Tap the map where the exit goes, or drag the gold marker. Esc cancels.');
       },
     },
     '＋',
