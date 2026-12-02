@@ -26,12 +26,12 @@ export function sendScoot(): Departure {
   return saveCourier(c, false) ? bytes : 'storage';
 }
 
-/** Ends a trip without its capsule; a late capsule from it is still welcomed (once). */
-export function callHome(): void {
+/** Ends a trip without its capsule; a late capsule from it is still welcomed (once). False when the change could not be saved (Scoot stays on its trip). */
+export function callHome(): boolean {
   const c = loadCourier();
-  if (!c.out) return;
+  if (!c.out) return true;
   delete c.out;
-  saveCourier(c);
+  return saveCourier(c, false);
 }
 
 /** Sends the visiting courier on (home, or anywhere): its capsule, written from here; it leaves this screen. */

@@ -209,11 +209,7 @@ export function courierCard(setup: HTMLElement): CourierCard {
       c.out &&
         button(
           CALL_HOME_WORDS,
-          () =>
-            void run(() => {
-              callHome();
-              return 'Scoot is home. A trip file from that trip still brings its postcards.';
-            }),
+          () => void run(() => (callHome() ? 'Scoot is home. A trip file from that trip still brings its postcards.' : TRIP_UNSAVED_WORDS)),
         ),
     );
     // what just happened comes first, so it shows without scrolling the panel

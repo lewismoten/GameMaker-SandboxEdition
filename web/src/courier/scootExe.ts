@@ -80,14 +80,7 @@ function setupItems(c: ReturnType<typeof loadCourier>): [string, () => Promise<s
     },
   ]);
   if (c.visitor) items.push([VISITOR_HOME_WORDS, saved(sendVisitorHome, 'The visitor is on its way home with its trip file, SCOOT.SCT.')]);
-  if (c.out)
-    items.push([
-      CALL_HOME_WORDS,
-      () => {
-        callHome();
-        return 'Scoot is home. A trip file from that trip still brings its postcards.';
-      },
-    ]);
+  if (c.out) items.push([CALL_HOME_WORDS, () => (callHome() ? 'Scoot is home. A trip file from that trip still brings its postcards.' : TRIP_UNSAVED_WORDS)]);
   return items;
 }
 

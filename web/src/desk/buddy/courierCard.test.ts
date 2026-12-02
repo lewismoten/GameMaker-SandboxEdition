@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDoc, FakeEl } from '../../../test/fakeDom';
 import { COURIER_KEY, loadCourier } from '../../courier/courierStore';
 import { makeCourierId } from '../../courier/courierId';
+import { sendScoot } from '../../courier/trips';
 import { courierCard } from './courierCard';
 
 const stored = new Map<string, string>();
@@ -89,5 +90,19 @@ describe('Scoot’s card trips when storage is full', () => {
     expect(status(el).shown).toContain('The visitor is on its way home');
     expect(saved).toEqual(['SCOOT.SCT']);
     expect(loadCourier().visitor).toBeUndefined();
+  });
+
+  it('says Scoot could not be called home, keeps the trip, and calls it home on retry', async () => {
+    sendScoot();
+    const el = courierCard(doc.createElement('div') as unknown as HTMLElement).el as unknown as FakeEl;
+    const restore = failWrites();
+    await press(el, 'Call Scoot home');
+    restore();
+    expect(status(el).shown).toMatch(/could not be saved.*Try again/);
+    expect(status(el).spoken).toBe(status(el).shown);
+    expect(loadCourier().out).toBeDefined();
+    await press(el, 'Call Scoot home');
+    expect(status(el).shown).toContain('Scoot is home');
+    expect(loadCourier().out).toBeUndefined();
   });
 });

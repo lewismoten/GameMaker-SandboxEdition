@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { letterDate, mailDay, stampRows } from './courierText';
 import { addStamp, deliver, loadCourier, COURIER_KEY } from './courierStore';
 import { makeCourierId } from './courierId';
+import { sendScoot } from './trips';
 import { STAMP_WORDS } from './tables';
 import { runScootExe } from './scootExe';
 import * as stamps from './stamps';
@@ -179,5 +180,20 @@ describe('SCOOT.EXE trips', () => {
     expect(await exeText(keys)).toContain('The visitor is on its way home');
     expect(saved).toEqual(['SCOOT.SCT']);
     expect(loadCourier().visitor).toBeUndefined();
+  });
+
+  it('reports a failed Call Scoot home and keeps Scoot on its trip until a retry works', async () => {
+    catchDownloads();
+    sendScoot();
+    // Setup on a trip: Quiet, Open, Call Scoot home
+    const keys = ['ArrowLeft', 'ArrowUp', 'Enter'];
+    const restore = failWrites();
+    const failed = await exeText(keys);
+    restore();
+    expect(failed).toMatch(/could not be saved.*Try again/);
+    expect(failed).not.toContain('Scoot is home');
+    expect(loadCourier().out).toBeDefined();
+    expect(await exeText(keys)).toContain('Scoot is home');
+    expect(loadCourier().out).toBeUndefined();
   });
 });

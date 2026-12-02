@@ -119,6 +119,16 @@ describe('trips', () => {
     expect(loadCourier().visitor).toBeUndefined();
   });
 
+  it('keeps Scoot on its trip when Call Scoot home cannot be saved, and calls it home on retry', () => {
+    trip(sendScoot());
+    const write = failWrites();
+    expect(callHome()).toBe(false);
+    expect(loadCourier().out).toBeDefined();
+    write.mockRestore();
+    expect(callHome()).toBe(true);
+    expect(loadCourier().out).toBeUndefined();
+  });
+
   it('goes A to B and home, bringing a postcard from B’s world with what was played there', () => {
     addStamp({ kind: 'game', game: 'snowbound' });
     const out = trip(sendScoot());
