@@ -18,16 +18,35 @@ function walk(dir: string, out: string[]): void {
   }
 }
 
+/** Baseline keys always use slashes, so a list saved on Windows compares on any system. */
+export function normalizeKey(key: string): string {
+  return key.replace(/\\/g, '/');
+}
+
+/** The baseline entries that belong to the selected games (all of them when none are selected). */
+export function scopeBaseline(before: Hashes, only?: string[]): Hashes {
+  const keyed = Object.fromEntries(Object.entries(before).map(([k, v]) => [normalizeKey(k), v]));
+  if (!only) return keyed;
+  return Object.fromEntries(Object.entries(keyed).filter(([k]) => only.includes(k.split('/')[0])));
+}
+
 /** Hash of every disk file, walkthrough and walk path, keyed by path under the games folder. */
 export function hashGames(gamesDir: string, only?: string[]): Hashes {
   const out: Hashes = {};
+  if (only) {
+    const known = readdirSync(gamesDir).filter((id) => statSync(join(gamesDir, id)).isDirectory());
+    const unknown = only.filter((id) => !known.includes(id));
+    if (unknown.length) throw new Error(`Unknown game id: ${unknown.join(', ')}`);
+    const noDisk = only.filter((id) => !existsSync(join(gamesDir, id, 'disk')));
+    if (noDisk.length) throw new Error(`No disk folder to scan for: ${noDisk.join(', ')} (build it first)`);
+  }
   for (const id of readdirSync(gamesDir).sort()) {
     const game = join(gamesDir, id);
     if (!statSync(game).isDirectory() || (only && !only.includes(id))) continue;
     const files: string[] = [];
     if (existsSync(join(game, 'disk'))) walk(join(game, 'disk'), files);
     for (const f of ['walkthrough.json', 'walkPaths.json']) if (existsSync(join(game, f))) files.push(join(game, f));
-    for (const f of files) out[relative(gamesDir, f)] = createHash('sha256').update(readFileSync(f)).digest('hex');
+    for (const f of files) out[normalizeKey(relative(gamesDir, f))] = createHash('sha256').update(readFileSync(f)).digest('hex');
   }
   return out;
 }
@@ -54,14 +73,20 @@ function main(): void {
     console.error('Give exactly one of --save <file> or --compare <file>.');
     process.exit(2);
   }
-  const now = hashGames(gamesDir, only);
+  let now: Hashes;
+  try {
+    now = hashGames(gamesDir, only);
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exit(2);
+  }
   if (save) {
     writeFileSync(save, JSON.stringify(now, null, 1) + '\n');
     console.log(`${Object.keys(now).length} files hashed into ${save}`);
     return;
   }
   const before = JSON.parse(readFileSync(compare!, 'utf8')) as Hashes;
-  const scope = only ? Object.fromEntries(Object.entries(before).filter(([k]) => only.includes(k.split('/')[0]))) : before;
+  const scope = scopeBaseline(before, only);
   const lines = diffHashes(scope, now);
   console.log(lines.length ? lines.join('\n') : `Same bytes: ${Object.keys(now).length} files.`);
   console.log(lines.length ? `\n${lines.length} difference(s).` : '');
