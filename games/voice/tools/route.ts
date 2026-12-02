@@ -145,8 +145,18 @@ export async function letItFinish(bot: StarterBot): Promise<void> {
   await must(bot, bot.walk(L3.speaker + 1, 'into the speaker'), 'into the speaker');
   clipIs(bot, 'BYE', 'the goodbye');
   const heard = bot.sim.clipTicksLeft;
+  const until = bot.sim.clip!.until;
   await wavesLastTheClip(bot);
-  await must(bot, bot.walk(41, 'the last coins'), 'the last coins');
+  // a clip that ends stays set with its end tick; one cut (cleared) or replaced by another doesn't,
+  // so BYE must still be the clip, with its own end tick, every tick of the walk and after it
+  let cut = '';
+  const watch = () => {
+    const c = bot.sim.clip;
+    if (!cut && (c?.name !== 'BYE' || c.until !== until)) cut = c ? `replaced by "${c.name}"` : 'cut off';
+  };
+  await must(bot, bot.walk(41, 'the last coins', 900, { afterWalkTick: watch }), 'the last coins');
+  watch();
+  if (cut) throw new Error(`The goodbye (${heard} ticks) should play to its end before the door; it was ${cut}`);
   if (bot.sim.clipTicksLeft > 0) throw new Error(`The goodbye (${heard} ticks) should be over before the door; ${bot.sim.clipTicksLeft} left`);
   score(bot, from, 90, 'level 3 before the exit');
   await leave(bot, bot.walk(49, 'the exit'), 'the exit');
