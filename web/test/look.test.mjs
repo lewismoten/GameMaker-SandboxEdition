@@ -34,6 +34,16 @@ describe('look', () => {
     expect(() => parseArgs(['--expect='])).toThrow(/--expect/);
     expect(() => parseArgs(['--ocr=yes'])).toThrow(/--ocr/);
   });
+  it.each([[['1', '--out', '']], [['1', '--out=']]])('rejects an empty output filename before moving the camera (%j)', async (argv) => {
+    const calls = [];
+    const fake = async (url, init = {}) => {
+      calls.push([url, init.method ?? 'GET']);
+      if (url.endsWith('/api/shots')) return new Response(JSON.stringify(shots));
+      return new Response(new Uint8Array([1]));
+    };
+    await expect((async () => look(parseArgs(argv), 't', fake))()).rejects.toThrow('--out needs a filename');
+    expect(calls).toEqual([]);
+  });
   it('requires a filename before the next option', () => {
     expect(() => parseArgs(['--out', '--ocr'])).toThrow('--out needs a value');
   });

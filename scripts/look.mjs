@@ -43,8 +43,10 @@ export function parseArgs(argv) {
   };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (a === '--out') o.out = need(i++, a);
-    else if (a === '--width') {
+    if (a === '--out') {
+      o.out = need(i++, a);
+      if (!o.out) throw new Error('--out needs a filename'); // '' would resolve to the current folder after the camera moved
+    } else if (a === '--width') {
       o.width = Number(need(i++, a));
       o.widthSet = true;
       if (!Number.isInteger(o.width) || o.width < 64 || o.width > 1920) throw new Error('--width is 64 to 1920');
