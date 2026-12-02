@@ -16,7 +16,8 @@
   box-sizing: border-box; /* the same size on every page, whatever its own stylesheet says */
 }
 
-.view-switch a {
+/* nav.view-switch a: outranks a page's own "a" rule (the web header's .topbar a said 24px) */
+nav.view-switch a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -49,7 +50,7 @@
 }
 
 @media (max-width: 600px) {
-  .view-switch a {
+  nav.view-switch a {
     min-width: 0;
     padding: 0 6px;
   }
@@ -60,14 +61,14 @@
   .view-switch {
     font-size: 12px;
   }
-  .view-switch a {
+  nav.view-switch a {
     padding: 0 4px;
   }
 }
 
 /* a finger: the switch's links are 44px tall */
 @media (hover: none) and (pointer: coarse) {
-  .view-switch a {
+  nav.view-switch a {
     min-width: 44px;
     min-height: 44px;
   }
