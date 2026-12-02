@@ -121,6 +121,21 @@ it('scans the phone book chunk and accepts SVG coordinates and known domains', (
     expect(run().status).toBe(1);
   });
 });
+it('lets only the egg bundle name secret ids; privacy markers there still fail', () => {
+  fixture('FixturePrivateSurname', (dist, run) => {
+    mkdirSync(join(dist, 'assets'));
+    writeFileSync(join(dist, 'assets/bonus-abc.js'), 'hidden-fixture');
+    expect(run().status).toBe(0);
+    writeFileSync(join(dist, 'assets/bonus-abc.js'), 'fetch("/.for-lewis/file")');
+    expect(run().status).toBe(1);
+    writeFileSync(join(dist, 'assets/bonus-abc.js'), 'sk-' + 'a'.repeat(24));
+    expect(run().status).toBe(1);
+    writeFileSync(join(dist, 'assets/bonus-abc.js'), '');
+    mkdirSync(join(dist, 'other'));
+    writeFileSync(join(dist, 'other/bonus-x.js'), 'hidden-fixture');
+    expect(run().status).toBe(1);
+  });
+});
 it('handles comments, CRLF, invalid patterns and missing explicit files', () => {
   fixture('FixturePrivateSurname', (dist, run) => {
     const patterns = join(dist, '../patterns.local');

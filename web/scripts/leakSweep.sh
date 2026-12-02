@@ -86,12 +86,17 @@ done
 if [ -n "$dist" ]; then
   echo "== build in $dist (skipped: downloads.html, games/extra-N.json and videos/walk-HASH.json, which are loaded only once a secret game is listed, and the secret games' own folders)" | mask
   # assets/bonus-*.js is the egg system's own code (src/eggs/bonus.ts): it names the secret games' ids by design, is on no page and loads only once an egg is found
-  skip=(--exclude=downloads.html --exclude='extra-*.json' --exclude='walk-*.json' --exclude='bonus-*.js')
+  skip=(--exclude=downloads.html --exclude='extra-*.json' --exclude='walk-*.json')
   for i in "${ids[@]}"; do skip+=("--exclude-dir=$i"); done
   pattern=0
   for p in "$pat" "$homepat" "$homeShape" '\.for-lewis' "${extra[@]}" "${credentials[@]}"; do
     pattern=$((pattern + 1))
     scan "build pattern $pattern" grep -rIlE "${skip[@]}" -e "$p" "$dist"
+    # Only the secret-name pass (pattern 1) may skip the egg bundle, and only at assets/.
+    if [ "$pattern" -eq 1 ]; then
+      grep -v -E "^$(printf '%s' "$dist" | sed 's/[][\.*^$(){}?+|/]/\\&/g')/assets/bonus-[^/]*\.js\$" "$tmp" >"$tmp.f"
+      mv "$tmp.f" "$tmp"
+    fi
     c=$(wc -l <"$tmp" | tr -d ' ')
     echo "-- pattern $pattern: $c file(s)"
     head -6 "$tmp" | mask | sed 's/^/     /'
