@@ -1,7 +1,7 @@
 // Generated valid files, per format: a seeded generator makes an in-memory structure within DOS's
 // limits, then write -> read must deep-equal it and write again must give identical bytes.
 // GM_PROPERTY_CASES sets the cases per format (default 200, at most MAX_CASES); GM_PROPERTY_SEED=<n>
-// runs only that seed (a failure prints its seed, e.g. "map seed 17").
+// (an unsigned 32-bit integer) runs only that seed (a failure prints its seed, e.g. "map seed 17").
 import { describe, expect, it } from 'vitest';
 import {
   parseGame,
@@ -45,8 +45,15 @@ function caseCount(value: string | undefined): number {
   if (count > MAX_CASES) throw new Error(`GM_PROPERTY_CASES must be at most ${MAX_CASES}`);
   return count;
 }
+/** The replay seed, or undefined to run every case; a typo must not silently become seed 0. */
+function seedOption(value: string | undefined): number | undefined {
+  if (value === undefined || value === '') return undefined;
+  const seed = /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(seed) || seed > 0xffffffff) throw new Error('GM_PROPERTY_SEED must be an unsigned 32-bit integer');
+  return seed;
+}
 const CASES = caseCount(process.env.GM_PROPERTY_CASES);
-const ONLY = process.env.GM_PROPERTY_SEED ? Number(process.env.GM_PROPERTY_SEED) : undefined;
+const ONLY = seedOption(process.env.GM_PROPERTY_SEED);
 
 /** mulberry32: a tiny seeded generator, no dependency. */
 class Rng {
@@ -279,6 +286,16 @@ it('accepts GM_PROPERTY_CASES up to MAX_CASES and rejects one more', () => {
   expect(caseCount(String(MAX_CASES))).toBe(MAX_CASES);
   expect(() => caseCount(String(MAX_CASES + 1))).toThrow('GM_PROPERTY_CASES must be at most');
   expect(() => caseCount('4294967296')).toThrow('GM_PROPERTY_CASES must be at most');
+});
+
+it('accepts an explicit seed of zero and rejects a mistyped or out-of-range seed', () => {
+  expect(seedOption(undefined)).toBeUndefined();
+  expect(seedOption('')).toBeUndefined();
+  expect(seedOption('0')).toBe(0);
+  expect(seedOption('4294967295')).toBe(4294967295);
+  for (const bad of ['typo', ' 7', '-1', '1.5', '4294967296', 'Infinity']) {
+    expect(() => seedOption(bad), bad).toThrow('GM_PROPERTY_SEED must be an unsigned 32-bit integer');
+  }
 });
 
 it('detects a lost typed-array type with equal elements in either direction', () => {
