@@ -58,9 +58,17 @@ export function recordImport(record: ImportRecord): void {
   changed();
 }
 
-/** Forgets the history. */
-export function clearImportHistory(): void {
+/** Forgets the history and returns what it held, for an Undo. */
+export function clearImportHistory(): ImportRecord[] {
+  const was = importHistory();
   store.write([]);
+  changed();
+  return was;
+}
+
+/** Undo for a clear: puts `records` back after any imports recorded since, newest first, cut to KEEP. */
+export function restoreImportHistory(records: readonly ImportRecord[]): void {
+  store.write([...importHistory(), ...records].sort((a, b) => b.at - a.at).slice(0, KEEP));
   changed();
 }
 
