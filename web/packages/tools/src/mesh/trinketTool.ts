@@ -219,16 +219,22 @@ export async function runTrinketTool<D extends TrinketToolDef>(tool: TrinketTool
       (name) => !kept.has(name) && win32.basename(name) === name && name !== '.' && name !== '..',
     );
     if (stale.length) {
-      // Another spelling of a retained download may resolve to the same file on this volume.
+      const entries = new Set(readdirSync(out));
       const retainedFiles = new Set<string>();
+      const retainedByAlias = new Set<string>();
       for (const name of kept) {
         const file = statSync(join(out, name), { bigint: true, throwIfNoEntry: false });
-        if (file) retainedFiles.add(`${file.dev}:${file.ino}`);
+        if (!file) continue;
+        const id = `${file.dev}:${file.ino}`;
+        retainedFiles.add(id);
+        if (!entries.has(name)) retainedByAlias.add(id);
       }
       for (const name of stale) {
         const path = join(out, name);
         const file = lstatSync(path, { bigint: true, throwIfNoEntry: false });
-        if (file?.isFile() && !retainedFiles.has(`${file.dev}:${file.ino}`)) rmSync(path);
+        // Two listed spellings are separate directory entries, even when they share an inode.
+        const possibleAliases = entries.has(name) ? retainedByAlias : retainedFiles;
+        if (file?.isFile() && !possibleAliases.has(`${file.dev}:${file.ino}`)) rmSync(path);
       }
     }
     renameSync(stagedManifest, manifestFile);
