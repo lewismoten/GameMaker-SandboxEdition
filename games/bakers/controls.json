@@ -17,20 +17,20 @@
       "long": "Walk right one step; hold to keep walking."
     },
     "17": {
-      "short": "Up",
-      "long": "Same as the Up arrow."
+      "short": "Flap up",
+      "long": "Flap and glide two blocks up at once; hold to keep flapping."
     },
     "30": {
-      "short": "Left",
-      "long": "Same as the Left arrow."
+      "short": "Flap left",
+      "long": "Flap and glide two blocks left at once; hold to keep flapping."
     },
     "32": {
-      "short": "Right",
-      "long": "Same as the Right arrow."
+      "short": "Flap right",
+      "long": "Flap and glide two blocks right at once; hold to keep flapping."
     },
     "31": {
-      "short": "Down",
-      "long": "Same as the Down arrow."
+      "short": "Flap down",
+      "long": "Flap and glide two blocks down at once; hold to keep flapping."
     },
     "57": {
       "short": "Squawk",
