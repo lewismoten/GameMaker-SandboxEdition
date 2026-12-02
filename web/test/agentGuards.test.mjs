@@ -84,7 +84,7 @@ describe('heavy', () => {
     const dir = tmp();
     fs.writeFileSync(path.join(dir, 'slot-0.lock'), String(process.pid));
     fs.writeFileSync(path.join(dir, 'slot-1.lock'), String(process.pid));
-    setTimeout(() => fs.unlinkSync(path.join(dir, 'slot-1.lock')), 40);
+    setTimeout(() => fs.unlinkSync(path.join(dir, 'slot-1.lock')), 10); // after runHeavy's first check, which finds both held
     expect(await runHeavy(['node', '-e', '0'], { dir, env, loadavg: () => 1, noSignals: true })).toBe(0);
   });
 
