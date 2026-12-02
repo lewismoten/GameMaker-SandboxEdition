@@ -53,7 +53,7 @@ export function bindMapPointer(editor: Context) {
       e.stopImmediatePropagation();
       e.preventDefault();
       const p = editor.cell(e);
-      editor.markers.moveExit({ x: p.x, y: p.y });
+      editor.markers.placeExit({ x: p.x, y: p.y });
     },
     true,
   );

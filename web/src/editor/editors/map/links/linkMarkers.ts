@@ -53,6 +53,8 @@ export function linkMarkers(host: MarkersHost) {
   let shown = true;
   let last = { key: '', at: 0 };
   let popover: { close(): void; refresh(): void } | undefined;
+  /** The exit "Add an exit" just made, which the next tap on the map places. */
+  let placing: string | undefined;
 
   const editor: LinkEditor = {
     project,
@@ -267,10 +269,10 @@ export function linkMarkers(host: MarkersHost) {
       if (!on) popover?.close();
       render();
     },
-    /** Adds an exit at `at` from the map's first scene to the next level (else Game won), and puts the keyboard on it. */
-    addExit(at: Point): void {
+    /** Adds an exit at `at` from the map's first scene to the next level (else Game won), and puts the keyboard on it; returns its key, kept for placeExit. */
+    addExit(at: Point): string | undefined {
       const scene = host.scenes[0];
-      if (scene === undefined) return toast('No scene plays this map yet: add it to a level in the integrator first.', 'error');
+      if (scene === undefined) return void toast('No scene plays this map yet: add it to a level in the integrator first.', 'error');
       const add = (g: Game) => {
         const to = nextScene(g, scene);
         return addLink(g, scene, to, at, waysInto(g, [to])[0]?.at ?? { x: 50, y: 50 });
@@ -279,12 +281,22 @@ export function linkMarkers(host: MarkersHost) {
       const near = (p: Point) =>
         mapMarkers(project.game(), host.scenes).some((m) => m.kind === 'in' && Math.abs(m.at.x - p.x) <= 2 && Math.abs(m.at.y - p.y) <= 2);
       for (let i = 0; i < 4 && near(at); i++) at = { x: at.x < 90 ? at.x + 4 : at.x - 4, y: at.y };
-      if (add(structuredClone(project.game())) < 0) return toast('Choose a free exit block and arrival block. A scene can have at most 20 exits.', 'error');
+      if (add(structuredClone(project.game())) < 0)
+        return void toast('Choose a free exit block and arrival block. A scene can have at most 20 exits.', 'error');
       let link = -1;
-      editor.edit(`add:${Date.now()}`, (g) => (link = add(g)));
-      const el = els.get(`out:${scene}:${link}`);
+      if (!editor.edit(`add:${Date.now()}`, (g) => (link = add(g)))) return;
+      const key = `out:${scene}:${link}`;
+      placing = key;
+      const el = els.get(key);
       el?.focus();
-      if (el) void open(`out:${scene}:${link}`, el);
+      if (el) void open(key, el);
+      return key;
+    },
+    /** Moves the exit addExit just made to `at` (the tap after "Add an exit"); false when there is none. */
+    placeExit(at: Point): boolean {
+      const m = marks.find((x) => x.key === placing);
+      placing = undefined;
+      return !!m && moveTo(m, at);
     },
     /** Whether the map has an exit to move. */
     hasExit: () => marks.some((m) => m.kind === 'out'),
