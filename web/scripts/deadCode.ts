@@ -71,7 +71,8 @@ for (const pkg of readdirSync(join(root, 'web/packages'))) {
   };
   const m = new Map<string, string>();
   for (const [sub, v] of Object.entries(json.exports ?? {})) {
-    const src = (v as Record<string, string>)['gamemaker-source'];
+    // A null entry blocks a subpath (e.g. "./mesh/*.test": null); it maps no source.
+    const src = (v as Record<string, string> | null)?.['gamemaker-source'];
     if (!src) continue;
     if (sub.includes('*')) {
       const [a, b] = `${json.name}/${sub.slice(2)}`.split('*');
