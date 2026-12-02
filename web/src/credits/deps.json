@@ -53,7 +53,7 @@
     },
     {
       "name": "@eslint/config-array",
-      "version": "0.23.6",
+      "version": "0.23.7",
       "license": "Apache-2.0",
       "runtime": false,
       "direct": false,
@@ -193,7 +193,7 @@
     },
     {
       "name": "@isaacs/nonrecursive-glob-match",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "license": "BlueOak-1.0.0",
       "runtime": false,
       "direct": false,
@@ -497,7 +497,7 @@
     },
     {
       "name": "@vitest/mocker",
-      "version": "5.1.1",
+      "version": "5.1.2",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -508,7 +508,7 @@
     },
     {
       "name": "@vitest/spy",
-      "version": "5.1.1",
+      "version": "5.1.2",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -647,7 +647,7 @@
     },
     {
       "name": "brace-expansion",
-      "version": "5.0.12",
+      "version": "5.1.2",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -839,7 +839,7 @@
     },
     {
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -1031,7 +1031,7 @@
     },
     {
       "name": "eslint",
-      "version": "10.15.0",
+      "version": "10.16.0",
       "license": "MIT",
       "runtime": false,
       "direct": true,
@@ -1041,7 +1041,7 @@
     },
     {
       "name": "eslint-config-prettier",
-      "version": "10.1.8",
+      "version": "10.1.9",
       "license": "MIT",
       "runtime": false,
       "direct": true,
@@ -1424,7 +1424,7 @@
     },
     {
       "name": "globals",
-      "version": "17.14.0",
+      "version": "17.15.0",
       "license": "MIT",
       "runtime": false,
       "direct": true,
@@ -1842,7 +1842,7 @@
     },
     {
       "name": "minimatch",
-      "version": "11.0.4",
+      "version": "11.0.10",
       "license": "BlueOak-1.0.0",
       "runtime": false,
       "direct": false,
@@ -2610,7 +2610,7 @@
     },
     {
       "name": "vitest",
-      "version": "5.1.1",
+      "version": "5.1.2",
       "license": "MIT",
       "runtime": false,
       "direct": true,
@@ -2669,7 +2669,7 @@
     },
     {
       "name": "ws",
-      "version": "8.22.1",
+      "version": "8.23.1",
       "license": "MIT",
       "runtime": false,
       "direct": true,
