@@ -23,11 +23,47 @@ describe('look', () => {
     expect(() => parseArgs(['1', '--width', '5'])).toThrow(/width/);
     expect(() => parseArgs(['1', '--say'])).toThrow(/unknown/);
   });
+  it.each(['', '   ', '\t'])('rejects blank expected text %j, which would match any read', (want) => {
+    expect(() => parseArgs(['--expect', want])).toThrow(/--expect/);
+  });
+  it('takes a value attached with = so text may start with two hyphens', () => {
+    expect(parseArgs(['--expect=--help'])).toMatchObject({ expect: '--help', ocr: true });
+    expect(parseArgs(['--expect=a=b'])).toMatchObject({ expect: 'a=b' });
+    expect(parseArgs(['--width=640', '--crop=0,0,0.5,0.5', '--out=x.jpg'])).toMatchObject({ width: 640, crop: [0, 0, 0.5, 0.5], out: 'x.jpg' });
+    expect(() => parseArgs(['--expect', '--help'])).toThrow('--expect needs a value');
+    expect(() => parseArgs(['--expect='])).toThrow(/--expect/);
+    expect(() => parseArgs(['--ocr=yes'])).toThrow(/--ocr/);
+  });
+  it.each([[['1', '--out', '']], [['1', '--out=']]])('rejects an empty output filename before moving the camera (%j)', async (argv) => {
+    const calls = [];
+    const fake = async (url, init = {}) => {
+      calls.push([url, init.method ?? 'GET']);
+      if (url.endsWith('/api/shots')) return new Response(JSON.stringify(shots));
+      return new Response(new Uint8Array([1]));
+    };
+    await expect((async () => look(parseArgs(argv), 't', fake))()).rejects.toThrow('--out needs a filename');
+    expect(calls).toEqual([]);
+  });
   it('requires a filename before the next option', () => {
     expect(() => parseArgs(['--out', '--ocr'])).toThrow('--out needs a value');
   });
   it.each([',,,', ' ,0,1,1', '0,,1,1', '0,0,0,1', '0,0,1,0'])('rejects invalid crop %s', (crop) => {
     expect(() => parseArgs(['--crop', crop])).toThrow(/crop/);
+  });
+  it.each(['0.9,0,0.2,1', '0,0.9,1,0.2', '0,0,0.01,1', '0,0,1,0.019', '0.5,0,0.502,1', '0,0.5,1,0.502'])(
+    'rejects crop %s that the bridge would ignore (too small or past the far edge)',
+    (crop) => {
+      expect(() => parseArgs(['--crop', crop])).toThrow(/crop/);
+    },
+  );
+  it.each([
+    ['0,0,0.02,0.02', [0, 0, 0.02, 0.02]],
+    ['0.98,0.98,0.02,0.02', [0.98, 0.98, 0.02, 0.02]],
+    ['0.5,0,0.501,1', [0.5, 0, 0.501, 1]],
+    ['0,0.5,1,0.501', [0, 0.5, 1, 0.501]],
+    ['0.5,0,0.5,1', [0.5, 0, 0.5, 1]],
+  ])('accepts crop %s at the legal edges', (crop, want) => {
+    expect(parseArgs(['--crop', crop]).crop).toEqual(want);
   });
   it('parses the OCR options', () => {
     expect(parseArgs([])).toMatchObject({ ocrPsm: 11, ocrScale: 1.5 });

@@ -3,6 +3,7 @@
 //   CURRENT view (no move). With one it resolves a saved shot (slot 1-9 or name) with GET /api/shots, moves once with
 //   POST /api/goto and saves the JPEG (default .for-lewis/progress-shots/<date>/look/<shot>-<time>.jpg, git-ignored).
 //   --ocr prints the text tesseract reads (if installed); --expect exits 1 unless that text is in it.
+//   Any value may be attached with = (`--expect=--help`), the only way to give one that starts with --.
 //   Before tesseract the picture is made gray, resized (lanczos, --ocr-scale 0.5-6, default 1.5) and cut to black and
 //   white at two brightness levels (170 and 210) with ffmpeg, and the words of both reads are merged,
 //   (--ocr asks for a 1920-wide picture unless --width is given), which reads screen text far better than the raw camera frame (chunky fonts do worse when enlarged); --ocr-psm is tesseract's page mode (default 11,
@@ -18,25 +19,44 @@ import { fileURLToPath } from 'node:url';
 const BASE = 'http://127.0.0.1:8787';
 const DOWN = `Ghost Jack bridge not reachable at 127.0.0.1:8787 — start it with \`cd ~/dev/ghostjack && npm start\``;
 
+const CROP_MIN = 0.02; // the bridge's smallest crop width or height
+const CROP_EDGE = 1.001; // the bridge's tolerance for x + w and y + h
+const VALUE_OPTIONS = ['--out', '--width', '--crop', '--ocr-psm', '--ocr-scale', '--expect'];
+
 /** Command line to options; throws a message for a bad one. */
 export function parseArgs(argv) {
   const o = { shot: null, out: null, width: 1280, crop: null, ocr: false, expect: null, ocrPsm: 11, ocrScale: 1.5, widthSet: false };
+  // `--name=value` attaches a value, which may then start with `--` (`--expect=--help`); a separate one may not.
+  const args = [];
+  const attached = new Set();
+  for (const t of argv) {
+    const eq = t.indexOf('=');
+    if (t.startsWith('--') && eq > 0 && VALUE_OPTIONS.includes(t.slice(0, eq))) {
+      args.push(t.slice(0, eq));
+      attached.add(args.length);
+      args.push(t.slice(eq + 1));
+    } else args.push(t);
+  }
   const need = (i, name) => {
-    if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new Error(`${name} needs a value`);
-    return argv[i + 1];
+    if (!attached.has(i + 1) && (i + 1 >= args.length || args[i + 1].startsWith('--'))) throw new Error(`${name} needs a value`);
+    return args[i + 1];
   };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--out') o.out = need(i++, a);
-    else if (a === '--width') {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--out') {
+      o.out = need(i++, a);
+      if (!o.out) throw new Error('--out needs a filename'); // '' would resolve to the current folder after the camera moved
+    } else if (a === '--width') {
       o.width = Number(need(i++, a));
       o.widthSet = true;
       if (!Number.isInteger(o.width) || o.width < 64 || o.width > 1920) throw new Error('--width is 64 to 1920');
     } else if (a === '--crop') {
       const fields = need(i++, a).split(',');
       const p = fields.map(Number);
-      if (p.length !== 4 || fields.some((field) => !field.trim()) || p.some((n) => !Number.isFinite(n) || n < 0 || n > 1) || p[2] === 0 || p[3] === 0)
-        throw new Error('--crop needs four fractions from 0 to 1 with positive width and height');
+      // Same limits as the bridge's parseCrop, which quietly sends the whole frame for a crop it cannot use.
+      const fits = p.length === 4 && p[2] >= CROP_MIN && p[3] >= CROP_MIN && p[0] + p[2] <= CROP_EDGE && p[1] + p[3] <= CROP_EDGE;
+      if (p.length !== 4 || fields.some((field) => !field.trim()) || p.some((n) => !Number.isFinite(n) || n < 0 || n > 1) || !fits)
+        throw new Error('--crop needs four fractions from 0 to 1, width and height 0.02 or more, inside the picture');
       o.crop = p;
     } else if (a === '--ocr-psm') {
       o.ocrPsm = Number(need(i++, a));
@@ -49,6 +69,7 @@ export function parseArgs(argv) {
       o.waitSettle = true; // the bridge always waits for the picture to settle
     else if (a === '--expect') {
       o.expect = need(i++, a);
+      if (!o.expect.trim()) throw new Error('--expect needs text to look for (blank text matches anything)');
       o.ocr = true;
     } else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
     else if (o.shot === null) o.shot = a;
