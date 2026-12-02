@@ -1,4 +1,5 @@
-// Decode the inventory choice recorded after the drop key.
+// Decode the inventory choice recorded after the drop key. The cursor moves as
+// pickDropSlotKeys in the engine's funcKeys.ts: columns wrap, Up and Down toggle the row.
 export function decodePicker(keys: { key: number }[], start: number) {
   let col = 0;
   let row = 0;
@@ -16,16 +17,14 @@ export function decodePicker(keys: { key: number }[], start: number) {
     } else {
       switch (key) {
         case 75:
-          col = Math.max(0, col - 1);
+          col = (col + 4) % 5;
           break;
         case 77:
-          col = Math.min(4, col + 1);
+          col = (col + 1) % 5;
           break;
         case 72:
-          row = 0;
-          break;
         case 80:
-          row = 1;
+          row ^= 1;
           break;
         case 28:
           slot = row * 5 + col;
