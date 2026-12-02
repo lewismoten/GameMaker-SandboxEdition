@@ -52,6 +52,36 @@ it('rejects the sample with every incomplete HTTP URL before writing a report', 
   expect(writeFileSync).not.toHaveBeenCalled();
 });
 
+it('waits for idle transfers that finish after the idle allowance', async () => {
+  idleWork.mockImplementationOnce(() => request('1', 'http://localhost/walkthrough.json.gz'));
+  idleWork.mockImplementationOnce(() => undefined);
+  idleWork.mockImplementationOnce(() => cdp.emit('Network.loadingFinished', { requestId: '1', encodedDataLength: 4096 }));
+  await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
+  expect(idleWork).toHaveBeenCalledTimes(3);
+  expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 1, kb: 4 }] });
+});
+
+it('counts the bytes of a transfer the page canceled, but rejects one that failed', async () => {
+  idleWork.mockImplementationOnce(() => {
+    request('1', 'http://localhost/walkthrough.json.gz');
+    cdp.emit('Network.dataReceived', { requestId: '1', encodedDataLength: 1024 });
+    cdp.emit('Network.loadingFailed', { requestId: '1', errorText: 'net::ERR_ABORTED', canceled: true });
+    request('2', 'http://localhost/game.zip');
+    cdp.emit('Network.loadingFailed', { requestId: '2', errorText: 'net::ERR_CONNECTION_RESET' });
+  });
+  await expect(import('./perfTrace')).rejects.toThrow(/incomplete HTTP transfers: http:\/\/localhost\/game\.zip$/);
+  vi.resetModules();
+  cdp.removeAllListeners();
+  writeFileSync.mockClear();
+  idleWork.mockImplementationOnce(() => {
+    request('1', 'http://localhost/walkthrough.json.gz');
+    cdp.emit('Network.dataReceived', { requestId: '1', encodedDataLength: 2048 });
+    cdp.emit('Network.loadingFailed', { requestId: '1', errorText: 'net::ERR_ABORTED', canceled: true });
+  });
+  await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
+  expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 1, kb: 2 }] });
+});
+
 it('accepts finished transfers including zero bytes and ignores pending local URLs for completeness', async () => {
   idleWork.mockImplementationOnce(() => {
     request('1', 'http://localhost/game.zip');
