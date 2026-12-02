@@ -170,6 +170,16 @@ Laser helpers use millimeters and take caller-supplied designs:
 | `pack/*`                          | `meshPack`, `threeMfPack`: lossless mesh packing                                  |
 | `kit/*`                           | Drawing, text, palette, song, disk, simulation, layout and build helpers          |
 
+`shrinkGif` returns `undefined` when the file is not a GIF or cannot shrink without changing
+what PLAYGAME shows. Otherwise it returns an object, not bytes:
+
+```ts
+import { shrinkGif } from '@lewismoten/gamemaker-sandbox-tools/gif-shrink';
+
+const result = shrinkGif(gifBytes); // { bytes: Uint8Array, from: number, to: number } | undefined
+if (result) writeFileSync('smaller.gif', result.bytes); // from and to are palette sizes
+```
+
 Wildcard paths expose existing modules, not arbitrary filenames. The
 [public source tree](https://github.com/lewismoten/GameMaker-SandboxEdition/tree/master/web/packages/tools/src)
 and [export map](https://github.com/lewismoten/GameMaker-SandboxEdition/blob/master/web/packages/tools/package.json)
