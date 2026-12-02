@@ -7,6 +7,7 @@ Provides the Overview’s DOS player customization panel: patch fields, presets 
 ## Main files
 
 - [`playerPanel.ts`](playerPanel.ts): Builds DOS-player customization, presets, patch history, field targeting, previews, drag editing, and companion persistence.
+- [`patchLab.ts`](patchLab.ts): The Patch Lab, a read-only byte strip for the setting being edited (file offset in XFERPLAY.EXE, the CD's bytes and the new bytes, changes marked by more than color).
 - [`screenTabs.ts`](screenTabs.ts): Defines screen/files tabs and groups patch-table entries into field sections.
 - [`playerFields.ts`](playerFields.ts): Constructs typed patch controls with validation feedback, stock resets, locked format codes, and drag refresh hooks.
 - [`playerPreview.ts`](playerPreview.ts): Draws preview screens through engine renderers using project pictures/palettes and illustrative fallback content.

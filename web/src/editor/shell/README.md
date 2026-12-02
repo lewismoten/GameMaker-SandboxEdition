@@ -20,6 +20,13 @@ Builds Home and the project workspace, including asset browsing, import/save act
 - [`assetBrowser.ts`](assetBrowser.ts): Builds category/file galleries with viewport-triggered thumbnails, asset commands, search, and scoped cleanup.
 - [`searchIndex.ts`](searchIndex.ts): Indexes native filenames/text, companion strings, and DOS player fields in asynchronous slices.
 - [`deepIndexWorker.ts`](deepIndexWorker.ts): Extracts one supplied game’s searchable text and returns request-ID-tagged results, or an empty result on failure.
+- [`downloadButton.ts`](downloadButton.ts): The Download button alone, so a page that shows one loads the chooser and its exports only when it is pressed.
+- [`gameHealthReport.ts`](gameHealthReport.ts): The report a health badge or note opens: every file read with its format's reader, problems grouped by kind. Loaded when pressed.
+- [`damagedCopiesDialog.ts`](damagedCopiesDialog.ts): "Damaged copies…" on My games: each save kept whole after a damaged open can become a game again or go to Recently deleted.
+- [`homeGraduations.ts`](homeGraduations.ts), [`homeLevel.ts`](homeLevel.ts): The Starters tab's Graduations section (padlock or earned tiles, worked out from the grades each time) and its Level picker (one stage by course-number hundreds, remembered in this browser).
+- [`homeTags.ts`](homeTags.ts): Tags on the Imported list's cards and the Tag picker (curated tags for a known game, the tagger's "Suggested tags" for any other).
+- [`refsFold.ts`](refsFold.ts): On a phone, folds the "Used by" and "Uses" lines into one button so the editor starts higher.
+- [`transcriptDialog.ts`](transcriptDialog.ts), [`transcriptText.ts`](transcriptText.ts), [`honorsLayout.ts`](honorsLayout.ts), [`certificateImage.ts`](certificateImage.ts): The Starters' Transcript dialog (courses with grades and GPA; Honors tab with the stage certificates and the diploma). The words, the certificate layout and the picture's text are pure so they are tested; the picture is drawn on a canvas and nothing is sent anywhere.
 
 ## Loading and development
 
