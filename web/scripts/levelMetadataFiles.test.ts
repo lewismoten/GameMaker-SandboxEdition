@@ -1,6 +1,6 @@
 // Per-game storage round-trips deterministically, prunes retired entries and preserves untouched files.
 import { afterEach, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readMetadata, writeMetadata } from './levelMetadataFiles';
@@ -48,4 +48,30 @@ it.each([
   const missing = join(root, 'missing');
   expect(() => writeMetadata<unknown>(missing, replacement)).toThrow(error);
   expect(readdirSync(root).sort()).toEqual(['apple.json', 'retired.json']);
+});
+
+it('changes nothing when a later file write fails', () => {
+  const root = mkdtempSync(join(tmpdir(), 'level-metadata-'));
+  roots.push(root);
+  const original = { apple: 1, retired: 1 };
+  writeMetadata(root, original);
+  mkdirSync(join(root, 'zebra.json'));
+  expect(() => writeMetadata(root, { apple: 2, zebra: 3 })).toThrow(/EISDIR/);
+  expect(readdirSync(root).sort()).toEqual(['apple.json', 'retired.json', 'zebra.json']);
+  expect(readFileSync(join(root, 'apple.json'), 'utf8')).toBe('1\n');
+  expect(readFileSync(join(root, 'retired.json'), 'utf8')).toBe('1\n');
+});
+
+it.skipIf(process.getuid?.() === 0)('keeps old files and leaves no temporary files when staging fails', () => {
+  const root = mkdtempSync(join(tmpdir(), 'level-metadata-'));
+  roots.push(root);
+  writeMetadata(root, { apple: 1, retired: 1 });
+  chmodSync(root, 0o555);
+  try {
+    expect(() => writeMetadata(root, { apple: 2 })).toThrow(/EACCES/);
+  } finally {
+    chmodSync(root, 0o755);
+  }
+  expect(readdirSync(root).sort()).toEqual(['apple.json', 'retired.json']);
+  expect(readMetadata(root)).toEqual({ apple: 1, retired: 1 });
 });
