@@ -1,13 +1,15 @@
 // "Import history…" on the Imported tab: the last 20 imports (when, from where, how many came in,
-// how many were left out as already held, which failed and why), with a way to clear them.
+// how many were left out as already held, which failed and why), with a way to clear them and,
+// while the dialog stays open, an Undo that brings the cleared list back.
 // The dialog stays until closed, so a failure can be read after the import's own dialog is gone.
 import { h, modal } from '../core/ui';
-import { clearImportHistory, importHistory, recordText } from '../../imported/importHistory';
+import { clearImportHistory, importHistory, recordText, restoreImportHistory, type ImportRecord } from '../../imported/importHistory';
 
 export async function showImportHistory(): Promise<void> {
   await modal<void>('Import history', (close) => {
     const list = importHistory();
     const body = h('div', { class: 'ih-list' });
+    let cleared: ImportRecord[] | undefined;
     const draw = () => {
       const now = importHistory();
       body.replaceChildren(
@@ -28,7 +30,7 @@ export async function showImportHistory(): Promise<void> {
                   : null,
               ),
             )
-          : [h('p', null, 'No imports are remembered.')]),
+          : [h('p', { role: 'status' }, cleared ? 'Cleared. Undo clear brings the list back until you close this.' : 'No imports are remembered.')]),
       );
     };
     draw();
@@ -39,9 +41,17 @@ export async function showImportHistory(): Promise<void> {
         class: 'danger',
         disabled: !list.length,
         onclick: () => {
-          clearImportHistory();
+          if (cleared) {
+            restoreImportHistory(cleared);
+            cleared = undefined;
+            clear.className = 'danger';
+            clear.textContent = 'Clear history';
+          } else {
+            cleared = clearImportHistory();
+            clear.className = '';
+            clear.textContent = 'Undo clear';
+          }
           draw();
-          clear.disabled = true;
         },
       },
       'Clear history',

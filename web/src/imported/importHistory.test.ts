@@ -1,6 +1,16 @@
 // The import history: newest first, the last 20 kept, stored in this browser.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HISTORY_CHANGED, KEEP, clearImportHistory, importHistory, recordImport, recordText, withRecord, type ImportRecord } from './importHistory';
+import {
+  HISTORY_CHANGED,
+  KEEP,
+  clearImportHistory,
+  importHistory,
+  recordImport,
+  recordText,
+  restoreImportHistory,
+  withRecord,
+  type ImportRecord,
+} from './importHistory';
 
 const rec = (n: number, extra: Partial<ImportRecord> = {}): ImportRecord => ({ at: n, source: `s${n}`, added: n, skipped: 0, failed: [], ...extra });
 
@@ -29,6 +39,17 @@ describe('import history', () => {
     expect(importHistory().map((r) => r.at)).toEqual([2, 1]);
     clearImportHistory();
     expect(importHistory()).toEqual([]);
+  });
+
+  it('brings a cleared history back on Undo, after any import recorded since', () => {
+    recordImport(rec(1));
+    recordImport(rec(2, { failed: ['X.GAM: damaged'] }));
+    const was = clearImportHistory();
+    expect(was.map((r) => r.at)).toEqual([2, 1]);
+    recordImport(rec(3));
+    restoreImportHistory(was);
+    expect(importHistory().map((r) => r.at)).toEqual([3, 2, 1]);
+    expect(importHistory()[1].failed).toEqual(['X.GAM: damaged']);
   });
 
   it('reads damaged storage as empty', () => {
