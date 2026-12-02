@@ -133,12 +133,16 @@ it('keeps the shareware text clear of Notice on narrow phones', async () => {
       { width: 375, height: 812 },
     ]) {
       await page.setViewportSize(viewport);
-      const textRight = await bar.locator('.released-text').evaluate((el) => {
+      const text = await bar.locator('.released-text').evaluate((el) => {
         const range = document.createRange();
         range.selectNodeContents(el);
-        return range.getBoundingClientRect().right;
+        const { right, width, height } = range.getBoundingClientRect();
+        return { right, width, height };
       });
-      expect.soft(textRight, `at ${viewport.width}px`).toBeLessThanOrEqual((await notice.boundingBox())!.x);
+      // A hidden description has an empty rectangle whose right edge is 0, so require rendered text too.
+      expect.soft(text.width, `text width at ${viewport.width}px`).toBeGreaterThan(0);
+      expect.soft(text.height, `text height at ${viewport.width}px`).toBeGreaterThan(0);
+      expect.soft(text.right, `at ${viewport.width}px`).toBeLessThanOrEqual((await notice.boundingBox())!.x);
     }
   } finally {
     await page.close();
