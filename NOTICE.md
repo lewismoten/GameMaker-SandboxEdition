@@ -81,7 +81,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.2-astra) added the release check for stale package versions in the web app, lockfile and credits, and wrote its regression test.
 - OpenAI Codex (gpt-6.2-astra) kept the car name together in the two 3.4.0 release summaries and wrote their regression test.
 - OpenAI Codex (gpt-6.2-astra) corrected the release version for The Mountain Moved Next Door and wrote its regression test.
-- OpenAI Codex (GPT-6) corrected The Thank-You Parade's release note about the dusk street and wrote its regression test.
+- OpenAI Codex (GPT-6.2 Astra) corrected The Thank-You Parade's release note about the dusk street and wrote its regression test.
 - OpenAI Codex (gpt-6.1-terra) fixed home search retry behavior and wrote its regression test.
 - Claude Fable 5.2 found the stale scene-load figures and incomplete release note. OpenAI Codex (GPT-6) corrected both.
 - OpenAI Codex (gpt-6.2-astra) clarified the earned catalog reveal in the contributor guide and wrote its regression test.
@@ -513,7 +513,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed and tested scrolling the focused achievement tab into view during keyboard navigation and record refreshes.
 - **Import panel dismissal (November 22, 2026)**: OpenAI Codex updated the import panel, cancellation messages, and regression tests.
 - OpenAI Codex fixed and tested DOS filename collisions and duplicate metadata handling during ZIP import.
-- OpenAI Codex (GPT-6) verified mixed ZIP and loose-file collision reporting and extended its regression test.
+- OpenAI Codex (GPT-6.1 Terra) verified mixed ZIP and loose-file collision reporting and extended its regression test.
 - OpenAI Codex fixed and tested loose-file import cancellation, library refresh after saving, and duplicate counts in batch import summaries.
 - OpenAI Codex fixed and tested save failure reporting for batch imports and loose game files.
 - OpenAI Codex fixed and tested Level check routing through unused DOS contacts and one-way findings at map edges.
@@ -673,7 +673,7 @@ game folder opens in the browser unchanged.
 - **Keyboard walkthrough report** (`games/kit/keyAccess.ts`): OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, clarified press percentages, keypad-diagonal counts and recording limits, with regression tests. OpenAI Codex also fixed and tested reporting for missing recordings and recordings without key-down events.
 - **Performance map measurement** (`web/scripts/perfTrace*.ts`): OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, added map-content readiness, cold-load cache isolation and regression tests. No third-party code or game assets were added.
 
-- **Walkthrough bot planning**: **OpenAI Codex (GPT-6)**, directed by Lewis Moten, revised gate dependency planning, jump discovery, search states, and regression tests.
+- **Walkthrough bot planning**: **OpenAI Codex (GPT-6.1 Sol)**, directed by Lewis Moten, revised gate dependency planning, jump discovery, search states, and regression tests.
 
 - **Pocket Player host hardening**: **Hermes Agent running OpenAI Codex GPT-6.1 Sol**, directed by Lewis Moten, added deterministic reader-failure probes, source-slice error-path regressions, and reproducible per-level host frame profiling. Host timings are not CYD measurements.
 - **Livestream follow-up tools and booklet contents**: **OpenAI Codex (GPT-6)**, directed by Lewis Moten, implemented measured Technical Reference contents, development refresh progress and admission control, update labels and regression checks. No new game assets or third-party material were added.
@@ -1011,7 +1011,7 @@ game folder opens in the browser unchanged.
   Face's **Transformers.js** (Apache-2.0), the **phonemizer** package (Apache-2.0) and ONNX
   Runtime (MIT). These are installed by `npm run voice:setup` into a git-ignored folder outside
   the app's own packages, and the model stays on Lewis's computer.
-- **Feelies narration retake (November 30, 2026):** OpenAI Codex (GPT-6), directed by Lewis Moten, corrected the synthesis spelling of Infocom, added regression tests and regenerated Inspector Penn's line with the existing Kokoro-82M v1.0 Emma voice. OpenAI Whisper large-v3 checked the recording. The voice tools and model retain the credits and licenses above.
+- **Feelies narration retake (November 30, 2026):** OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, corrected the synthesis spelling of Infocom, added regression tests and regenerated Inspector Penn's line with the existing Kokoro-82M v1.0 Emma voice. OpenAI Whisper large-v3 checked the recording. The voice tools and model retain the credits and licenses above.
 - **The wall phone's voices** (`web/public/phone/voice`, on the 1994 desk): every caller's lines
   (Mom, Dad, Grandma, Jenny, Linda, Gus, the 911 dispatcher, the time and weather lines, the Movie
   Line, the ratings council's recording, three answering machines and the Hint Giant of Teddy's Hint Kennel) are
