@@ -29,6 +29,21 @@ describe('look', () => {
   it.each([',,,', ' ,0,1,1', '0,,1,1', '0,0,0,1', '0,0,1,0'])('rejects invalid crop %s', (crop) => {
     expect(() => parseArgs(['--crop', crop])).toThrow(/crop/);
   });
+  it.each(['0.9,0,0.2,1', '0,0.9,1,0.2', '0,0,0.01,1', '0,0,1,0.019', '0.5,0,0.502,1', '0,0.5,1,0.502'])(
+    'rejects crop %s that the bridge would ignore (too small or past the far edge)',
+    (crop) => {
+      expect(() => parseArgs(['--crop', crop])).toThrow(/crop/);
+    },
+  );
+  it.each([
+    ['0,0,0.02,0.02', [0, 0, 0.02, 0.02]],
+    ['0.98,0.98,0.02,0.02', [0.98, 0.98, 0.02, 0.02]],
+    ['0.5,0,0.501,1', [0.5, 0, 0.501, 1]],
+    ['0,0.5,1,0.501', [0, 0.5, 1, 0.501]],
+    ['0.5,0,0.5,1', [0.5, 0, 0.5, 1]],
+  ])('accepts crop %s at the legal edges', (crop, want) => {
+    expect(parseArgs(['--crop', crop]).crop).toEqual(want);
+  });
   it('parses the OCR options', () => {
     expect(parseArgs([])).toMatchObject({ ocrPsm: 11, ocrScale: 1.5 });
     expect(parseArgs(['--ocr-psm', '6', '--ocr-scale', '2'])).toMatchObject({ ocrPsm: 6, ocrScale: 2 });

@@ -18,6 +18,9 @@ import { fileURLToPath } from 'node:url';
 const BASE = 'http://127.0.0.1:8787';
 const DOWN = `Ghost Jack bridge not reachable at 127.0.0.1:8787 — start it with \`cd ~/dev/ghostjack && npm start\``;
 
+const CROP_MIN = 0.02; // the bridge's smallest crop width or height
+const CROP_EDGE = 1.001; // the bridge's tolerance for x + w and y + h
+
 /** Command line to options; throws a message for a bad one. */
 export function parseArgs(argv) {
   const o = { shot: null, out: null, width: 1280, crop: null, ocr: false, expect: null, ocrPsm: 11, ocrScale: 1.5, widthSet: false };
@@ -35,8 +38,10 @@ export function parseArgs(argv) {
     } else if (a === '--crop') {
       const fields = need(i++, a).split(',');
       const p = fields.map(Number);
-      if (p.length !== 4 || fields.some((field) => !field.trim()) || p.some((n) => !Number.isFinite(n) || n < 0 || n > 1) || p[2] === 0 || p[3] === 0)
-        throw new Error('--crop needs four fractions from 0 to 1 with positive width and height');
+      // Same limits as the bridge's parseCrop, which quietly sends the whole frame for a crop it cannot use.
+      const fits = p.length === 4 && p[2] >= CROP_MIN && p[3] >= CROP_MIN && p[0] + p[2] <= CROP_EDGE && p[1] + p[3] <= CROP_EDGE;
+      if (p.length !== 4 || fields.some((field) => !field.trim()) || p.some((n) => !Number.isFinite(n) || n < 0 || n > 1) || !fits)
+        throw new Error('--crop needs four fractions from 0 to 1, width and height 0.02 or more, inside the picture');
       o.crop = p;
     } else if (a === '--ocr-psm') {
       o.ocrPsm = Number(need(i++, a));
