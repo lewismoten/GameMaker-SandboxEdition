@@ -61,6 +61,10 @@ it.each([
   expect(() => expectSampleFolders(pointer, sampleNames())).toThrow(folder);
 });
 
+it('accepts a Starter named by folder or by its full Sample CD path', () => {
+  expect(() => expectSampleFolders('<code>DAYNIGHT</code> and <code>D:\\SAMPLES\\DAYNIGHT</code>', sampleNames())).not.toThrow();
+});
+
 describe('the Guide’s links', () => {
   it('point at a Guide section or a page of the site', () => {
     const destinations = new Set(['#/credits', '#/magazine', '#/mac', '#/windows', '#/linux', ...GUIDE_SECTIONS.map(([id]) => `#/help/${id}`)]);
