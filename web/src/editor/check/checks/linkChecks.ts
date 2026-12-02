@@ -192,7 +192,8 @@ export function offMap(game: Game, d: SceneData): Finding[] {
     const unusedTouch = unusedContact(l.from);
     out.push({
       check: 'off-map',
-      severity: 'error',
+      // A link at (100, 100) fires wherever the hero stands: PLAYGAME's own unused-contact mark, which a scene may use on purpose.
+      severity: unusedTouch ? 'warning' : 'error',
       title: `Link ${i + 1} is at (${l.from.x}, ${l.from.y}), off the map: ${unusedTouch ? 'it can fire anywhere' : 'it can never fire'}`,
       detail: `The map’s cells run from (0, 0) to (99, 99), and the hero is always on one of them.${unusedTouch ? ' PLAYGAME uses (100, 100) for unused contact points, so the link can fire wherever the hero stands.' : ''} Put the link to ${sceneName(game, l.toScene)} on the map.`,
       where: { scene: d.scene, map: d.names.map, link: i },

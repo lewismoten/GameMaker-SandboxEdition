@@ -36,9 +36,11 @@ describe('the link checks', () => {
     link.from = { x: 0, y: 99 };
     expect(offMap(t.game, sceneOf(t))).toEqual([]);
     link.from = { x: 100, y: 99 };
+    expect(offMap(t.game, sceneOf(t))[0]).toMatchObject({ severity: 'error' });
     expect(offMap(t.game, sceneOf(t))[0].title).toContain('never fire');
     link.from = { x: 100, y: 100 };
     expect(offMap(t.game, sceneOf(t))[0].title).toContain('can fire anywhere');
+    expect(offMap(t.game, sceneOf(t))[0].severity).toBe('warning'); // a deliberate DOS idiom, so dismissible
   });
 
   it('can win on an unused DOS contact on the first tick without input', async () => {
