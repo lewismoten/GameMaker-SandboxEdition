@@ -2,7 +2,7 @@
 // and the block a drag or an arrow key moves one to.
 import { describe, expect, it } from 'vitest';
 import { ADVTYPE, emptyScene, newGame, type Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
-import { cellAtPoint, mapMarkers, markerBox, markerGroups, MIN_MARK, nudge, stackIndex } from './markerMath';
+import { cellAtPoint, mapMarkers, markerBox, markerGroups, MIN_MARK, nearBlock, nudge, stackIndex } from './markerMath';
 
 function game(): Game {
   const g = newGame('Test');
@@ -91,5 +91,13 @@ describe('markers sharing a block', () => {
     const g = game();
     g.scenes[3].links[0] = { toScene: 3, from: { x: 3, y: 3 }, to: { x: 5, y: 6 } };
     expect(mapMarkers(g, [3]).find((m) => m.kind === 'out')!.label).toContain('↻ this scene');
+  });
+
+  it('counts blocks across the map edges as near, since the edges meet in play', () => {
+    expect(nearBlock({ x: 99, y: 10 }, { x: 0, y: 10 }, 2)).toBe(true);
+    expect(nearBlock({ x: 5, y: 98 }, { x: 6, y: 1 }, 2)).toBe(false);
+    expect(nearBlock({ x: 5, y: 99 }, { x: 6, y: 1 }, 2)).toBe(true);
+    expect(nearBlock({ x: 96, y: 10 }, { x: 0, y: 10 }, 2)).toBe(false);
+    expect(nearBlock({ x: 40, y: 40 }, { x: 42, y: 38 }, 2)).toBe(true);
   });
 });

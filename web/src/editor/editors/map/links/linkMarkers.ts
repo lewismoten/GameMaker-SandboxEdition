@@ -11,7 +11,7 @@ import type { Game, Point } from '@lewismoten/gamemaker-sandbox-engine/formats/g
 import { addLink, nextScene, setFrom, setTo } from '../../integrator/linkEdits';
 import { levelShot } from '../../integrator/integratorArt';
 import { waysInto } from '../../integrator/linkSpots';
-import { cellAtPoint, mapMarkers, markerBox, markerGroups, nudge, stackIndex, type Marker, type MarkerGroup } from './markerMath';
+import { cellAtPoint, mapMarkers, markerBox, markerGroups, nearBlock, nudge, stackIndex, type Marker, type MarkerGroup } from './markerMath';
 
 interface MarkersHost {
   project: Project;
@@ -278,9 +278,8 @@ export function linkMarkers(host: MarkersHost) {
         const to = nextScene(g, scene);
         return addLink(g, scene, to, at, waysInto(g, [to])[0]?.at ?? { x: 50, y: 50 });
       };
-      // not right beside where the hero arrives (touching it there would leave at once)
-      const near = (p: Point) =>
-        mapMarkers(project.game(), host.scenes).some((m) => m.kind === 'in' && Math.abs(m.at.x - p.x) <= 2 && Math.abs(m.at.y - p.y) <= 2);
+      // not right beside where the hero arrives, even across an edge (touching it there would leave at once)
+      const near = (p: Point) => mapMarkers(project.game(), host.scenes).some((m) => m.kind === 'in' && nearBlock(m.at, p, 2));
       for (let i = 0; i < 4 && near(at); i++) at = { x: at.x < 90 ? at.x + 4 : at.x - 4, y: at.y };
       if (add(structuredClone(project.game())) < 0)
         return void toast('Choose a free exit block and arrival block. A scene can have at most 20 exits.', 'error');

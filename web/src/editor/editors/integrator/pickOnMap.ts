@@ -42,6 +42,7 @@ export async function pickOnMap(project: Project, game: Game, scene: number, cur
     return [
       h('div', { style: 'max-height:70vh;overflow:auto', dataset: { listArea: '' } }, canvas),
       label,
+      h('p', { class: 'meta' }, 'The stored grid, once. During play, opposite edges meet: column 99 is beside 0, row 99 beside 0.'),
       h('div', { class: 'buttons' }, h('button', { onclick: () => close(undefined) }, 'Cancel')),
     ];
   });
