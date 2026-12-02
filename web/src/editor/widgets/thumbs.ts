@@ -38,6 +38,8 @@ export interface ThumbSource {
   patches?: PlayerPatches;
   /** A game's thumbnail draws only these scenes, at these spots (the Integrator's remembered board), not the DOS positions. */
   boardAt?: Map<number, { x: number; y: number }>;
+  /** Size of a text excerpt's canvas, so a small slot shows it at one CSS pixel per source pixel (default TEXT_TILE). */
+  textSize?: { width: number; height: number };
 }
 
 /** A fallback icon for each kind, drawn when there is no picture to show. */
@@ -213,10 +215,11 @@ export function fileThumb(name: string, bytes: Uint8Array | undefined, src: Thum
         return c;
       }
       case 'txt': {
-        const [c] = canvas(TEXT_TILE.width, TEXT_TILE.height);
+        const size = src.textSize ?? TEXT_TILE;
+        const [c] = canvas(size.width, size.height);
         const paint = (preferred?: number[]) => {
           const text = textColors(pal, preferred);
-          paintIndexed(c, textTilePicture(bytes, text.ink), TEXT_TILE.width, TEXT_TILE.height, text.palette);
+          paintIndexed(c, textTilePicture(bytes, text.ink, size), size.width, size.height, text.palette);
         };
         paint();
         // then the player's text-pages color if it reads on this palette, else the nearest that does

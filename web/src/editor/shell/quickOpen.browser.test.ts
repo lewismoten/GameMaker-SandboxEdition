@@ -1,0 +1,90 @@
+// Quick open text excerpts retain BIOS glyph pixels at their displayed size.
+import { readFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { chromium } from 'playwright-core';
+import { expect, it } from 'vitest';
+
+const axeSource = readFileSync('../node_modules/axe-core/axe.min.js', 'utf8');
+
+it('shows a short word at one CSS pixel per source pixel on desktop and phone', async () => {
+  const script = await build({
+    stdin: {
+      resolveDir: 'src/editor/shell',
+      contents: `
+        import { quickOpen } from './quickOpen';
+        import { GameFiles } from '../../project/files';
+        import { Project } from '../core/project';
+        import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+        import { textPicture } from '../widgets/textPicture';
+        const palette = new Uint8Array(768);
+        palette.set([50, 10, 50], 3);
+        const files = new GameFiles([
+          ['test.gam', serializeGame(newGame('Test'))],
+          ['test.pal', palette],
+          ['word.txt', new TextEncoder().encode('HELLO')],
+          ['slides.lst', new TextEncoder().encode('word.txt\\r\\n')],
+        ]);
+        const project = new Project('preview-test', 'Test', 'test.gam', files);
+        window.expectedText = Array.from(textPicture(files.get('word.txt'), 1));
+        void quickOpen(project);
+      `,
+    },
+    loader: { '.css': 'empty' },
+    bundle: true,
+    format: 'esm',
+    write: false,
+  });
+  const browser = await chromium.launch();
+  try {
+    for (const width of [1440, 390]) {
+      for (const theme of ['light', 'dark']) {
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        try {
+          await page.setContent(`<html lang="en" data-theme="${theme}"><head><title>Preview test</title></head><body></body></html>`);
+          for (const file of ['editor.css', 'dialogsPhone.css', 'quickOpen.css']) {
+            await page.addStyleTag({ content: readFileSync(`src/editor/shell/${file}`, 'utf8') });
+          }
+          await page.addScriptTag({ type: 'module', content: script.outputFiles[0].text });
+          await page.locator('.qo-item canvas').first().waitFor();
+          for (const file of ['word.txt', 'slides.lst']) {
+            const canvas = page
+              .locator('.qo-item')
+              .filter({ has: page.locator('.qo-name', { hasText: file }) })
+              .locator('canvas');
+            const picture = await canvas.evaluate((element: HTMLCanvasElement) => {
+              const rect = element.getBoundingClientRect();
+              const pixels = element.getContext('2d')!.getImageData(0, 0, element.width, element.height).data;
+              const expected = (window as unknown as { expectedText: number[] }).expectedText;
+              let mismatches = 0;
+              let ink = 0;
+              for (let y = 0; y < 8; y++)
+                for (let x = 0; x < 40; x++) {
+                  const at = (y * element.width + x) * 4;
+                  const drawn = pixels[at] + pixels[at + 1] + pixels[at + 2] > 0;
+                  if (drawn) ink++;
+                  if (drawn !== Boolean(expected[(40 + y) * 320 + 40 + x])) mismatches++;
+                }
+              return { width: element.width, height: element.height, shownWidth: rect.width, shownHeight: rect.height, mismatches, ink };
+            });
+            expect(picture).toEqual({ width: 44, height: 30, shownWidth: 44, shownHeight: 30, mismatches: 0, ink: 134 });
+          }
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+          await page.addScriptTag({ content: axeSource });
+          expect(
+            await page.evaluate(async () =>
+              (
+                await (window as unknown as { axe: { run: (c: Element) => Promise<{ violations: { id: string }[] }> } }).axe.run(
+                  document.querySelector('dialog')!,
+                )
+              ).violations.map((v) => v.id),
+            ),
+          ).toEqual([]);
+        } finally {
+          await page.close();
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
