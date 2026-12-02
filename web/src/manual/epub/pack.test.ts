@@ -78,3 +78,15 @@ describe('checkXml', () => {
     expect(checkXml('<a x="1" x="2"/>').errors.join()).toMatch(/repeats/);
   });
 });
+
+describe('pack.ts header', () => {
+  it('names the archives package, not a stale project/zip.ts, as the zip owner', async () => {
+    const { readFileSync } = await import('node:fs');
+    const head = readFileSync(new URL('./pack.ts', import.meta.url), 'utf8')
+      .split('\n')
+      .slice(0, 8)
+      .join('\n');
+    expect(head).not.toContain('project/zip.ts');
+    expect(head).toContain('archives');
+  });
+});
