@@ -3,6 +3,12 @@
 .save-flash {
   display: none;
 }
+/* its screen-reader twin sits after the full-height editor in <body>; fixed, it adds no page scroll */
+p.save-announcer {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
 @media (max-width: 1199px) {
   .save-flash {
     display: block;

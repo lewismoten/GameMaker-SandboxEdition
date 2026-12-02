@@ -16,7 +16,8 @@ export function saveNote(project: Project): { el: HTMLElement; dispose: () => vo
   // "✓ Saved" fades after a moment; a failure stays until the next save (saveFlash.css).
   const flash = h('p', { class: 'save-flash', 'aria-hidden': 'true' });
   // One polite, visually hidden announcer, quiet until edits pause, so keystrokes don't chatter.
-  const announcer = h('p', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
+  // (fixed, not absolute: appended after the full-height editor, it otherwise made the page scroll 15px)
+  const announcer = h('p', { class: 'sr-only save-announcer', role: 'status', 'aria-live': 'polite' });
   const announce = quietly((t) => (announcer.textContent = t), 1500);
   let failure = '';
   let explicit = false;
