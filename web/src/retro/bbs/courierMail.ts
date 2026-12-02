@@ -36,8 +36,11 @@ export async function courierMail(t: Term, h: RetroHost, board: string): Promise
     return;
   }
   t.line();
-  deliver(letter.id, mailDay());
-  t.line('|10Got it.|07 Scoot has a new letter: type |15SCOOT|07 at the DOS prompt to read it.');
+  if (deliver(letter.id, mailDay())) t.line('|10Got it.|07 Scoot has a new letter: type |15SCOOT|07 at the DOS prompt to read it.');
+  else {
+    t.line('|12The letter could not be saved.|07 Type |15SCOOT|07 to read it before you leave;');
+    t.line('|07it comes again on a later visit.');
+  }
   t.line();
   await t.drain();
   await sleep(READ_MS);

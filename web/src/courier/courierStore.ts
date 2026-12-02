@@ -190,7 +190,8 @@ export function ensureHome(c: Courier, roll: () => number = Math.random): Home {
 
 /**
  * Stamps this device's postcard (made the first time) and, while a courier from another screen
- * visits, its postcard from here too, as long as its capsule still fits. False when neither changed.
+ * visits, its postcard from here too, as long as its capsule still fits. False when neither changed,
+ * or when the change could not be saved (then it stays for this visit only).
  */
 export function addStamp(s: Stamp, roll: () => number = Math.random): boolean {
   const c = loadCourier();
@@ -210,8 +211,7 @@ export function addStamp(s: Stamp, roll: () => number = Math.random): boolean {
     changed ||= there.stamps.length > before;
   }
   if (!changed) return false;
-  saveCourier(c);
-  return true;
+  return saveCourier(c);
 }
 
 /** Whether a letter waits unread (the desk shows an envelope, never a number). */
@@ -223,14 +223,13 @@ export const delivered = (id: string, c: Courier = loadCourier()): boolean => c.
 /** The letter a connected call to `board` brings, if it has not come before. */
 export const waitingLetter = (board: string, c: Courier = loadCourier()): Letter | undefined => LETTERS.find((l) => l.board === board && !delivered(l.id, c));
 
-/** Puts letter `id` in the mail, once ever; false when it came before or is not in the table. */
+/** Puts letter `id` in the mail, once ever; false when it came before, is not in the table, or could not be saved (then it stays for this visit only). */
 export function deliver(id: string, day: string): boolean {
   const c = loadCourier();
   if (!letterById(id) || delivered(id, c)) return false;
   c.mail.unshift({ id, day, read: false });
   c.got.push(id);
-  saveCourier(c);
-  return true;
+  return saveCourier(c);
 }
 
 export function markRead(id: string): void {

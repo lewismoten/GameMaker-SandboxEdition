@@ -62,6 +62,8 @@ export const SEND_WORDS = 'Send Scoot on a trip';
 export const LOAD_WORDS = 'Scoot is back / a visitor arrived';
 export const VISITOR_HOME_WORDS = 'Send the visitor home';
 export const CALL_HOME_WORDS = 'Call Scoot home';
+/** A trip change storage refused: nothing changed, and the same button tries again. */
+export const TRIP_UNSAVED_WORDS = 'The trip could not be saved, so nothing changed. Try again.';
 
 /** Where Scoot is, and any visiting courier, in a line or two. */
 export function tripStatus(c: Courier): string[] {

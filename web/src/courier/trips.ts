@@ -14,31 +14,34 @@ type Refusal = 'mine' | 'replay' | 'busy' | 'full' | 'catalog' | 'storage' | Cap
 
 export type Arrival = { kind: 'home'; postcards: number } | { kind: 'visitor'; world: number } | { kind: 'refused'; why: Refusal };
 
+/** A departure's capsule; 'storage' when the trip could not be saved (nothing changed); undefined when no one is here to leave. */
+export type Departure = Uint8Array | 'storage' | undefined;
+
 /** Sends this screen's Scoot on a trip (or writes the same trip's capsule again while it is away). */
-export function sendScoot(): Uint8Array | undefined {
+export function sendScoot(): Departure {
   const c = loadCourier();
   const home = ensureHome(c);
   c.out ??= makeCourierId();
   const bytes = encodeCapsule({ trip: c.out, home: home.id, world: home.world, from: home.id, packages: [], postcards: [] });
-  return saveCourier(c) ? bytes : undefined;
+  return saveCourier(c, false) ? bytes : 'storage';
 }
 
-/** Ends a trip without its capsule; a late capsule from it is still welcomed (once). */
-export function callHome(): void {
+/** Ends a trip without its capsule; a late capsule from it is still welcomed (once). False when the change could not be saved (Scoot stays on its trip). */
+export function callHome(): boolean {
   const c = loadCourier();
-  if (!c.out) return;
+  if (!c.out) return true;
   delete c.out;
-  saveCourier(c);
+  return saveCourier(c, false);
 }
 
 /** Sends the visiting courier on (home, or anywhere): its capsule, written from here; it leaves this screen. */
-export function sendVisitorHome(): Uint8Array | undefined {
+export function sendVisitorHome(): Departure {
   const c = loadCourier();
   const v = c.visitor;
   if (!v) return undefined;
   const bytes = encodeCapsule({ trip: v.trip, home: v.home, world: v.world, from: ensureHome(c).id, packages: [], postcards: v.postcards });
   delete c.visitor;
-  return saveCourier(c) ? bytes : undefined;
+  return saveCourier(c, false) ? bytes : 'storage';
 }
 
 /** Takes in a capsule; `game` turns a stamp's hash into a public catalog id. */

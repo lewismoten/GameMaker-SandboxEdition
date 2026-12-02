@@ -57,6 +57,18 @@ describe('BBS mail for Scoot', () => {
     expect(loadCourier().mail).toHaveLength(1);
   });
 
+  it('says the letter was not saved when storage is full', async () => {
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    await courierMail(t, h, 'SANDBOX');
+    write.mockRestore();
+    const said = lines.join('\n');
+    expect(said).not.toContain('Got it.');
+    expect(said).toMatch(/could not be saved/);
+    expect(stored.size).toBe(0);
+  });
+
   it('a board with no letter (or a TTY) transfers nothing', async () => {
     await courierMail(t, h, 'NOVAK');
     expect(sent.names).toEqual([]);
