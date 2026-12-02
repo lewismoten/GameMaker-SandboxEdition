@@ -8,5 +8,5 @@ it('credits the rotary dial designer, source and license in the root notice', ()
   expect(credit).toBeDefined();
   expect(credit).toContain('Rotary Dial mechanism');
   expect(credit).toContain('dAcid');
-  expect(credit).toContain('CC BY 4.0');
+  expect(credit).toContain('[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)');
 });
