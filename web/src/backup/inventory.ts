@@ -170,6 +170,7 @@ export const KEYS_NOT_BACKED_UP: Record<string, string> = {
   'gm-assistant-archive': 'the Assistant chat’s archive (this tab only)',
   'gm-tour-demo': 'the guided tour’s signal to start or stop a game preview (an event, never stored)',
   'gm-specials-changed': 'the signal that a Special was kept, locked or reset (an event, never stored)',
+  'gm-import-history-changed': 'the signal that the import history changed (an event, never stored)',
   'gm-specials-today': 'the test date SPECIALS DATE sets, for testing only',
 };
 
