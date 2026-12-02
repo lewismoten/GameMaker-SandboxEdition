@@ -15,6 +15,7 @@ import {
   QUIET_WORDS,
   SECTIONS,
   SEND_WORDS,
+  TRIP_UNSAVED_WORDS,
   VISITOR_HOME_WORDS,
   arrivalText,
   letterDate,
@@ -22,7 +23,7 @@ import {
   stampRows,
   tripStatus,
 } from './courierText';
-import { callHome, receiveFile, sendScoot, sendVisitorHome } from './trips';
+import { callHome, receiveFile, sendScoot, sendVisitorHome, type Departure } from './trips';
 import { pickCapsuleFile, saveCapsuleFile } from './capsuleFile';
 import { catalogTitles } from './stamps';
 
@@ -50,9 +51,10 @@ function wrap(text: string, n: number): string[] {
   return out;
 }
 
-/** A trip file saved from `make`, with the words to show; nothing when there is no file. */
-const saved = (make: () => Uint8Array | undefined, words: string) => () => {
+/** A trip file saved from `make`, with the words to show; nothing when there is no file, and a retry note when the trip was not saved. */
+const saved = (make: () => Departure, words: string) => () => {
   const bytes = make();
+  if (bytes === 'storage') return TRIP_UNSAVED_WORDS;
   if (!bytes) return undefined;
   saveCapsuleFile(bytes);
   return words;

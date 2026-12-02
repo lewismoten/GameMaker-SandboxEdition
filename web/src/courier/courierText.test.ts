@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { letterDate, mailDay, stampRows } from './courierText';
-import { addStamp, deliver } from './courierStore';
+import { addStamp, deliver, loadCourier, COURIER_KEY } from './courierStore';
+import { makeCourierId } from './courierId';
 import { STAMP_WORDS } from './tables';
 import { runScootExe } from './scootExe';
 import * as stamps from './stamps';
@@ -112,17 +113,31 @@ describe('stamps in SCOOT.EXE', () => {
   });
 });
 
+/** Catches the browser download a trip file makes; returns the names saved. */
+function catchDownloads(): string[] {
+  const saved: string[] = [];
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
+  vi.stubGlobal('document', {
+    body: { append: () => {} },
+    createElement: () => {
+      const a = { download: '', href: '', click: () => saved.push(a.download), remove: () => {} };
+      return a;
+    },
+  });
+  return saved;
+}
+
+/** Makes every storage write fail until the returned function is called. */
+function failWrites(): () => void {
+  const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError');
+  });
+  return () => write.mockRestore();
+}
+
 describe('SCOOT.EXE trips', () => {
   it('Setup sends Scoot on a trip as SCOOT.SCT and then offers Call Scoot home', async () => {
-    const saved: string[] = [];
-    vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
-    vi.stubGlobal('document', {
-      body: { append: () => {} },
-      createElement: () => {
-        const a = { download: '', href: '', click: () => saved.push(a.download), remove: () => {} };
-        return a;
-      },
-    });
+    const saved = catchDownloads();
     const left = ['ArrowLeft'];
     const before = await exeText(left);
     expect(before).toContain('Send Scoot on a trip (saves SCOOT.SCT)');
@@ -131,5 +146,38 @@ describe('SCOOT.EXE trips', () => {
     expect(saved).toEqual(['SCOOT.SCT']);
     expect(after).toContain('Scoot packed its satchel');
     expect(after).toContain('Call Scoot home');
+  });
+
+  it('reports a failed Enter departure and permits retry', async () => {
+    const saved = catchDownloads();
+    const keys = ['ArrowLeft', 'ArrowDown', 'Enter'];
+    const restore = failWrites();
+    const failed = await exeText(keys);
+    restore();
+    expect(failed).toMatch(/could not be saved.*Try again/);
+    expect(failed).not.toContain('Scoot packed its satchel');
+    expect(failed).not.toContain('Call Scoot home');
+    expect(saved).toEqual([]);
+    expect(stored.size).toBe(0);
+    const retried = await exeText(keys);
+    expect(retried).toContain('Scoot packed its satchel');
+    expect(saved).toEqual(['SCOOT.SCT']);
+  });
+
+  it('reports a visitor that could not leave, and lets it leave on retry', async () => {
+    const saved = catchDownloads();
+    stored.set(COURIER_KEY, JSON.stringify({ visitor: { trip: makeCourierId(), home: makeCourierId(), world: 0, postcards: [] } }));
+    // Setup with a visitor: Quiet, Send, Open, Send the visitor home
+    const keys = ['ArrowLeft', 'ArrowUp', 'Enter'];
+    const restore = failWrites();
+    const failed = await exeText(keys);
+    restore();
+    expect(failed).toMatch(/could not be saved.*Try again/);
+    expect(failed).not.toContain('The visitor is on its way home');
+    expect(saved).toEqual([]);
+    expect(loadCourier().visitor).toBeDefined();
+    expect(await exeText(keys)).toContain('The visitor is on its way home');
+    expect(saved).toEqual(['SCOOT.SCT']);
+    expect(loadCourier().visitor).toBeUndefined();
   });
 });

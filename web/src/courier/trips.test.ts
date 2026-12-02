@@ -31,10 +31,19 @@ afterEach(() => {
 const byHash = new Map(['snowbound'].map((id) => [gameHash(id), id]));
 const game = (h: number) => byHash.get(h);
 const stored = () => on.get(COURIER_KEY);
+/** A departure's capsule; fails the test when the departure saved nothing. */
+const trip = (d: Uint8Array | 'storage' | undefined): Uint8Array => {
+  if (!(d instanceof Uint8Array)) throw new Error(`no capsule: ${d}`);
+  return d;
+};
+const failWrites = () =>
+  vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError');
+  });
 
 describe('trips', () => {
   it('keeps a failed arrival retryable before and after reload', async () => {
-    const out = sendScoot()!;
+    const out = trip(sendScoot());
     const a = loadCourier();
     at('B');
     const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
@@ -59,13 +68,13 @@ describe('trips', () => {
     vi.resetModules();
     const trips = await import('./trips');
     const store = await import('./courierStore');
-    const out = trips.sendScoot()!;
+    const out = trip(trips.sendScoot());
     const a = store.loadCourier();
     at('B');
     trips.receive(out, game);
     store.addStamp({ kind: 'sample-cd' });
     const b = store.loadCourier();
-    const back = trips.sendVisitorHome()!;
+    const back = trip(trips.sendVisitorHome());
     at('A');
     const before = stored();
     const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
@@ -91,15 +100,28 @@ describe('trips', () => {
     const write = vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
       throw new DOMException('Full', 'QuotaExceededError');
     });
-    expect(sendScoot()).toBeUndefined();
+    expect(sendScoot()).toBe('storage');
+    expect(loadCourier().out).toBeUndefined();
     expect(stored()).toBeUndefined();
     write.mockRestore();
-    expect(decodeCapsule(sendScoot()!, game).home).toBe(loadCourier().home!.id);
+    expect(decodeCapsule(trip(sendScoot()), game).home).toBe(loadCourier().home!.id);
+  });
+
+  it('keeps the visitor when its departure cannot be saved, and lets it leave on retry', () => {
+    const out = trip(sendScoot());
+    at('B');
+    receive(out, game);
+    const write = failWrites();
+    expect(sendVisitorHome()).toBe('storage');
+    expect(loadCourier().visitor?.trip).toBe(decodeCapsule(out, game).trip);
+    write.mockRestore();
+    expect(decodeCapsule(trip(sendVisitorHome()), game).trip).toBe(decodeCapsule(out, game).trip);
+    expect(loadCourier().visitor).toBeUndefined();
   });
 
   it('goes A to B and home, bringing a postcard from B’s world with what was played there', () => {
     addStamp({ kind: 'game', game: 'snowbound' });
-    const out = sendScoot()!;
+    const out = trip(sendScoot());
     const a = loadCourier();
     expect(isCourierId(a.out)).toBe(true);
     expect(isCourierId(a.home!.id)).toBe(true);
@@ -111,7 +133,7 @@ describe('trips', () => {
     const b = loadCourier();
     expect(b.postcards).toEqual([{ world: b.home!.world, here: true, stamps: [{ kind: 'sample-cd' }] }]);
     expect(b.visitor!.postcards).toEqual([{ from: b.home!.id, world: b.home!.world, stamps: [{ kind: 'sample-cd' }] }]);
-    const back = sendVisitorHome()!;
+    const back = trip(sendVisitorHome());
     expect(loadCourier().visitor).toBeUndefined();
 
     at('A');
@@ -125,23 +147,23 @@ describe('trips', () => {
   });
 
   it('refuses a capsule this screen wrote, politely, writing nothing', () => {
-    const out = sendScoot()!;
+    const out = trip(sendScoot());
     const before = stored();
     expect(receive(out, game)).toEqual({ kind: 'refused', why: 'mine' });
     expect(stored()).toBe(before);
     at('B');
     receive(out, game);
-    const leaving = sendVisitorHome()!;
+    const leaving = trip(sendVisitorHome());
     expect(receive(leaving, game)).toEqual({ kind: 'refused', why: 'mine' });
   });
 
   it('keeps the latest 64 homecomings and visits on disk', () => {
     const trips = [];
     for (let i = 0; i < 65; i++) {
-      const out = sendScoot()!;
+      const out = trip(sendScoot());
       at('B');
       expect(receive(out, game).kind).toBe('visitor');
-      const back = sendVisitorHome()!;
+      const back = trip(sendVisitorHome());
       at('A');
       expect(receive(back, game).kind).toBe('home');
       trips.push({ id: decodeCapsule(out, game).trip, out, back });
@@ -157,12 +179,12 @@ describe('trips', () => {
   });
 
   it('counts a trip once: no second visit and no second homecoming', () => {
-    const out = sendScoot()!;
+    const out = trip(sendScoot());
     at('B');
     receive(out, game);
     expect(receive(out, game)).toEqual({ kind: 'refused', why: 'replay' });
     addStamp({ kind: 'graduation' });
-    const back = sendVisitorHome()!;
+    const back = trip(sendVisitorHome());
     const before = stored();
     expect(receive(out, game)).toEqual({ kind: 'refused', why: 'replay' });
     expect(stored()).toBe(before);
@@ -174,16 +196,16 @@ describe('trips', () => {
   });
 
   it('hosts one visitor at a time', () => {
-    const fromA = sendScoot()!;
+    const fromA = trip(sendScoot());
     at('C');
-    const fromC = sendScoot()!;
+    const fromC = trip(sendScoot());
     at('B');
     receive(fromA, game);
     expect(receive(fromC, game)).toEqual({ kind: 'refused', why: 'busy' });
   });
 
   it('refuses a damaged capsule with nothing written', () => {
-    const out = sendScoot()!;
+    const out = trip(sendScoot());
     at('B');
     addStamp({ kind: 'mystery' });
     const before = stored();
@@ -195,7 +217,7 @@ describe('trips', () => {
   });
 
   it('never brings a postcard from home back home, even in a forged capsule', () => {
-    const out = sendScoot()!;
+    const out = trip(sendScoot());
     const me = loadCourier().home!;
     const forged = decodeCapsule(out, game);
     at('B');
@@ -208,13 +230,13 @@ describe('trips', () => {
   });
 
   it('a late capsule after Call Scoot home still brings its postcards, once', () => {
-    const out = sendScoot()!;
+    const out = trip(sendScoot());
     callHome();
     expect(loadCourier().out).toBeUndefined();
     at('B');
     receive(out, game);
     addStamp({ kind: 'sample-cd' });
-    const back = sendVisitorHome()!;
+    const back = trip(sendVisitorHome());
     at('A');
     expect(receive(back, game)).toEqual({ kind: 'home', postcards: 1 });
   });
@@ -226,7 +248,7 @@ describe('trips', () => {
       return existsSync(f) && (JSON.parse(readFileSync(f, 'utf8')) as { secret?: boolean }).secret === true;
     });
     expect(secrets.length).toBeGreaterThan(0);
-    const out = sendScoot()!;
+    const out = trip(sendScoot());
     at('B');
     receive(out, game);
     for (const id of secrets) addStamp({ kind: 'game', game: id });

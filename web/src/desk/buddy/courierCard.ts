@@ -8,7 +8,7 @@ import { COURIER_CHANGED, deleteLetter, loadCourier, markRead, type Stamp } from
 import { PALETTES, letterById } from '../../courier/tables';
 import { stampSvg } from '../../courier/stampArt';
 import { catalogTitles } from '../../courier/stamps';
-import { callHome, receiveFile, sendScoot, sendVisitorHome } from '../../courier/trips';
+import { callHome, receiveFile, sendScoot, sendVisitorHome, type Departure } from '../../courier/trips';
 import { pickCapsuleFile, saveCapsuleFile } from '../../courier/capsuleFile';
 import {
   CALL_HOME_WORDS,
@@ -16,6 +16,7 @@ import {
   LOAD_WORDS,
   SECTIONS,
   SEND_WORDS,
+  TRIP_UNSAVED_WORDS,
   VISITOR_HOME_WORDS,
   arrivalText,
   letterDate,
@@ -191,9 +192,10 @@ export function courierCard(setup: HTMLElement): CourierCard {
         const bytes = await pickCapsuleFile();
         return bytes ? arrivalText(await receiveFile(bytes)) : undefined;
       });
-    const save = (make: () => Uint8Array | undefined, words: string) => () =>
+    const save = (make: () => Departure, words: string) => () =>
       void run(() => {
         const bytes = make();
+        if (bytes === 'storage') return TRIP_UNSAVED_WORDS;
         if (!bytes) return undefined;
         saveCapsuleFile(bytes);
         return words;
