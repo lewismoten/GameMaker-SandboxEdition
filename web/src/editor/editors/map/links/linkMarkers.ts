@@ -271,6 +271,7 @@ export function linkMarkers(host: MarkersHost) {
     },
     /** Adds an exit at `at` from the map's first scene to the next level (else Game won), and puts the keyboard on it; returns its key, kept for placeExit. */
     addExit(at: Point): string | undefined {
+      placing = undefined;
       const scene = host.scenes[0];
       if (scene === undefined) return void toast('No scene plays this map yet: add it to a level in the integrator first.', 'error');
       const add = (g: Game) => {

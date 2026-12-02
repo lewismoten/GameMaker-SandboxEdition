@@ -73,4 +73,14 @@ describe('placing an added exit', () => {
       { x: 12, y: 5 },
     ]);
   });
+
+  it('arms nothing when an add is rejected, so the next tap changes no exit', async () => {
+    const { markers, froms } = await setup(19);
+    expect(markers.addExit({ x: 20, y: 20 })).toBe('out:2:19');
+    // Esc cancels that placing; the scene now has all 20 exits, so the next add is rejected
+    const before = froms();
+    expect(markers.addExit({ x: 30, y: 30 })).toBeUndefined();
+    expect(markers.placeExit({ x: 12, y: 5 })).toBe(false);
+    expect(froms()).toEqual(before);
+  });
 });
