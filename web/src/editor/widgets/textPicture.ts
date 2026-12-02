@@ -61,17 +61,17 @@ export const TEXT_TILE = { width: 128, height: 96 } as const;
  * A thumbnail-sized corner of the first page: whole lines shrunk to a tile are too small to read,
  * so the tile shows the page's top left corner at full size (about 1:1 on a tile).
  */
-export function textTilePicture(bytes: Uint8Array, ink: number): Uint8Array {
+export function textTilePicture(bytes: Uint8Array, ink: number, size: { width: number; height: number } = TEXT_TILE): Uint8Array {
   const page = textPicture(bytes, ink);
-  const tile = new Uint8Array(TEXT_TILE.width * TEXT_TILE.height);
+  const tile = new Uint8Array(size.width * size.height);
   const first = page.findIndex(Boolean);
   if (first < 0) return tile;
   // Align to the first visible glyph's cell so the last row and column stay whole.
-  const left = Math.min(320 - TEXT_TILE.width, 40 + Math.floor(((first % 320) - 40) / 8) * 8);
-  const top = Math.min(200 - TEXT_TILE.height, 40 + Math.floor((Math.floor(first / 320) - 40) / 8) * 8);
-  for (let y = 0; y < TEXT_TILE.height; y++) {
+  const left = Math.min(320 - size.width, 40 + Math.floor(((first % 320) - 40) / 8) * 8);
+  const top = Math.min(200 - size.height, 40 + Math.floor((Math.floor(first / 320) - 40) / 8) * 8);
+  for (let y = 0; y < size.height; y++) {
     const start = (top + y) * 320 + left;
-    tile.set(page.subarray(start, start + TEXT_TILE.width), y * TEXT_TILE.width);
+    tile.set(page.subarray(start, start + size.width), y * size.width);
   }
   return tile;
 }
