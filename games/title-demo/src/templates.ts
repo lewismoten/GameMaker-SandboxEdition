@@ -21,8 +21,16 @@ interface Rect {
 }
 const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** The heading and notes of each template, and the y of the heading. */
-const NOTES: Record<string, { y: number; head: string; lines: string[]; linesY?: number }> = {
+/** A template's heading, its notes, the y of the heading and (when not under it) of the notes. */
+interface Notes {
+  y: number;
+  head: string;
+  lines: string[];
+  linesY?: number;
+}
+
+/** The heading and notes of each template. */
+export const NOTES: Record<string, Notes> = {
   TMENU: {
     y: 22,
     head: 'TMENU.GIF: THE MENU',
@@ -58,6 +66,20 @@ function labelRect(l: Label): Rect {
   return { x: x - 1, y: l.y - 1, w: w + 2, h: l.lines.length * LINE + 1 };
 }
 
+/** The plates under the heading and each note line, with each line's left x and top y. */
+function notePlates(note: Notes): { head: Rect; lines: { x: number; y: number; line: string; plate: Rect }[] } {
+  const hw = textWidth(note.head);
+  const ny = note.linesY ?? note.y + 14;
+  return {
+    head: { x: (W - hw) / 2 - 3, y: note.y - 3, w: hw + 6, h: 14 },
+    lines: note.lines.map((line, i) => {
+      const x = Math.round((W - microWidth(line)) / 2);
+      const y = ny + i * LINE;
+      return { x, y, line, plate: { x: x - 1, y: y - 1, w: microWidth(line) + 2, h: LINE + 1 } };
+    }),
+  };
+}
+
 /** The labeled template: grid, ticks, hatched boxes, labels and notes. */
 export function templatePicture(pal: Pal, t: Template): Pixels {
   const { c } = pal;
@@ -90,12 +112,11 @@ export function templatePicture(pal: Pal, t: Template): Pixels {
     lines.forEach((l, i) => micro(p, x, y + i * LINE, l, col));
     taken.push(r);
   };
-  const hw = textWidth(note.head);
-  p.rect((W - hw) / 2 - 3, note.y - 3, hw + 6, 14, plate);
+  const plates = notePlates(note);
+  p.rect(plates.head.x, plates.head.y, plates.head.w, plates.head.h, plate);
   centered(p, note.y, note.head, c('ink', 0));
-  taken.push({ x: (W - hw) / 2 - 3, y: note.y - 3, w: hw + 6, h: 14 });
-  const ny = note.linesY ?? note.y + 14;
-  note.lines.forEach((l, i) => write(Math.round((W - microWidth(l)) / 2), ny + i * LINE, [l], c('ink', 1)));
+  taken.push(plates.head);
+  for (const l of plates.lines) write(l.x, l.y, [l.line], c('ink', 1));
   for (const b of t.boxes)
     for (const l of labelsOf(b)) {
       const r = labelRect(l);
@@ -126,7 +147,14 @@ export function plainTemplate(pal: Pal, t: Template): Pixels {
   return p;
 }
 
-/** Every label and note of a template, as rectangles (for the check that none covers a box). */
-export function labelRects(t: Template): Rect[] {
-  return t.boxes.flatMap((b) => labelsOf(b).map(labelRect));
+/** Every label, the heading and each note of a template, as the rectangles their plates fill. */
+function labelRects(t: Template, note: Notes): Rect[] {
+  const plates = notePlates(note);
+  return [...t.boxes.flatMap((b) => labelsOf(b).map(labelRect)), plates.head, ...plates.lines.map((l) => l.plate)];
+}
+
+/** The writable areas (box or row) that a label, the heading or a note covers; none in a good template. */
+export function coveredAreas(t: Template, note: Notes = NOTES[t.file]): Rect[] {
+  const plates = labelRects(t, note);
+  return t.boxes.flatMap(parts).filter((r) => plates.some((q) => hits(q, r)));
 }

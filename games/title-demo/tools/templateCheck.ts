@@ -1,7 +1,7 @@
 // Checks MAKE A TITLE's templates against the real engine: the engine's own drawing (src/engineWords.ts)
 // writes the longest words each screen can hold (a wide letter, M, in every free place)
 // over a blank screen, and every pixel it draws must fall inside one of the template's boxes,
-// every box must get some, and no label may cover a box. With --out it also writes PNGs (1x and
+// every box must get some, and no label, heading or note may cover a box. With --out it also writes PNGs (1x and
 // 3x) of each template, its plain version, and the template with ordinary words on it.
 //   cd web && npx vite-node ../games/title-demo/tools/templateCheck.ts [--out dir]
 import { mkdirSync } from 'node:fs';
@@ -14,7 +14,7 @@ import { gif } from '../../kit/starter/screens';
 import { withEngineWords, type Words } from '../src/engineWords';
 import { TITLE } from '../src/game';
 import { TEMPLATES, type Template } from '../src/templateBoxes';
-import { labelRects, plainTemplate, templatePicture } from '../src/templates';
+import { coveredAreas, plainTemplate, templatePicture } from '../src/templates';
 
 const pal = buildStarterPalette(undefined, 'title-demo');
 const vga = decodeGif(gif(new Pixels(320, 200, 0), pal)).palette;
@@ -74,7 +74,6 @@ function ordinary(t: Template): Words {
 
 type Rect = { x: number; y: number; w: number; h: number };
 const inside = (r: Rect, x: number, y: number) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-const meet = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 let failed = 0;
 if (out) mkdirSync(out, { recursive: true });
@@ -96,14 +95,14 @@ for (const t of TEMPLATES) {
       }
   }
   const empty = areas.map((r, i) => (hit.has(i) ? '' : `${r.x},${r.y}`)).filter(Boolean);
-  const covered = labelRects(t).filter((l) => areas.some((r) => meet(l, r)));
+  const covered = coveredAreas(t);
   const ok = !outside && !empty.length && !covered.length;
   if (!ok) failed++;
   console.log(
     `${ok ? 'PASS' : 'FAIL'} ${t.file}.GIF: ${t.boxes.map((b) => `${b.what} ${b.x},${b.y} ${b.w}x${b.h}`).join('; ')}` +
       (outside ? `\n  ${outside} word pixels outside every box (first at ${first})` : '') +
       (empty.length ? `\n  boxes the engine never writes in: ${empty.join(' ')}` : '') +
-      (covered.length ? `\n  ${covered.length} labels cover a box` : ''),
+      (covered.length ? `\n  a label, heading or note covers ${covered.map((r) => `${r.x},${r.y}`).join(' ')}` : ''),
   );
   if (out) {
     const pal8 = pal.pal;
