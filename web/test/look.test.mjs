@@ -26,6 +26,14 @@ describe('look', () => {
   it.each(['', '   ', '\t'])('rejects blank expected text %j, which would match any read', (want) => {
     expect(() => parseArgs(['--expect', want])).toThrow(/--expect/);
   });
+  it('takes a value attached with = so text may start with two hyphens', () => {
+    expect(parseArgs(['--expect=--help'])).toMatchObject({ expect: '--help', ocr: true });
+    expect(parseArgs(['--expect=a=b'])).toMatchObject({ expect: 'a=b' });
+    expect(parseArgs(['--width=640', '--crop=0,0,0.5,0.5', '--out=x.jpg'])).toMatchObject({ width: 640, crop: [0, 0, 0.5, 0.5], out: 'x.jpg' });
+    expect(() => parseArgs(['--expect', '--help'])).toThrow('--expect needs a value');
+    expect(() => parseArgs(['--expect='])).toThrow(/--expect/);
+    expect(() => parseArgs(['--ocr=yes'])).toThrow(/--ocr/);
+  });
   it('requires a filename before the next option', () => {
     expect(() => parseArgs(['--out', '--ocr'])).toThrow('--out needs a value');
   });

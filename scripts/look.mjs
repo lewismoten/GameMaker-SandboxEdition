@@ -3,6 +3,7 @@
 //   CURRENT view (no move). With one it resolves a saved shot (slot 1-9 or name) with GET /api/shots, moves once with
 //   POST /api/goto and saves the JPEG (default .for-lewis/progress-shots/<date>/look/<shot>-<time>.jpg, git-ignored).
 //   --ocr prints the text tesseract reads (if installed); --expect exits 1 unless that text is in it.
+//   Any value may be attached with = (`--expect=--help`), the only way to give one that starts with --.
 //   Before tesseract the picture is made gray, resized (lanczos, --ocr-scale 0.5-6, default 1.5) and cut to black and
 //   white at two brightness levels (170 and 210) with ffmpeg, and the words of both reads are merged,
 //   (--ocr asks for a 1920-wide picture unless --width is given), which reads screen text far better than the raw camera frame (chunky fonts do worse when enlarged); --ocr-psm is tesseract's page mode (default 11,
@@ -20,16 +21,28 @@ const DOWN = `Ghost Jack bridge not reachable at 127.0.0.1:8787 — start it wit
 
 const CROP_MIN = 0.02; // the bridge's smallest crop width or height
 const CROP_EDGE = 1.001; // the bridge's tolerance for x + w and y + h
+const VALUE_OPTIONS = ['--out', '--width', '--crop', '--ocr-psm', '--ocr-scale', '--expect'];
 
 /** Command line to options; throws a message for a bad one. */
 export function parseArgs(argv) {
   const o = { shot: null, out: null, width: 1280, crop: null, ocr: false, expect: null, ocrPsm: 11, ocrScale: 1.5, widthSet: false };
+  // `--name=value` attaches a value, which may then start with `--` (`--expect=--help`); a separate one may not.
+  const args = [];
+  const attached = new Set();
+  for (const t of argv) {
+    const eq = t.indexOf('=');
+    if (t.startsWith('--') && eq > 0 && VALUE_OPTIONS.includes(t.slice(0, eq))) {
+      args.push(t.slice(0, eq));
+      attached.add(args.length);
+      args.push(t.slice(eq + 1));
+    } else args.push(t);
+  }
   const need = (i, name) => {
-    if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new Error(`${name} needs a value`);
-    return argv[i + 1];
+    if (!attached.has(i + 1) && (i + 1 >= args.length || args[i + 1].startsWith('--'))) throw new Error(`${name} needs a value`);
+    return args[i + 1];
   };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
     if (a === '--out') o.out = need(i++, a);
     else if (a === '--width') {
       o.width = Number(need(i++, a));
