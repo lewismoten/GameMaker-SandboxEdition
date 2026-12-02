@@ -72,6 +72,15 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
       r.complete = true;
     }
   });
+  // A transfer the page itself cancels (a stream it gave up on) is over: count what arrived. Other failures stay incomplete.
+  cdp.on('Network.dataReceived', (e: { requestId: string; encodedDataLength: number }) => {
+    const r = reqs.get(e.requestId);
+    if (r && !r.complete) r.bytes += e.encodedDataLength;
+  });
+  cdp.on('Network.loadingFailed', (e: { requestId: string; canceled?: boolean }) => {
+    const r = reqs.get(e.requestId);
+    if (r && e.canceled) r.complete = true;
+  });
   await cdp.send('Network.enable');
   // Count cold transfers, including the game ZIP, rather than HTTP-cache hits.
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
@@ -106,6 +115,9 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
     topSelf(name, profile);
   }
   await page.waitForTimeout(1500); // idle work (sound warm-up, prefetch) runs after the page is quiet
+  // On a throttled network that idle prefetch is still downloading here; let it land (at most 60 s) so its bytes count.
+  const pending = () => [...reqs.values()].some((r) => !r.complete && /^https?:\/\//i.test(r.url));
+  for (let i = 0; i < 600 && pending(); i++) await page.waitForTimeout(100);
   const p = await page.evaluate(() => {
     const m = (
       window as unknown as {
