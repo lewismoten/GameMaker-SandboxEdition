@@ -1,5 +1,6 @@
-// Drawing the Integrator's world: scenes as small boxes colored by kind, the links between
-// them (drawn and erased with XOR, as GRATOR.C does), and the buttons.
+// Drawing the Integrator's world: scenes as small boxes colored by kind, the permanent links
+// between them (plain lines here), and the buttons. The moving preview line while a link is
+// dragged is XOR-drawn and erased by xorLine (layout.ts), called from grator.ts.
 import { ADVTYPE, ENDTYPE, MAXSCENELINKS, NOSCENE, STARTTYPE, emptyLink, emptyScene } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { Face, GREEN, GRAY2, GRAY3, GRAY4, RED1, initStartCols } from '../shared/facelift';
 import {
