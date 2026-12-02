@@ -6,7 +6,7 @@
 import './details.css';
 import { badgeIcon } from './badgeArt';
 import { h, clear } from '../editor/core/ui';
-import { CATEGORIES, progressOf, shownText, type Achievement } from './catalog';
+import { CATEGORIES, barPercent, progressOf, shownText, type Achievement } from './catalog';
 import type { AchievementRecord } from './store';
 import { placesOf } from './where';
 import { ACHIEVEMENTS } from './catalog';
@@ -34,7 +34,7 @@ function body(a: Achievement, r: AchievementRecord, close: () => void): (HTMLEle
   const p = progressOf(a, r);
   const places = placesOf(a, !!when);
   const category = CATEGORIES.find((c) => c.id === a.category);
-  const pct = p && p.of ? Math.round((p.n / p.of) * 100) : 0;
+  const pct = p ? barPercent(p.n, p.of) : 0;
   const count = p ? `${p.n} of ${p.of}${a.unit ? ` ${a.unit}` : ''}` : '';
   return [
     h(
