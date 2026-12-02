@@ -5,7 +5,7 @@
 import './page.css';
 import { badgeIcon } from './badgeArt';
 import { h, clear, modal, toast } from '../editor/core/ui';
-import { ACHIEVEMENTS, CATEGORIES, achievementById, progressOf, shownText, type Achievement } from './catalog';
+import { ACHIEVEMENTS, CATEGORIES, achievementById, barPercent, progressOf, shownText, type Achievement } from './catalog';
 import { openDetails } from './details';
 import { refreshGoals } from './goals';
 import { ACHIEVEMENTS_CHANGED, loadAchievements, resetAchievements, type AchievementRecord } from './store';
@@ -56,7 +56,7 @@ const longDate = (t: number) => dateOf(t).toLocaleDateString('en-US', { dateStyl
 const shortDate = (t: number) => [dateOf(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), String(dateOf(t).getFullYear())];
 
 function bar(n: number, of: number, label: string): HTMLElement {
-  const pct = of ? Math.round((n / of) * 100) : 0;
+  const pct = barPercent(n, of);
   return h(
     'div',
     {
@@ -119,7 +119,7 @@ function card(a: Achievement, r: AchievementRecord, open: () => void, dates: boo
               { class: 'ach-progress' },
               p
                 ? [
-                    h('span', { class: 'ach-bar', 'aria-hidden': 'true' }, h('span', { style: `width:${p.of ? Math.round((p.n / p.of) * 100) : 0}%` })),
+                    h('span', { class: 'ach-bar', 'aria-hidden': 'true' }, h('span', { style: `width:${barPercent(p.n, p.of)}%` })),
                     // the unit ("kinds of file") is in the description; beside a bar of a useful width it is said, not shown
                     h('span', { title: count }, `${p.n} of ${p.of}`, a.unit ? h('span', { class: 'sr-only' }, ` ${a.unit}`) : null),
                   ]
