@@ -69,6 +69,12 @@
   /* sits over the board's dark corner in both themes, so not the theme's muted gray */
   color: #c4cbe6;
 }
+/* "How the board works" sits on the board's fixed navy in both themes, so it brings its own light
+   ink instead of inheriting the theme's dark text (1.2:1 in the light theme) */
+.grator-tips {
+  color: #c4cbe6;
+  padding: 2px 8px 6px;
+}
 .grator-board-wrap {
   position: relative;
   border-radius: 10px;

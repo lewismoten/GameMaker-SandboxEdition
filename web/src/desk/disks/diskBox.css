@@ -70,7 +70,7 @@
 /* RSD's own disks have a printed label: desk/disks/rsdLabel.css */
 
 .floppy[data-kind='blank'] .label {
-  color: #999;
+  color: #4a4a4a;
 }
 
 /* the holes are in the top corners, away from the shutter: seen from the label side, the
