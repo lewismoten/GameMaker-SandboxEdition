@@ -49,6 +49,20 @@
     max-height: none;
     min-height: 150px;
   }
+  /* Block set and Colors stay on one row; the Colors select shrinks (its text clips) instead of wrapping below */
+  .pic-layout .pic-copy > .toolbar {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+  }
+  .pic-layout .pic-copy > .toolbar > .field:last-child {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .pic-layout .pic-copy > .toolbar select {
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
   /* a compact swap panel: small before and after, the options and Replace beside them */
   .pic-layout .pic-swap {
     padding: 8px;
