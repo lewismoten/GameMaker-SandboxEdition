@@ -15,14 +15,12 @@ const moduleScene = (id: string, module: string, fn: string, args: unknown[] = [
       await page.waitForTimeout(500);
     }
     // A string expression keeps vite-node from rewriting browser imports as SSR helpers.
-    await page.evaluate(`(async () => {
+    const openDialog = `(async () => {
       const { module, fn, args, needsProject } = ${JSON.stringify({ module, fn, args, needsProject })};
       const styles = module.startsWith('editor/editors/blocks/') ? ['editor/editors/blocks/blocks.css', 'editor/editors/blocks/groupView.css']
         : module.startsWith('editor/editors/palette/') ? ['editor/editors/palette/palette.css']
         : module === 'editor/disk/compareDialog' ? ['editor/disk/diskTool.css'] : [];
-      // Vite may re-optimize dependencies and reload mid-import under load (the first import then
-      // rejects with "Failed to fetch dynamically imported module", and the browser caches that
-      // failure), so retry once, after a pause, with a fresh URL.
+      // The browser caches failed imports, so use a fresh URL for a same-page retry.
       const load = async (url) => {
         try { return await import(url); } catch (error) {
           await new Promise((done) => setTimeout(done, 1500));
@@ -33,14 +31,14 @@ const moduleScene = (id: string, module: string, fn: string, args: unknown[] = [
       const api = await load('/src/' + module + '.ts');
       let project, palette, blocks;
       if (needsProject) {
-        const { loadProject } = await import('/src/project/storage.ts');
-        const { Project } = await import('/src/editor/core/project.ts');
+        const { loadProject } = await load('/src/project/storage.ts');
+        const { Project } = await load('/src/editor/core/project.ts');
         const id = location.hash.split('/')[2];
         const stored = await loadProject(id);
         if (!stored) throw new Error('Ready-to-play fixture did not persist');
         project = new Project(id, stored.record.name, stored.record.gam, stored.files, stored.record.companion);
         palette = project.paletteFor('mygame.map').palette;
-        const { parseBlocks, BLOCK_COUNTS } = await import('/packages/engine/src/formats/blocks.ts');
+        const { parseBlocks, BLOCK_COUNTS } = await load('/packages/engine/src/formats/blocks.ts');
         blocks = parseBlocks(project.files.get(project.files.byExtension('bbl')[0]), BLOCK_COUNTS.bbl);
       }
       const revive = (value) => {
@@ -58,7 +56,15 @@ const moduleScene = (id: string, module: string, fn: string, args: unknown[] = [
         return value;
       };
       void api[fn](...args.map(revive));
-    })()`);
+    })()`;
+    try {
+      await page.evaluate(openDialog);
+    } catch (error) {
+      if (!(error instanceof Error && error.message.includes('Execution context was destroyed'))) throw error;
+      await page.waitForLoadState('domcontentloaded');
+      await page.waitForSelector(needsProject ? 'text=Optimize' : '.topbar', { timeout: 15000 });
+      await page.evaluate(openDialog);
+    }
   },
 });
 

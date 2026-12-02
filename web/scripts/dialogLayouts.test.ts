@@ -71,6 +71,29 @@ it.each([360, 320])(
   30000,
 );
 
+it('reopens the dialog for the same project after a full reload during a scene import', async () => {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage();
+    await page.addInitScript(() => localStorage.setItem('gm-ui', 'modern'));
+    let projectUrl: string | undefined;
+    await page.route(
+      '**/src/editor/tools/sfxMaker.ts',
+      (route) => {
+        projectUrl = page.url();
+        return route.fulfill({ contentType: 'text/javascript', body: 'location.reload(); await new Promise(() => {});' });
+      },
+      { times: 1 },
+    );
+    await page.goto(inject('appBase'));
+    await extraScenes.find((scene) => scene.id === 'sound-effect-maker-speaker')!.open(page);
+    await page.locator('dialog[open] .sfxm-foot').waitFor();
+    expect(page.url()).toBe(projectUrl);
+  } finally {
+    await browser.close();
+  }
+}, 30000);
+
 it('blocks the questions scene when its questions fail to load', async () => {
   const browser = await launch();
   try {

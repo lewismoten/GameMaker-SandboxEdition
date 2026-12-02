@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 ## Credits
 
 - Claude (Sonnet 5.5) fixed the Quick open text excerpt so it is cropped and shown at 44x30 pixels and wrote the browser regression test.
+- OpenAI Codex (GPT-6) reproduced the dialog audit failure during a page reload, fixed its retry and wrote the browser regression test.
 - OpenAI Codex (GPT-6) connected the commented-title regression test to the browser title check used for every game page and added coverage for duplicate live titles.
 - OpenAI Codex (gpt-6.1-terra) fixed the color lesson foreground check and wrote its regression test.
 - OpenAI Codex (GPT-6) fixed the Starter ZIP repeatability check and wrote the regression cases for missing parts.
