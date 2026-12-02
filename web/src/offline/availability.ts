@@ -10,8 +10,15 @@ export async function availableOffline(url: string): Promise<boolean> {
   }
   return false;
 }
+/** Thrown when the network is off and a file is not in the offline copy, so a page can say so. */
+export class OfflineMissingError extends Error {
+  constructor() {
+    super('Not in your offline copy. Connect and choose Play offline to add this content.');
+    this.name = 'OfflineMissingError';
+  }
+}
 export async function requireOfflineFile(url: string): Promise<void> {
-  if (!(await availableOffline(url))) throw new Error('Not in your offline copy. Connect and choose Play offline to add this content.');
+  if (!(await availableOffline(url))) throw new OfflineMissingError();
 }
 /** Marks an action before it can open absent content. Imported projects never call this. */
 export function markOfflineAction(control: HTMLElement, url: string): void {

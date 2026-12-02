@@ -1,6 +1,6 @@
 // Actual cache bodies, rather than an old completion flag, determine absent content labels.
 import { afterEach, expect, it, vi } from 'vitest';
-import { availableOffline, requireOfflineFile, markOfflineAction } from './availability';
+import { availableOffline, requireOfflineFile, markOfflineAction, OfflineMissingError } from './availability';
 import { offlineNames } from './archiveStore';
 vi.mock(import('./archiveStore'), async (original) => ({ ...(await original()), readOfflineCopy: async () => ({ version: 'one', cache: 'complete' }) }));
 afterEach(() => vi.unstubAllGlobals());
@@ -18,6 +18,8 @@ it('allows online downloads and checks both committed and browsing entries offli
   expect(await availableOffline('./kept.zip')).toBe(true);
   expect(await availableOffline('./missing.zip')).toBe(false);
   await expect(requireOfflineFile('./missing.zip')).rejects.toThrow('Not in your offline copy');
+  // a typed error, so play.html can say so instead of showing the error box
+  await expect(requireOfflineFile('./missing.zip')).rejects.toBeInstanceOf(OfflineMissingError);
   stored.clear();
   expect(await availableOffline('./kept.zip')).toBe(false);
 });

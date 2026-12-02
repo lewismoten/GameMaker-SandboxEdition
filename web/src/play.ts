@@ -15,6 +15,7 @@ import { streamHostedGame } from './project/streamGame';
 import { loadProject, loadSaveData } from './project/storage';
 import { markUsed } from './project/projectUse';
 import { registerServiceWorker } from './offline';
+import { OfflineMissingError } from './offline/availability';
 import { playAchievements } from './achievements';
 import { playSaves } from './achievements/playSaves';
 import { catalogPatches } from './dosPlayer/catalogPatches';
@@ -147,11 +148,29 @@ async function choose(): Promise<
   return loadBundle();
 }
 
+/** Why there is no game to play, with a way back to the games. */
+function explain(text: string): void {
+  const say = Object.assign(document.createElement('h1'), { textContent: `${text} ` });
+  say.style.font = '18px system-ui';
+  say.append(Object.assign(document.createElement('a'), { href: './', textContent: 'See all the games →', style: 'color:#ffd400' }));
+  root.replaceChildren(say);
+  root.style.padding = '24px';
+  root.style.boxSizing = 'border-box';
+}
+
 async function main(): Promise<void> {
   root.textContent = 'Loading…';
   root.style.color = '#ccc';
   root.style.font = '16px system-ui';
-  const game = await choose();
+  let game: Awaited<ReturnType<typeof choose>>;
+  try {
+    game = await choose();
+  } catch (e) {
+    // offline, a game outside the kept tiers: say so, rather than stay on "Loading…"
+    if (!(e instanceof OfflineMissingError)) throw e;
+    explain(e.message);
+    return;
+  }
   if (!game) {
     const params = new URLSearchParams(location.search);
     const asked = params.get('project')
@@ -164,12 +183,7 @@ async function main(): Promise<void> {
       return;
     }
     // a stale or foreign link says what happened, instead of landing on the home page unexplained
-    const say = Object.assign(document.createElement('h1'), { textContent: `${asked} ` });
-    say.style.font = '18px system-ui';
-    say.append(Object.assign(document.createElement('a'), { href: './', textContent: 'See all the games →', style: 'color:#ffd400' }));
-    root.replaceChildren(say);
-    root.style.padding = '24px';
-    root.style.boxSizing = 'border-box';
+    explain(asked);
     return;
   }
   if (!pageGame) document.title = game.title;
