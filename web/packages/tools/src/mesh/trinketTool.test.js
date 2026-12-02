@@ -1,6 +1,6 @@
 // Exercise output ownership and the lifetime of plain Node callers.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +53,17 @@ it('keeps every manifest download when an ID changes only in case', async () => 
   const { items } = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
   expect(items.map(({ id, file, colors, supports }) => [id, file, colors.file, supports.file])).toEqual([['coin', ...downloads]]);
   for (const name of downloads) expect(readFileSync(join(out, name)).length).toBeGreaterThan(0);
+});
+
+it('removes obsolete hard-link names while keeping the manifest and its downloads', async () => {
+  await runTrinketTool(sampleTool(['old']));
+  linkSync(join(out, 'old.stl'), join(out, 'coin.stl'));
+  // The manifest keeps its inode throughout download cleanup, even with staged downloads.
+  rmSync(join(out, 'old.3mf'));
+  linkSync(join(out, 'manifest.json'), join(out, 'old.3mf'));
+  await runTrinketTool(sampleTool(['coin']));
+  expect(readdirSync(out).sort()).toEqual(['coin-supports.stl', 'coin.3mf', 'coin.stl', 'manifest.json']);
+  expect(JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')).items[0].file).toBe('coin.stl');
 });
 
 it('discards every staged file when a later trinket fails color-volume validation', async () => {
