@@ -1,5 +1,5 @@
 // Check the figure output path from the guide's command working directory.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -11,9 +11,25 @@ describe.each([
 ])('$name checkout', ({ newline }) => {
   const guide = readFileSync(new URL('./README.md', import.meta.url), 'utf8').replace(/\r?\n/g, newline);
 
+  const introduction = (text: string) =>
+    text
+      .replace(/\r\n/g, '\n')
+      .split('\n\n')
+      .filter((part) => part.trim())[1]
+      .replace(/\s+/g, ' ');
+
   it('explains the base directory of src/ paths in the guide header', () => {
-    const header = guide.replace(/\r\n/g, '\n').split('\n\n')[1].replace(/\s+/g, ' ');
-    expect(header).toContain('paths starting `src/` are under `web/`');
+    expect(introduction(guide)).toContain('paths starting `src/` are under `web/`');
+  });
+
+  it('names the script-local folders instead of sending them to web/src/', () => {
+    const header = introduction(guide);
+    for (const dir of ['release', 'narrate', 'mcp']) {
+      expect(existsSync(new URL(`./${dir}/`, import.meta.url))).toBe(true);
+      expect(header).toContain(`\`${dir}/\``);
+    }
+    expect(header).toMatch(/`release\/`, `narrate\/` and `mcp\/` are folders here/);
+    expect(header).toContain('in this repository');
   });
 
   it('documents the Course 1 figure output relative to web/', () => {

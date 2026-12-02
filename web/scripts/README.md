@@ -1,8 +1,8 @@
 # `web/scripts/`: build-time code
 
 Part of the [source map](../src/README.md). A name with no folder is a file here,
-paths starting `src/` are under `web/`, `../` is `web/`, and a bare folder name
-(`manual/`, `gfx/`…) is under `web/src/`.
+paths starting `src/` are under `web/`, `../` is `web/`, `release/`, `narrate/` and `mcp/` are folders here,
+and in this repository any other bare app folder name (`manual/`, `gfx/`…) is under `web/src/`.
 
 `../../scripts/build-games.mjs` generates ignored `games/<id>/disk/` and `walkPaths.json` outputs. Root `npm ci` builds them after the workspace packages; the web development, build and test commands refresh them automatically. `npm run build:games -- --force` forces a clean rebuild. A per-game key (the files its `build.ts` imports, see `scripts/game-import-keys.mjs`) and an output hash in ignored `games/.build-cache.json` skip unchanged builds. Each game runs in its own process, with two builds at a time (`GM_BUILD_JOBS`; every core on CI), slowest first; `--timing` prints per-game seconds and `--game <id>` limits the run. Depth's 3D-print trinkets (`games/depth/tools/trinkets.ts`, into git-ignored `web/public/trinkets/depth/`, about 5 MB, skipped while their sources are unchanged) are made beside the games by worker threads of one bundle, about 15 s of CPU; the offline copy leaves them out (`web/vite.config.ts` `offlineFiles`).
 
