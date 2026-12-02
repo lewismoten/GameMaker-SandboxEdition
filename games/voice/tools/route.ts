@@ -4,10 +4,12 @@
 //   level 1: press Enter and the clip HELLO starts; press it again and it starts over
 //   level 2: walk into the first speaker (counter up: WELCOME), wait for it; walk into the second
 //            (counter down: DEEPER); a clip started while another plays cuts it
-//   level 3: walk into the speaker (BYE) and on to the door, which the clip has finished before
+//   level 3: walk into the speaker (BYE) and on to the door, which the clip has finished before; its
+//            sound waves show for as long as the clip plays
 import type { Result, StarterBot } from '../../kit/starter/bot';
 import { ORIGIN } from '../../kit/starter/map';
 import { GROUND, L1, L2, L3, buildLevels } from '../src/levels';
+import { WAVES } from '../src/waves';
 
 /** Enter's PC scan code. */
 export const ENTER_SCAN = 28;
@@ -114,6 +116,27 @@ export async function twoSpeakers(bot: StarterBot): Promise<void> {
   await leave(bot, bot.walk(49, 'the exit'), 'the exit');
 }
 
+/** Level 3's sound waves (waves.ts) are there while the goodbye plays and gone when it ends: checked on a side run, standing still. */
+async function wavesLastTheClip(bot: StarterBot): Promise<void> {
+  const saved = bot.snapshot();
+  const waves = () => bot.sim.w.mm.some((m) => m.monnum === WAVES);
+  expect(bot, L3.speaker, GROUND - 1, 'hush', 'the speaker after the touch');
+  let shown = 0;
+  let late = 0;
+  while (bot.sim.clipTicksLeft > 0) {
+    if (waves()) shown++;
+    if (await bot.tick()) throw new Error('the level ended while the goodbye played');
+  }
+  for (let i = 0; i < 3; i++) {
+    if (waves()) late++;
+    await bot.tick();
+  }
+  bot.restore(saved);
+  if (shown < bot.sim.clipTicksLeft - 1 || late > 1)
+    throw new Error(`The waves should last the goodbye: shown ${shown} of ${bot.sim.clipTicksLeft} ticks, ${late} ticks after it ended`);
+  bot.say(`the waves showed for ${shown} of the goodbye's ${bot.sim.clipTicksLeft} ticks left`);
+}
+
 /** 3. Let It Finish: the speaker's line ends well before the door. */
 export async function letItFinish(bot: StarterBot): Promise<void> {
   const from = bot.sim.ci.score;
@@ -122,6 +145,7 @@ export async function letItFinish(bot: StarterBot): Promise<void> {
   await must(bot, bot.walk(L3.speaker + 1, 'into the speaker'), 'into the speaker');
   clipIs(bot, 'BYE', 'the goodbye');
   const heard = bot.sim.clipTicksLeft;
+  await wavesLastTheClip(bot);
   await must(bot, bot.walk(41, 'the last coins'), 'the last coins');
   if (bot.sim.clipTicksLeft > 0) throw new Error(`The goodbye (${heard} ticks) should be over before the door; ${bot.sim.clipTicksLeft} left`);
   score(bot, from, 90, 'level 3 before the exit');

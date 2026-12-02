@@ -136,7 +136,7 @@ function letItFinish(book: Book, signs: Record<SignName, Sign>): StarterMap {
   );
   const m = new StarterMap(book, g.rows());
   place(m, 44, signs.exit);
-  m.set(L3.speaker, GROUND - 1, 'speaker');
+  m.set(L3.speaker, GROUND - 1, 'farewell');
   return m;
 }
 

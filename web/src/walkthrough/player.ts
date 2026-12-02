@@ -332,7 +332,7 @@ async function watch(
         .then(showTime);
     }
     playing = on;
-    audio.pauseMusic(!on);
+    audio.setPaused(!on);
     if (on) {
       if (sound) void audio.start();
       last = performance.now();

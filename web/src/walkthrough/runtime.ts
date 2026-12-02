@@ -22,6 +22,7 @@ import type { ItemKind, WalkItem } from './items';
 import { showGraphic } from '@lewismoten/gamemaker-sandbox-engine/engine/showGraphic';
 import { newCharInfo } from '@lewismoten/gamemaker-sandbox-engine/engine/world';
 import { AudioEngine } from '@lewismoten/gamemaker-sandbox-engine/audio/engine';
+import { TICK_RATE } from '@lewismoten/gamemaker-sandbox-engine/audio/cmfPlayer';
 import { PALETTE_SIZE } from '@lewismoten/gamemaker-sandbox-engine/formats/palette';
 import type { RecordedKey } from '@lewismoten/gamemaker-sandbox-engine/formats/recording';
 import type { GameFiles } from '../project/files';
@@ -79,12 +80,44 @@ export class WalkAudio extends AudioEngine {
   override playSpeaker(freqs: ArrayLike<number>): void {
     if (!this.soundEnabled) return;
     this.log({ t: this.now(), kind: 'speaker', freqs });
-    if (!this.muted) super.playSpeaker(freqs);
+    if (!this.muted) this.beep(freqs);
   }
 
   override stopSpeaker(): void {
     this.log({ t: this.now(), kind: 'stopSpeaker' });
+    this.beeping = undefined;
     super.stopSpeaker();
+  }
+
+  /** Held by the player's Pause (setMuted(false) leaves the music waiting then). */
+  private held = false;
+
+  /** The speaker effect sounding (from when, on the audio clock), or held by setPaused (the ticks still to play). */
+  private beeping?: { freqs: ArrayLike<number>; started: number; held?: ArrayLike<number> };
+
+  private beep(freqs: ArrayLike<number>): void {
+    super.playSpeaker(freqs);
+    this.beeping = { freqs, started: this.context?.currentTime ?? 0 };
+  }
+
+  /**
+   * The player's Pause: the music, a voice and a speaker effect all hold where they are, and
+   * go on from there on Play.
+   */
+  setPaused(paused: boolean): void {
+    this.held = paused;
+    this.pauseMusic(paused);
+    this.pauseVoc(paused);
+    const b = this.beeping;
+    if (!b) return;
+    if (paused && !b.held) {
+      const done = Math.floor(((this.context?.currentTime ?? b.started) - b.started) * TICK_RATE);
+      super.stopSpeaker();
+      this.beeping = done < b.freqs.length ? { ...b, held: Array.prototype.slice.call(b.freqs, Math.max(0, done)) as number[] } : undefined;
+    } else if (!paused && b.held) {
+      if (this.muted) this.beeping = undefined;
+      else this.beep(b.held);
+    }
   }
 
   override playVoc(bytes: Uint8Array | undefined): boolean {
@@ -121,8 +154,9 @@ export class WalkAudio extends AudioEngine {
   /** Silences the music and effects (the music waits where it is). */
   setMuted(muted: boolean): void {
     this.muted = muted;
-    super.pauseMusic(muted);
+    super.pauseMusic(muted || this.held);
     if (muted) {
+      this.beeping = undefined;
       super.stopSpeaker();
       super.stopVoc();
     }

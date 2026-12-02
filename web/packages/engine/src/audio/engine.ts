@@ -34,6 +34,8 @@ export class AudioEngine {
   private musicReady?: Promise<void>;
   private speaker?: { osc: OscillatorNode; gain: GainNode };
   private voc?: AudioBufferSourceNode;
+  /** The digital sound playing (or held by pauseVoc): its buffer, when it last started, and how far in it began. */
+  private vocAt?: { buffer: AudioBuffer; started: number; offset: number; held: boolean };
   private vocCache = new WeakMap<Uint8Array, AudioBuffer>();
   musicEnabled = true;
   soundEnabled = true;
@@ -246,12 +248,32 @@ export class AudioEngine {
       buffer = vocBuffer(this.ctx, voc.samples, voc.sampleRate);
       this.vocCache.set(bytes, buffer);
     }
+    this.startVoc(buffer, 0);
+    return true;
+  }
+
+  private startVoc(buffer: AudioBuffer, offset: number): void {
+    if (!this.ctx || !this.master) return;
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
     src.connect(this.sfxGain ?? this.master);
-    src.start();
+    src.start(0, offset);
     this.voc = src;
-    return true;
+    this.vocAt = { buffer, started: this.ctx.currentTime, offset, held: false };
+  }
+
+  /**
+   * Holds the digital sound playing where it is, or (false) goes on from there: a player's
+   * Pause button. PLAYGAME had no such pause; a game itself never calls this.
+   */
+  pauseVoc(paused: boolean): void {
+    const at = this.vocAt;
+    if (!at || !this.ctx || at.held === paused) return;
+    if (paused) {
+      const offset = at.offset + (this.ctx.currentTime - at.started);
+      this.stopVoc();
+      if (offset < at.buffer.duration) this.vocAt = { ...at, offset, held: true };
+    } else this.startVoc(at.buffer, at.offset);
   }
 
   stopVoc(): void {
@@ -261,6 +283,7 @@ export class AudioEngine {
       /* already stopped */
     }
     this.voc = undefined;
+    this.vocAt = undefined;
   }
 
   stopAll(): void {
