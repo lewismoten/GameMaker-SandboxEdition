@@ -54,6 +54,7 @@ export function parseArgs(argv) {
       o.waitSettle = true; // the bridge always waits for the picture to settle
     else if (a === '--expect') {
       o.expect = need(i++, a);
+      if (!o.expect.trim()) throw new Error('--expect needs text to look for (blank text matches anything)');
       o.ocr = true;
     } else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
     else if (o.shot === null) o.shot = a;

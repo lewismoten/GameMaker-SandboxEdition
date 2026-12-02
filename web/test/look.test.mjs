@@ -23,6 +23,9 @@ describe('look', () => {
     expect(() => parseArgs(['1', '--width', '5'])).toThrow(/width/);
     expect(() => parseArgs(['1', '--say'])).toThrow(/unknown/);
   });
+  it.each(['', '   ', '\t'])('rejects blank expected text %j, which would match any read', (want) => {
+    expect(() => parseArgs(['--expect', want])).toThrow(/--expect/);
+  });
   it('requires a filename before the next option', () => {
     expect(() => parseArgs(['--out', '--ocr'])).toThrow('--out needs a value');
   });
