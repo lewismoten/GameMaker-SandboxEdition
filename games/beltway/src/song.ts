@@ -1,4 +1,4 @@
-// TO THE HORIZON's one song, "Merge Left": a showtime tune in D major in its group's band (kit/starter/songStyle.ts:
+// ROUND AND ROUND's one song, "Merge Left": a showtime tune in D major in its group's band (kit/starter/songStyle.ts:
 // brass doubled below, a pumping bass, string stabs and a crash on every section), an A and a B section played AABA,
 // 32 bars before it loops. It plays on the title, the menu, the levels and the endings.
 import { starterSong } from '../../kit/starter/songStyle';
