@@ -310,25 +310,20 @@ async function importGiven(nav: HomeNav, given: ScanFile[], list: File[], onAdde
     const { gameFromPageFiles } = await import('../../project/importPage'); // loaded with the first import, not the home page
     await panel?.step('Reading', 'the web page');
     panel?.signal.throwIfAborted();
-    const page = await gameFromPageFiles(list, panel?.signal).catch((e: Error) => {
-      panel?.signal.throwIfAborted();
-      toast(e.message, 'error');
-      return undefined;
-    });
+    // a page that can't be read, or has no game, stops the import with its reason (guarded shows and keeps it)
+    const page = await gameFromPageFiles(list, panel?.signal);
     panel?.signal.throwIfAborted();
-    if (page) {
-      panel?.confirmGame();
-      return importFiles(
-        nav,
-        { files: page.files, players: [], name: page.title, gam: page.gam },
-        { source: list.find((f) => /\.html?$/i.test(f.name))!.name, fingerprint: fingerprintOfFiles(Object.fromEntries(page.files.entries())) },
-        0,
-        panel,
-        onAdded,
-      );
-    }
-    panel?.end();
-    return;
+    const name = list.find((f) => /\.html?$/i.test(f.name))!.name;
+    if (!page) throw new Error(`${name} has no game in it. Only a page made by Download → Web page can be imported.`);
+    panel?.confirmGame();
+    return importFiles(
+      nav,
+      { files: page.files, players: [], name: page.title, gam: page.gam },
+      { source: name, fingerprint: fingerprintOfFiles(Object.fromEntries(page.files.entries())) },
+      0,
+      panel,
+      onAdded,
+    );
   }
   const report = panel
     ? await scanImport(given, {
@@ -373,10 +368,12 @@ async function importGiven(nav: HomeNav, given: ScanFile[], list: File[], onAdde
 
 /** Opens the files picked on the home page; `onAdded` is told when several games were imported at once. */
 export async function importPicked(nav: HomeNav, list: File[], onAdded?: () => void, panel?: ImportPanel): Promise<void> {
-  panel ??= openImportPanel(pickedLabel(list.map((f) => f.name)));
+  const label = pickedLabel(list.map((f) => f.name));
+  panel ??= openImportPanel(label);
   if (!panel) return;
   await guarded(
     panel,
+    label,
     importGiven(
       nav,
       list.map((f) => scanFile(f)),
@@ -387,13 +384,20 @@ export async function importPicked(nav: HomeNav, list: File[], onAdded?: () => v
   );
 }
 
-/** Ends the panel when the import does: a failure is shown in it, and Cancel is not one. */
-async function guarded(panel: ImportPanel, work: Promise<void>): Promise<void> {
+/** A failed import, kept in Import history so it can still be read after its panel or toast is gone. */
+function recordFailure(source: string, reason: string): void {
+  recordImport({ at: Date.now(), source, added: 0, skipped: 0, failed: [reason] });
+}
+
+/** Ends the panel when the import does: a failure is shown in it (and kept in Import history), and Cancel is not one. */
+async function guarded(panel: ImportPanel, source: string, work: Promise<void>): Promise<void> {
   try {
     await work;
   } catch (e) {
     if (panel.signal.aborted) return;
-    panel.fail((e as Error | null | undefined)?.message || 'Something went wrong while reading the file.');
+    const reason = (e as Error | null | undefined)?.message || 'Something went wrong while reading the file.';
+    recordFailure(source, reason);
+    panel.fail(reason);
     return;
   }
   panel.end();
@@ -401,10 +405,11 @@ async function guarded(panel: ImportPanel, work: Promise<void>): Promise<void> {
 
 /** Opens what was dropped: the drop's entries (folders walked, keeping their paths), or its files when it has none. */
 export async function importDropped(nav: HomeNav, entries: FileSystemEntry[], files: File[], onAdded?: () => void, panel?: ImportPanel): Promise<void> {
-  panel ??= openImportPanel(pickedLabel([...entries.map((e) => e.name), ...(entries.length ? [] : files.map((f) => f.name))]));
+  const label = pickedLabel([...entries.map((e) => e.name), ...(entries.length ? [] : files.map((f) => f.name))]);
+  panel ??= openImportPanel(label);
   if (!panel) return;
   const shown = panel;
-  await guarded(shown, walkAndImport());
+  await guarded(shown, label, walkAndImport());
   async function walkAndImport(): Promise<void> {
     const collected: File[] = [];
     const given: ScanFile[] = [];
