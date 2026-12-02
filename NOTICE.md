@@ -249,6 +249,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed and tested checkpoint lookup when making an optimized copy.
 - OpenAI Codex fixed and tested disk size formatting in the Maximus magazine listing.
 - OpenAI Codex fixed and tested transaction handling for imported title repairs.
+- OpenAI Codex fixed and tested decoding of the CP437 house glyph in DOS text files.
 - OpenAI Codex fixed and tested the storm puddle colors in Rain on the Path.
 - OpenAI Codex fixed and tested serial connection teardown and the log line limit in the Pi remote.
 - OpenAI Codex fixed and tested trailing-byte reporting in the block editor.
