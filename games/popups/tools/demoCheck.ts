@@ -6,14 +6,18 @@ import { parseRecording } from '@lewismoten/gamemaker-sandbox-engine/formats/rec
 import { COIN, POP100 } from '../src/monsters';
 import { GameSim } from './sim';
 
-const keys = parseRecording(new Uint8Array(readFileSync(new URL('../disk/demo.rec', import.meta.url)))).slice(0, -2); // without the Esc
+const recorded = parseRecording(new Uint8Array(readFileSync(new URL('../disk/demo.rec', import.meta.url))));
+const keys = recorded.slice(0, -2); // without the Esc press and release
+const waitBeforeEsc = recorded.at(-2)?.delta ?? 0; // the recorded wait, not one made up here
 const sim = new GameSim(undefined, 1);
 const count = (n: number) => sim.w.mm.filter((m) => m.monnum === n).length;
 let seenNumber = false;
-let scoreBeforeCoin = sim.ci.score;
+let payout = 0; // the score change across the tick that takes the coins from three to two
 async function tick(): Promise<void> {
-  if (count(COIN) === 3) scoreBeforeCoin = sim.ci.score;
+  const takes = count(COIN) === 3;
+  const before = sim.ci.score;
   await sim.tick();
+  if (takes && count(COIN) === 2) payout = sim.ci.score - before;
   seenNumber ||= count(POP100) > 0;
 }
 for (const k of keys) {
@@ -22,11 +26,9 @@ for (const k of keys) {
   if (k.key & 0x80) sim.release(scan);
   else sim.press(scan);
 }
-for (let i = 0; i < 70; i++) await tick(); // the wait before Escape
-console.log(
-  `demo: number ${seenNumber ? 'seen' : 'never seen'}, ${count(POP100)} on screen at the end, ${count(COIN)} coins left, payout ${sim.ci.score - scoreBeforeCoin}`,
-);
-if (!seenNumber || count(POP100) !== 0 || sim.ci.score - scoreBeforeCoin !== 100 || count(COIN) !== 2) {
+for (let i = 0; i < waitBeforeEsc; i++) await tick(); // the recorded wait before Escape
+console.log(`demo: number ${seenNumber ? 'seen' : 'never seen'}, ${count(POP100)} on screen at the end, ${count(COIN)} coins left, payout ${payout}`);
+if (!seenNumber || count(POP100) !== 0 || payout !== 100 || count(COIN) !== 2) {
   console.error('demoCheck: expected one coin taken, its 100 seen and gone, and the other two coins still there');
   process.exit(1);
 }
