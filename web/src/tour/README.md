@@ -132,7 +132,7 @@ stays on the tour's bar, the bar and layer stay usable over an overlay that make
 (and are raised above a modal dialog), what it opens stops above the caption bar, and the ring
 goes when what a press opened covers the control. A chapter's `keep` puts back settings, the
 selected tab and address settings it changed; a step's `act` asks the page to do something
-(`gm-tour-act`: `film-over` lays the box viewer's red film over a hidden answer, `copy-check`
+(`gm-tour-act`, sent by `pageAct.ts`; an act with `hold` makes the step's line wait until the page says it is ready, with a timeout so the tour cannot hang: `film-over` lays the box viewer's red film over a hidden answer, `copy-check`
 starts the DOS page's Game-Maker over), and the chapter's `leave` act tidies up after. While a
 tour plays on the DOS page its PC pretends it is not registered (`retro/gmReg/tourPretend.ts`, in
 memory only), so the copy check, the Owner's Guide and the card always show; it is registered
