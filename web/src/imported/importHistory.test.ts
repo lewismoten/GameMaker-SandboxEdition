@@ -1,6 +1,6 @@
 // The import history: newest first, the last 20 kept, stored in this browser.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { KEEP, clearImportHistory, importHistory, recordImport, recordText, withRecord, type ImportRecord } from './importHistory';
+import { HISTORY_CHANGED, KEEP, clearImportHistory, importHistory, recordImport, recordText, withRecord, type ImportRecord } from './importHistory';
 
 const rec = (n: number, extra: Partial<ImportRecord> = {}): ImportRecord => ({ at: n, source: `s${n}`, added: n, skipped: 0, failed: [], ...extra });
 
@@ -49,5 +49,17 @@ describe('import history', () => {
     expect(recordText(rec(1))).toBe('Imported 1 game');
     expect(recordText(rec(3, { skipped: 2, failed: ['a'] }))).toBe('Imported 3 games, 2 already held and left out, 1 failed');
     expect(recordText(rec(0, { canceled: true }))).toBe('Canceled: imported 0 games');
+  });
+
+  it('tells the page when the history changes, so its Import history button can appear at once', () => {
+    const heard = vi.fn();
+    vi.stubGlobal('dispatchEvent', (e: Event) => heard(e.type));
+    try {
+      recordImport(rec(1, { added: 0, failed: ['disk.zip is damaged'] }));
+      clearImportHistory();
+      expect(heard.mock.calls).toEqual([[HISTORY_CHANGED], [HISTORY_CHANGED]]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
