@@ -331,6 +331,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex isolated the felt egg fixture for desk screenshots and tested screenshot profile setup.
 - OpenAI Codex fixed and tested inventory picker input in the Pocket Player host replay check.
 - OpenAI Codex fixed and tested frame selection for editor screenshots.
+- OpenAI Codex (GPT-6) fixed editor screenshot readiness and wrote the missing-map regression test.
 - OpenAI Codex fixed and tested the full-cycle check in the Roll the Dice walkthrough bot.
 - OpenAI Codex fixed and tested the disk box divider controls during search.
 - OpenAI Codex corrected the Junior Lab phone dial simulation report and tested the dial and case floor geometry.

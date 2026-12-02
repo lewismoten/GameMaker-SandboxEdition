@@ -9,6 +9,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import type { Page } from 'playwright-core';
 import { stableScreenshot } from './stableScreenshot';
 import { arg, launch, target } from './perfLib';
+import { MAP_SURFACE } from './perfTracePages';
 import { assertTheme, forceTheme } from './forceTheme';
 
 const routes: [string, string, string][] = [
@@ -24,7 +25,7 @@ const routes: [string, string, string][] = [
   ['picture', '/#/p/look:blaster/bus2.gif', '.pic-canvas'],
   ['textScreen', '/#/p/look:blaster/help.txt', '.ts-layout'],
   ['slideShow', '/#/p/look:blaster/help.lst', '.sl-top'],
-  ['map', '/#/p/look:blaster/bus3.map', 'canvas'],
+  ['map', '/#/p/look:blaster/bus3.map', MAP_SURFACE],
   ['blocks', '/#/p/look:blaster/b1.bbl', 'canvas'],
   ['character', '/#/p/look:blaster/ship.chr', 'canvas'],
 ];
@@ -56,8 +57,12 @@ try {
       if (only && !only.includes(name)) continue;
       const page = await ctx.newPage();
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(srv.base + route);
-      await page.waitForSelector(wait, { timeout: 90000 }).catch(() => console.log(`${name}: "${wait}" never appeared; shot anyway`));
+      try {
+        await page.goto(srv.base + route);
+        await page.waitForSelector(wait, { timeout: 90000 });
+      } catch (cause) {
+        throw new Error(`Editor did not load for ${route} (${scheme}). Expected ${wait}.`, { cause });
+      }
       await page.waitForTimeout(1500);
       const frame = await settle(page, route, scheme);
       await assertTheme(page, scheme);
