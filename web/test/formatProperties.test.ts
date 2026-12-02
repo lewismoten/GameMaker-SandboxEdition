@@ -1,7 +1,7 @@
 // Generated valid files, per format: a seeded generator makes an in-memory structure within DOS's
 // limits, then write -> read must deep-equal it and write again must give identical bytes.
-// GM_PROPERTY_CASES sets the cases per format (default 200); GM_PROPERTY_SEED=<n> runs only that
-// seed (a failure prints its seed, e.g. "map seed 17").
+// GM_PROPERTY_CASES sets the cases per format (default 200, at most MAX_CASES); GM_PROPERTY_SEED=<n>
+// (an unsigned 32-bit integer) runs only that seed (a failure prints its seed, e.g. "map seed 17").
 import { describe, expect, it } from 'vitest';
 import {
   parseGame,
@@ -37,13 +37,23 @@ import {
   type SlideEntry,
 } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
 
+/** A practical cap: a million cases per format already runs for hours. */
+const MAX_CASES = 1_000_000;
 function caseCount(value: string | undefined): number {
   const count = value === undefined ? 200 : Number(value);
   if (!Number.isSafeInteger(count) || count <= 0) throw new Error('GM_PROPERTY_CASES must be a positive integer');
+  if (count > MAX_CASES) throw new Error(`GM_PROPERTY_CASES must be at most ${MAX_CASES}`);
   return count;
 }
+/** The replay seed, or undefined to run every case; a typo must not silently become seed 0. */
+function seedOption(value: string | undefined): number | undefined {
+  if (value === undefined || value === '') return undefined;
+  const seed = /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(seed) || seed > 0xffffffff) throw new Error('GM_PROPERTY_SEED must be an unsigned 32-bit integer');
+  return seed;
+}
 const CASES = caseCount(process.env.GM_PROPERTY_CASES);
-const ONLY = process.env.GM_PROPERTY_SEED ? Number(process.env.GM_PROPERTY_SEED) : undefined;
+const ONLY = seedOption(process.env.GM_PROPERTY_SEED);
 
 /** mulberry32: a tiny seeded generator, no dependency. */
 class Rng {
@@ -224,8 +234,9 @@ function genSlides(r: Rng): SlideEntry[] {
 /** Runs `check` for each seed; a failure names the format and the seed that reproduces it. */
 function property(format: string, check: (r: Rng) => void, cases = CASES): void {
   it(`${format}: ${ONLY !== undefined ? 1 : cases} generated cases write, read back equal and rewrite byte for byte`, { timeout: 60_000 }, () => {
-    const seeds = ONLY !== undefined ? [ONLY] : Array.from({ length: cases }, (_, i) => i + 1);
-    for (const seed of seeds) {
+    const first = ONLY ?? 1;
+    const last = ONLY ?? cases;
+    for (let seed = first; seed <= last; seed++) {
       try {
         check(new Rng(seed));
       } catch (e) {
@@ -269,6 +280,22 @@ function roundTrip<T>(value: T, write: (v: T) => Uint8Array, read: (b: Uint8Arra
 
 it.each(['-1', '0', '1.5', 'abc', 'Infinity', ''])('rejects invalid GM_PROPERTY_CASES %j', (value) => {
   expect(() => caseCount(value)).toThrow('GM_PROPERTY_CASES must be a positive integer');
+});
+
+it('accepts GM_PROPERTY_CASES up to MAX_CASES and rejects one more', () => {
+  expect(caseCount(String(MAX_CASES))).toBe(MAX_CASES);
+  expect(() => caseCount(String(MAX_CASES + 1))).toThrow('GM_PROPERTY_CASES must be at most');
+  expect(() => caseCount('4294967296')).toThrow('GM_PROPERTY_CASES must be at most');
+});
+
+it('accepts an explicit seed of zero and rejects a mistyped or out-of-range seed', () => {
+  expect(seedOption(undefined)).toBeUndefined();
+  expect(seedOption('')).toBeUndefined();
+  expect(seedOption('0')).toBe(0);
+  expect(seedOption('4294967295')).toBe(4294967295);
+  for (const bad of ['typo', ' 7', '-1', '1.5', '4294967296', 'Infinity']) {
+    expect(() => seedOption(bad), bad).toThrow('GM_PROPERTY_SEED must be an unsigned 32-bit integer');
+  }
 });
 
 it('detects a lost typed-array type with equal elements in either direction', () => {
