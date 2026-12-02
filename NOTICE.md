@@ -74,7 +74,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.2-astra) fixed and tested retries when a shelf box fails to render and navigation when the next box is unavailable.
 - OpenAI Codex (GPT-6) aligned text thumbnail crops with whole glyph cells and wrote the edge-pixel regression test.
 - OpenAI Codex (GPT-6) fixed courier storage-failure results and retry messages and wrote the regression tests.
-- Claude Opus 5.5 (Anthropic) made Scoot’s departures and Call Scoot home report a failed save in SCOOT.EXE and on the desk card, and wrote the regression tests.
+- Claude Opus 5.5 (Anthropic) made Scoot’s departures, Call Scoot home, mail delivery and stamps report a failed save (in SCOOT.EXE, on the desk card and on BBS calls), and wrote the regression tests.
 - OpenAI Codex (gpt-6.2-astra) added the release check for stale package versions in the web app, lockfile and credits, and wrote its regression test.
 - OpenAI Codex (gpt-6.2-astra) kept the car name together in the two 3.4.0 release summaries and wrote their regression test.
 - OpenAI Codex (gpt-6.2-astra) corrected the release version for The Mountain Moved Next Door and wrote its regression test.

@@ -4,7 +4,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { deleteLetter, deliver, delivered, hasNewMail, loadCourier, loadQuiet, markRead, saveQuiet, waitingLetter } from './courierStore';
+import {
+  COURIER_KEY,
+  addStamp,
+  deleteLetter,
+  deliver,
+  delivered,
+  hasNewMail,
+  loadCourier,
+  loadQuiet,
+  markRead,
+  saveQuiet,
+  waitingLetter,
+} from './courierStore';
 import { FARAWAY, LETTERS, PHRASES, STAMP_WORDS, WORLDS, worldName } from './tables';
 
 const stored = new Map<string, string>();
@@ -47,7 +59,8 @@ describe('courier mail store', () => {
     });
     const id = 'bbs-sofa';
     const day = '1994-11-07';
-    expect(deliver(id, day)).toBe(true);
+    // not saved, so false, but the letter stays for the visit
+    expect(deliver(id, day)).toBe(false);
     expect(loadCourier().mail).toEqual([{ id, day, read: false }]);
     markRead(id);
     expect(loadCourier().mail).toEqual([{ id, day, read: true }]);
@@ -60,6 +73,18 @@ describe('courier mail store', () => {
     expect(loadCourier().got).toEqual([id, 'bbs-sandbox']);
     stored.clear();
     expect(loadCourier().got).toEqual([]);
+  });
+
+  it('reports a stamp storage refused, keeping it for the visit, and true once it saves', () => {
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage is full', 'QuotaExceededError');
+    });
+    expect(addStamp({ kind: 'mystery' }, () => 0)).toBe(false);
+    expect(loadCourier().postcards[0].stamps).toEqual([{ kind: 'mystery' }]);
+    expect(stored.size).toBe(0);
+    write.mockRestore();
+    expect(addStamp({ kind: 'sample-cd' }, () => 0)).toBe(true);
+    expect(JSON.parse(stored.get(COURIER_KEY)!).postcards[0].stamps).toEqual([{ kind: 'mystery' }, { kind: 'sample-cd' }]);
   });
 
   it('never brings a deleted letter back', () => {
