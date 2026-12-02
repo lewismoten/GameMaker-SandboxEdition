@@ -430,16 +430,9 @@ function hiddenSketch(sketch: HintSketch, seed = fnv1a(sketch.rows.join('/')), i
 /** A sketch drawn plainly, dark on white, with nothing hiding it (the hint book's ePub shows its answers that way). */
 export const plainSketch = (sketch: HintSketch): HTMLCanvasElement => hiddenSketch(sketch, 0, '#1a1a1a', true);
 
-/** A drawing hidden among red lines, like an answer (a picture for the screen and one for printing). */
-export function redSketch(sketch: HintSketch): HTMLElement {
-  const seed = fnv1a(sketch.rows.join('/'));
-  const picture = (ink: string, cls: string) => {
-    const cv = hiddenSketch(sketch, seed, ink);
-    const img = h('img', { class: `rf-word rf-sketch ${cls}`, alt: '', draggable: false, src: cv.toDataURL('image/png') });
-    img.style.width = `${(cv.width / CELL) * CELL_EM}em`;
-    img.style.aspectRatio = `${cv.width} / ${cv.height}`;
-    return img;
-  };
+/** A sketch in words: its own description (or the symbols it uses), its labels, where X is and
+ *  where each named landmark is. The red film's screen-reader text and the ePub's alt text share it. */
+export function sketchText(sketch: HintSketch): string {
   const labels = (sketch.labels ?? []).map((label) => label.text);
   const symbols = new Set(sketch.rows.join('').replaceAll(' ', ''));
   const description = sketch.description ? labels : [...labels, ...Array.from(symbols, (ch) => SKETCH_GLYPHS[ch])];
@@ -450,10 +443,23 @@ export function redSketch(sketch: HintSketch): HTMLElement {
       else if (sketch.landmarks?.[ch]) description.push(`${sketch.landmarks[ch]} at ${cell}`);
     }
   }
+  return [sketch.description, description.join(', ')].filter(Boolean).join(' ');
+}
+
+/** A drawing hidden among red lines, like an answer (a picture for the screen and one for printing). */
+export function redSketch(sketch: HintSketch): HTMLElement {
+  const seed = fnv1a(sketch.rows.join('/'));
+  const picture = (ink: string, cls: string) => {
+    const cv = hiddenSketch(sketch, seed, ink);
+    const img = h('img', { class: `rf-word rf-sketch ${cls}`, alt: '', draggable: false, src: cv.toDataURL('image/png') });
+    img.style.width = `${(cv.width / CELL) * CELL_EM}em`;
+    img.style.aspectRatio = `${cv.width} / ${cv.height}`;
+    return img;
+  };
   return h(
     'span',
     { class: 'rf-code rf-sketch-box' },
-    ...hintNames('Hidden drawing: lay the red film over it', 'Drawing: ' + [sketch.description, description.join(', ')].filter(Boolean).join(' ')),
+    ...hintNames('Hidden drawing: lay the red film over it', 'Drawing: ' + sketchText(sketch)),
     picture(CYAN_INK, 'rf-screen'),
     picture(PRINT_CYAN_INK, 'rf-print'),
   );
