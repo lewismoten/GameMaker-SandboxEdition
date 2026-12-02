@@ -151,6 +151,16 @@ export const homeChapter: Chapter = {
       optional: true,
     },
     {
+      // beside Show whenever Imported has games (editor/shell/homeTags.ts)
+      id: 'home-tag',
+      newsSetup: 'home-tab-imported',
+      action: 'point',
+      target: { label: 'the Tag picker', css: `${withImports} .lib-about .lib-tag` },
+      say: 'Tag shows only the imported games with one tag, like the ones on their tiles.',
+      optional: true,
+      since: '2026-12-02',
+    },
+    {
       id: 'home-sort',
       action: 'point',
       target: { label: 'the Sort by picker', css: `${withImports} .lib-about .lib-sort:not(.lib-rating)` },
@@ -203,6 +213,16 @@ export const homeChapter: Chapter = {
       say: 'How do I asks the question in your own words, and points to the Starter that answers it.',
       optional: true,
       since: '2026-11-05',
+    },
+    {
+      // the Starters' Transcript and Honors (editor/shell/transcriptDialog.ts); pointed at, never opened
+      id: 'home-transcript',
+      newsSetup: 'home-tab-starters',
+      action: 'point',
+      target: { label: 'the Transcript button', css: '.lib-about .lib-remove-all', text: 'Transcript' },
+      say: 'Transcript lists your Starter grades by course, and its Honors tab shows the certificates you earn.',
+      optional: true,
+      since: '2026-12-02',
     },
     {
       id: 'home-tab-sandbox',

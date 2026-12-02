@@ -11,7 +11,7 @@ export function isDay(s: string | undefined): s is string {
 }
 
 // IDs published on the latest tour update day. The chapter-data test keeps this in sync.
-const published = '2026-11-05|home-import-history,home-recently-deleted,home-tab-starters,home-how-do-i,edit-around-groups,edit-around-card-used';
+const published = '2026-12-02|home-tag,home-transcript,desk-machine,desk-buddy';
 
 export function parseSeen(value: string | null) {
   const [day, ids, extra] = value?.split('|') ?? [];

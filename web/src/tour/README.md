@@ -60,16 +60,17 @@ game, that game's music and its sound effects:
 | `bbs`: calling the BBS                         | `#/desk`                                       | Dex Dynamo (Kokoro Puck +3) calls; teenage Lewie, the board's SysOp                    | In The Year 2000!'s title |
 | `dos`: DOS Game-Maker                          | `dos.html`                                     | Professor Fiddlesticks, Quest for the Round Tuit (snooty-wiz)                          | Round Tuit's menu         |
 
-Home presses each collection's tab in turn (Imported's ratings, notes, Show and Sort by when it
+Home presses each collection's tab in turn (Imported's ratings, notes, Show, Tag and Sort by when it
 has games, then its Import history and Recently deleted buttons when they show; the import tile when it has none;
-the Starters tab and its How do I…? button; what shareware was), and puts the visitor's own
+the Starters tab, its How do I…? button and its Transcript button (pointed at, not opened); what shareware was), and puts the visitor's own
 tab, and the collection it remembered, back at the end (the chapter's `keep`). The Guide chapter
 opens the Owner's Guide (a page turned) and The Ultimate Owner's Guide and shuts them again. The
 Settings chapter opens the menu to show each item and shuts it again, and starts nothing
 (no download, no restore). The editor chapter looks inside Ohm Sweet Ohm as released: read-only
 and in memory, so it makes no project and changes none of the visitor's; started from their own
 game, it goes back there when it ends. The desk chapter presses Power only while
-the PC is off (`click` with a selector), opens the game pad's large controls, takes the box
+the PC is off (`click` with a selector), points at the MHz display (Machine settings) and
+Scoot the desk buddy without opening either, opens the game pad's large controls, takes the box
 standing face out off the shelf into the box viewer and peeks inside TURBO BUTTON, shutting each
 again; on a phone, where the room is a column with no wall, its shelf (and box), phone, clock and
 poster steps are left out. The box chapter has Inspector Penn take the shelf's box down again and go through what came

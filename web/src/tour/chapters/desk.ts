@@ -77,6 +77,14 @@ export const deskChapter: Chapter = {
       say: 'Turbo runs it at full speed. Switch it off and games crawl along like on an old 286.',
     },
     {
+      // the case's MHz display opens Machine settings (desk/pc/machineDialog.ts); pointed at, never opened
+      id: 'desk-machine',
+      action: 'point',
+      target: { label: 'the Machine settings button', css: '.desk-scene .mhz' },
+      say: 'The speed display opens Machine settings: pick the CPU, how fast the hard drive reads, and which drive sounds you hear.',
+      since: '2026-12-02',
+    },
+    {
       id: 'desk-diskbox',
       action: 'point',
       target: { label: 'the disk box', css: '.desk-scene .disk-box' },
@@ -94,6 +102,15 @@ export const deskChapter: Chapter = {
       action: 'point',
       target: { label: 'the Game-Maker box', css: '.desk-scene .gm-box' },
       say: 'The Game-Maker box: turn it over, read the Owner’s Guide, or put the CD in and start Game-Maker.',
+    },
+    {
+      // Scoot, the desk buddy (desk/buddy/deskBuddy.ts), loads after the room; pointed at, its card left shut
+      id: 'desk-buddy',
+      action: 'point',
+      target: { label: 'Scoot, the desk buddy', css: '.desk-scene .buddy-press' },
+      say: 'That’s Scoot, my desk buddy. It notices what you play, and its card holds mail, postcards and packages.',
+      optional: true,
+      since: '2026-12-02',
     },
     {
       id: 'desk-keyboard',
