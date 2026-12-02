@@ -49,6 +49,9 @@ it('renders each edition’s instructions on the hint-book cover', async () => {
               print,
               digital,
               chapterIntro: new DOMParser().parseFromString(book.chapters[0].body, 'text/html').querySelector('p')!.textContent,
+              sketchAlts: [...new DOMParser().parseFromString(book.chapters.at(-1)!.body, 'text/html').querySelectorAll('img.sketch')].map(
+                (img) => img.getAttribute('alt') ?? '',
+              ),
             });
           } finally {
             observer.disconnect();
@@ -58,8 +61,15 @@ it('renders each edition’s instructions on the hint-book cover', async () => {
       },
       { catalog: books, modules },
     );
-    for (const [i, { print, digital, chapterIntro }] of results.entries()) {
+    for (const [i, { print, digital, chapterIntro, sketchAlts }] of results.entries()) {
       const original = books[i].item.intro;
+      // A sketch's own description and landmarks reach the ePub's alt text, as they reach the film's.
+      const sketches = books[i].item.sections.flatMap((s) => s.hints.flatMap((q) => (q.sketch ? [q.sketch] : [])));
+      expect(sketchAlts).toHaveLength(sketches.length);
+      for (const [n, sketch] of sketches.entries()) {
+        if (sketch.description) expect(sketchAlts[n]).toContain(sketch.description);
+        for (const name of Object.values(sketch.landmarks ?? {})) expect(sketchAlts[n]).toContain(name);
+      }
       if (original) {
         expect(print.intro).toBe(original);
         expect(digital.intro).toBe(epubHintIntro(original));

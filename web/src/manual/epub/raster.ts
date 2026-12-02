@@ -22,6 +22,12 @@ function pageCss(): string {
   return siteCss;
 }
 
+/** Style rules made safe inside the SVG, which is XML: a "<" or "&" in a rule (an @property's
+ *  syntax: "<number>") would leave the picture undrawable, so the rules go in a CDATA section. */
+function cssForXml(css: string): string {
+  return `<![CDATA[${css.replaceAll(']]>', ']]]]><![CDATA[>')}]]>`;
+}
+
 async function asDataUrl(src: string): Promise<string | undefined> {
   if (src.startsWith('data:')) return src;
   const res = await fetch(src).catch(() => undefined);
@@ -92,7 +98,7 @@ export async function rasterize(el: HTMLElement, o: RasterOptions): Promise<Rast
     const markup = new XMLSerializer().serializeToString(host);
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">` +
-      `<div xmlns="http://www.w3.org/1999/xhtml"><style>${pageCss().replace(/<\/style/gi, '<\\/style')}</style>${markup}</div></foreignObject></svg>`;
+      `<div xmlns="http://www.w3.org/1999/xhtml"><style>${cssForXml(pageCss())}</style>${markup}</div></foreignObject></svg>`;
     const img = new Image();
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     await img.decode();

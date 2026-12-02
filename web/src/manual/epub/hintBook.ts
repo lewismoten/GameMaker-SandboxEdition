@@ -25,7 +25,7 @@ export function epubHintIntro(text: string): string {
 }
 
 export async function hintBookEpub(ctx: PrintContext, it: HintBookItem): Promise<EpubBook> {
-  const [{ hintCoverSheet }, { plainSketch }] = await Promise.all([import('../../library/covers'), import('../printables/redFilm')]);
+  const [{ hintCoverSheet }, { plainSketch, sketchText }] = await Promise.all([import('../../library/covers'), import('../printables/redFilm')]);
   const digitalItem = { ...it, intro: it.intro ? epubHintIntro(it.intro) : undefined };
   const media = new EpubMedia();
   const qId = (s: number, i: number) => `q${s + 1}-${i + 1}`;
@@ -61,14 +61,12 @@ export async function hintBookEpub(ctx: PrintContext, it: HintBookItem): Promise
     answers.push(`<h2 id="as${n + 1}">${xmlText(s.head)}</h2>`);
     for (const [i, q] of s.hints.entries()) {
       const sketch = q.sketch ? await media.canvas(plainSketch(q.sketch)) : undefined;
-      const labels = q.sketch?.labels?.map((l) => l.text).join(', ');
+      const sketchAlt = q.sketch ? `A sketch of the spot. ${sketchText(q.sketch)}` : '';
       answers.push(
         `<div class="answer" id="${aId(n, i)}">`,
         `<p class="q">Q. ${xmlText(q.q)}</p>`,
         `<p><b>A.</b> ${xmlText(q.a)}</p>`,
-        sketch
-          ? `<figure><img class="sketch" src="${xmlAttr(sketch)}" alt="${xmlAttr(`A sketch of the spot${labels ? `, marked ${labels}` : ''}`)}"/></figure>`
-          : '',
+        sketch ? `<figure><img class="sketch" src="${xmlAttr(sketch)}" alt="${xmlAttr(sketchAlt)}"/></figure>` : '',
         `<p class="back-link"><a href="${sectionFile(n)}.xhtml#${qId(n, i)}">Back to the question</a></p>`,
         `</div>`,
       );
