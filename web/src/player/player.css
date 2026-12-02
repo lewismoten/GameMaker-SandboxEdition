@@ -343,9 +343,39 @@
 }
 
 .gm-player.touch-landscape .gm-sys button {
-  min-width: 46px;
+  /* one width, so the corner bar below knows where the column ends */
+  width: 52px;
+  min-width: 52px;
   min-height: 44px;
   padding: 0 6px;
+}
+
+/* ...and the corner bar (← Games, Keys, Run like a…) starts right of that column, so it never
+   sits over Esc or F1; on a short phone the speed menu narrows (its choice cut short) and the
+   bar stays one row over the top of the game */
+.gm-player.has-touch.touch-landscape .gm-corner {
+  left: calc(10px + env(safe-area-inset-left) + 52px * 2 + 6px + 8px);
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.gm-player.has-touch.touch-landscape .gm-corner > * {
+  flex: none;
+}
+
+.gm-player.has-touch.touch-landscape .gm-corner .gm-speed {
+  flex: 0 1 auto;
+  order: 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.gm-player.has-touch.touch-landscape .gm-corner .gm-speed select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
 }
 
 .gm-player.touch-landscape .gm-pad {
