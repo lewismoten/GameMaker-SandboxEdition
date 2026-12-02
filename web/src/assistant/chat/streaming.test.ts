@@ -15,6 +15,19 @@ const game = () => new MemoryContext(new GameFiles(testGame(['########', '#S....
 // One macrotask turn, without a timer's 1 ms floor: the pieces still stream one turn at a time.
 const tick = () => new Promise((r) => setImmediate(r));
 
+/**
+ * Waits a turn at a time until `log` holds `entry`. Stops when `signal` aborts, and fails naming
+ * the missing entry after `ms` of wall-clock time, so a call that never runs can't spin forever.
+ */
+async function waitForLog(log: string[], entry: string, signal: AbortSignal | undefined, ms = 4000) {
+  const deadline = Date.now() + ms;
+  while (!log.includes(entry)) {
+    signal?.throwIfAborted();
+    if (Date.now() > deadline) throw new Error(`timed out after ${ms} ms waiting for "${entry}"`);
+    await tick();
+  }
+}
+
 const REPLY = [
   'I will wall it in first.\n',
   '{"name": "set_map", "arguments": {"file": "test.map", "x": 2, "y": 1, ',
@@ -34,8 +47,8 @@ function streamingModel(log: string[], stopAfter?: { piece: number; stop: AbortC
     for (const [i, piece] of REPLY.entries()) {
       // render_png does real work, so before the last piece wait for it to actually finish (no
       // fixed turn count: under load that is the flake). It is already running, so this ends;
-      // a call that never ran until after the stream would hit the test's own timeout.
-      while (i === 6 && !stopAfter && !log.includes('ran render_png')) await tick();
+      // a call that never ran until after the stream fails the wait by name.
+      if (i === 6 && !stopAfter) await waitForLog(log, 'ran render_png', req.signal);
       req.signal?.throwIfAborted();
       soFar += piece;
       log.push(`piece ${i}`);
@@ -47,6 +60,18 @@ function streamingModel(log: string[], stopAfter?: { piece: number; stop: AbortC
     return { content: soFar, toolCalls: [] };
   };
 }
+
+describe('the fixture wait', () => {
+  it('fails with the missing event name after its deadline', async () => {
+    await expect(waitForLog([], 'ran render_png', undefined, 20)).rejects.toThrow(/ran render_png/);
+  });
+
+  it('stops waiting as soon as the request is aborted', async () => {
+    const stop = new AbortController();
+    stop.abort();
+    await expect(waitForLog([], 'ran render_png', stop.signal, 60_000)).rejects.toThrow(/abort/i);
+  });
+});
 
 describe('tool calls as they stream in', () => {
   it('run as each completes, in order, while the reply streams on; the words leave the calls out', async () => {
