@@ -111,7 +111,7 @@ it('samples verified counts during a long download and announces the terminal ou
   Object.defineProperty(status, 'textContent', { get: () => writes.at(-1), set: (text: string) => writes.push(text) });
   elements.find((el) => el.tag === 'button' && el.children.some((c) => c.textContent.startsWith('Download ')))!.fire('click');
   expect(elements.some((el) => el.textContent?.startsWith('42 of 50 files verified'))).toBe(true);
-  await vi.waitFor(() => expect(writes).toContain('Download canceled.'));
+  await vi.waitFor(() => expect(writes).toContain('Download canceled.'), { interval: 1 });
   expect(writes).toEqual(['Preparing the offline copy…', '20 of 50 files verified', '40 of 50 files verified', 'Download canceled.']);
 });
 

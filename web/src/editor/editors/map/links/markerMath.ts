@@ -46,6 +46,12 @@ export function mapMarkers(game: Game, scenes: readonly number[]): Marker[] {
   return [...ins, ...outs];
 }
 
+/** Whether two blocks are within `r` blocks of each other on both axes, counting across the map's edges (they meet in play). */
+export function nearBlock(a: Point, b: Point, r: number): boolean {
+  const gap = (u: number, v: number, n: number) => Math.min(Math.abs(u - v), n - Math.abs(u - v));
+  return gap(a.x, b.x, MLEN) <= r && gap(a.y, b.y, MWID) <= r;
+}
+
 /** A marker's box in map pixels: the block, grown round its middle to at least MIN_MARK; `stack` shifts markers on one block apart. */
 export function markerBox(at: Point, block: number, stack = 0): { left: number; top: number; size: number } {
   const size = Math.max(MIN_MARK, block);

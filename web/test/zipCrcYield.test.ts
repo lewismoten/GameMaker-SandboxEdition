@@ -12,7 +12,9 @@ describe('zip CRC-32', () => {
   });
 
   it('verifies a large entry in slices that let timers run, and still catches damage', async () => {
-    const big = Uint8Array.from({ length: 6 << 20 }, (_, i) => (i * 31) & 255);
+    const big = new Uint8Array(6 << 20);
+    for (let i = 0; i < 256; i++) big[i] = (i * 31) & 255;
+    for (let n = 256; n < big.length; n *= 2) big.copyWithin(n, 0, n); // the same (i * 31) & 255 pattern, filled by doubling
     const zip = await createZip([{ name: 'BIG.BIN', data: big, store: true }]);
     const entry = listZip(zip)[0];
     let ticks = 0;
