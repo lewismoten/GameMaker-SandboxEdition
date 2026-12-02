@@ -34,8 +34,21 @@ function cellPixel(w: World, x: number, y: number): [number, number] {
   return [(x - w.mx) * BLEN - w.scroll.nx - w.scroll.littleShiftx, (y - w.my) * BLEN - w.scroll.ny - w.scroll.littleShifty];
 }
 
+/** Whether a rectangle is four integers with a positive width and height; throws when it is not. */
+function checkCellRect(r: readonly number[]): CellRect {
+  if (r.length !== 4 || !r.every(Number.isInteger) || r[2] <= 0 || r[3] <= 0)
+    throw new Error(`--rect needs x,y,w,h: four whole numbers, width and height above 0 (got ${r.join(',')})`);
+  return r as CellRect;
+}
+
+/** A --rect argument, "x,y,w,h", as a cell rectangle. */
+export function parseCellRect(s: string): CellRect {
+  return checkCellRect(s.split(',').map((n) => (n.trim() === '' ? NaN : Number(n))));
+}
+
 /** Whether the whole rectangle is inside the shown picture. */
-export function rectInView(w: World, [x, y, wd, ht]: CellRect): boolean {
+export function rectInView(w: World, rect: CellRect): boolean {
+  const [x, y, wd, ht] = checkCellRect(rect);
   const [px, py] = cellPixel(w, x, y);
   return px >= 0 && py >= 0 && px + wd * BLEN <= VISIBLE_W && py + ht * BLEN <= VISIBLE_H;
 }

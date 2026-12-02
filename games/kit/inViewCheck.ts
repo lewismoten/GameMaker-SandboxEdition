@@ -8,7 +8,7 @@
 //   npx vite-node ../games/kit/inViewCheck.ts <id> --rows     the map rows and columns each scene ever shows
 //
 // Exits 1 when a rule fails; prints the frames (walkthrough frames) where none of its rectangles showed.
-import { inViewOfGame, rowsOfGame, type CellRect, type InViewRule } from './inView';
+import { inViewOfGame, parseCellRect, rowsOfGame, type InViewRule } from './inView';
 
 /** Frames as short runs, "120-180, 300". */
 const runs = (f: number[]): string => {
@@ -31,7 +31,7 @@ if (args.includes('--rows')) {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--scene') rules.push({ scene: Number(args[++i]), rects: [] });
     else if (args[i] === '--standing') rules[rules.length - 1].standing = Number(args[++i]);
-    else if (args[i] === '--rect') rules[rules.length - 1].rects.push(args[++i].split(',').map(Number) as CellRect);
+    else if (args[i] === '--rect') rules[rules.length - 1].rects.push(parseCellRect(args[++i]));
   }
   let failed = false;
   for (const r of await inViewOfGame(id, rules)) {
