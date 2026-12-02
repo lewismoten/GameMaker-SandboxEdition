@@ -109,6 +109,17 @@ export const extraScenes: Scene[] = [
   moduleScene('link-error', 'linkIn/dialogs', 'showLinkError', ['The game could not be fetched.', { cors: true }]),
   moduleScene('prompt-text', 'editor/core/ui', 'promptText', ['Rename a file', 'New file name', 'mygame.map']),
   moduleScene('confirm-action', 'editor/core/ui', 'confirmDialog', ['Remove a file?', 'This removes the selected file from this copy.', 'Remove']),
+  // an import over a big game: 20 in-use files, some shared, as Snowbound gives (the list scrolls, the buttons stay)
+  moduleScene('confirm-list', 'editor/core/ui', 'confirmList', [
+    'Replace files in use?',
+    'Importing replaces files that are in use.',
+    Array.from({ length: 20 }, (_, i) =>
+      i % 4 === 3
+        ? `STREET${i}.SND is used by: Gale Street · sound set; Jamie Street · sound set; Bowden Drive · sound set; LaVale Mall · sound set. It is shared: it changes in all 4 places.`
+        : `STREET${i}.MAP is used by: Gale Street · map; The Pines · map. It is shared: it changes in all 2 places.`,
+    ),
+    'Replace',
+  ]),
   moduleScene('new-block-group', 'editor/editors/blocks/groupDialogs', 'newGroupDialog', [
     { title: 'New group', name: 'Audit group', cols: 2, rows: 2, blocksFor: '$noop' },
   ]),

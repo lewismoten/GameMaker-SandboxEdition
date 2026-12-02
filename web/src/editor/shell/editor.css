@@ -740,6 +740,24 @@ dialog.modal .buttons {
   margin-top: 16px;
 }
 
+/* confirmList (ui.ts): a readable width, and only the list scrolls when it is longer than the window */
+dialog.modal[open]:has(> .confirm-list) {
+  display: flex;
+  flex-direction: column;
+  max-width: min(640px, calc(100vw - 16px));
+  overflow: hidden;
+}
+dialog.modal > .confirm-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding-left: 1.2em;
+  overflow-y: auto;
+}
+dialog.modal > .confirm-list li + li {
+  margin-top: 4px;
+}
+
 @media (any-pointer: coarse) {
   /* Extend the hit area around the 30px circle without moving the heading. */
   dialog.modal .modal-close {

@@ -215,6 +215,16 @@ export async function confirmDialog(title: string, message: string, ok = 'OK'): 
   return !!r;
 }
 
+/** A confirmation naming many things: one line each in a list that scrolls by itself, so the title and buttons stay in view. */
+export async function confirmList(title: string, message: string, items: readonly string[], ok = 'OK'): Promise<boolean> {
+  const r = await modal<boolean>(title, (close) => [
+    h('p', null, message),
+    h('ul', { class: 'confirm-list', 'aria-label': title, 'data-list-area': '' }, ...items.map((item) => h('li', null, item))),
+    h('div', { class: 'buttons' }, h('button', { onclick: () => close(false) }, 'Cancel'), h('button', { class: 'primary', onclick: () => close(true) }, ok)),
+  ]);
+  return !!r;
+}
+
 let durationFieldId = 0;
 
 /** Labeled number input bound to get/set, with optional live timer conversion. */
