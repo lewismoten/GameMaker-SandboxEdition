@@ -45,6 +45,7 @@ import { vocCuesOfGame } from './vocCues';
 import { hiddenMonstersOfGame } from './viewCheck';
 import { entriesWithoutReason, type AcceptedEntry } from '../../web/src/editor/check/accepted';
 import { inkFlagged, textPurpleOfGame } from './textPurple';
+import { scanGames, summarizeScan } from './advisoryScan';
 
 const gamesDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const webDir = join(gamesDir, '../web');
@@ -314,15 +315,8 @@ for (const id of games) {
 }
 console.log(`view edge (advisory): ${hidden.length ? `monsters hidden at the screen edge in ${hidden.join(', ')}` : 'none'}`);
 // Advisory, never a failure: text pages whose ink isn't PLAYGAME's purple because the palette lacks it, or, when the game's player.json chooses the color, reads under 4.5:1 (kit/textPurple.ts; `textPurpleCheck.ts <id>` lists them).
-const offPurple = games.flatMap((id) => {
-  try {
-    const n = textPurpleOfGame(id, gamesDir).filter(inkFlagged).length;
-    return n ? [`${id} ${n}`] : [];
-  } catch {
-    return [];
-  }
-});
-console.log(`text ink (advisory): ${offPurple.length ? `text pages to look at in ${offPurple.join(', ')}` : 'none'}`);
+const offPurple = scanGames(games, (id) => textPurpleOfGame(id, gamesDir).filter(inkFlagged).length);
+console.log(`text ink (advisory): ${summarizeScan(offPurple, (l) => `text pages to look at in ${l}`)}`);
 // Advisory, never a failure: accepted findings in about.json with no reason ({ "finding": ..., "why": ... }); authors can add one over time.
 const noWhy = games.flatMap((id) => {
   try {
