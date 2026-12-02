@@ -25,8 +25,17 @@ it('writes independent canonical files and removes entries no longer listed', ()
   expect(readdirSync(dir)).toEqual(['apple.json']);
 });
 
+it('writes a 250-character game ID as a 255-byte filename', () => {
+  const root = mkdtempSync(join(tmpdir(), 'level-metadata-'));
+  roots.push(root);
+  const data = { ['z'.repeat(250)]: 1 };
+  writeMetadata(root, data);
+  expect(readMetadata(root)).toEqual(data);
+});
+
 it.each([
   { label: 'invalid game ID', replacement: { apple: 2, 'z invalid': 3 }, error: /Invalid game id/ },
+  { label: '256-byte filename', replacement: { apple: 2, ['z'.repeat(251)]: 3 }, error: /Invalid game id/ },
   { label: 'serialization error', replacement: { apple: 2, zebra: 3n }, error: /BigInt/i },
   { label: 'missing JSON value', replacement: { apple: 2, zebra: undefined }, error: /Invalid JSON metadata/ },
 ])('leaves the filesystem untouched on $label', ({ replacement, error }) => {
