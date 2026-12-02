@@ -14,12 +14,19 @@ describe.each([
   const introduction = (text: string) =>
     text
       .replace(/\r\n/g, '\n')
+      .replace(/<!--[\s\S]*?-->/g, '')
       .split('\n\n')
       .filter((part) => part.trim())[1]
       .replace(/\s+/g, ' ');
 
   it('explains the base directory of src/ paths in the guide header', () => {
     expect(introduction(guide)).toContain('paths starting `src/` are under `web/`');
+  });
+
+  it('ignores a convention sentence hidden in an HTML comment', () => {
+    const hidden = guide.replace('paths starting `src/` are under `web/`', '<!-- paths starting `src/` are under `web/` -->');
+    expect(hidden).not.toBe(guide);
+    expect(introduction(hidden)).not.toContain('paths starting `src/` are under `web/`');
   });
 
   it('names the script-local folders instead of sending them to web/src/', () => {
