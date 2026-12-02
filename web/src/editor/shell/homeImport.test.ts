@@ -9,7 +9,12 @@ import { Project } from '../core/project';
 import { importPicked } from './homeImport';
 import * as library from '../../imported/alreadyHave';
 import * as chooser from './importChooser';
+import { recordImport } from '../../imported/importHistory';
 
+vi.mock('../../imported/importHistory', async (original) => ({
+  ...(await original<typeof import('../../imported/importHistory')>()),
+  recordImport: vi.fn(),
+}));
 vi.mock('./homeCards', () => ({ playLink: vi.fn(), showNotice: vi.fn() }));
 vi.mock('../core/ui', async (original) => ({
   ...(await original<typeof import('../core/ui')>()),
@@ -34,9 +39,14 @@ it('names the damaged file in the import panel and leaves the project unsaved', 
   const nav = { openProject: vi.fn() };
   const create = vi.spyOn(Project, 'fromFiles');
   const save = vi.spyOn(Project.prototype, 'saveNow');
+  vi.mocked(recordImport).mockClear();
   try {
     await importPicked(nav, [file], undefined, panel);
     expect(panel.fail).toHaveBeenCalledWith('The ZIP entry LEVEL.GAM is damaged (CRC-32 mismatch)');
+    // still readable after the panel is dismissed: Import history keeps it
+    expect(recordImport).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'disk.zip', added: 0, failed: ['The ZIP entry LEVEL.GAM is damaged (CRC-32 mismatch)'] }),
+    );
     expect(create).not.toHaveBeenCalled();
     expect(save).not.toHaveBeenCalled();
     expect(nav.openProject).not.toHaveBeenCalled();
@@ -241,6 +251,8 @@ it('tells a save failure in a toast after the panel was closed while saving', as
     reject(new Error('The disk is full.'));
     await work;
     expect(toast).toHaveBeenLastCalledWith('The import stopped. The disk is full.', 'error');
+    // the toast fades; Import history keeps the failure
+    expect(recordImport).toHaveBeenLastCalledWith(expect.objectContaining({ source: 'disk.zip', added: 0, failed: ['The disk is full.'] }));
     expect(refresh).not.toHaveBeenCalled();
     expect(nav.openProject).not.toHaveBeenCalled();
     expect(importRunning()).toBe(false);
@@ -377,4 +389,23 @@ it.each(['folder', 'ZIP'])('canceling a held single-game %s leaves the library a
     choose.mockRestore();
     save.mockRestore();
   }
+});
+
+it('says an HTML file with no game in it could not be imported, and keeps it in Import history', async () => {
+  const panel = {
+    confirmGame: vi.fn(),
+    beginSave: vi.fn(),
+    stayInLibrary: false,
+    signal: new AbortController().signal,
+    step: vi.fn(async () => {}),
+    fail: vi.fn(),
+    end: vi.fn(),
+  };
+  const nav = { openProject: vi.fn() };
+  vi.mocked(recordImport).mockClear();
+  await importPicked(nav, [new File(['<html><body>hello</body></html>'], 'page.html')], undefined, panel);
+  const reason = 'page.html has no game in it. Only a page made by Download → Web page can be imported.';
+  expect(panel.fail).toHaveBeenCalledWith(reason);
+  expect(recordImport).toHaveBeenCalledWith(expect.objectContaining({ source: 'page.html', added: 0, failed: [reason] }));
+  expect(nav.openProject).not.toHaveBeenCalled();
 });

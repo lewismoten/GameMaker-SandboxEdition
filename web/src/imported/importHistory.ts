@@ -42,6 +42,10 @@ function isImportRecord(value: unknown): value is ImportRecord {
 
 const store = localJson<unknown>('gm-import-history', () => []);
 
+/** Fired on the page when the history changes (the home page shows or hides its Import history button). */
+export const HISTORY_CHANGED = 'gm-import-history-changed';
+const changed = () => (globalThis as Partial<EventTarget>).dispatchEvent?.(new Event(HISTORY_CHANGED));
+
 /** The kept imports, newest first. */
 export function importHistory(): ImportRecord[] {
   const list = store.read();
@@ -51,11 +55,13 @@ export function importHistory(): ImportRecord[] {
 /** Adds one import to the history. */
 export function recordImport(record: ImportRecord): void {
   store.write(withRecord(importHistory(), record));
+  changed();
 }
 
 /** Forgets the history. */
 export function clearImportHistory(): void {
   store.write([]);
+  changed();
 }
 
 /** One line for a record: "Imported 3 games, 1 already held and left out, 1 failed". */

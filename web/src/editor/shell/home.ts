@@ -25,7 +25,7 @@ import { icon } from './homeIcons';
 import { homeFilters, hashKey, keep, showPath } from './homeFilters';
 import { CATEGORIES, CATEGORY_KEY, FIRST_CATEGORY, oldCategory, pickFeatured, savedCategory, type Category } from './homeCategories';
 import { shelfList } from './deletedShelf';
-import { importHistory } from '../../imported/importHistory';
+import { HISTORY_CHANGED, importHistory } from '../../imported/importHistory';
 import { batchOf } from './importBatch';
 import { lastUsed } from '../../project/projectUse';
 import { NOTES_CHANGED } from '../../imported/gameNotes';
@@ -480,4 +480,6 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     });
   };
   addEventListener(NOTES_CHANGED, onNotes, { signal: life });
+  // an import that failed (and redrew nothing) still shows the way to read it again
+  addEventListener(HISTORY_CHANGED, () => (historyBtn.hidden = filters.current !== 'imported' || !importHistory().length), { signal: life });
 }
