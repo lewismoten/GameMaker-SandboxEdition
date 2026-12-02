@@ -7,7 +7,7 @@
 # only counts and file paths (names are shown as <secret>, personal patterns as <private>).
 # Builds also check private addresses, tailnet hosts and unrecognized email addresses.
 # Usage: npm run check:leaks -- [dist-folder] [since-rev]   (default: no build, last 300 commits)
-# downloads.html lists the secret games on purpose (Lewis's choice) and is skipped in the build.
+# downloads.html lists only the public catalog (seoDownloads.ts), so the build scan covers it too.
 # Exits 1 if a build holds any hit. Hits in tracked files are for a person to judge (code, tests
 # and docs may name a secret game; players must not see it).
 sweepdir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -84,9 +84,9 @@ for p in "${extra[@]}" "$homepat" "$homeShape" '\.for-lewis' "${credentials[@]}"
 done
 
 if [ -n "$dist" ]; then
-  echo "== build in $dist (skipped: downloads.html, games/extra-N.json and videos/walk-HASH.json, which are loaded only once a secret game is listed, and the secret games' own folders)" | mask
+  echo "== build in $dist (skipped: games/extra-N.json and videos/walk-HASH.json, which are loaded only once a secret game is listed, and the secret games' own folders)" | mask
   # assets/bonus-*.js is the egg system's own code (src/eggs/bonus.ts): it names the secret games' ids by design, is on no page and loads only once an egg is found
-  skip=(--exclude=downloads.html --exclude='extra-*.json' --exclude='walk-*.json')
+  skip=(--exclude='extra-*.json' --exclude='walk-*.json')
   for i in "${ids[@]}"; do skip+=("--exclude-dir=$i"); done
   pattern=0
   for p in "$pat" "$homepat" "$homeShape" '\.for-lewis' "${extra[@]}" "${credentials[@]}"; do
