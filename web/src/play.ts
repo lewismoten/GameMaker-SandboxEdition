@@ -151,11 +151,18 @@ async function choose(): Promise<
 /** Why there is no game to play, with a way back to the games. */
 function explain(text: string): void {
   const say = Object.assign(document.createElement('h1'), { textContent: `${text} ` });
+  say.setAttribute('role', 'alert'); // read out when it replaces "Loading…"
   say.style.font = '18px system-ui';
   say.append(Object.assign(document.createElement('a'), { href: './', textContent: 'See all the games →', style: 'color:#ffd400' }));
   root.replaceChildren(say);
   root.style.padding = '24px';
   root.style.boxSizing = 'border-box';
+}
+
+/** A failed network fetch while the browser is offline (its details or catalog were never kept), not some other bug. */
+function offlineFetchFailure(e: unknown): boolean {
+  // each browser words it differently: "Failed to fetch", "NetworkError when attempting to fetch resource", "Load failed"
+  return navigator.onLine === false && e instanceof TypeError && /fetch|network|load failed/i.test(e.message);
 }
 
 async function main(): Promise<void> {
@@ -167,8 +174,9 @@ async function main(): Promise<void> {
     game = await choose();
   } catch (e) {
     // offline, a game outside the kept tiers: say so, rather than stay on "Loading…"
-    if (!(e instanceof OfflineMissingError)) throw e;
-    explain(e.message);
+    if (e instanceof OfflineMissingError) explain(e.message);
+    else if (offlineFetchFailure(e)) explain('This game isn’t in your offline copy. Connect to the internet to play it.');
+    else throw e;
     return;
   }
   if (!game) {
