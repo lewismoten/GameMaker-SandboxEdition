@@ -6,7 +6,7 @@
 //   cd web && npx vite-node ../games/popups/tools/touchCheck.ts
 import { STUCKPOP, POP100 } from '../src/monsters';
 import { play } from './play';
-import { alive } from './route';
+import { alive, must } from './route';
 
 const { sim, bot } = await play(undefined, 1);
 const fail = (m: string) => {
@@ -15,13 +15,13 @@ const fail = (m: string) => {
 };
 const hp = sim.ci.hitpts;
 const lives = sim.ci.meter[1];
-await bot.walk(25, 'the coin that gets stuck');
+await must(bot, bot.walk(25, 'the coin that gets stuck'), 'the coin that gets stuck');
 if (alive(bot, STUCKPOP) !== 1) fail('the stuck coin did not leave its number');
-await bot.wait(60);
+await must(bot, bot.wait(60), 'a pause');
 const score = sim.ci.score;
-await bot.walk(29, 'back past the stuck number');
-await bot.walk(22, 'through the stuck number');
-await bot.walk(29, 'through it again');
+await must(bot, bot.walk(29, 'back past the stuck number'), 'back past the stuck number');
+await must(bot, bot.walk(22, 'through the stuck number'), 'through the stuck number');
+await must(bot, bot.walk(29, 'through it again'), 'through it again');
 if (sim.ci.score !== score) fail(`walking through the number changed the score (${score} -> ${sim.ci.score})`);
 if (sim.ci.hitpts !== hp || sim.ci.meter[1] !== lives) fail('walking through the number cost something');
 if (alive(bot, STUCKPOP) !== 1) fail('the number went away when Kit touched it');
@@ -33,11 +33,11 @@ bot.tick = async () => {
   seenNumber ||= alive(bot, POP100) > 0;
   return result;
 };
-await bot.walk(34, 'the last coin');
+await must(bot, bot.walk(34, 'the last coin'), 'the last coin');
 if (!seenNumber) throw new Error('the last number did not appear');
 let ticks = 0;
 while (alive(bot, POP100) > 0 && ticks < 400) {
-  await bot.wait(1);
+  await must(bot, bot.wait(1), 'waiting for the last number');
   ticks++;
 }
 if (alive(bot, POP100) !== 0) fail('the last number did not leave');

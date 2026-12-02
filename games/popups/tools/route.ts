@@ -6,7 +6,7 @@ import { ORIGIN } from '../../kit/starter/map';
 import { BOX, COIN, GEM, POP100, POP200, POP500, STUCK, STUCKPOP } from '../src/monsters';
 
 /** Runs an order; anything but carrying on (a scene change, getting stuck) is an error. */
-async function must(bot: StarterBot, r: Promise<Result>, what: string): Promise<void> {
+export async function must(bot: StarterBot, r: Promise<Result>, what: string): Promise<void> {
   const out = await r;
   if (out) throw new Error(`${what}: ${out}\n${bot.log.slice(-8).join('\n')}`);
 }
