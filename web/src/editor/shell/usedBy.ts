@@ -1,5 +1,5 @@
 // File references in the editor header and the replace and delete confirmations.
-import { normalize } from '../../project/files';
+import { normalize, type GameFiles } from '../../project/files';
 import { h } from '../core/ui';
 import type { Project } from '../core/project';
 import { openInEditor, sceneUses, fileUses, embeddedFiles, partners, type FileUse } from '../core/uses';
@@ -136,6 +136,22 @@ function ownerList(project: Project, file: string, change: string): string {
 export function replaceMessage(project: Project, file: string, source: string): string {
   const list = ownerList(project, file, 'it changes');
   return `Replace ${file.toUpperCase()} with the copied ${source.toUpperCase()}? Its current contents and editor extras will be replaced.${list ? ` Used by: ${list}` : ''}`;
+}
+
+/** Files a sidebar import would overwrite that something still uses, each with its references; '' when none. */
+export function importReplaceMessage(project: Project, incoming: GameFiles): string {
+  const lines: string[] = [];
+  for (const [name, bytes] of incoming.entries()) {
+    const current = project.files.get(name);
+    if (!current || sameBytes(current, bytes)) continue;
+    const list = ownerList(project, name, 'it changes');
+    if (list) lines.push(`${name.toUpperCase()} is used by: ${list}`);
+  }
+  return lines.length ? `Importing replaces files that are in use. ${lines.join(' ')}` : '';
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
 export function deleteMessage(project: Project, file: string): string {

@@ -5,6 +5,7 @@ import { emptyCompanion, serializeCompanion } from '../../project/companion';
 import { GameFiles } from '../../project/files';
 import { Project } from '../core/project';
 import { importWorkspaceFiles } from './importWorkspaceFiles';
+import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 
 vi.mock('../../achievements', () => ({ editedFile: vi.fn() }));
 vi.mock('../../project/storage', () => ({ saveProject: vi.fn() }));
@@ -13,7 +14,15 @@ function fixture() {
   vi.useFakeTimers();
   const doc = new FakeDoc();
   vi.stubGlobal('document', doc);
-  const project = new Project('id', 'Test', 'game.gam', new GameFiles([['a.map', Uint8Array.of(1)]]));
+  const project = new Project(
+    'id',
+    'Test',
+    'game.gam',
+    new GameFiles([
+      ['game.gam', serializeGame(newGame())],
+      ['a.map', Uint8Array.of(1)],
+    ]),
+  );
   const files = new GameFiles([
     ['a.map', Uint8Array.of(2)],
     ['b.map', Uint8Array.of(3)],
@@ -50,4 +59,25 @@ it('imports immediately after edits have been saved', async () => {
   expect(await importWorkspaceFiles(project, files)).toBe(true);
   expect(doc.body.children).toHaveLength(0);
   expect(project.files.get('a.map')).toEqual(Uint8Array.of(2));
+});
+
+it.each(['Cancel', 'Replace'])('names the scenes that use a file an import replaces, then %s', async (choice) => {
+  const { doc, project, files } = fixture();
+  const game = project.game();
+  game.scenes[2] = { ...game.scenes[0], desc: 'Cave', files: game.scenes[0].files.map((_, i) => (i === 1 ? 'a.map' : '')) };
+  game.scenes[0].files[1] = 'a.map';
+  project.saveGame(game);
+  await project.saveNow();
+  const result = importWorkspaceFiles(project, files);
+  const dialog = doc.body.children.find((el) => el.tag === 'dialog' && el.open)!;
+  expect(dialog).toBeDefined();
+  const text = dialog.children[1].children[0].textContent;
+  expect(text).toContain('A.MAP');
+  expect(text).toContain('Cave');
+  expect(text).toContain('all 2 places');
+  expect(project.files.has('b.map')).toBe(false);
+  dialog.children[2].children.find((button) => button.children[0].textContent === choice)!.fire('click');
+  expect(await result).toBe(choice === 'Replace');
+  expect(project.files.get('a.map')).toEqual(Uint8Array.of(choice === 'Replace' ? 2 : 1));
+  expect(project.files.has('b.map')).toBe(choice === 'Replace');
 });
