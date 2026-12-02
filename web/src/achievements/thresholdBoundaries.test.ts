@@ -1,9 +1,11 @@
 // Edges the other achievement tests leave out (housekeeping 14): each score-trophy tier at
 // n-1, n and n+1 points, the same after a Reset (relock), the repeat tiers (1, 3, 10 events),
-// games that are not in the catalog never counting, and old stored shapes read as the current one.
+// games that are not in the catalog never counting, old stored shapes read as the current one, and a
+// progress bar that only looks empty or full when the count is.
 import { describe, expect, it } from 'vitest';
 import { THRESHOLDS, tierOf, type TrophyKind } from '../scoreTrophies/tiers';
 import { addEnd, emptyScores, parseScores } from '../scoreTrophies/scores';
+import { barPercent } from './catalog';
 import { goalProgress } from './goals';
 import { REPEAT_TIERS, repeatProgress } from './repeatGoals';
 import { mergeRecords, parseRecord } from './store';
@@ -89,5 +91,24 @@ describe('older stored shapes read as the current one', () => {
     const m = mergeRecords(now, backup);
     expect(m.unlocked).toEqual({ a: 10, b: 5 });
     expect(m.reset?.at).toBe(50);
+  });
+});
+
+describe('progress bar width at the edges', () => {
+  it('a partial count never draws an empty or a full bar', () => {
+    expect(barPercent(1, 1000)).toBe(1);
+    expect(barPercent(999, 1000)).toBe(99);
+    expect(barPercent(995, 1000)).toBe(99);
+    expect(barPercent(1, 163)).toBe(1);
+    expect(barPercent(162, 163)).toBe(99);
+  });
+  it('none is empty, all is full, and the middle rounds as before', () => {
+    expect(barPercent(0, 1000)).toBe(0);
+    expect(barPercent(1000, 1000)).toBe(100);
+    expect(barPercent(1001, 1000)).toBe(100);
+    expect(barPercent(0, 0)).toBe(0);
+    expect(barPercent(1, 3)).toBe(33);
+    expect(barPercent(2, 3)).toBe(67);
+    expect(barPercent(12, 23)).toBe(52);
   });
 });

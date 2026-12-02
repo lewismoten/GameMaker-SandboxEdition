@@ -57,3 +57,13 @@ export function progressOf(a: Achievement, r: AchievementRecord): { n: number; o
   if (r.unlocked[a.id]) return p ? { n: Math.max(p.n, p.of), of: p.of } : undefined;
   return p ?? (a.of ? { n: 0, of: a.of } : undefined);
 }
+
+/**
+ * A progress bar's width in percent. A partial count never rounds to an empty or a full bar
+ * (999 of 1000 cents is 99%, 1 of 1000 is 1%), so only a finished one looks finished.
+ */
+export function barPercent(n: number, of: number): number {
+  if (!(of > 0) || n <= 0) return 0;
+  if (n >= of) return 100;
+  return Math.min(99, Math.max(1, Math.round((n / of) * 100)));
+}
