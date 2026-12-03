@@ -457,3 +457,31 @@ it('lists one game picked beside a broken zip, and keeps the broken zip in Impor
     run.mockRestore();
   }
 });
+
+it('says when one game picked twice, byte for byte, was imported once', async () => {
+  vi.mocked(toast).mockClear();
+  const save = vi.spyOn(Project.prototype, 'saveNow').mockResolvedValue(undefined);
+  const nav = { openProject: vi.fn() };
+  const panel = {
+    confirmGame: vi.fn(),
+    beginSave: vi.fn(),
+    stayInLibrary: false,
+    signal: new AbortController().signal,
+    step: vi.fn(),
+    fail: vi.fn(),
+    end: vi.fn(),
+  };
+  try {
+    const files = await Promise.all(
+      ['goat', 'goat-copy'].map(
+        async (name) => new File([Uint8Array.from(await createZip([{ name: 'GOAT.GAM', data: new Uint8Array(32).fill(7) }]))], `${name}.zip`),
+      ),
+    );
+    await importPicked(nav, files, undefined, panel);
+    expect(save).toHaveBeenCalledOnce();
+    expect(nav.openProject).toHaveBeenCalledOnce();
+    expect(toast).toHaveBeenCalledWith('A second copy in goat-copy.zip was the same game, so only one was imported.');
+  } finally {
+    save.mockRestore();
+  }
+});
