@@ -158,7 +158,7 @@ export function playWrote(saveId: string | undefined, name: string): void {
   if (!saveId?.startsWith('bundle:') && /^game\d\.sav$/i.test(name)) unlockAchievement('play-save');
 }
 
-/** The desk PC ran a program (ProgramRef kinds, retro/dos/vfs.ts). */
+/** The desk PC ran a program (ProgramRef kinds, retro/dos/vfs.ts). HEXEDIT counts in hexEdit.ts, once a file is open. */
 export function deskProgram(kind: string): void {
   const id = DESK_PROGRAMS[kind];
   if (id) unlockAchievement(id);
@@ -166,7 +166,6 @@ export function deskProgram(kind: string): void {
 
 const DESK_PROGRAMS: Record<string, string> = {
   gm: 'desk-gm',
-  hexedit: 'desk-hexedit',
   savehack: 'desk-savehack',
   backup: 'desk-backup',
   gmcrack: 'desk-gmcrack',

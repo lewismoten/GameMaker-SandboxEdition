@@ -8,6 +8,7 @@
 //   HEXEDIT                 picks a file in the current folder
 //   HEXEDIT C:\GM\TEDDY\TEDDY.GAM
 import type { RetroHost } from '../host';
+import { unlockAchievement } from '../../achievements';
 import { attr, COLS, ROWS } from '../text/textScreen';
 import { toCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { resolvePath } from '../dos/vfs';
@@ -89,6 +90,8 @@ export async function runHexEdit(h: RetroHost, args: string[]): Promise<void> {
     for (;;) {
       file ??= await pickFile(h, start);
       if (!file) break;
+      // "Looked inside a file": only once one is open, not for HEXEDIT /?, a missing file or Esc at the list
+      unlockAchievement('desk-hexedit');
       const next = await edit(h, file);
       if (!next) break;
       // back to the list of the folder the file was in
