@@ -250,7 +250,10 @@ than its directory says is refused.
 - **Nothing is overwritten.** Each game is kept as a new game of its own. Playing the very same
   game from the same site again reuses its copy, unless the visitor has changed it since.
 - **Edit makes a copy.** Edit mode opens the visitor's own copy. Your files are never changed,
-  and nothing is sent back to you but the `gm-received` or `gm-error` answer.
+  and nothing is sent back to you but the `gm-received` or `gm-error` answer. If the visitor
+  already has a copy of the same game (one kept earlier from your site, or a .zip of it they
+  imported), the dialog offers "Open my copy", "Make another copy" or "Cancel" instead, so a
+  second visit can continue their changes.
 - **Nothing is run.** Game-Maker reads the files as game data only: maps, pictures, sounds and
   the .gam's scene list. DOS programs are left out. Damaged files are turned away with a plain
   message.
