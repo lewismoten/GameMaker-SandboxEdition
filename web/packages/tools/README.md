@@ -11,10 +11,14 @@ Install through your configured npm registry (configure its authentication if ne
 npm install --save-dev @lewismoten/gamemaker-sandbox-tools
 ```
 
-There is **no root import**. Import a subpath. `drawing`, `simulation`, `formats/*` and
-`audio-files` reject browser imports. Other entries include browser-safe APIs; PNG and
-compressed tar output need `CompressionStream`. Filesystem helpers such as `kit/disk`,
-`kit/photo`, `kit/png`, `kit/laserPreview` and `mesh/trinketTool` need Node.
+There is **no root import**. Import a subpath. `drawing`, `simulation`, `formats/*`,
+`audio-files`, `mesh/trinketTool` and most `kit/*` modules reject browser imports. The
+browser-safe kit modules are `kit/dastImage`, `kit/dastSymmetry`, `kit/tar`, `kit/fliShrink`,
+`kit/blockRoles`, `kit/levelGen`, `kit/flashMeter`, `kit/blockTimers`, `kit/ticks` and the
+`kit/laser*` modules except `kit/laserStock` and `kit/laserPreview`. Other entries include
+browser-safe APIs; PNG and compressed tar output need `CompressionStream`. Filesystem
+helpers such as `kit/disk`, `kit/photo`, `kit/png`, `kit/laserPreview` and
+`mesh/trinketTool` need Node.
 
 ## Main entries
 
@@ -174,8 +178,10 @@ Laser helpers use millimeters and take caller-supplied designs:
 what PLAYGAME shows. Otherwise it returns an object, not bytes:
 
 ```ts
+import { readFileSync, writeFileSync } from 'node:fs';
 import { shrinkGif } from '@lewismoten/gamemaker-sandbox-tools/gif-shrink';
 
+const gifBytes = readFileSync('picture.gif');
 const result = shrinkGif(gifBytes); // { bytes: Uint8Array, from: number, to: number } | undefined
 if (result) writeFileSync('smaller.gif', result.bytes); // from and to are palette sizes
 ```
