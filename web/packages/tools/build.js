@@ -54,6 +54,7 @@ const sources = {
   'embroidery/exp': 'embroidery/exp',
   'embroidery/pes': 'embroidery/pes',
   'embroidery/validate': 'embroidery/validate',
+  'embroidery/limits': 'embroidery/limits',
   'embroidery/simulate': 'embroidery/simulate',
   'embroidery/svg': 'embroidery/svg',
   'mesh/sampledField': 'mesh/sampledField',
@@ -122,6 +123,11 @@ const sources = {
   'kit/disk': 'kit/disk',
   'kit/menuVersion': 'kit/menuVersion',
   'kit/textfit': 'kit/textfit',
+  'kit/audioEvents': 'kit/audioEvents',
+  'kit/cameraLog': 'kit/cameraLog',
+  'kit/palMerge': 'kit/palMerge',
+  'kit/shareBlocks': 'kit/shareBlocks',
+  'kit/tiledSignFont': 'kit/tiledSignFont',
   'menu-version': 'menuVersionEntry',
   microFont: 'microFont',
   'music/compose': 'music/compose',
@@ -177,7 +183,18 @@ function finish(dir) {
 }
 finish(resolve(here, 'dist/types'));
 // Every export without a wildcard must name a file the build made, or the published package breaks on import.
-const missing = Object.entries(JSON.parse(readFileSync(resolve(here, 'package.json'), 'utf8')).exports)
+const exportMap = JSON.parse(readFileSync(resolve(here, 'package.json'), 'utf8')).exports;
+const missing = Object.entries(exportMap)
   .filter(([key, v]) => !key.includes('*') && v && typeof v === 'object' && v.import && !existsSync(resolve(here, v.import)))
   .map(([key]) => key);
+// A wildcard export (./kit/*) promises every module in its source folder, so each one needs a built file too.
+for (const [key, v] of Object.entries(exportMap)) {
+  if (!key.endsWith('/*') || !v || typeof v !== 'object' || !v.import) continue;
+  const folder = key.slice(2, -2);
+  for (const file of readdirSync(resolve(here, 'src', folder))) {
+    if (!file.endsWith('.ts') || file.endsWith('.test.ts') || file.endsWith('.d.ts')) continue;
+    const sub = `./${folder}/${file.slice(0, -3)}`;
+    if (!(sub in exportMap) && !existsSync(resolve(here, v.import.replace('*', file.slice(0, -3))))) missing.push(sub);
+  }
+}
 if (missing.length) throw new Error(`Exports with no built file (add them to build.js): ${missing.join(', ')}`);
