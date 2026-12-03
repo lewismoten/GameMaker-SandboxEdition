@@ -16,6 +16,14 @@ describe('tour voice index', () => {
     expect(hasClip(index, 'desk', 'home-hello')).toBe(false);
   });
 
+  it('has no clip when it was recorded from other words', () => {
+    const said: ClipIndex = { 'home-hello': { chapter: 'home', text: 'Hi there.' } };
+    expect(hasClip(said, 'home', 'home-hello', 'Hi there.')).toBe(true);
+    expect(hasClip(said, 'home', 'home-hello', 'Hello again.')).toBe(false);
+    expect(hasClip(said, 'home', 'home-hello')).toBe(true);
+    expect(hasClip(index, 'home', 'home-hello', 'Hello again.')).toBe(true);
+  });
+
   it('assumes a clip while the index is unknown', () => {
     expect(hasClip(undefined, 'home', 'home-teddy')).toBe(true);
   });
