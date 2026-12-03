@@ -10,7 +10,20 @@
 
 .pb-row .side-play,
 .pb-split .pb-main {
-  padding-inline: 6px;
+  padding-inline: 4px;
+}
+
+/* The desktop side bar is 240px: a slightly smaller font keeps the ▾ inside it, so opening the
+   menu doesn't scroll the side bar sideways. */
+@media (min-width: 1200px) {
+  .sidebar .pb-row {
+    gap: 2px;
+    font-size: 13px;
+  }
+
+  .sidebar .pb-row button {
+    font-size: inherit;
+  }
 }
 
 .sidebar .side-top:has(.pb-row) {
