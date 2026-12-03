@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { target, launch, arg } from './perfLib';
-import { forceTheme } from './forceTheme';
+import { assertTheme, forceTheme } from './forceTheme';
 import { measure } from './dialogsFitMeasure';
 import { observePlayback } from './offlinePlayback';
 
@@ -116,6 +116,7 @@ try {
   await page.goto(base);
   await page.getByText('Web', { exact: true }).first().click();
   await page.waitForTimeout(1500);
+  await assertTheme(page, 'light');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page
     .getByRole('button', { name: /Settings/i })

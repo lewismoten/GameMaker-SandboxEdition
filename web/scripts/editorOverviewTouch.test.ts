@@ -1,5 +1,5 @@
 // Browser regression for standalone editor links, measuring the actual rendered hit target.
-import { forceTheme } from './forceTheme';
+import { assertTheme, forceTheme } from './forceTheme';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, inject, it, vi } from 'vitest';
 import type { Browser } from 'playwright-core';
@@ -80,6 +80,7 @@ it.each([390, 1440].flatMap((width) => (['light', 'dark'] as const).map((theme) 
       await page.goto(inject('appBase') + '/#/p/look:bcuda?tab=controls');
       const selected = page.getByRole('tablist', { name: 'Overview' }).getByRole('tab', { selected: true });
       await selected.waitFor();
+      await assertTheme(page, theme);
       const action = page.getByRole('region', { name: 'Read-only' }).getByRole('button');
       for (const label of ['Controls', 'DOS player', 'Tools', 'Files']) {
         expect(await selected.textContent()).toBe(label);
