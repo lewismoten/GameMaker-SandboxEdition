@@ -32,8 +32,14 @@ export async function measure(page: Page): Promise<Measure> {
     // internal scroll: the dialog itself, then any descendant that scrolls
     const checkScroll = (el: HTMLElement, name: string, allowVertical: boolean) => {
       const cs = getComputedStyle(el);
-      if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1)
-        problems.push(`${name} scrolls sideways (${el.scrollWidth} in ${el.clientWidth})`);
+      // a list area marked data-list-axis="x" (a row of chips, Saves and scores) may scroll sideways if its chosen item is in view
+      if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) {
+        const sideways = allowVertical && el.dataset.listAxis === 'x';
+        problems.push(`${name} scrolls sideways (${el.scrollWidth} in ${el.clientWidth})${sideways ? ' [allowed list]' : ''}`);
+        const on = sideways ? el.querySelector<HTMLElement>('[aria-current]:not([aria-current="false"])')?.getBoundingClientRect() : undefined;
+        const box = el.getBoundingClientRect();
+        if (on && (on.left < box.left - 1 || on.right > box.right + 1)) problems.push(`${name} hides its chosen item off to the side`);
+      }
       if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1)
         problems.push(`${name} scrolls vertically (${el.scrollHeight} in ${el.clientHeight})${allowVertical ? ' [allowed list]' : ''}`);
     };

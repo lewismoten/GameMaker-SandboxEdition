@@ -51,6 +51,22 @@ describe('dialog measurements', () => {
     }),
   );
 
+  it.each([
+    ['a list area marked for sideways chips, chosen chip in view', 'data-list-area="slots" data-list-axis="x"', 0, 0, 1],
+    ['a list area marked for sideways chips, chosen chip off the side', 'data-list-area="slots" data-list-axis="x"', 400, 1, 1],
+    ['a list area not marked sideways', 'data-list-area="slots"', 0, 1, 0],
+    ['an axis mark without a list area', 'data-list-axis="x"', 0, 1, 0],
+  ])('classifies sideways scroll in %s', (_name, attrs, chosenAt, hard, allowed) =>
+    withPage({}, async (page) => {
+      await page.setContent(
+        `<dialog open aria-label="Saves"><nav ${attrs} style="display:flex;width:320px;overflow-x:auto"><span style="flex:0 0 auto;width:${chosenAt}px"></span><button aria-current="true" style="flex:0 0 auto;width:100px;height:30px">On</button><button style="flex:0 0 auto;width:600px;height:30px">More</button></nav><button style="height:30px">Close</button></dialog>`,
+      );
+      const { problems } = await measure(page);
+      expect(problems.filter((problem) => !problem.includes('[allowed list]'))).toHaveLength(hard);
+      expect(problems.filter((problem) => problem.includes('[allowed list]'))).toHaveLength(allowed);
+    }),
+  );
+
   it('keeps a full-size checkbox target when its separate caption is shorter', () =>
     withPage({}, async (page) => {
       await page.setContent(
