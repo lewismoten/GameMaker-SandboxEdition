@@ -63,12 +63,14 @@ async function openPage(makeFailure: () => Promise<Error> | Error) {
 
 it('says so, in an alert, when offline and the catalog was never cached (fetch fails)', async () => {
   const root = await openPage(() => new TypeError('Failed to fetch'));
-  const h1 = root.children[0] as El;
+  const alert = root.children[0] as El;
+  expect(alert.attrs.role).toBe('alert');
+  const h1 = alert.children[0] as El & { tag: string };
+  expect(h1.tag).toBe('h1');
   expect(h1.textContent).toContain('isn’t in your offline copy');
-  expect(h1.attrs.role).toBe('alert');
 });
 
 it('says so for the offline-missing error the ZIP check throws', async () => {
   const root = await openPage(async () => new (await import('./offline/availability')).OfflineMissingError());
-  expect((root.children[0] as El).textContent).toContain('Not in your offline copy');
+  expect(((root.children[0] as El).children[0] as El).textContent).toContain('Not in your offline copy');
 });
