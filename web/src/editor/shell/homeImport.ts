@@ -163,9 +163,19 @@ async function saveImported({ files, name, gam, players }: Imported): Promise<{ 
 interface Origin {
   source: string;
   fingerprint: Fingerprint;
+  /** where identical copies of the game were found and left out (importScan.ts sameGamesOnce) */
+  alsoIn?: string[];
 }
 
-const originOf = (g: FoundGame): Origin => ({ source: g.from || 'the files picked', fingerprint: fingerprintOf(g) });
+const originOf = (g: FoundGame): Origin => ({ source: g.from || 'the files picked', fingerprint: fingerprintOf(g), alsoIn: g.alsoIn });
+
+/** "A second copy in goat-copy/ was the same game, so only one was imported." */
+function copiesLeftOut(places: string[]): string {
+  const where = places.join(', ');
+  return places.length === 1
+    ? `A second copy in ${where} was the same game, so only one was imported.`
+    : `${places.length} more copies (${where}) were the same game, so only one was imported.`;
+}
 
 /** "Previously removed (★★☆☆☆, your note: Too hard)" */
 function removedBefore(r: RemovedGame): string {
@@ -216,6 +226,7 @@ async function importFiles(nav: HomeNav, imported: Imported, origin: Origin, mis
   // what is wrong with the game is said whether it opens or the visitor stayed in the library
   if (madeGam) toast('No .gam file found — a new one was created for these files.');
   if (note) toast(note);
+  if (origin.alsoIn?.length) toast(copiesLeftOut(origin.alsoIn));
   if (missing) {
     const these = `${missing} ${missing === 1 ? 'file' : 'files'}`;
     toast(
