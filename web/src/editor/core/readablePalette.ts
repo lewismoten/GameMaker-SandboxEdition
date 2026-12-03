@@ -37,3 +37,20 @@ export function isSolidPalette(bytes: Uint8Array): boolean {
   for (let i = 3; i < Math.min(bytes.length, 768); i++) if (bytes[i] !== bytes[i % 3]) return false;
   return true;
 }
+
+/** At most this many entries may be other than black in a palette that shows nothing (menu colors, see-through). */
+const BLANK_EXTRA_MAX = 8;
+
+/**
+ * True when the palette shows nothing of a level's art: one solid color, or black in all but a handful of entries
+ * (a pass-through .pal that keeps PLAYGAME's menu colors and the see-through color). A dim palette whose entries
+ * are not black is a dark level's, not blank: `mostReadable` handles those.
+ */
+export function isBlankPalette(bytes: Uint8Array): boolean {
+  if (isSolidPalette(bytes)) return true;
+  let extra = 0;
+  for (let i = 0; i + 2 < Math.min(bytes.length, 768); i += 3) {
+    if ((bytes[i] || bytes[i + 1] || bytes[i + 2]) && ++extra > BLANK_EXTRA_MAX) return false;
+  }
+  return true;
+}

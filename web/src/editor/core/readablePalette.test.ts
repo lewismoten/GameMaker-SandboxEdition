@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { GameFiles } from '../../project/files';
 import { gameProject } from '../shell/gameProject';
 import { Project } from './project';
-import { darkShare, isTooDark, mostReadable } from './readablePalette';
+import { darkShare, isBlankPalette, isTooDark, mostReadable } from './readablePalette';
 import { parseCompanion, serializeCompanion } from '../../project/companion';
 import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { PALETTE_SIZE } from '@lewismoten/gamemaker-sandbox-engine/formats/palette';
@@ -169,6 +169,37 @@ describe('pass-through scenes with an all-black palette', () => {
     // a map only dark scenes use falls back to a usable palette, not black
     expect(p.paletteFor('card.map').source).toBe('lit.pal');
     expect(p.shownPalette('card.map')).toEqual(p.palette('lit.pal'));
+  });
+  it('do not outvote it when the black palette keeps the menu colors', () => {
+    const game = newGame('T');
+    for (const pn of ['lit.pal', 'dark.pal', 'dark.pal', 'dark.pal']) {
+      const s = newGame('T').scenes[0];
+      s.gametype = 10;
+      s.files = [pn, 'room.map', 'room.bbl'];
+      game.scenes.push(s);
+    }
+    const dark = new Uint8Array(PALETTE_SIZE);
+    // yellow, red, blue and purple for PLAYGAME's menus, and a see-through color
+    dark.set([63, 63, 0, 63, 10, 10, 10, 10, 63, 50, 10, 50], 3);
+    dark.set([63, 0, 63], 255 * 3);
+    const p = Project.fromFiles(
+      new GameFiles([
+        ['t.gam', serializeGame(game)],
+        ['dark.pal', dark],
+        ['lit.pal', pal([40, 30, 20])],
+      ]),
+    );
+    expect(isBlankPalette(dark)).toBe(true);
+    expect(p.paletteFor('room.bbl').source).toBe('lit.pal');
+    expect(p.paletteFor('room.map').source).toBe('lit.pal');
+  });
+  it('still count a palette with a few colors beyond the menu ones', () => {
+    const sparse = new Uint8Array(PALETTE_SIZE);
+    for (let i = 1; i <= 15; i++) sparse.set([4 * i, 40, 20], i * 3);
+    expect(isBlankPalette(sparse)).toBe(false);
+    expect(isBlankPalette(pal([40, 30, 20]))).toBe(false);
+    expect(isBlankPalette(new Uint8Array(PALETTE_SIZE))).toBe(true);
+    expect(isBlankPalette(dim)).toBe(false); // a dark level's palette, not a pass-through
   });
 });
 
