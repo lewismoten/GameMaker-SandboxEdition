@@ -1,7 +1,8 @@
 // File references in the editor header and the replace and delete confirmations.
 import { normalize, type GameFiles } from '../../project/files';
 import { h } from '../core/ui';
-import type { Project } from '../core/project';
+import { kindOf, KIND_LABELS, type Project } from '../core/project';
+import { groupedOrder } from './assetGroups';
 import { openInEditor, sceneUses, fileUses, embeddedFiles, partners, type FileUse } from '../core/uses';
 
 /** The line under the file's name: where it is used, each a link, or a tip when nothing uses it. */
@@ -9,7 +10,11 @@ export function usedByLine(project: Project, file: string): HTMLElement {
   const uses = fileUses(project, file);
   const line = h('p', { class: 'meta used-by', dataset: { count: String(uses.length) } });
   if (!uses.length) {
-    line.append('No known references. Open ', h('button', { class: 'used-by-link', onclick: () => openInEditor(project, project.gam) }, project.gam), '.');
+    line.append(
+      'No known references. Scenes choose their files in the ',
+      h('button', { class: 'used-by-link', title: `Open ${project.gam}`, onclick: () => openInEditor(project, project.gam) }, KIND_LABELS.gam),
+      '.',
+    );
     return line;
   }
   // a palette or sound set can be used by twenty scenes: the first few, and the rest on request,
@@ -24,13 +29,15 @@ export function usedByLine(project: Project, file: string): HTMLElement {
   return line;
 }
 
-function renderLinks<T>(line: HTMLElement, prefix: string, uses: readonly T[], link: (use: T) => HTMLElement) {
+/** `heading` names a run of links ("character blocks: "); a new run after the first follows a semicolon. */
+function renderLinks<T>(line: HTMLElement, prefix: string, uses: readonly T[], link: (use: T) => HTMLElement, heading?: (use: T, previous?: T) => string) {
   const show = (all: boolean) => {
     const shown = all || uses.length <= SHOWN + 1 ? uses : uses.slice(0, SHOWN);
     line.replaceChildren(prefix);
     shown.forEach((u, i) => {
-      if (i) line.append(', ');
-      line.append(link(u));
+      const head = heading?.(u, shown[i - 1]) ?? '';
+      if (i) line.append(head ? '; ' : ', ');
+      line.append(head, link(u));
     });
     if (shown.length < uses.length)
       line.append(
@@ -53,12 +60,23 @@ function renderLinks<T>(line: HTMLElement, prefix: string, uses: readonly T[], l
   show(false);
 }
 
-/** "Uses" for a list of files: each a link that opens it (so the breadcrumb and Back work), or nothing when none exist. */
+/**
+ * "Uses" for a list of files, grouped under what they are ("Uses background blocks: town.bbl; monsters: town.mon."),
+ * each a link that opens it (so the breadcrumb and Back work), or nothing when none exist.
+ */
 function usesLine(project: Project, files: readonly string[]): HTMLElement | null {
-  const found = [...new Set(files.map(normalize))].filter((name) => name && project.files.has(name));
+  const order = groupedOrder();
+  const rank = (f: string) => order.indexOf(kindOf(f));
+  const found = [...new Set(files.map(normalize))].filter((name) => name && project.files.has(name)).sort((a, b) => rank(a) - rank(b));
   if (!found.length) return null;
   const line = h('p', { class: 'meta used-by uses', dataset: { count: String(found.length) } });
-  renderLinks(line, 'Uses ', found, (f) => h('button', { class: 'used-by-link', title: `Open ${f}`, onclick: () => openInEditor(project, f) }, f));
+  renderLinks(
+    line,
+    'Uses ',
+    found,
+    (f) => h('button', { class: 'used-by-link', title: `Open ${f}`, onclick: () => openInEditor(project, f) }, f),
+    (f, previous) => (previous !== undefined && kindOf(previous) === kindOf(f) ? '' : `${KIND_LABELS[kindOf(f)].toLowerCase()}: `),
+  );
   return line;
 }
 

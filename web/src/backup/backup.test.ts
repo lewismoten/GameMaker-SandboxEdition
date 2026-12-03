@@ -281,6 +281,16 @@ describe('what an import touches', () => {
     expect(next.local['gm-ai-settings']).toBeDefined();
   });
 
+  it('replacing My games names the games it adds and removes, and says they skip Recently deleted', async () => {
+    const theirs = emptyWorld();
+    theirs.stores.projects.p9 = { id: 'p9', name: 'From The File', gam: 'F.GAM', updated: 1, files: { 'F.GAM': bytes(1) } };
+    const { changes } = await planImport(seeded(), await backupOf(theirs), { ...all('replace'), sections: { projects: 'replace' } });
+    expect(changes.find((c) => c.id === 'projects')?.lines).toEqual([
+      'Adds 1 game: “From The File”',
+      'Removes 1 game: “My Game”. It doesn’t go to Recently deleted',
+    ]);
+  });
+
   it('merging a browser with its own backup changes nothing', async () => {
     const { next, changes } = await planImport(seeded(), await backupOf(seeded()), all('merge'));
     const d = worldDiff(seeded(), next);
