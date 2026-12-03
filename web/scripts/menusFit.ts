@@ -9,7 +9,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from 'playwright-core';
 import { arg, launch, target } from './perfLib';
-import { forceTheme } from './forceTheme';
+import { assertTheme, forceTheme } from './forceTheme';
 import { measureMenu } from './menusFitMeasure';
 import { measureInsets, setInsets, type Insets } from './headerInsetsMeasure';
 
@@ -86,6 +86,7 @@ try {
           if (await page.getByText('Too retro').isVisible()) await page.getByText('Too retro').click({ timeout: 8000 });
           await page.waitForSelector('.topbar', { timeout: 15000 });
           await page.waitForTimeout(1500);
+          await assertTheme(page, theme);
           const problems = c.insets ? await measureInsets(page, '.topbar') : [];
           const selector = await c.open(page);
           await page.waitForTimeout(300);
