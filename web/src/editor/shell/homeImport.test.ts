@@ -8,6 +8,7 @@ import { modal, toast } from '../core/ui';
 import { Project } from '../core/project';
 import { importPicked } from './homeImport';
 import * as library from '../../imported/alreadyHave';
+import { fingerprintOf } from '../../imported/fingerprint';
 import * as chooser from './importChooser';
 import { recordImport } from '../../imported/importHistory';
 
@@ -297,7 +298,7 @@ it('lists a failed duplicate without counting it as a copy after saving the next
     expect(panel.fail).not.toHaveBeenCalled();
     expect(save).toHaveBeenCalledTimes(2);
     const summary = doc.body.children.at(-1)!;
-    expect(summary.children.find((el) => el.tag === 'p')?.children[0].textContent).toBe('Imported 1 of 2 games. They are listed under Imported.');
+    expect(summary.children.find((el) => el.tag === 'p')?.children[0].textContent).toBe('Imported 1 of 2 games. It is listed under Imported.');
     const details = summary.children.find((el) => el.tag === 'details')!;
     expect(details.children[0].children[0].textContent).toBe('Not imported (1)');
     expect(details.children[1].children[0].children[0].textContent).toBe('a.gam (Something went wrong while saving the game.)');
@@ -483,5 +484,56 @@ it('says when one game picked twice, byte for byte, was imported once', async ()
     expect(toast).toHaveBeenCalledWith('A second copy in goat-copy.zip was the same game, so only one was imported.');
   } finally {
     save.mockRestore();
+  }
+});
+
+it('says in the Imported dialog that a game already held was left out', async () => {
+  const doc = new FakeDoc();
+  vi.stubGlobal('document', doc);
+  const { modal: realModal } = await vi.importActual<typeof import('../core/ui')>('../core/ui');
+  let first = '';
+  // the chooser leaves the held game (A) unticked, as it does by default
+  const choose = vi.spyOn(chooser, 'chooseGames').mockImplementation(async (report) => {
+    first = JSON.stringify(fingerprintOf(report.games[0]));
+    return report.games.slice(1);
+  });
+  const held = vi.spyOn(library, 'alreadyHave').mockImplementation((fp) => (JSON.stringify(fp) === first ? 'existing-project' : undefined));
+  const save = vi.spyOn(Project.prototype, 'saveNow').mockResolvedValue(undefined);
+  const panel = {
+    signal: new AbortController().signal,
+    step: vi.fn(),
+    fail: vi.fn(),
+    end: vi.fn(),
+    confirmGame: vi.fn(),
+    beginSave: vi.fn(),
+    stayInLibrary: false,
+  };
+  vi.mocked(recordImport).mockClear();
+  try {
+    const files = await Promise.all(
+      ['A', 'B'].map(async (name, i) => {
+        const zip = await createZip([{ name: name + '.GAM', data: new Uint8Array(32).fill(i) }]);
+        return new File([Uint8Array.from(zip)], name + '.zip');
+      }),
+    );
+    vi.mocked(modal)
+      .mockImplementationOnce(realModal)
+      .mockImplementationOnce((title, build) => {
+        const result = realModal(title, build);
+        doc.body.children.at(-1)!.fire('cancel');
+        return result;
+      });
+    await importPicked({ openProject: vi.fn() }, files, undefined, panel);
+    expect(save).toHaveBeenCalledTimes(1);
+    const summary = doc.body.children.at(-1)!;
+    expect(summary.children.find((el) => el.tag === 'p')?.children[0].textContent).toBe(
+      'Imported 1 game. It is listed under Imported. A game you already had was left out.',
+    );
+    expect(recordImport).toHaveBeenCalledWith(expect.objectContaining({ added: 1, skipped: 1 }));
+  } finally {
+    choose.mockRestore();
+    held.mockRestore();
+    save.mockRestore();
+    vi.unstubAllGlobals();
   }
 });

@@ -279,11 +279,12 @@ async function importChosen(report: ScanReport, given: ScanFile[], onAdded?: () 
   if (!done && !failed.length) return;
   // left out as already held: found, same game as one in this browser, and not ticked
   const taken = new Set(chosen);
+  const skipped = report.games.filter((g) => !taken.has(g) && alreadyHave(fingerprintOf(g))).length;
   recordImport({
     at: Date.now(),
     source: sourcesText(report.games),
     added: done,
-    skipped: report.games.filter((g) => !taken.has(g) && alreadyHave(fingerprintOf(g))).length,
+    skipped,
     // a zip that could not be read is listed in the chooser; kept here too, once that is closed
     failed: [...unreadZips(report), ...failed],
     ...(done + failed.length < chosen.length ? { canceled: true } : {}),
@@ -295,7 +296,7 @@ async function importChosen(report: ScanReport, given: ScanFile[], onAdded?: () 
     h(
       'p',
       null,
-      `${canceled ? 'Canceled: imported' : 'Imported'} ${done === chosen.length ? games(done) : `${done} of ${games(chosen.length)}`}. They are listed under Imported.${repeats ? ` ${repeats} of them ${repeats === 1 ? 'was a game' : 'were games'} you already had, so you now hold ${repeats === 1 ? 'a second copy' : 'second copies'}.` : ''}`,
+      `${canceled ? 'Canceled: imported' : 'Imported'} ${done === chosen.length ? games(done) : `${done} of ${games(chosen.length)}`}. ${done === 1 ? 'It is' : 'They are'} listed under Imported.${repeats ? ` ${repeats} of them ${repeats === 1 ? 'was a game' : 'were games'} you already had, so you now hold ${repeats === 1 ? 'a second copy' : 'second copies'}.` : ''}${skipped ? ` ${skipped === 1 ? 'A game you already had was' : `${skipped} games you already had were`} left out.` : ''}`,
     ),
     failed.length
       ? h('details', { class: 'ic-notes' }, h('summary', null, `Not imported (${failed.length})`), h('ul', null, ...failed.map((f) => h('li', null, f))))
