@@ -143,7 +143,7 @@ export class Tour {
 
   /** A step's clip address, or none when the index says there is none. */
   private clipUrl(chapter: Chapter, step: TourStep): string | undefined {
-    return hasClip(this.clips, chapter.id, step.id) ? voiceUrl(chapter, step) : undefined;
+    return hasClip(this.clips, chapter.id, step.id, step.say) ? voiceUrl(chapter, step) : undefined;
   }
 
   async start(): Promise<void> {
