@@ -22,6 +22,7 @@ import './workspace.css';
 import './shellTouch.css';
 import { noteLastPlace, resumeLastPlace, watchLastPlace } from './lastPlace';
 import { FILE_ORDER as ORDER, ADD_KINDS as SECTIONS, FILE_KIND_HELP as KIND_HELP } from './fileKinds';
+import { groupedOrder } from './assetGroups';
 import { fileActions } from './fileActions';
 import { foldHint } from './hintFold';
 import { SHORT } from '../../edition';
@@ -549,15 +550,17 @@ export class Workspace implements AssistantHost {
       h(
         'div',
         { class: 'kind-grid' },
-        ...SECTIONS.map((k) =>
-          h(
-            'button',
-            { class: 'kind-card', onclick: () => close(k) },
-            h('span', { class: 'kind-icon' }, KIND_ICON[k]),
-            h('strong', null, KIND_LABELS[k]),
-            h('small', null, KIND_HELP[k] ?? `.${k.toUpperCase()}`),
+        ...groupedOrder()
+          .filter((k) => SECTIONS.includes(k))
+          .map((k) =>
+            h(
+              'button',
+              { class: 'kind-card', onclick: () => close(k) },
+              h('span', { class: 'kind-icon' }, KIND_ICON[k]),
+              h('strong', null, KIND_LABELS[k]),
+              h('small', null, KIND_HELP[k] ?? `.${k.toUpperCase()}`),
+            ),
           ),
-        ),
       ),
     );
     if (kind) await this.addOfKind(kind);

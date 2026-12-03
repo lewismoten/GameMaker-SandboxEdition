@@ -26,3 +26,8 @@ export function groupedKinds(): AssetGroup[] {
   const rest = FILE_ORDER.filter((k) => !named.has(k));
   return rest.length ? [...ASSET_GROUPS, { id: 'more', title: 'More files', kinds: rest }] : ASSET_GROUPS;
 }
+
+/** Every kind in the Overview's group order, so the side file list and "Add a file" read the same way. */
+export function groupedOrder(): FileKind[] {
+  return groupedKinds().flatMap((g) => g.kinds);
+}

@@ -7,7 +7,8 @@ import { rovingFocus } from '../widgets/rovingFocus';
 import { KIND_ICON } from '../widgets/thumbs';
 import { downloadButton } from './download';
 import { ADVTYPE } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
-import { FILE_ORDER as ORDER, ADD_KINDS as SECTIONS } from './fileKinds';
+import { ADD_KINDS as SECTIONS } from './fileKinds';
+import { groupedOrder } from './assetGroups';
 import { keepScroll } from './keepScroll';
 import type { OverviewTab } from './overviewLink';
 import type { FirstStepsPanel } from './firstStepsPanel';
@@ -183,7 +184,7 @@ export class WorkspaceSidebar {
       groups.set(k, [...(groups.get(k) ?? []), n]);
     }
     // Every kind of file a game can use is listed, even with nothing in it yet.
-    const sections = ORDER.filter((k) => k === 'gam' || SECTIONS.includes(k) || groups.has(k));
+    const sections = groupedOrder().filter((k) => k === 'gam' || SECTIONS.includes(k) || groups.has(k));
     const open = this.sidebar.classList.contains('open');
     clear(
       this.sidebar,
