@@ -434,6 +434,13 @@ registerEditor(['gam'], (host, owner, file) => {
       return;
     }
     const now = shownTab();
+    const ids: (typeof sideTab)[] = panelInSide() ? ['scene', 'screens', 'music'] : ['screens', 'music'];
+    const choose = (id: typeof sideTab) => {
+      sideTab = id;
+      store.set('gm-grator-tab', id);
+      view.set({ side: id });
+      renderSide();
+    };
     const tab = (id: typeof sideTab, label: string) =>
       h(
         'button',
@@ -443,11 +450,16 @@ registerEditor(['gam'], (host, owner, file) => {
           class: `grator-tab${now === id ? ' on' : ''}`,
           'aria-selected': String(now === id),
           'aria-controls': 'grator-side-body',
-          onclick: () => {
-            sideTab = id;
-            store.set('gm-grator-tab', id);
-            view.set({ side: id });
-            renderSide();
+          tabIndex: now === id ? 0 : -1,
+          onclick: () => choose(id),
+          onkeydown: (e: KeyboardEvent) => {
+            // arrow keys move between the tabs (roving focus); Home and End go to the ends
+            const i = ids.indexOf(id);
+            const to = { ArrowRight: (i + 1) % ids.length, ArrowLeft: (i + ids.length - 1) % ids.length, Home: 0, End: ids.length - 1 }[e.key];
+            if (to === undefined) return;
+            e.preventDefault();
+            choose(ids[to]);
+            document.getElementById(`grator-tab-${ids[to]}`)?.focus();
           },
         },
         label,

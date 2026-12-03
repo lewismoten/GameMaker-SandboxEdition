@@ -8,7 +8,7 @@ import { clearImportHistory, importHistory, recordText, restoreImportHistory, ty
 export async function showImportHistory(): Promise<void> {
   await modal<void>('Import history', (close) => {
     const list = importHistory();
-    const body = h('div', { class: 'ih-list' });
+    const body = h('div', { class: 'ih-list', 'data-list-area': 'imports' });
     let cleared: ImportRecord[] | undefined;
     const draw = () => {
       const now = importHistory();

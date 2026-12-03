@@ -76,6 +76,12 @@
   display: none;
 }
 
+/* a long menu scrolls by itself: its entries keep their own height (a wrapped one would
+   otherwise shrink to min-height and print over the next) */
+.pb-menu > * {
+  flex: none;
+}
+
 .pb-menu [role='menuitemradio'] {
   display: flex;
   gap: 6px;

@@ -1,6 +1,6 @@
 // Tests for the ranking in scripts/already.mjs (npm run already): more of the words wins, then the newer date.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +41,29 @@ describe('already', () => {
       const output = execFileSync(process.execPath, [script, 'cat', 'dog'], { cwd, encoding: 'utf8' });
       expect(output).toContain('both.txt [2/2, 1 line]');
       expect(output).toContain('one.txt [1/2, 1 line]');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it('reads research notes past a dangling symlink and skips node_modules', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'already-'));
+    const git = (...args) => execFileSync('git', args, { cwd });
+    try {
+      git('init', '-q');
+      writeFileSync(join(cwd, 'x.txt'), 'x\n');
+      git('add', 'x.txt');
+      git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Fixture');
+      git('update-ref', 'refs/remotes/origin/develop', 'HEAD');
+      const research = join(cwd, '.for-lewis', 'research');
+      mkdirSync(join(research, 'proto', 'copied', 'node_modules', 'pkg'), { recursive: true });
+      writeFileSync(join(research, 'proto', 'zebra-notes.md'), '# Zebra notes\n');
+      writeFileSync(join(research, 'proto', 'copied', 'node_modules', 'pkg', 'zebra.md'), '# Zebra package\n');
+      symlinkSync(join(cwd, 'missing'), join(research, 'proto', 'node_modules'));
+      const script = fileURLToPath(new URL('../../scripts/already.mjs', import.meta.url));
+      const output = execFileSync(process.execPath, [script, 'zebra'], { cwd, encoding: 'utf8' });
+      expect(output).toContain('proto/zebra-notes.md - Zebra notes');
+      expect(output).not.toContain('Zebra package');
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
