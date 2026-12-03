@@ -38,7 +38,7 @@ lives under `web/packages/*/src/`. See `docs/monorepo.md`.
 npm run format                                     # Prettier: web/, games/*.ts, code/README.md
 npm run format:check                               # checking only (part of the root npm run verify)
 npm run lint                                       # ESLint (type-aware) on web/; lint:fix fixes; lint:full skips the cache
-npx tsc --noEmit -p .                              # typecheck
+npm run typecheck                                  # typecheck: declaration preflight, then tsc with a 4 GB heap (a bare npx tsc skips both)
 npx vitest run                                     # tests
 npx vite-node ../games/<id>/build.ts               # rebuild a game's disk/
 npm run heavy -- <command...>                  # a heavy job (build, full vitest, verify:perf, check:games, walkthrough recording) in one of 2 shared slots; waits while the load is over 20; log in ~/.cache/gamemaker-heavy/log.tsv
@@ -251,7 +251,9 @@ Credit honestly, and as soon as you use anything that isn't this project's own. 
   and the original RSD files.
 
 Check NOTICE.md before adding something, keep it in step with what actually ships, and say
-in your report what credits you added.
+in your report what credits you added. Edit NOTICE.md one entry at a time: never
+search-and-replace credit text across the file (a shared phrase rewrote older credits), and
+after a merge check it for duplicated paragraphs.
 
 ## Before you finish
 
