@@ -13,6 +13,8 @@ site editor, DOS executables, or native player shells.
   that source and its game file formats, including the behavior of its CMF music
   player. The original project is at
   [gandrewstone/GameMaker](https://github.com/gandrewstone/GameMaker).
+- **Peter (Pete) Savage** wrote Game-Maker's Sound Blaster voice-file routines
+  (`code/GM/SOUNDC.C`), which the VOC reader in `src/formats/voc.ts` follows.
 - **Game-Maker: Sandbox Edition** is Lewis Moten's fork. Its TypeScript web port
   was written with Claude Opus 5.5 (Anthropic), directed and reviewed by Lewis.
   This npm package was extracted and documented with OpenAI Codex (GPT-6) in
