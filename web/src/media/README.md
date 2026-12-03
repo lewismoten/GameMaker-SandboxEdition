@@ -23,6 +23,6 @@ The desk's capture card (`desk/pc/capture.ts`) takes screenshots and
 recordings of the PC's screen with `screenCapture.ts` and the live recorder; every download is
 saved with `editor/core/ui.ts` `download`.
 
-`wav.test.ts` checks malformed RIFF chunk lengths with the reusable mutations in
-`web/test/malformedCases.ts`. Its minimized real-source regression is documented
-in `test-fixtures/README.md`; valid PCM samples still round-trip unchanged.
+`web/test/malformedReaders.test.ts` gives `parseWav` cut, bit-flipped and padded
+copies of a real WAV (mutations from `web/test/malformedCases.ts`); each must return or fail
+with a plain error, and the untouched WAV still reads.

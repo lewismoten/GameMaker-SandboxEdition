@@ -34,5 +34,6 @@ The bot itself and the dialog are the editor's (`editor/check/walk/`, `editor/wi
 All `editor/` paths above are relative to `web/src/`, not this folder. Playback uses a private
 clock and seeded random numbers; this is web-engine replay, not execution of the DOS player.
 
-`malformedKeys.test.ts` covers truncated and oversized key deltas; the minimized
-unterminated stream is documented in `test-fixtures/README.md`.
+`web/test/malformedReaders.test.ts` covers truncated and oversized key deltas in `decodeKeys`,
+with the minimized unterminated delta (one `0x80` byte, which once looped forever) as a
+hand-made case.

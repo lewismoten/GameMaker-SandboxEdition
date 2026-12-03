@@ -20,7 +20,7 @@ the game offline in a window of its own, on x86_64 and aarch64 PCs. The players'
   the saved games too. Both honor `$XDG_DATA_HOME`; neither needs root.
 - `README.txt`: how to play, the packages, and where the saves are.
 
-The .tar.gz is written in JavaScript (`web/src/export/tar.ts`, POSIX ustar, so the programs
+The .tar.gz is written in JavaScript (`web/packages/tools/src/kit/tar.ts`, POSIX ustar, so the programs
 and scripts keep their executable bit) by `web/src/export/linuxApp.ts`. No AppImage: it
 would need a squashfs image and the AppImage runtime, and bundling WebKitGTK would make every
 game well over 100 MB.
