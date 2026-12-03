@@ -446,6 +446,13 @@ dialog.modal .sv-inf {
     border-right: 0;
     border-bottom: 1px solid var(--border);
     padding: 0 0 6px;
+    /* a shade at an edge with more chips past it: the panel-colored covers scroll with the chips and hide the
+       shade once that end is reached (touch screens show no scrollbar) */
+    background:
+      linear-gradient(to right, var(--panel) 40%, transparent) left / 28px 100% no-repeat local,
+      linear-gradient(to left, var(--panel) 40%, transparent) right / 28px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--text) 35%, transparent), transparent) left / 16px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--text) 35%, transparent), transparent) right / 16px 100% no-repeat scroll;
   }
   .sv-nav-head {
     display: none;
