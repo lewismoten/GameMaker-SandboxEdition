@@ -14,6 +14,7 @@ import { h, modal, toast, confirmDialog } from '../core/ui';
 import { Project } from '../core/project';
 import { isReadOnlyError, makeReadOnly, restoreFiles } from '../core/readOnly';
 import { isStarterGame } from '../../project/starter';
+import { catalogDownloadable } from '../../export/downloadable';
 import { GameFiles, loadGameList, loadHostedGame, isSandboxGame, type CatalogEntry } from '../../project/files';
 import { isBizarreGame } from '../../project/bizarre';
 import { isSpecialGame } from '../../project/special';
@@ -123,10 +124,14 @@ async function copyAndSwitch(r: Released, again = false): Promise<boolean> {
   return true;
 }
 
-/** Someone else's shareware opened to look inside: no Download either, as its card has none (export/downloadable.ts). */
+/**
+ * A game opened to look inside whose catalog card has no Download (export/downloadable.ts): no
+ * Download here either. That is someone else's shareware and gameware (A-J Games, GameLynk, KD
+ * Software) and the Starters. Edit a copy is unchanged, and a copy can be downloaded.
+ */
 export function isPlayOnlyProject(project: Project): boolean {
   const r = released.get(project);
-  return !!r && isPlayOnly(r.entry);
+  return !!r && !catalogDownloadable(r.entry);
 }
 
 /** The bar over a look-only game's editor: what it is, and a copy (or, for shareware, its notice). */

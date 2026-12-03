@@ -202,7 +202,7 @@ export function overviewTools(project: Project, host: ToolsHost): { el: HTMLElem
   cards.push(
     card('play', 'Play the game', null, 'From the title screen', 'Plays the whole game as a player would; Esc or Stop comes back.', 'Play Game', host.play),
   );
-  // someone else's shareware has no download (released.ts)
+  // a game whose card has no Download has none here either (released.ts)
   if (host.download)
     cards.push(
       card(
