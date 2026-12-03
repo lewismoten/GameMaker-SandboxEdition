@@ -37,6 +37,12 @@ describe('zip', () => {
     await expect(readZip(zip)).rejects.toThrow(/truncated ZIP archive comment/i);
   });
 
+  it('says a zip cut short before its list of files is cut short', async () => {
+    const zip = await createZip([{ name: 'LEVEL.GAM', data: new Uint8Array(200).fill(7) }]);
+    expect(() => listZip(zip.subarray(0, 100))).toThrow('The ZIP file is cut short: its list of files is missing.');
+    expect(() => listZip(new Uint8Array(100))).toThrow('Not a ZIP file');
+  });
+
   it('computes CRC-32', () => {
     expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
   });
