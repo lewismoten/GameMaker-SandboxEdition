@@ -195,13 +195,11 @@ async function main(): Promise<number> {
         await page.locator('[aria-label="The 1994 desk"] [aria-label^="In The Year 2000"][aria-label$=" box"]').first().click({ timeout: 5000 });
         await page.waitForTimeout(1500);
         await page
-          .locator('.box-list-item', { hasText: /Wrong-Number Die/ })
+          .locator('.box-list-item', { hasText: /wrong-number die \(fold your own\)/i })
           .first()
           .click({ timeout: 8000 });
-        await page
-          .getByRole('button', { name: /Watch it fold in 3D/ })
-          .first()
-          .click({ timeout: 15_000 });
+        // The die opens on its fold viewer (balloonCubeFoldView.ts); play the folds.
+        await page.locator('.bcf .bcf-play').first().click({ timeout: 15_000 });
         await page.waitForTimeout(2500);
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);
