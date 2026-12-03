@@ -51,6 +51,8 @@ export function renderNav(p: Panel, nav: HTMLElement): void {
     item('backups', 'Backups', p.backups.length ? `${p.backups.length} · last ${new Date(p.backups[0].when).toLocaleDateString('en-US')}` : 'None yet'),
     heartNote(p),
   );
+  // a phone's row of chips scrolls sideways: keep the part chosen in its middle, so a chip on each side shows there is more (High scores opens first, past slot 10)
+  nav.querySelector('.sv-nav-item.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
 /** The game's tin heart, once found (or still to find, in a game that hides one): kept with its saves. */

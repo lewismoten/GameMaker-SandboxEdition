@@ -151,10 +151,13 @@ async function choose(): Promise<
 /** Why there is no game to play, with a way back to the games. */
 function explain(text: string): void {
   const say = Object.assign(document.createElement('h1'), { textContent: `${text} ` });
-  say.setAttribute('role', 'alert'); // read out when it replaces "Loading…"
   say.style.font = '18px system-ui';
   say.append(Object.assign(document.createElement('a'), { href: './', textContent: 'See all the games →', style: 'color:#ffd400' }));
-  root.replaceChildren(say);
+  // the alert wraps the heading, so it is read out when it replaces "Loading…" and stays the page's h1
+  const alert = document.createElement('div');
+  alert.setAttribute('role', 'alert');
+  alert.append(say);
+  root.replaceChildren(alert);
   root.style.padding = '24px';
   root.style.boxSizing = 'border-box';
 }
