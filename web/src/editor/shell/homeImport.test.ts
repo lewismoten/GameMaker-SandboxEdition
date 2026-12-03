@@ -421,9 +421,9 @@ it('keeps a file that is not a ZIP in Import history once No game found is close
     end: vi.fn(),
   };
   vi.mocked(recordImport).mockClear();
-  await importPicked({ openProject: vi.fn() }, [new File(['PK\x03\x04 not really a zip'], 'garbage.zip')], undefined, panel);
+  await importPicked({ openProject: vi.fn() }, [new File(['not really a zip at all'], 'garbage.zip')], undefined, panel);
   expect(modal).toHaveBeenCalledWith('No game found', expect.any(Function));
-  expect(recordImport).toHaveBeenCalledWith(expect.objectContaining({ source: 'garbage.zip', added: 0, failed: ['garbage.zip: Not a ZIP file'] }));
+  expect(recordImport).toHaveBeenCalledWith(expect.objectContaining({ source: 'garbage.zip', added: 0, failed: ['garbage.zip: It is not a zip file.'] }));
 });
 
 it('lists one game picked beside a broken zip, and keeps the broken zip in Import history', async () => {
@@ -442,16 +442,16 @@ it('lists one game picked beside a broken zip, and keeps the broken zip in Impor
   vi.mocked(recordImport).mockClear();
   try {
     const game = new File([Uint8Array.from(await createZip([{ name: 'A.GAM', data: new Uint8Array(32) }]))], 'a.zip');
-    await importPicked(nav, [game, new File(['PK\x03\x04 not really a zip'], 'garbage.zip')], undefined, panel);
+    await importPicked(nav, [game, new File(['not really a zip at all'], 'garbage.zip')], undefined, panel);
     // not opened straight away, so the broken zip is said rather than dropped
     expect(choose).toHaveBeenCalledWith(
-      expect.objectContaining({ badZips: [{ path: 'garbage.zip', error: 'Not a ZIP file' }] }),
+      expect.objectContaining({ badZips: [{ path: 'garbage.zip', error: 'It is not a zip file.' }] }),
       expect.anything(),
       expect.anything(),
       expect.anything(),
     );
     expect(nav.openProject).not.toHaveBeenCalled();
-    expect(recordImport).toHaveBeenCalledWith(expect.objectContaining({ added: 1, failed: ['garbage.zip: Not a ZIP file'] }));
+    expect(recordImport).toHaveBeenCalledWith(expect.objectContaining({ added: 1, failed: ['garbage.zip: It is not a zip file.'] }));
   } finally {
     choose.mockRestore();
     run.mockRestore();

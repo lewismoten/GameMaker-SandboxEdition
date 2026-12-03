@@ -367,7 +367,7 @@ async function importGiven(nav: HomeNav, given: ScanFile[], list: File[], source
   return nothingFound(report, source);
 }
 
-/** Zips that could not be read, one line each: "games/old.zip: Not a ZIP file". */
+/** Zips that could not be read, one line each: "games/old.zip: It is not a zip file.". */
 const unreadZips = (r: ScanReport): string[] => r.badZips.map((z) => `${z.path}: ${z.error}`);
 
 /** Says no game was found; what could not be read (a damaged zip, colliding names) is kept in Import history too. */
