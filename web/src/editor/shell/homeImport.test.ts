@@ -409,3 +409,51 @@ it('says an HTML file with no game in it could not be imported, and keeps it in 
   expect(recordImport).toHaveBeenCalledWith(expect.objectContaining({ source: 'page.html', added: 0, failed: [reason] }));
   expect(nav.openProject).not.toHaveBeenCalled();
 });
+
+it('keeps a file that is not a ZIP in Import history once No game found is closed', async () => {
+  const panel = {
+    confirmGame: vi.fn(),
+    beginSave: vi.fn(),
+    stayInLibrary: false,
+    signal: new AbortController().signal,
+    step: vi.fn(),
+    fail: vi.fn(),
+    end: vi.fn(),
+  };
+  vi.mocked(recordImport).mockClear();
+  await importPicked({ openProject: vi.fn() }, [new File(['PK\x03\x04 not really a zip'], 'garbage.zip')], undefined, panel);
+  expect(modal).toHaveBeenCalledWith('No game found', expect.any(Function));
+  expect(recordImport).toHaveBeenCalledWith(expect.objectContaining({ source: 'garbage.zip', added: 0, failed: ['garbage.zip: Not a ZIP file'] }));
+});
+
+it('lists one game picked beside a broken zip, and keeps the broken zip in Import history', async () => {
+  const choose = vi.spyOn(chooser, 'chooseGames').mockImplementation(async (report) => report.games);
+  const run = vi.spyOn(chooser, 'importWithProgress').mockResolvedValue({ done: 1, failed: [] });
+  const nav = { openProject: vi.fn() };
+  const panel = {
+    confirmGame: vi.fn(),
+    beginSave: vi.fn(),
+    stayInLibrary: false,
+    signal: new AbortController().signal,
+    step: vi.fn(),
+    fail: vi.fn(),
+    end: vi.fn(),
+  };
+  vi.mocked(recordImport).mockClear();
+  try {
+    const game = new File([Uint8Array.from(await createZip([{ name: 'A.GAM', data: new Uint8Array(32) }]))], 'a.zip');
+    await importPicked(nav, [game, new File(['PK\x03\x04 not really a zip'], 'garbage.zip')], undefined, panel);
+    // not opened straight away, so the broken zip is said rather than dropped
+    expect(choose).toHaveBeenCalledWith(
+      expect.objectContaining({ badZips: [{ path: 'garbage.zip', error: 'Not a ZIP file' }] }),
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(nav.openProject).not.toHaveBeenCalled();
+    expect(recordImport).toHaveBeenCalledWith(expect.objectContaining({ added: 1, failed: ['garbage.zip: Not a ZIP file'] }));
+  } finally {
+    choose.mockRestore();
+    run.mockRestore();
+  }
+});

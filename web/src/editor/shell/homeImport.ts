@@ -273,7 +273,8 @@ async function importChosen(report: ScanReport, given: ScanFile[], onAdded?: () 
     source: sourcesText(report.games),
     added: done,
     skipped: report.games.filter((g) => !taken.has(g) && alreadyHave(fingerprintOf(g))).length,
-    failed,
+    // a zip that could not be read is listed in the chooser; kept here too, once that is closed
+    failed: [...unreadZips(report), ...failed],
     ...(done + failed.length < chosen.length ? { canceled: true } : {}),
   });
   const games = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`;
@@ -303,7 +304,7 @@ async function importChosen(report: ScanReport, given: ScanFile[], onAdded?: () 
  * (importScan.ts). One game opens as it always has; several are listed to pick from; files
  * with no game make a new one around them, and zips with no game say so.
  */
-async function importGiven(nav: HomeNav, given: ScanFile[], list: File[], onAdded?: () => void, panel?: ImportPanel): Promise<void> {
+async function importGiven(nav: HomeNav, given: ScanFile[], list: File[], source: string, onAdded?: () => void, panel?: ImportPanel): Promise<void> {
   if (!given.length) return panel?.end();
   // A page made by "Export as one web page" carries the whole game inside it.
   if (list.some((f) => /\.html?$/i.test(f.name))) {
@@ -335,8 +336,9 @@ async function importGiven(nav: HomeNav, given: ScanFile[], list: File[], onAdde
   panel?.signal.throwIfAborted();
   if (!report) return panel?.end();
   // one game opens as it always has, unless it is already held or was removed before: then it is listed, unticked, to say so
+  // (and listed too beside a zip that could not be read, so that is said rather than dropped)
   const one = report.games.length === 1 && report.games[0];
-  if (one && !report.looseErrors?.length && !removedMatch(fingerprintOf(one)) && !alreadyHave(fingerprintOf(one))) {
+  if (one && !report.looseErrors?.length && !report.badZips.length && !removedMatch(fingerprintOf(one)) && !alreadyHave(fingerprintOf(one))) {
     panel?.confirmGame();
     const read = await new GameReader(given).read(one, (done, total, path) => panel?.step('Extracting', path.split('/').pop(), done, total), panel?.signal);
     return importFiles(nav, read, originOf(one), one.missing, panel, onAdded);
@@ -347,8 +349,7 @@ async function importGiven(nav: HomeNav, given: ScanFile[], list: File[], onAdde
   }
   if (report.looseErrors?.length) {
     panel?.end();
-    await chooser.showNothingFound(report);
-    return;
+    return nothingFound(report, source);
   }
   // no .gam anywhere: loose files (no zips) still make a new game around them, as they always have
   const files = await gameFromFiles(report.loose, undefined, panel?.signal);
@@ -363,6 +364,16 @@ async function importGiven(nav: HomeNav, given: ScanFile[], list: File[], onAdde
     );
   panel?.signal.throwIfAborted();
   panel?.end();
+  return nothingFound(report, source);
+}
+
+/** Zips that could not be read, one line each: "games/old.zip: Not a ZIP file". */
+const unreadZips = (r: ScanReport): string[] => r.badZips.map((z) => `${z.path}: ${z.error}`);
+
+/** Says no game was found; what could not be read (a damaged zip, colliding names) is kept in Import history too. */
+async function nothingFound(report: ScanReport, source: string): Promise<void> {
+  const reasons = [...unreadZips(report), ...(report.looseErrors ?? [])];
+  if (reasons.length) recordFailure(source, ...reasons);
   await chooser.showNothingFound(report);
 }
 
@@ -378,15 +389,16 @@ export async function importPicked(nav: HomeNav, list: File[], onAdded?: () => v
       nav,
       list.map((f) => scanFile(f)),
       list,
+      label,
       onAdded,
       panel,
     ),
   );
 }
 
-/** A failed import, kept in Import history so it can still be read after its panel or toast is gone. */
-function recordFailure(source: string, reason: string): void {
-  recordImport({ at: Date.now(), source, added: 0, skipped: 0, failed: [reason] });
+/** A failed import, kept in Import history so it can still be read after its panel, dialog or toast is gone. */
+function recordFailure(source: string, ...reasons: string[]): void {
+  recordImport({ at: Date.now(), source, added: 0, skipped: 0, failed: reasons });
 }
 
 /** Ends the panel when the import does: a failure is shown in it (and kept in Import history), and Cancel is not one. */
@@ -429,6 +441,6 @@ export async function importDropped(nav: HomeNav, entries: FileSystemEntry[], fi
     };
     if (entries.length) for (const e of entries) await walk(e);
     else for (const f of files) (collected.push(f), given.push(scanFile(f)));
-    await importGiven(nav, given, collected, onAdded, shown);
+    await importGiven(nav, given, collected, label, onAdded, shown);
   }
 }
