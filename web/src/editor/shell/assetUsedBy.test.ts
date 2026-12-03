@@ -114,3 +114,57 @@ it('names each owning GAM in confirmations and header buttons for identical scen
     await browser.close();
   }
 });
+
+it('warns before a rename only about the references it leaves on the old name', async () => {
+  const script = await build({
+    stdin: {
+      resolveDir: 'src/editor/shell',
+      contents: `
+        import { GameFiles } from '../../project/files';
+        import { Project } from '../core/project';
+        import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+        import { renameMessage } from './usedBy';
+        const game = newGame();
+        game.scenes[0].desc = 'Start';
+        game.scenes[0].files[0] = 'pic.gif';
+        const snd = new Uint8Array(30 * 36 * 2 + 30 * 9);
+        snd.set(new TextEncoder().encode('bell'), 30 * 36 * 2);
+        const files = new GameFiles([
+          ['main.gam', serializeGame(game)],
+          ['second.gam', serializeGame(game)],
+          ['pic.gif', new Uint8Array()],
+          ['star.snd', snd],
+          ['bell.voc', new Uint8Array()],
+          ['lone.gif', new Uint8Array()],
+        ]);
+        const single = new Project('test', 'One game', 'main.gam', new GameFiles([['main.gam', serializeGame(game)], ['pic.gif', new Uint8Array()]]));
+        const two = new Project('test', 'Two games', 'main.gam', files);
+        window.messages = [
+          renameMessage(single, 'pic.gif', 'art.gif'),
+          renameMessage(two, 'pic.gif', 'art.gif'),
+          renameMessage(two, 'bell.voc', 'chime.voc'),
+          renameMessage(two, 'lone.gif', 'solo.gif'),
+        ];
+      `,
+    },
+    loader: { '.css': 'empty' },
+    bundle: true,
+    format: 'esm',
+    write: false,
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.addScriptTag({ type: 'module', content: script.outputFiles[0].text });
+    const [single, otherGame, soundSet, unused] = await page.evaluate<string[]>('window.messages');
+    expect(single).toBe('');
+    expect(otherGame).toContain('second.gam · Start · title graphic');
+    expect(otherGame).not.toContain('main.gam ·');
+    expect(soundSet).toBe(
+      'Rename bell.voc to chime.voc? Scenes in main.gam will use the new name, but these still name bell.voc and will not find it: sound set star.snd.',
+    );
+    expect(unused).toBe('');
+  } finally {
+    await browser.close();
+  }
+});

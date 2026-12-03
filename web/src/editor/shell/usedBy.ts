@@ -176,3 +176,19 @@ export function deleteMessage(project: Project, file: string): string {
   const list = ownerList(project, file, 'it goes missing');
   return list ? `Delete ${file}? It is still used by: ${list}` : `Delete ${file}? No known references.`;
 }
+
+/**
+ * Rename rewrites only this game's scene slots; anything else that names the file (a sound set, slide show,
+ * backdrop, Scene Maker source, another game, a saved preview palette) keeps the old name. Empty when nothing would.
+ */
+export function renameMessage(project: Project, file: string, name: string): string {
+  const gam = normalize(project.gam);
+  const left = fileUses(project, file).filter((use) => use.scene === undefined || normalize(use.file) !== gam);
+  if (!left.length) return '';
+  const shown = left
+    .slice(0, 6)
+    .map((use) => use.text)
+    .join('; ');
+  const more = left.length > 6 ? ` and ${left.length - 6} more` : '';
+  return `Rename ${file} to ${name}? Scenes in ${project.gam} will use the new name, but these still name ${file} and will not find it: ${shown}${more}.`;
+}

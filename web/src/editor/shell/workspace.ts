@@ -27,7 +27,7 @@ import { fileActions } from './fileActions';
 import { foldHint } from './hintFold';
 import { SHORT } from '../../edition';
 import { noteOpened, quickOpen } from './quickOpen';
-import { deleteMessage } from './usedBy';
+import { deleteMessage, renameMessage } from './usedBy';
 import { viewChanged } from './viewSync';
 import { firstStepsState, notePlayed } from './firstSteps';
 import type { FirstStepsPanel } from './firstStepsPanel';
@@ -600,6 +600,8 @@ export class Workspace implements AssistantHost {
     const name = await this.askName(`Rename ${file}`, file, ext);
     if (!name) return;
     const p = this.project;
+    const left = renameMessage(p, file, name);
+    if (left && !(await confirmDialog('Rename file', left, 'Rename'))) return;
     p.files.set(name, p.files.get(file)!);
     p.files.delete(file);
     p.renameExtras(file, name);
