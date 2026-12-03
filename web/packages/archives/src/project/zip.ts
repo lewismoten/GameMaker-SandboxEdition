@@ -245,7 +245,8 @@ export function listZip(bytes: Uint8Array, limits: ZipLimits = DEFAULT_ZIP_LIMIT
       damage ??= error;
     }
   }
-  throw damage ?? new Error('Not a ZIP file');
+  // a zip's local headers with no end record: the download stopped, or the file was cut short
+  throw damage ?? new Error(isZip(bytes) ? 'The ZIP file is cut short: its list of files is missing.' : 'Not a ZIP file');
 }
 
 class DirectoryError extends Error {}
