@@ -30,7 +30,7 @@ import { deleteMessage } from './usedBy';
 import { viewChanged } from './viewSync';
 import { firstStepsState, notePlayed } from './firstSteps';
 import type { FirstStepsPanel } from './firstStepsPanel';
-import { readOnlyBar } from './released';
+import { isPlayOnlyProject, readOnlyBar } from './released';
 import { saveNote } from './saveNote';
 import { crumbs } from './crumbs';
 import { fileRefs } from './refsFold';
@@ -61,6 +61,10 @@ export class Workspace implements AssistantHost {
   private get looking(): boolean {
     return !!this.project.readOnly;
   }
+  /** Someone else's shareware, look only: nothing of it is offered for download (released.ts). */
+  private get playOnly(): boolean {
+    return isPlayOnlyProject(this.project);
+  }
 
   constructor(root: HTMLElement, project: Project, file?: string) {
     this.project = project;
@@ -77,7 +81,7 @@ export class Workspace implements AssistantHost {
       playButton: () => this.playButton(),
       newFile: () => this.newFile(),
       addFiles: () => this.addFiles(),
-      chooseDownload: () => this.chooseDownload(),
+      chooseDownload: isPlayOnlyProject(project) ? undefined : () => this.chooseDownload(),
       openAssets: (kind) => this.openAssets(kind),
       addOfKind: (kind) => this.addOfKind(kind),
       open: (file) => this.open(file),
@@ -300,7 +304,7 @@ export class Workspace implements AssistantHost {
           open: (file) => this.open(file),
           add: (k) => void this.addOfKind(k),
           play: () => this.play('title'),
-          download: () => void this.chooseDownload(),
+          download: this.playOnly ? undefined : () => void this.chooseDownload(),
           firstSteps: () => (this.firstSteps ? () => this.firstSteps?.toggle(true) : undefined),
           tabChanged: (next) => {
             if (!this.assetView || this.assetView.tab === next) return;
@@ -405,11 +409,15 @@ export class Workspace implements AssistantHost {
             { label: 'Assistant', title: 'Assistant', phone: true, run: () => void import('../../assistant/chat/panel').then((m) => m.toggleChat()) },
             ...(isGam || !changes ? [] : [{ label: 'Rename', run: () => void this.rename(file) }]),
             ...(changes ? [{ label: 'Duplicate', run: () => void this.duplicate(file) }] : []),
-            {
-              label: 'Download file',
-              run: () => download(file.toUpperCase(), this.project.files.get(file)!),
-              title: `Save ${file.toUpperCase()} to your computer`,
-            },
+            ...(this.playOnly
+              ? []
+              : [
+                  {
+                    label: 'Download file',
+                    run: () => download(file.toUpperCase(), this.project.files.get(file)!),
+                    title: `Save ${file.toUpperCase()} to your computer`,
+                  },
+                ]),
             ...(isGam || !changes ? [] : [{ label: 'Delete', run: () => void this.remove(file), danger: true }]),
           ]),
         ),
@@ -619,6 +627,7 @@ export class Workspace implements AssistantHost {
 
   /** The Download chooser (download.ts) for this game, as it is now. */
   private chooseDownload(): Promise<void> {
+    if (this.playOnly) return Promise.resolve();
     const title = gameTitle(this.project.game()) || this.project.name;
     return chooseDownload({
       title,

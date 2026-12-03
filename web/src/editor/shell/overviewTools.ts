@@ -20,7 +20,7 @@ import { diskStatus, floppyFor, openOptimize } from '../disk/diskCard';
 interface ToolsHost {
   open: (file: string) => void;
   play: () => void;
-  download: () => void;
+  download?: () => void;
   firstSteps: () => (() => void) | undefined;
 }
 
@@ -201,16 +201,20 @@ export function overviewTools(project: Project, host: ToolsHost): { el: HTMLElem
 
   cards.push(
     card('play', 'Play the game', null, 'From the title screen', 'Plays the whole game as a player would; Esc or Stop comes back.', 'Play Game', host.play),
-    card(
-      'download',
-      'Download',
-      null,
-      'Windows, Mac, Linux, DOS, or one web page',
-      'Packs the game to share or play elsewhere. The DOS files are exactly what the game saves.',
-      'Choose a download…',
-      host.download,
-    ),
   );
+  // someone else's shareware has no download (released.ts)
+  if (host.download)
+    cards.push(
+      card(
+        'download',
+        'Download',
+        null,
+        'Windows, Mac, Linux, DOS, or one web page',
+        'Packs the game to share or play elsewhere. The DOS files are exactly what the game saves.',
+        'Choose a download…',
+        host.download,
+      ),
+    );
 
   const el = h(
     'div',

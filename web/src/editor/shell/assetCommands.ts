@@ -8,6 +8,7 @@ import { deleteMessage, replaceMessage } from './usedBy';
 import { assetNames, primaryAsset, readAsset, sameAssetType, writeAsset, type AssetFile } from './assetFiles';
 import { copiedAsset, copyAsset } from './assetClipboard';
 import type { AssetAction } from './assetMenu';
+import { isPlayOnlyProject } from './released';
 
 export function assetCommands(project: Project, open: (file: string) => void) {
   const locked = () => !!project.readOnly;
@@ -127,13 +128,18 @@ export function assetCommands(project: Project, open: (file: string) => void) {
       },
       { label: 'Paste to replace…', run: () => void replace(file), disabled: readonly || !asset || !sameAssetType(asset.name, file) },
       { label: 'Delete…', run: () => void remove(file), disabled: readonly || primaryAsset(project, file), danger: true },
-      {
-        label: 'Download',
-        run: () => {
-          const bytes = project.files.get(file);
-          if (bytes) download(file.toUpperCase(), bytes);
-        },
-      },
+      // someone else's shareware has no download (released.ts)
+      ...(isPlayOnlyProject(project)
+        ? []
+        : [
+            {
+              label: 'Download',
+              run: () => {
+                const bytes = project.files.get(file);
+                if (bytes) download(file.toUpperCase(), bytes);
+              },
+            },
+          ]),
     ];
   }
   return { actions, duplicate, paste, copyHere, importFiles };

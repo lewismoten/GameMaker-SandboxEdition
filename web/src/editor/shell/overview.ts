@@ -19,7 +19,8 @@ interface OverviewHost {
   add: (kind: FileKind) => void;
   /** Play Game, Download and the First steps panel (when this game has it), for the Tools tab. */
   play: () => void;
-  download: () => void;
+  /** Absent for someone else's shareware, which has no download (released.ts). */
+  download?: () => void;
   firstSteps: () => (() => void) | undefined;
   /** A tab was chosen: the address follows. */
   tabChanged: (tab: OverviewTab) => void;
