@@ -129,13 +129,19 @@ export const projects: Section<ProjectsPayload> = {
   },
   describe(mine, next) {
     const ids = Object.keys(next.projects);
-    const added = ids.filter((id) => !(id in mine.projects)).length;
-    const changed = ids.filter((id) => id in mine.projects && !same(mine.projects[id], next.projects[id])).length;
-    const removed = Object.keys(mine.projects).filter((id) => !(id in next.projects)).length;
+    const added = ids.filter((id) => !(id in mine.projects));
+    const changed = ids.filter((id) => id in mine.projects && !same(mine.projects[id], next.projects[id]));
+    const removed = Object.keys(mine.projects).filter((id) => !(id in next.projects));
+    /** "2 games: “A”, “B”" (the first three named, then how many more). */
+    const named = (list: string[], from: Record<string, ProjectRow>) => {
+      const names = list.slice(0, 3).map((id) => `“${from[id]?.name ?? id}”`);
+      if (list.length > 3) names.push(`${list.length - 3} more`);
+      return `${plural(list.length, this.unit)}: ${names.join(', ')}`;
+    };
     const out: string[] = [];
-    if (added) out.push(`Adds ${plural(added, this.unit)}`);
-    if (changed) out.push(`Replaces ${plural(changed, this.unit)}`);
-    if (removed) out.push(`Removes ${plural(removed, this.unit)}`);
+    if (added.length) out.push(`Adds ${named(added, next.projects)}`);
+    if (changed.length) out.push(`Replaces ${named(changed, mine.projects)}`);
+    if (removed.length) out.push(`Removes ${named(removed, mine.projects)}. ${removed.length === 1 ? 'It doesn’t' : 'They don’t'} go to Recently deleted`);
     return out;
   },
 };
