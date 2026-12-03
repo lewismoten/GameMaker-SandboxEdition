@@ -145,3 +145,12 @@ Selective VOC spectral measurements and the Hann-windowed sinc rate reducer (`sr
 OpenAI Codex fixed and tested Starter card overflow detection.
 
 OpenAI Codex (gpt-6.1-sol) completed the mesh runtime entries and wrote the runtime and packed-package regression checks.
+
+Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten, wrote most of the level generator
+(`kit/levelGen`), the lossless mesh and 3MF packs (`pack/*`), the shading kit's `rampShift`
+and row dithering, and the bot event log (`kit/eventLog`), and moved `kit/laserNest` and
+`kit/mumble` into this toolkit. OpenAI Codex (GPT-6.2 Astra), directly and through Hermes
+Agent, directed by Lewis Moten, fixed trinket build validation, cleanup and case-only ID
+changes, and compact sign margins.
+Hermes Agent running OpenAI Codex GPT-6.1 Terra kept generated jumps inside known map
+boundaries under his direction.
