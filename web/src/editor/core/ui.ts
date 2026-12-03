@@ -75,6 +75,16 @@ function noticesIn(parent: Element): HTMLElement {
   }
   return host;
 }
+/**
+ * Which transient toasts (oldest first) make way for the newest: all but the newest `keep`, except
+ * that the newest error stays until its own time is up, so a following "Added 2 files." or "Saved."
+ * can't wipe the reason something failed (a phone otherwise shows only one).
+ */
+export function crowdedOut(kinds: readonly ('info' | 'error')[], keep: number): number[] {
+  const lastError = kinds.lastIndexOf('error');
+  return kinds.map((_, i) => i).filter((i) => i < kinds.length - keep && i !== lastError);
+}
+
 /** Shows a message for a while. */
 export function toast(message: string, kind: 'info' | 'error' = 'info', opts: { repeat?: boolean } = {}): void {
   // An action may close its dialog immediately after toast(); choose the surviving destination after that action.
@@ -112,10 +122,11 @@ export function notice(message: string, kind: 'info' | 'error' = 'info', opts: {
     t.remove();
   };
   recent.set(key, { at: now, el: t, close: remove });
-  // never a tall pile over the page: the newest three stay, on a phone only the newest
+  // never a tall pile over the page: the newest three stay, on a phone only the newest (plus the newest error)
   const keep = window.matchMedia('(max-width: 430px)').matches ? 1 : 3;
-  const transient = [...toastHost.querySelectorAll('.toast[data-persistent="false"]')];
-  for (const old of transient.slice(0, -keep)) old.remove();
+  const transient = [...toastHost.querySelectorAll<HTMLElement>('.toast[data-persistent="false"]')];
+  const kinds = transient.map((el) => (el.classList.contains('error') ? 'error' : 'info'));
+  for (const old of crowdedOut(kinds, keep)) transient[old].remove();
   const start = () => {
     stop();
     if (!opts.persistent) timer = window.setTimeout(remove, toastMs(message, kind));
