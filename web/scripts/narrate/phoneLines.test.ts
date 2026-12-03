@@ -71,7 +71,7 @@ describe('the phone’s recorded lines', () => {
       const text = billSentence(amount);
       expect(castOf(text), amount).toBe('giant');
       expect(cents, amount).toBeLessThan(10000);
-      for (const c of clipsFor(text, text)!) expect(have.has(c), `${amount}: ${c}`);
+      for (const c of clipsFor(text, text)!) expect(have.has(c), `${amount}: ${c}`).toBe(true);
     }
   });
 
