@@ -104,21 +104,21 @@ export function depsFromLock(lock: Lockfile): { deps: Dep[]; platformBuilds: Dep
   }
   // one row per name and version: npm nests a copy under each parent it can't hoist for
   const byKey = new Map<string, Dep>();
-  const platformBuilds: DepsFile['platformBuilds'] = [];
+  const platformBuilds = new Map<string, DepsFile['platformBuilds'][number]>();
   for (const [path, installed] of Object.entries(lock.packages)) {
     if (!path.includes('node_modules/')) continue;
     if (installed.link && installed.resolved === workspace) continue;
     const p = installed.link && installed.resolved ? lock.packages[installed.resolved] : installed;
     const name = nameOf(path);
     const license = p.license ?? 'not stated';
+    const version = p.version ?? '';
+    const key = `${name}@${version}`;
     if (isPlatformBuild(p)) {
-      platformBuilds.push({ name, version: p.version ?? '', license });
+      if (!platformBuilds.has(key)) platformBuilds.set(key, { name, version, license });
       continue;
     }
     const isDirect = path === `node_modules/${name}` && direct.includes(name);
-    const version = p.version ?? '';
     const users = isDirect ? [] : [...(usedBy.get(path) ?? [])];
-    const key = `${name}@${version}`;
     const copy = byKey.get(key);
     if (copy) {
       copy.runtime ||= shipped.has(path);
@@ -131,5 +131,5 @@ export function depsFromLock(lock: Lockfile): { deps: Dep[]; platformBuilds: Dep
   const deps = [...byKey.values()];
   const order = (a: { name: string; version: string }, b: { name: string; version: string }) =>
     a.name.localeCompare(b.name) || a.version.localeCompare(b.version);
-  return { deps: deps.sort(order), platformBuilds: platformBuilds.sort(order) };
+  return { deps: deps.sort(order), platformBuilds: [...platformBuilds.values()].sort(order) };
 }

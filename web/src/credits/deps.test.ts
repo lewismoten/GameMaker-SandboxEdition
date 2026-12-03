@@ -48,6 +48,23 @@ describe('credits: deps.json', () => {
     ]);
   });
 
+  it('lists a platform build nested under several parents once', () => {
+    const nested: Lockfile = {
+      packages: {
+        '': { devDependencies: { bundler: '1.0.0', minifier: '1.0.0' } },
+        'node_modules/bundler': { version: '1.0.0', license: 'MIT', dev: true, optionalDependencies: { 'bin-linux': '2.0.0' } },
+        'node_modules/minifier': { version: '1.0.0', license: 'MIT', dev: true, optionalDependencies: { 'bin-linux': '2.0.0' } },
+        'node_modules/bin-linux': { version: '3.0.0', license: 'MIT', dev: true, optional: true, os: ['linux'] },
+        'node_modules/bundler/node_modules/bin-linux': { version: '2.0.0', license: 'MIT', dev: true, optional: true, os: ['linux'] },
+        'node_modules/minifier/node_modules/bin-linux': { version: '2.0.0', license: 'MIT', dev: true, optional: true, os: ['linux'] },
+      },
+    };
+    expect(depsFromLock(nested).platformBuilds).toEqual([
+      { name: 'bin-linux', version: '2.0.0', license: 'MIT' },
+      { name: 'bin-linux', version: '3.0.0', license: 'MIT' },
+    ]);
+  });
+
   it('lists every package in package-lock.json, with its version, license and users', () => {
     const fresh = depsFromLock(lock);
     const strip = saved.deps.map(({ author: _a, repo: _r, ...d }) => d);
