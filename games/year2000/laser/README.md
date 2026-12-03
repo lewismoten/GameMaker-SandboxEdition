@@ -69,7 +69,7 @@ was cropped layout area, not purchased stock; the manifest now distinguishes pur
 part area `area.wood`. Reclaimed hole waste is not counted twice. The machine-readable
 `fitting` array includes a label such as `fits 2 sheets of 12x12`; `fit` is the selected label.
 
-`cryptexNest.ts` nests smaller rings and parts recursively inside larger holes, including
+The tools package's `kit/laserNest` nests smaller rings and parts recursively inside larger holes, including
 core slices inside collar/washer bores. `cryptexPack.ts` places round root pieces by their bounding circles (the base, bridge and posts as
 rectangles) at the first free spot on a 1 mm grid, in three size orders and two scan directions,
 keeping the fewest sheets and then the least occupied area; every round part looks the same

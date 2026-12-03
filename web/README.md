@@ -40,7 +40,7 @@ the original source in [`code/GM`](../code/GM). It can:
   notarized or code-signed, so macOS and Windows ask once before the first run; the site's
   `#/mac`, `#/windows` and `#/linux` pages explain it to players.
 - **Publish games for DOS**: Download → DOS builds a ZIP with the game's files in
-  their original formats plus the CD's stand-alone player (`cd/gm/XFERPLAY.EXE`)
+  their original formats plus the CD's stand-alone player (`cd/gm/xferplay.exe`)
   renamed after the game (`MYGAME.GAM` gets `MYGAME.EXE`), `SNDBLAST.DRV` and a
   `CONFIG.BAT`, `INSTALL.BAT` and `INSTALL.TXT`. Unzip first; on a DOS PC run
   `INSTALL` from the source directory to copy to `C:\MYGAME` (`INSTALL D:` uses
