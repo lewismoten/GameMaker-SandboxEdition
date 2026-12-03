@@ -35,7 +35,8 @@ export const KNOWN_DATABASES: string[] = [...new Set([...Object.values(STORES).m
 export const CACHE_NAMES = [
   'gamemaker-site:<encoded site URL>:browse',
   'gm-site-v2 (older browsing cache)',
+  'gamemaker-site:<encoded site URL>:stage:<version> (only while a new version installs)',
   'gm-offline-control:<site URL>',
-  'gm-offline-copy:<site URL>:<version>:<id>',
+  'gm-offline-copy:<site URL>:<content hash>',
   'gm-site (older offline copy)',
 ];
