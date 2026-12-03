@@ -161,7 +161,7 @@ it('warns before a rename only about the references it leaves on the old name', 
     expect(otherGame).toContain('second.gam · Start · title graphic');
     expect(otherGame).not.toContain('main.gam ·');
     expect(soundSet).toBe(
-      'Rename bell.voc to chime.voc? Scenes in main.gam will use the new name, but these still name bell.voc and will not find it: sound set star.snd.',
+      "Rename bell.voc to chime.voc? This game's scenes will use the new name, but these still name bell.voc and will not find it: sound set star.snd.",
     );
     expect(unused).toBe('');
   } finally {

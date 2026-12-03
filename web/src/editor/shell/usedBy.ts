@@ -204,5 +204,5 @@ export function renameMessage(project: Project, file: string, name: string): str
     .map((use) => use.text)
     .join('; ');
   const more = left.length > 6 ? ` and ${left.length - 6} more` : '';
-  return `Rename ${file} to ${name}? Scenes in ${project.gam} will use the new name, but these still name ${file} and will not find it: ${shown}${more}.`;
+  return `Rename ${file} to ${name}? This game's scenes will use the new name, but these still name ${file} and will not find it: ${shown}${more}.`;
 }
