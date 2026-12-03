@@ -576,18 +576,6 @@
       "repo": "https://github.com/ajv-validator/ajv"
     },
     {
-      "name": "ajv",
-      "version": "8.20.0",
-      "license": "MIT",
-      "runtime": false,
-      "direct": false,
-      "usedBy": [
-        "@modelcontextprotocol/sdk"
-      ],
-      "author": "Evgeny Poberezkin",
-      "repo": "https://github.com/ajv-validator/ajv"
-    },
-    {
       "name": "ajv-formats",
       "version": "3.0.1",
       "license": "MIT",
@@ -744,42 +732,6 @@
     {
       "name": "content-type",
       "version": "1.0.5",
-      "license": "MIT",
-      "runtime": false,
-      "direct": false,
-      "usedBy": [
-        "@modelcontextprotocol/sdk"
-      ],
-      "author": "Douglas Christopher Wilson",
-      "repo": "https://github.com/jshttp/content-type"
-    },
-    {
-      "name": "content-type",
-      "version": "2.1.0",
-      "license": "MIT",
-      "runtime": false,
-      "direct": false,
-      "usedBy": [
-        "@modelcontextprotocol/sdk"
-      ],
-      "author": "Douglas Christopher Wilson",
-      "repo": "https://github.com/jshttp/content-type"
-    },
-    {
-      "name": "content-type",
-      "version": "2.1.0",
-      "license": "MIT",
-      "runtime": false,
-      "direct": false,
-      "usedBy": [
-        "@modelcontextprotocol/sdk"
-      ],
-      "author": "Douglas Christopher Wilson",
-      "repo": "https://github.com/jshttp/content-type"
-    },
-    {
-      "name": "content-type",
-      "version": "2.1.0",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -1680,18 +1632,6 @@
       "direct": false,
       "usedBy": [
         "eslint"
-      ],
-      "author": "Evgeny Poberezkin",
-      "repo": "https://github.com/epoberezkin/json-schema-traverse"
-    },
-    {
-      "name": "json-schema-traverse",
-      "version": "1.0.0",
-      "license": "MIT",
-      "runtime": false,
-      "direct": false,
-      "usedBy": [
-        "@modelcontextprotocol/sdk"
       ],
       "author": "Evgeny Poberezkin",
       "repo": "https://github.com/epoberezkin/json-schema-traverse"

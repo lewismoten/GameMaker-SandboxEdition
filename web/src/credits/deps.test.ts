@@ -31,6 +31,23 @@ describe('credits: deps.json', () => {
     ]);
   });
 
+  it('lists a package nested under several parents once, with every user', () => {
+    const nested: Lockfile = {
+      packages: {
+        '': { devDependencies: { server: '1.0.0', parser: '1.0.0' } },
+        'node_modules/server': { version: '1.0.0', license: 'MIT', dev: true, dependencies: { mime: '2.0.0' } },
+        'node_modules/parser': { version: '1.0.0', license: 'MIT', dev: true, dependencies: { mime: '2.0.0' } },
+        'node_modules/mime': { version: '1.0.0', license: 'MIT', dev: true },
+        'node_modules/server/node_modules/mime': { version: '2.0.0', license: 'MIT', dev: true },
+        'node_modules/parser/node_modules/mime': { version: '2.0.0', license: 'MIT', dev: true },
+      },
+    };
+    expect(depsFromLock(nested).deps.filter((d) => d.name === 'mime')).toEqual([
+      { name: 'mime', version: '1.0.0', license: 'MIT', direct: false, runtime: false, usedBy: [] },
+      { name: 'mime', version: '2.0.0', license: 'MIT', direct: false, runtime: false, usedBy: ['parser', 'server'] },
+    ]);
+  });
+
   it('lists every package in package-lock.json, with its version, license and users', () => {
     const fresh = depsFromLock(lock);
     const strip = saved.deps.map(({ author: _a, repo: _r, ...d }) => d);
