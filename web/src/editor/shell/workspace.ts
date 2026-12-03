@@ -61,7 +61,7 @@ export class Workspace implements AssistantHost {
   private get looking(): boolean {
     return !!this.project.readOnly;
   }
-  /** Someone else's shareware, look only: nothing of it is offered for download (released.ts). */
+  /** Looking inside a game whose card has no Download: nothing of it is offered for download (released.ts). */
   private get playOnly(): boolean {
     return isPlayOnlyProject(this.project);
   }

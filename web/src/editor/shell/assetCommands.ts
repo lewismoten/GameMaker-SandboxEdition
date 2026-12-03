@@ -128,7 +128,7 @@ export function assetCommands(project: Project, open: (file: string) => void) {
       },
       { label: 'Paste to replace…', run: () => void replace(file), disabled: readonly || !asset || !sameAssetType(asset.name, file) },
       { label: 'Delete…', run: () => void remove(file), disabled: readonly || primaryAsset(project, file), danger: true },
-      // someone else's shareware has no download (released.ts)
+      // a game whose card has no Download has none here either (released.ts)
       ...(isPlayOnlyProject(project)
         ? []
         : [

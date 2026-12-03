@@ -20,7 +20,7 @@ interface SidebarHost {
   playButton(): HTMLElement;
   newFile(): Promise<void>;
   addFiles(): Promise<void>;
-  /** Absent for someone else's shareware, which has no download (released.ts). */
+  /** Absent for a game whose card has no Download (released.ts). */
   chooseDownload?: () => Promise<void>;
   openAssets(kind?: FileKind): void;
   addOfKind(kind: FileKind): Promise<void>;
