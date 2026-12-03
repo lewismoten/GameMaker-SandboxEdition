@@ -1530,8 +1530,10 @@ Game-Maker's makefiles don't build.
 table-driven CRC-32 (the standard ZIP polynomial that APPNOTE credits to Schwaderer) and
 follows APPNOTE's layout. The FLI reader `web/packages/engine/src/formats/fli.ts` follows Andy Stone's
 `FLI.CPP` and the format in Kent's `FLIDOC.TXT`. The GIF LZW coder in
-`web/packages/engine/src/formats/gif.ts` is new, not GIFSAVE. `web/packages/engine/src/formats/voc.ts` reproduces Peter
-Savage's `SOUNDC.C`, and `web/src/vga/sndedit.ts` ports `SNDEDIT.C`.
+`web/packages/engine/src/formats/gif.ts` is new, not GIFSAVE. `web/packages/engine/src/formats/voc.ts` follows
+Creative Labs' voice file format (Creative's own driver decoded it in DOS); the engine's sound
+playback and slow-PC timing (`web/packages/engine/src/audio/engine.ts`,
+`web/packages/engine/src/engine/slowPc.ts`) follow Peter Savage's `SOUNDC.C`; and `web/src/vga/sndedit.ts` ports `SNDEDIT.C`.
 
 ## DOS reference tables and the scroll overflow: chiguire
 
