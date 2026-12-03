@@ -18,8 +18,9 @@ the CD image and an installed copy on GitHub under the **MIT License**
 that history and that license. Everything added here (the browser version in `web/`, the
 "1994 desk", the Sandbox Software and Bard of Bizarre games in `games/`, and the Mac,
 Windows and Linux players in `mac/`, `win/` and `linux/`) is released under the same MIT
-License; see [LICENSE](LICENSE), whose original copyright notice is kept unchanged as the
-license requires.
+License, except the Bard of Bizarre voice clips, which are for personal, non-commercial use only
+(see "The Bard of Bizarre recordings"); see [LICENSE](LICENSE), whose original copyright notice
+is kept unchanged as the license requires.
 
 The MIT License covers the Stones' source and this fork's own code and content. It is not a
 grant from the authors of other people's work that happens to sit in the same repository or on
@@ -865,7 +866,8 @@ game folder opens in the browser unchanged.
   for CD games that shipped without one (`extras/demos`, recorded and replayed by
   `games/kit/cdDemos/make.ts`; they are not part of the original games). The Credits page's
   small title-screen pictures (`credits/`) are frames of RSD's own Game-Maker title screen and
-  of the CD games it names, shown to credit their authors, and of this fork's own games; the
+  of the CD games it names, shown to credit their authors (those frames stay under their
+  authors' rights, not the MIT License), and of this fork's own games; the
   BBS picture thumbnails there (`credits/bbs`) are the pictures credited in the paragraph on the BBS pictures.
 - **Tricks From the Shareware Authors** (chapter 17 of The Ultimate Owner's Guide,
   `web/src/manual/ultimate/chaptersShareware.ts`) and the archive counts in its "Where Game-Maker

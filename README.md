@@ -267,7 +267,7 @@ lyrics were shaped with ChatGPT from Lewis's prompts and their music made with R
 (now Google Flow Music). The CD's games belong to their authors, as shareware or samples distributed on the RSD CD, and are not covered by the MIT License; neither are games you import. See [NOTICE.md](NOTICE.md)
 for full credits, the story behind this fork and third-party trademarks.
 
-Released under the [MIT License](LICENSE). It covers the original source Andy Stone released and this fork's own code and content; third-party material and other authors' games keep their own terms (NOTICE.md lists them).
+Released under the [MIT License](LICENSE). It covers the original source Andy Stone released and this fork's own code and content, except the Bard of Bizarre games' voice clips, which are for personal, non-commercial use only; third-party material and other authors' games keep their own terms (NOTICE.md lists them). This is a plain statement of how the files are labeled, not legal advice.
 
 The [native SDL host prototype](hardware/pi-player/README.md) compiles the [Pocket Player](https://github.com/lewismoten/gamemaker-pocket) core (its own repository) for macOS and prepares the Raspberry Pi OS Lite player.
 
