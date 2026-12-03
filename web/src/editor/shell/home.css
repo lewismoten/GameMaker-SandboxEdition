@@ -1144,8 +1144,10 @@ a.button.with-ico {
   color: var(--muted);
 }
 
-/* Damaged copies (damagedCopiesDialog.ts): a long list scrolls inside the dialog */
-.dc-list {
+/* Recently deleted, Damaged copies and Import history (recentlyDeletedDialog.ts, damagedCopiesDialog.ts,
+   importHistoryDialog.ts): a long list scrolls inside the dialog, so the title and buttons stay in view */
+.rd-list,
+.ih-list {
   max-height: 45vh;
   overflow-y: auto;
 }

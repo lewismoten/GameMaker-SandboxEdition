@@ -27,7 +27,7 @@ it('shows Used by 0 and keeps the game-editor link for an unused file', async ()
     await page.addScriptTag({ type: 'module', content: script.outputFiles[0].text });
     const refs = page.locator('.file-refs');
     expect(await refs.locator('.refs-toggle').textContent()).toBe('Used by 0 ▸');
-    expect(await refs.getByRole('button', { name: 'test.gam', exact: true }).count()).toBe(1);
+    expect(await refs.getByRole('button', { name: 'Game (integrator)', exact: true }).count()).toBe(1);
   } finally {
     await browser.close();
   }
@@ -74,7 +74,7 @@ it('links every scene-paired character and monster graphics file without guessin
   try {
     const page = await browser.newPage();
     await page.addScriptTag({ type: 'module', content: script.outputFiles[0].text });
-    expect(await page.locator('.uses').allTextContents()).toEqual(['Uses hero.cbl, other.cbl.', 'Uses foes.mbl, other.mbl.']);
+    expect(await page.locator('.uses').allTextContents()).toEqual(['Uses character blocks: hero.cbl, other.cbl.', 'Uses monster blocks: foes.mbl, other.mbl.']);
     await page.getByRole('button', { name: 'other.cbl', exact: true }).click();
     expect(await page.evaluate(() => location.hash)).toContain('other.cbl');
     expect(await page.locator('.uses button').count()).toBe(4);
@@ -169,6 +169,54 @@ it('caps a source-rich animation on a phone and keeps every source keyboard acce
     await buttons.last().press('Enter');
     expect(await buttons.allTextContents()).toEqual(Array.from({ length: 160 }, (_, i) => `b${i}.bbl`));
     expect(await page.locator(':focus').textContent()).toBe('b3.bbl');
+  } finally {
+    await browser.close();
+  }
+});
+
+it('groups the Uses line under what each file is, and points an unused file at the integrator by name', async () => {
+  const script = await build({
+    stdin: {
+      resolveDir: 'src/editor/shell',
+      contents: `
+        import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+        import { GameFiles } from '../../project/files';
+        import { Project } from '../core/project';
+        import { usedByLine, fileDependenciesLine } from './usedBy';
+
+        const files = new GameFiles([
+          ['test.gam', serializeGame(newGame('Test'))],
+          ['clip.fli', new Uint8Array()],
+          ['foes.mon', new Uint8Array()],
+          ['foes.mbl', new Uint8Array()],
+          ['town.bbl', new Uint8Array()],
+          ['hero.chr', new Uint8Array()],
+          ['hero.cbl', new Uint8Array()],
+        ]);
+        const project = new Project('kinds-test', 'Test', 'test.gam', files);
+        const items = [
+          { kind: 'actor', source: { type: 'mon', mon: 'foes.mon', mbl: 'foes.mbl', index: 0 } },
+          { kind: 'block', bbl: 'town.bbl', block: 0 },
+          { kind: 'actor', source: { type: 'chr', chr: 'hero.chr', cbl: 'hero.cbl', seq: -1 } },
+        ];
+        project.setExtras('clip.fli', 'scene', { tracks: [{ items }] });
+        document.body.append(fileDependenciesLine(project, 'clip.fli'), usedByLine(project, 'clip.fli'));
+      `,
+    },
+    bundle: true,
+    format: 'esm',
+    write: false,
+    loader: { '.css': 'empty' },
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.addScriptTag({ type: 'module', content: script.outputFiles[0].text });
+    await page.getByRole('button', { name: '2 more' }).click();
+    expect(await page.locator('.uses').textContent()).toBe(
+      'Uses background blocks: town.bbl; characters: hero.chr; character blocks: hero.cbl; monsters: foes.mon; monster blocks: foes.mbl.',
+    );
+    expect(await page.locator('.used-by:not(.uses)').textContent()).toBe('No known references. Scenes choose their files in the Game (integrator).');
   } finally {
     await browser.close();
   }
