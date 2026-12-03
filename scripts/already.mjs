@@ -2,7 +2,7 @@
 //   commits   subjects and bodies on origin/develop (git log -i --grep, one search per word)
 //   code      tracked files (git grep -i -n; a line with several words counts once), the most distinct words first
 //   notes     .for-lewis/research/**/*.md, by path, title and headings (the folder is git-ignored, so it is
-//             looked for here and in the main checkout)
+//             looked for here and in the main checkout; symlinks, dot folders and node_modules are skipped)
 // A hit that matches more of your words ranks higher; ties go to the newer one. No dependencies.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -108,10 +108,12 @@ function researchDir(cwd) {
 function notes(dir) {
   const out = [];
   const walk = (d) => {
-    for (const n of readdirSync(d)) {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const n = e.name;
       const p = join(d, n);
-      if (statSync(p).isDirectory()) walk(p);
-      else if (n.endsWith('.md')) {
+      // Symlinks (some dangle) and copied package trees are not notes.
+      if (e.isDirectory() && n !== 'node_modules' && !n.startsWith('.')) walk(p);
+      else if (e.isFile() && n.endsWith('.md')) {
         const lines = readFileSync(p, 'utf8')
           .split('\n')
           .filter((l) => /^#{1,4} /.test(l))
