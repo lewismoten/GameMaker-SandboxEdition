@@ -123,6 +123,12 @@ async function copyAndSwitch(r: Released, again = false): Promise<boolean> {
   return true;
 }
 
+/** Someone else's shareware opened to look inside: no Download either, as its card has none (export/downloadable.ts). */
+export function isPlayOnlyProject(project: Project): boolean {
+  const r = released.get(project);
+  return !!r && isPlayOnly(r.entry);
+}
+
 /** The bar over a look-only game's editor: what it is, and a copy (or, for shareware, its notice). */
 export function readOnlyBar(project: Project): HTMLElement | null {
   const r = released.get(project);

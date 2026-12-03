@@ -20,7 +20,8 @@ interface SidebarHost {
   playButton(): HTMLElement;
   newFile(): Promise<void>;
   addFiles(): Promise<void>;
-  chooseDownload(): Promise<void>;
+  /** Absent for someone else's shareware, which has no download (released.ts). */
+  chooseDownload?: () => Promise<void>;
   openAssets(kind?: FileKind): void;
   addOfKind(kind: FileKind): Promise<void>;
   open(file: string): void;
@@ -229,11 +230,7 @@ export class WorkspaceSidebar {
               h('button', { onclick: () => void this.host.newFile() }, '+ Add a file…'),
               h('button', { onclick: () => void this.host.addFiles(), title: 'Bring in several files from your computer at once' }, '⬆ Import…'),
             ),
-        h(
-          'div',
-          { class: 'toolbar side-actions' },
-          downloadButton(this.project.name, () => this.host.chooseDownload()),
-        ),
+        this.host.chooseDownload ? h('div', { class: 'toolbar side-actions' }, downloadButton(this.project.name, this.host.chooseDownload)) : null,
         this.host.saved()?.el,
         h(
           'button',
