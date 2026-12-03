@@ -75,6 +75,9 @@ jobs:
       - name: Check source
         if: steps.pick.outputs.todo
         working-directory: web
+        # The whole-project type check outgrew Node's default heap (about 2 GB); npm run typecheck uses 4 GB too.
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: |
           npx tsc --noEmit -p .
           tests=''
