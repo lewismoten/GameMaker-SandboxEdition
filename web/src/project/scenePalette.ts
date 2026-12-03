@@ -33,7 +33,10 @@ export function* levelFiles(game: Game) {
   }
 }
 
-/** The palette most scenes using `file` use (a blank slot inherits the level before), else the most-used non-solid .pal, else a GIF's, else the default. */
+/**
+ * The palette most scenes using `file` use (a blank slot inherits the level before; scenes whose .pal is one
+ * solid color are not counted), else the most-used non-solid .pal, else a GIF's, else the default.
+ */
 export function scenePalette(files: GameFiles, game: Game, file: string, used?: ArrayLike<number>): { palette: Palette; source: string } {
   // several scenes may use one file with different palettes: the palette most of them use wins, the first on a tie
   const tally = new Map<string, { n: number; name: string }>();
@@ -49,6 +52,8 @@ export function scenePalette(files: GameFiles, game: Game, file: string, used?: 
     const pal = held[0];
     if (pal) counts.set(normalize(pal), (counts.get(normalize(pal)) ?? 0) + 1);
     if (!want || !pal || !files.has(pal) || !held.some((f) => f && normalize(f) === want)) continue;
+    // a pass-through scene that loads an all-black .pal (to hide PLAYGAME's map fade) shows nothing of the file
+    if (isSolidPalette(files.get(pal)!)) continue;
     const hit = tally.get(normalize(pal));
     if (hit) hit.n++;
     else tally.set(normalize(pal), { n: 1, name: pal });

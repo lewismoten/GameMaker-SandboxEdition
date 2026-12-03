@@ -144,6 +144,34 @@ describe('a sprite used in scenes with several palettes', () => {
   });
 });
 
+describe('pass-through scenes with an all-black palette', () => {
+  it('do not outvote the lit level that uses the same files', () => {
+    const game = newGame('T');
+    for (const pn of ['lit.pal', 'dark.pal', 'dark.pal', 'dark.pal']) {
+      const s = newGame('T').scenes[0];
+      s.gametype = 10;
+      s.files = [pn, 'room.map', 'room.bbl'];
+      game.scenes.push(s);
+    }
+    const s = newGame('T').scenes[0];
+    s.gametype = 10;
+    s.files = ['dark.pal', 'card.map', 'room.bbl'];
+    game.scenes.push(s);
+    const p = Project.fromFiles(
+      new GameFiles([
+        ['t.gam', serializeGame(game)],
+        ['dark.pal', new Uint8Array(PALETTE_SIZE)],
+        ['lit.pal', pal([40, 30, 20])],
+      ]),
+    );
+    expect(p.paletteFor('room.bbl').source).toBe('lit.pal');
+    expect(p.paletteFor('room.map').source).toBe('lit.pal');
+    // a map only dark scenes use falls back to a usable palette, not black
+    expect(p.paletteFor('card.map').source).toBe('lit.pal');
+    expect(p.shownPalette('card.map')).toEqual(p.palette('lit.pal'));
+  });
+});
+
 describe('a scene with blank slots', () => {
   it('counts what it inherits from the scene before it', () => {
     const game = newGame('T');
