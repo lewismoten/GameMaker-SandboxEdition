@@ -32,9 +32,9 @@ export function renderPrivacy(el: HTMLElement): void {
       h(
         'p',
         null,
-        'The site also keeps a copy of its own pages and files for playing offline, in the browser’s cache storage (named ',
+        'On your first visit, the published site installs a small offline helper (a service worker). It keeps a copy of the site’s own pages and files that you load, so they still work offline, and Play offline adds the larger copy you choose. Both are in the browser’s cache storage (named ',
         h('code', null, CACHE_NAMES.join(', ')),
-        '), once you use Play offline or the site installs its offline helper.',
+        ').',
       ),
     ),
     h(
@@ -69,7 +69,7 @@ export function renderPrivacy(el: HTMLElement): void {
       h(
         'p',
         null,
-        'If something breaks, the site shows a notice with a Copy error details button. The details (the message, the build, the page, the browser’s name and the screen size) are copied to your clipboard only when you press it, and are never sent anywhere.',
+        'If something breaks, the site shows a notice with a Copy error details button. The details (the message, where in the site’s own code it happened, the build, the page, the browser’s name and the screen size) are copied to your clipboard only when you press it, and are never sent anywhere.',
       ),
       h('p', null, 'Only these reach anywhere else, and all but the community game pictures only when you ask:'),
       h(
@@ -91,7 +91,7 @@ export function renderPrivacy(el: HTMLElement): void {
           'li',
           null,
           h('strong', null, 'A game from a link. '),
-          'If a link asks this site to open a game from another address, the site asks you first, then downloads that game. It sends no cookies or sign-ins with the request.',
+          'If a link asks this site to open a game from another address, the site asks you first, then downloads that game. It sends no cookies or sign-ins with the request. If another site’s page sends the game itself, that page is told only whether the game was kept or why not (such as that you chose not to open it).',
         ),
         h(
           'li',
@@ -104,6 +104,12 @@ export function renderPrivacy(el: HTMLElement): void {
           null,
           h('strong', null, 'An AI tool on this computer. '),
           'If you press “Use an AI tool on this computer instead (MCP)…” and enter its pairing code, the open game is shared with that program over a connection to the address you typed (meant to be on this computer).',
+        ),
+        h(
+          'li',
+          null,
+          h('strong', null, 'The browser’s own AI agent. '),
+          'In a browser with an AI agent built in (WebMCP), ticking “Offer these tools to it” in the Assistant lets that agent read the open game and, unless the Assistant is set to read-only, change it. What the agent does with it is up to the browser’s maker.',
         ),
         h('li', null, h('strong', null, 'Links you click. '), 'Links to GitHub, YouTube and other sites open their pages, which have their own rules.'),
       ),
