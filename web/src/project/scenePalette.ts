@@ -4,7 +4,7 @@ import { normalize, type GameFiles } from './files';
 import type { Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { defaultPalette, parsePalette, type Palette } from '@lewismoten/gamemaker-sandbox-engine/formats/palette';
 import { decodeGif, isGif } from '@lewismoten/gamemaker-sandbox-engine/formats/gif';
-import { isSolidPalette, mostReadable } from '../editor/core/readablePalette';
+import { isBlankPalette, mostReadable } from '../editor/core/readablePalette';
 
 /** Block sets used with this map in scene order, including blank slots carried between levels. */
 export function mapBlockSets(game: Game, file: string): string[] {
@@ -34,8 +34,9 @@ export function* levelFiles(game: Game) {
 }
 
 /**
- * The palette most scenes using `file` use (a blank slot inherits the level before; scenes whose .pal is one
- * solid color are not counted), else the most-used non-solid .pal, else a GIF's, else the default.
+ * The palette most scenes using `file` use (a blank slot inherits the level before; scenes whose .pal shows
+ * nothing, solid or black but for a few menu colors, are not counted), else the most-used .pal that shows
+ * something, else a GIF's, else the default.
  */
 export function scenePalette(files: GameFiles, game: Game, file: string, used?: ArrayLike<number>): { palette: Palette; source: string } {
   // several scenes may use one file with different palettes: the palette most of them use wins, the first on a tie
@@ -52,8 +53,9 @@ export function scenePalette(files: GameFiles, game: Game, file: string, used?: 
     const pal = held[0];
     if (pal) counts.set(normalize(pal), (counts.get(normalize(pal)) ?? 0) + 1);
     if (!want || !pal || !files.has(pal) || !held.some((f) => f && normalize(f) === want)) continue;
-    // a pass-through scene that loads an all-black .pal (to hide PLAYGAME's map fade) shows nothing of the file
-    if (isSolidPalette(files.get(pal)!)) continue;
+    // a pass-through scene that loads a black .pal (to hide PLAYGAME's map fade) shows nothing of the file,
+    // even when that .pal keeps the menu colors PLAYGAME draws with
+    if (isBlankPalette(files.get(pal)!)) continue;
     const hit = tally.get(normalize(pal));
     if (hit) hit.n++;
     else tally.set(normalize(pal), { n: 1, name: pal });
@@ -72,8 +74,9 @@ export function scenePalette(files: GameFiles, game: Game, file: string, used?: 
   // no scene uses the file: the palette the scenes use most (below)
   let pals = files.byExtension('pal');
   if (pals.length) {
-    // a palette that is one solid color stands for nothing: use the others, the one the scenes use most first
-    const usable = pals.filter((p) => !isSolidPalette(files.get(p)!));
+    // a palette that is one solid color, or black but for its menu colors, stands for nothing: use the others,
+    // the one the scenes use most first
+    const usable = pals.filter((p) => !isBlankPalette(files.get(p)!));
     if (usable.length) {
       const uses = (p: string) => counts.get(normalize(p)) ?? 0;
       pals = usable
