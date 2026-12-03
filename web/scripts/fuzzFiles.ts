@@ -3,7 +3,7 @@
 // truncated, bit-flipped, huge-count, padded and wrong-type copies, and feeds each to every engine reader and to the
 // archive importer. Each case runs in a child process with a time limit and a heap cap, so a hang or a runaway
 // allocation is caught and the run goes on. Seeded: the same --seed gives the same cases.
-// Verdicts: clear (threw a plain Error), ok (returned), bad (TypeError/RangeError or a native message from deep inside),
+// Verdicts: clear (threw a plain Error or a reader's own subclass), ok (returned), bad (TypeError/RangeError or a native message from deep inside),
 // hang (over the limit), memory (heap cap or large allocation). Exit 1 if anything is bad, hang or memory.
 import { waitForReady } from './fuzzWorker';
 import { spawn } from 'node:child_process';
@@ -257,6 +257,8 @@ function caseBytes(list: Source[], req: Req, seed: number) {
 }
 const NATIVE =
   /bounds of the DataView|typed array|Cannot read|not iterable|is not a function|undefined|null|Invalid array length|allocation failed|Offset is outside|out of range|Maximum call stack/i;
+// JavaScript's own error types: a reader that throws one of these hit a bug, not a check
+const BUILTIN = [TypeError, RangeError, ReferenceError, SyntaxError, EvalError, URIError];
 function child(seed: number, want: Set<string>) {
   const sources = loadSources(want, seed);
   const folder = folderFiles();
@@ -280,7 +282,7 @@ function child(seed: number, want: Set<string>) {
     } catch (e) {
       const err = e as Error;
       msg = `${err?.name}: ${String(err?.message ?? e).slice(0, 160)}`;
-      verdict = err instanceof Error && err.constructor === Error && !NATIVE.test(err.message) ? 'clear' : 'bad';
+      verdict = err instanceof Error && !BUILTIN.some((t) => err instanceof t) && !NATIVE.test(err.message) ? 'clear' : 'bad';
     }
     const after = process.memoryUsage();
     const grew = Math.max(after.heapUsed - before.heapUsed, after.arrayBuffers - before.arrayBuffers);
