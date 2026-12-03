@@ -26,6 +26,18 @@ describe('Play Level menu', () => {
     ]);
   });
 
+  it('lists a start once when a same-named copy of a level offers it again', () => {
+    const g = game();
+    const copy = structuredClone(g.scenes[2]);
+    g.scenes.push(copy);
+    g.scenes[3].links[0] = { toScene: 4, from: { x: 3, y: 3 }, to: { x: 60, y: 7 } };
+    expect(playChoices(g).map((c) => c.label)).toEqual([
+      'Level 1 at 5,6, from the title',
+      'Level 2 at 1,2, from Level 1’s exit',
+      'Level 1 at 60,7, from Level 2’s exit 1',
+    ]);
+  });
+
   it('plays the last pick, else a way into the open map’s level, else the first', () => {
     const c = playChoices(game());
     expect(currentPick(c)).toBe(c[0]);

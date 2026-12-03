@@ -19,9 +19,21 @@ export interface PlayChoice extends PlayPick {
   label: string;
 }
 
-/** The menu: every way into a level, in the integrator's order. */
+/**
+ * The menu: every way into a level, in the integrator's order. An entry that reads the same and
+ * starts at the same spot as an earlier one (a level's card-free copy has the same name and
+ * exits) is left out: it would play the same start.
+ */
 export function playChoices(game: Game): PlayChoice[] {
-  return waysIn(game).map((w: WayIn) => ({ ...w, label: wayInLabel(game, w) }));
+  const seen = new Set<string>();
+  return waysIn(game)
+    .map((w: WayIn) => ({ ...w, label: wayInLabel(game, w) }))
+    .filter((c) => {
+      const key = `${c.to}:${c.at.x},${c.at.y}:${c.label}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 }
 
 /**
