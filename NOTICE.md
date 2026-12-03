@@ -816,6 +816,7 @@ game folder opens in the browser unchanged.
   **Snow Trails** (`games/snow/`): new snow pixels, level design, words, code and tests made with **Hermes Agent using OpenAI GPT-6.1 Sol**, directed by Lewis Moten. It reuses the shared Starter kit's hero, signs, screens and sounds, and Twinkle, Twinkle's public-domain French tune arrangement, credited above; no Snowbound artwork is copied.
 
   The four voice clips in Out Loud (`games/voice/src/voices.ts`) are not recordings and used no text-to-speech model: a small formant synthesizer written for the game (two resonant filters per vowel) hums a few syllables of nonsense, in code, with no third-party code or data. Claude Sonnet 5.5 (Anthropic) wrote it, directed by Lewis Moten.
+  Out Loud's sound-waves monster (`games/voice/src/waves.ts`), which stands at level 3's speaker for as long as its goodbye clip plays, was drawn in code from the game's own speaker art by Claude Opus 5.5 (Anthropic), directed by Lewis Moten. No third-party material was added.
 
 - **FLAGS.EXE** (`web/src/retro/hacks/flags*.ts`): the debugging utility that lists, sets, clears, resets, backs up and restores the desk PC's remembered browser state, its BBS Warez listing and tests, written with **Claude Sonnet 5.5** (Anthropic), directed by Lewis Moten. OpenAI Codex fixed and tested how FLAGS echoes unknown names.
 - **DOS clock shortcuts** (`web/src/retro/dos/`): named room times, command help, and clock regression checks implemented with **OpenAI Codex (GPT-6)**, directed by Lewis Moten.
