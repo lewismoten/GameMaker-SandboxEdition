@@ -153,7 +153,10 @@ try {
     if (!budget) {
       await measure(page, 'home: Another featured game', click(page.getByRole('button', { name: /^Another/ })));
       await measure(page, 'home: Look inside', click(page.getByRole('button', { name: /^Look inside/ })));
-      await measure(page, 'home: open the Sandbox shelf', click(page.getByRole('button', { name: /^Sandbox\d+ games/ })));
+      // Look inside opens the editor (#/p/look:<id>): back home (not timed) for the shelf, now a tab
+      await go('#/');
+      await page.waitForTimeout(1500);
+      await measure(page, 'home: open the Sandbox shelf', click(page.getByRole('tab', { name: /^Sandbox\s*\d+ games/ })));
       // the walkthrough player: open, play, step items, chapters, close
       await measure(page, 'walkthrough: open', click(page.getByRole('button', { name: /^Walkthrough of/ })));
       await page.waitForTimeout(1500);
