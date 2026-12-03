@@ -40,7 +40,8 @@ export function parseFlags(args: string[]): FlagsCmd {
   return { kind: 'do', verb, what: words[1], words: words.slice(2) };
 }
 
-const pad = (s: string, n: number) => s.padEnd(n);
+/** One item's line: its name, then its text in a column one past the longest name (COURIER and CHICKEN ran into theirs). */
+export const flagLine = (id: string, text: string): string => `  ${id.padEnd(Math.max(...ITEMS.map((i) => i.id.length)) + 1)}${text}`;
 
 export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
   const out = (text = '') => h.screen.print(`${toCp437(text)}\n`);
@@ -52,7 +53,7 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
   const list = async () => {
     for (const i of ITEMS) {
       const v = await i.show();
-      if (v !== undefined) out(`  ${pad(i.id, 7)}${v}`);
+      if (v !== undefined) out(flagLine(i.id, v));
     }
   };
   if (cmd.kind === 'help') {
@@ -91,11 +92,11 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
   let failed = false;
   for (const i of targets) {
     try {
-      out(`  ${pad(i.id, 7)}${await act(i)!.call(i, cmd.words)}`);
+      out(flagLine(i.id, await act(i)!.call(i, cmd.words)));
     } catch (e) {
       if (!(e instanceof FlagError)) throw e;
       failed = true;
-      out(`  ${pad(i.id, 7)}${e.message}. FLAGS /? tells how.`);
+      out(flagLine(i.id, `${e.message}. FLAGS /? tells how.`));
     }
   }
   out();

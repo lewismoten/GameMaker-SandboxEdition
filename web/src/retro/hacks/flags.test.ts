@@ -2,7 +2,7 @@
 // all), trophy tiers, the bill, the backup's text, and that its keys are the owners' and backed up.
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseFlags, runFlags } from './flags';
+import { flagLine, parseFlags, runFlags } from './flags';
 import { BACKUP_KEYS, FlagError, HINT_CENTS_PER_MINUTE, ITEMS, overridesForCount, parseCount, parseTier } from './flagsItems';
 import { parseBak } from './flagsBackup';
 import { courseScope, parseGradeWord, withGrades } from './flagsDesk';
@@ -151,6 +151,14 @@ describe('FLAGS PLAYED', () => {
     vi.stubGlobal('window', { dispatchEvent: () => true });
     await expect(item('PLAYED').set!(['NOPE', '1'])).rejects.toBeInstanceOf(FlagError);
     await expect(item('PLAYED').set!(['STARTERS', '99999'])).rejects.toBeInstanceOf(FlagError);
+  });
+});
+
+describe('FLAGS list lines', () => {
+  it('leaves a space between every name and its text, in one column', () => {
+    const lines = ITEMS.map((i) => flagLine(i.id, 'x'));
+    for (const [n, i] of ITEMS.entries()) expect(lines[n]).toMatch(new RegExp(`^  ${i.id} +x$`));
+    expect(new Set(lines.map((l) => l.indexOf('x'))).size).toBe(1);
   });
 });
 
