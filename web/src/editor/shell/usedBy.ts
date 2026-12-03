@@ -48,8 +48,10 @@ function renderLinks<T>(line: HTMLElement, prefix: string, uses: readonly T[], l
             class: 'used-by-link used-by-more',
             title: 'Show every reference',
             onclick: () => {
+              // the first newly shown link (a missing name is plain text, so count links, not items)
+              const before = line.querySelectorAll('.used-by-link:not(.used-by-more)').length;
               show(true);
-              line.querySelectorAll<HTMLElement>('.used-by-link')[SHOWN]?.focus();
+              line.querySelectorAll<HTMLElement>('.used-by-link')[before]?.focus();
             },
           },
           `${uses.length - shown.length} more`,
@@ -62,20 +64,32 @@ function renderLinks<T>(line: HTMLElement, prefix: string, uses: readonly T[], l
 
 /**
  * "Uses" for a list of files, grouped under what they are ("Uses background blocks: town.bbl; monsters: town.mon."),
- * each a link that opens it (so the breadcrumb and Back work), or nothing when none exist.
+ * each a link that opens it (so the breadcrumb and Back work), or nothing when none are named. Names that are not
+ * in the project (a renamed or deleted .voc a sound set still names) come first as plain text, so a broken
+ * reference shows instead of dropping out of the list.
  */
 function usesLine(project: Project, files: readonly string[]): HTMLElement | null {
   const order = groupedOrder();
+  const named = [...new Set(files.map(normalize))].filter(Boolean);
+  const missing = named.filter((name) => !project.files.has(name)).map((name) => ({ name, missing: true }));
   const rank = (f: string) => order.indexOf(kindOf(f));
-  const found = [...new Set(files.map(normalize))].filter((name) => name && project.files.has(name)).sort((a, b) => rank(a) - rank(b));
-  if (!found.length) return null;
-  const line = h('p', { class: 'meta used-by uses', dataset: { count: String(found.length) } });
+  const found = named
+    .filter((name) => project.files.has(name))
+    .sort((a, b) => rank(a) - rank(b))
+    .map((name) => ({ name, missing: false }));
+  const all = [...missing, ...found];
+  if (!all.length) return null;
+  const group = (f: (typeof all)[number]) => (f.missing ? 'missing' : KIND_LABELS[kindOf(f.name)].toLowerCase());
+  const line = h('p', { class: 'meta used-by uses', dataset: { count: String(all.length) } });
   renderLinks(
     line,
     'Uses ',
-    found,
-    (f) => h('button', { class: 'used-by-link', title: `Open ${f}`, onclick: () => openInEditor(project, f) }, f),
-    (f, previous) => (previous !== undefined && kindOf(previous) === kindOf(f) ? '' : `${KIND_LABELS[kindOf(f)].toLowerCase()}: `),
+    all,
+    (f) =>
+      f.missing
+        ? h('span', { class: 'uses-missing', title: `${f.name} is not in this project` }, f.name)
+        : h('button', { class: 'used-by-link', title: `Open ${f.name}`, onclick: () => openInEditor(project, f.name) }, f.name),
+    (f, previous) => (previous !== undefined && group(previous) === group(f) ? '' : `${group(f)}: `),
   );
   return line;
 }

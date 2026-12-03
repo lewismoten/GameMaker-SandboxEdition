@@ -221,3 +221,52 @@ it('groups the Uses line under what each file is, and points an unused file at t
     await browser.close();
   }
 });
+
+it('lists a name a sound set or slide show still uses but the project lacks as missing, first and unlinked', async () => {
+  const script = await build({
+    stdin: {
+      resolveDir: 'src/editor/shell',
+      contents: `
+        import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+        import { newSoundSet, serializeSoundSet } from '@lewismoten/gamemaker-sandbox-engine/formats/sound';
+        import { GameFiles } from '../../project/files';
+        import { Project } from '../core/project';
+        import { fileDependenciesLine } from './usedBy';
+        const snd = newSoundSet();
+        snd.digital[0] = 'bell';
+        snd.digital[1] = 'dead';
+        const files = new GameFiles([
+          ['test.gam', serializeGame(newGame('Test'))],
+          ['star.snd', serializeSoundSet(snd)],
+          ['dead.voc', new Uint8Array(1)],
+          ['show.lst', new TextEncoder().encode('here.gif 5\\r\\ngone.gif\\r\\n')],
+          ['here.gif', new Uint8Array(1)],
+        ]);
+        const project = new Project('missing-test', 'Test', 'test.gam', files);
+        for (const file of ['star.snd', 'show.lst']) {
+          const row = fileDependenciesLine(project, file);
+          if (row) { row.id = file.replace('.', '-'); document.body.append(row); }
+        }
+      `,
+    },
+    loader: { '.css': 'empty' },
+    bundle: true,
+    format: 'esm',
+    write: false,
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.addScriptTag({ type: 'module', content: script.outputFiles[0].text });
+    const snd = page.locator('#star-snd');
+    expect(await snd.textContent()).toMatch(/^Uses missing: bell\.voc; .+: dead\.voc\.$/);
+    expect(await snd.getAttribute('data-count')).toBe('2');
+    expect(await snd.locator('button').allTextContents()).toEqual(['dead.voc']);
+    expect(await snd.locator('.uses-missing').allTextContents()).toEqual(['bell.voc']);
+    const lst = page.locator('#show-lst');
+    expect(await lst.textContent()).toMatch(/^Uses missing: gone\.gif; .+: here\.gif\.$/);
+    expect(await lst.locator('button').allTextContents()).toEqual(['here.gif']);
+  } finally {
+    await browser.close();
+  }
+});
