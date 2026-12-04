@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { encodeWav, toPcm16 } from '@lewismoten/gamemaker-sandbox-tools/audio-wav';
 import { CLIP_OGG, clearestWindow, normalize, readMono, shiftVoice, writeOgg } from './narrate/audio';
 import { clipPath, indexJson, spokenOf, lineProblems, planTakes, refreshPlaces, staleIds, textHash, type Line, type VoiceIndex } from './narrate/lineIndex';
 import { joinPieces, splitMode, splitStops, stopGaps, stretchPauses } from './narrate/split';
@@ -182,7 +183,7 @@ async function main() {
     const file = join(out, clipPath(line));
     mkdirSync(dirname(file), { recursive: true });
     writeOgg(file, take.audio, rate, ogg);
-    if (o.wav) writeWav(file.replace(/\.ogg$/, '.wav'), take.audio, rate);
+    if (o.wav) writeFileSync(file.replace(/\.ogg$/, '.wav'), encodeWav(toPcm16(take.audio), rate));
     index[id] = { chapter: line.chapter, where: line.where ?? '', text: line.text, seconds, hash: textHash(spokenOf(line)), voice: voiceHash(line) };
     save();
     ((spoken += seconds), (spent += take.genSeconds));
@@ -190,25 +191,6 @@ async function main() {
   }
   console.log(`${spoken.toFixed(1)} s of speech in ${spent.toFixed(1)} s (${(spoken / spent).toFixed(2)}× real time)`);
   if (kokoro) (await kokoro).close();
-}
-
-/** A 16-bit mono WAV, for comparing encodings of one take. */
-function writeWav(file: string, pcm: Float32Array, rate: number): void {
-  const b = Buffer.alloc(44 + pcm.length * 2);
-  (b.write('RIFF', 0),
-    b.writeUInt32LE(36 + pcm.length * 2, 4),
-    b.write('WAVEfmt ', 8),
-    b.writeUInt32LE(16, 16),
-    b.writeUInt16LE(1, 20),
-    b.writeUInt16LE(1, 22));
-  (b.writeUInt32LE(rate, 24),
-    b.writeUInt32LE(rate * 2, 28),
-    b.writeUInt16LE(2, 32),
-    b.writeUInt16LE(16, 34),
-    b.write('data', 36),
-    b.writeUInt32LE(pcm.length * 2, 40));
-  pcm.forEach((v, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2));
-  writeFileSync(file, b);
 }
 
 // onnxruntime's WASM keeps Node's event loop open, so leave when done

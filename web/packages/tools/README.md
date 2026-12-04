@@ -155,6 +155,10 @@ const iso = createIso([
   base relocations after it and updates sizes and the checksum. It refuses signed programs
   and other data directories after the resources. `peLayout`, `buildResourceSection`,
   `peChecksum`, `RT` and the `MACHINE_*` constants are exported too. No dependencies.
+- `audio-wav`: `encodeWav` writes a mono WAV from 8-bit unsigned or 16-bit signed PCM;
+  `toPcm8` and `toPcm16` turn float samples into either; `parseWav` reads any PCM WAV's
+  format and sample bytes; `pcm8Wav` reads only mono 8-bit ones. No dependencies; works in
+  Node and browsers.
 - `audio-files`: `decodeAudioFile`, `audioFileToVoc`. Matching mono unsigned 8-bit PCM WAV
   decodes directly; other inputs/resampling require separately installed FFmpeg on PATH
   or `ffmpegPath`. VOC defaults to 11025 Hz and a 65535-byte cap; oversize output throws.
