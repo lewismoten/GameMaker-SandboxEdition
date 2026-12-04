@@ -1,10 +1,10 @@
 // The tour's "Getting around the editor" chapter, the first of the editor's sub-chapters (after
-// the overview): Watt shows the file list and its filter, the Game assets overview and a file's
-// way back to its kind, Used by, Undo and Redo, the map's zoom, the Play Level menu, the
+// the overview): Watt shows the file list and its filter, the Game assets overview, its Controls
+// and Tools tabs, a file's way back to its kind, Used by, Undo and Redo, the map's zoom, the Play Level menu, the
 // keyboard shortcuts and where help is. It runs on Ohm Sweet Ohm as released (read-only, in
 // memory), so Undo has nothing to undo and the Play Level menu is only opened, never used.
 // Checked against editor/shell/workspace.ts, playButtons.ts, assetBrowser.ts, usedBy.ts,
-// hintFold.ts, widgets/shortcuts.ts and editors/map/map.ts (its zoom and Undo).
+// hintFold.ts, widgets/shortcuts.ts, overview.ts (its tabs) and editors/map/map.ts (its zoom and Undo).
 import type { Chapter, Opener } from '../steps';
 import { headerLink } from './targets';
 
@@ -85,6 +85,21 @@ export const editAroundChapter: Chapter = {
       say: 'A card also says how many scenes use its files, so you can see what matters before you open it.',
       optional: true,
       since: '2026-11-05',
+    },
+    {
+      // Overview's other tabs (overview.ts); the address keeps the tab, and the next step leaves for a map
+      id: 'edit-around-controls',
+      action: 'press',
+      target: { label: 'the Controls tab', css: '.overview [role="tab"]', text: 'Controls' },
+      click: true,
+      say: 'The Controls tab says what each key, joystick button, counter and sound means in this game. Only the editor keeps it; the DOS files stay the same.',
+    },
+    {
+      id: 'edit-around-tools',
+      action: 'press',
+      target: { label: 'the Tools tab', css: '.overview [role="tab"]', text: 'Tools' },
+      click: true,
+      say: 'Tools gathers the checks for the whole game in one place: Level check, Before You Upload, a walkthrough, a health check, and Play and Download.',
     },
     {
       id: 'edit-around-assets-back',
