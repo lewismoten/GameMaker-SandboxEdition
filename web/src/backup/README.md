@@ -13,7 +13,8 @@ Imported games, recently deleted games, the web player page's own saves and cach
 - `sections/`: one file a section, each with its rules: what it takes from the browser, how it
   merges with what's here (by its own rules, or with the file's or this browser's side winning
   every clash: `MergeContext.prefer`), how it replaces it, and what a change would do in words.
-  - `projects.ts`: My games (files, companion and to-do list, the per-game maps). Never imported
+  - `projects.ts`: My games (files, companion and to-do list, the per-game maps, and look-only CD
+    games' kept walkthroughs by catalog id). Never imported
     games. A game whose id is here already and differs: keep both (the default), replace or skip.
   - `saves.ts`: every game's saves and high-score table, and the Save backups. The tables join
     into the best ten; a slot that differs keeps this browser's or the file's, and the other goes

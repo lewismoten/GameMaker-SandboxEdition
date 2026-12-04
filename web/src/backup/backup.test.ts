@@ -35,6 +35,7 @@ function seeded(): World {
   w.local['gm-project-source'] = JSON.stringify({ imp: 'imported' });
   w.local['gm-project-origin'] = JSON.stringify({ p1: 'nebula', imp: 'x' });
   w.local['gm-next-hidden-p1'] = '1';
+  w.local['gm-walk-kept-cd:donut'] = JSON.stringify({ sig: 'gameware|1|2', sections: { walk: { won: true } } });
   w.stores.saves['game:blaster'] = {
     'game0.sav': saveWith([149]),
     'savnames.dat': serializeSlotNames(['first']),
@@ -289,6 +290,23 @@ describe('what an import touches', () => {
       'Adds 1 game: “From The File”',
       'Removes 1 game: “My Game”. It doesn’t go to Recently deleted',
     ]);
+  });
+
+  it('carries a CD game’s kept walkthrough with My games, even with no games of your own', async () => {
+    const w = emptyWorld();
+    w.local['gm-walk-kept-cd:donut'] = '{"sig":"a","sections":{}}';
+    const b = await backupOf(w, ['projects']);
+    expect(b.manifest.sections.find((s) => s.id === 'projects')?.items).toBe(1);
+    const here = emptyWorld();
+    here.local['gm-walk-kept-cd:peach'] = '{"sig":"mine","sections":{}}';
+    here.local['gm-walk-kept-cd:donut'] = '{"sig":"mine","sections":{}}';
+    const merged = (await planImport(here, b, { sections: { projects: 'merge' }, projects: {} })).next.local;
+    expect([merged['gm-walk-kept-cd:donut'], merged['gm-walk-kept-cd:peach']]).toEqual(['{"sig":"mine","sections":{}}', '{"sig":"mine","sections":{}}']);
+    const replaced = (await planImport(here, b, { sections: { projects: 'replace' }, projects: {} })).next.local;
+    expect([replaced['gm-walk-kept-cd:donut'], replaced['gm-walk-kept-cd:peach']]).toEqual(['{"sig":"a","sections":{}}', undefined]);
+    expect((await planImport(emptyWorld(), b, { sections: { projects: 'merge' }, projects: {} })).next.local['gm-walk-kept-cd:donut']).toBe(
+      w.local['gm-walk-kept-cd:donut'],
+    );
   });
 
   it('merging a browser with its own backup changes nothing', async () => {
