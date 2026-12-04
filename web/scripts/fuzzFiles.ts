@@ -36,6 +36,8 @@ import { unpackGames } from '@lewismoten/gamemaker-sandbox-archives';
 const REPO = resolve(fileURLToPath(import.meta.url), '../../..');
 const CD = process.env.FUZZ_CD ?? join(mainCheckout, 'cd');
 const ARCHIVE = process.env.FUZZ_ARCHIVE ?? join(forLewis, 'reference/archive');
+// the CD has no JPEGs, so the desk BBS gallery's pictures stand in for decodePartialJpeg
+const BBS = join(REPO, 'web/public/bbs');
 
 type Run = (b: Uint8Array) => unknown;
 const stepFli = (b: Uint8Array) => {
@@ -214,6 +216,7 @@ function loadSources(want: Set<string>, seed: number): Source[] {
   const r = rng(seed);
   const files: string[] = [];
   walk(CD, files);
+  walk(BBS, files);
   const byType = new Map<string, string[]>();
   for (const f of files) {
     const t = extname(f).slice(1).toLowerCase();
@@ -231,8 +234,12 @@ function loadSources(want: Set<string>, seed: number): Source[] {
   for (const [t, list] of byType) {
     if (!want.has(t)) continue;
     const chosen = [...list].sort(() => r() - 0.5).slice(0, t === 'zip' ? 3 : 4);
-    for (const f of chosen) out.push({ type: t, name: f.replace(CD, 'cd').replace(ARCHIVE, 'archive'), bytes: new Uint8Array(readFileSync(f)) });
+    for (const f of chosen)
+      out.push({ type: t, name: f.replace(CD, 'cd').replace(BBS, 'bbs').replace(ARCHIVE, 'archive'), bytes: new Uint8Array(readFileSync(f)) });
   }
+  if (!process.argv.includes('--child'))
+    for (const t of want)
+      if (TYPES.includes(t) && !out.some((s) => s.type === t)) console.warn(`warning: no .${t} source files found, so its readers get no cases`);
   return out;
 }
 function folderFiles(): Source[] {
@@ -261,7 +268,7 @@ const NATIVE =
 const BUILTIN = [TypeError, RangeError, ReferenceError, SyntaxError, EvalError, URIError];
 function child(seed: number, want: Set<string>) {
   const sources = loadSources(want, seed);
-  const folder = folderFiles();
+  const folder = want.has('folder') ? folderFiles() : [];
   process.on('message', async (m: Req | 'bye') => {
     if (m === 'bye') process.exit(0);
     const req = m;
