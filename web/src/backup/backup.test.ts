@@ -311,6 +311,16 @@ describe('what an import touches', () => {
     ]);
   });
 
+  it('says whether replacing score trophies adds, raises or lowers each best score', async () => {
+    const theirs = emptyWorld();
+    theirs.stores.saves['site:scores'] = { 'scores.json': enc({ best: { blaster: 100, alpha: 50 }, total: 150, plays: 1 }) };
+    const lower = await planImport(seeded(), await backupOf(theirs), { ...all('replace'), sections: { trophies: 'replace' } });
+    expect(lower.changes.find((c) => c.id === 'trophies')?.lines).toEqual(['Adds 1 best score', 'Lowers 1 best score', 'Total points 900 → 150']);
+    theirs.stores.saves['site:scores'] = { 'scores.json': enc({ best: { blaster: 800 }, total: 900, plays: 3 }) };
+    const higher = await planImport(seeded(), await backupOf(theirs), { ...all('merge'), sections: { trophies: 'merge' } });
+    expect(higher.changes.find((c) => c.id === 'trophies')?.lines).toEqual(['Raises 1 best score']);
+  });
+
   it('carries a CD game’s kept walkthrough with My games, even with no games of your own', async () => {
     const w = emptyWorld();
     w.local['gm-walk-kept-cd:donut'] = '{"sig":"a","sections":{}}';
