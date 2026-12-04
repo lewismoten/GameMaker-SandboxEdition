@@ -6,7 +6,10 @@ import type { Achievement } from './catalogTypes';
 export const HONORS: Achievement[] = [...CEREMONIES, DIPLOMA].map((c) => ({
   id: `honor-${c.id}`,
   title: certificateTitle(c),
-  desc: c === DIPLOMA ? 'Earned the honors of every stage and graduated.' : `Finished the graduation for ${c.stage} and earned its honors.`,
+  desc:
+    c === DIPLOMA
+      ? 'Earned the honors of all six stages, then finished the diploma graduation.'
+      : `Finished the graduation for ${c.stage} and earned its honors.`,
   icon: '📜',
   category: 'playing' as const,
   hard: true,

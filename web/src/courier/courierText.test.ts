@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { letterDate, mailDay, stampRows } from './courierText';
+import { EMPTY, letterDate, mailDay, stampRows } from './courierText';
 import { addStamp, deliver, loadCourier, COURIER_KEY } from './courierStore';
 import { makeCourierId } from './courierId';
 import { sendScoot } from './trips';
@@ -195,5 +195,12 @@ describe('SCOOT.EXE trips', () => {
     expect(loadCourier().out).toBeDefined();
     expect(await exeText(keys)).toContain('Scoot is home');
     expect(loadCourier().out).toBeUndefined();
+  });
+});
+
+describe('the empty Postcards help', () => {
+  it('names both ways to a first stamp: a game finished, or your own game played once', () => {
+    expect(EMPTY.Postcards).toContain('played to its end');
+    expect(EMPTY.Postcards).toContain('a game of your own the first time it is played');
   });
 });
