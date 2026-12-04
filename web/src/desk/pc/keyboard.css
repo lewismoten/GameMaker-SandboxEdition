@@ -197,11 +197,16 @@
   }
 }
 
-/* On phones the upper row of words is raised 31% above the strip (above), so the tab clears it too. */
+/* On phones the upper row of words is raised 31% above the strip (above), so the tab clears it too.
+   On the narrowest phones (320px) the strip is so short that the two rows touch: drop the lower one a pixel. */
 @media (max-width: 600px) {
   @container key-template (max-width: 200px) {
     .keyboard .key-template .kt-brand {
       bottom: calc(131% + 5px);
+    }
+
+    .keyboard button.kt-label:nth-child(even) {
+      top: calc(72% + 1px);
     }
   }
 }

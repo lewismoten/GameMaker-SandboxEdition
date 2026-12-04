@@ -50,10 +50,12 @@ function overlaps(boxes: Box[], gap = 0): string[] {
   return found;
 }
 
-it.each([390, 375, 360, 1440].flatMap((width) => (['light', 'dark'] as const).map((theme) => ({ width, theme }))))(
+it.each([390, 375, 360, 320, 1440].flatMap((width) => (['light', 'dark'] as const).map((theme) => ({ width, theme }))))(
   'prints every template word apart and whole at $width px ($theme)',
   async ({ width, theme }) => {
-    const context = await browser.newContext({ viewport: { width, height: ({ 390: 844, 375: 812, 360: 740 } as Record<number, number>)[width] ?? 900 } });
+    const context = await browser.newContext({
+      viewport: { width, height: ({ 390: 844, 375: 812, 360: 740, 320: 568 } as Record<number, number>)[width] ?? 900 },
+    });
     try {
       await forceTheme(context, theme);
       const page = await context.newPage();
