@@ -45,6 +45,7 @@ __pycache__/
 # local secrets (API keys, tokens, certificates) never get committed
 .env
 .env.*
+.npmrc
 *.pem
 *.p12
 /web/public/trinkets/
