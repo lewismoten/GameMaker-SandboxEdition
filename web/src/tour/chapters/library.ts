@@ -79,6 +79,14 @@ export const libraryChapter: Chapter = {
       optional: true,
     },
     {
+      id: 'library-tv',
+      action: 'point',
+      target: { label: 'the TV on the AV cart', css: '.lib-o-tv' },
+      go: { hash: '#/library', ready: '.lib-o-tv' },
+      say: 'The TV on the AV cart plays the videos and walkthroughs.',
+      optional: true,
+    },
+    {
       id: 'library-magazine',
       action: 'point',
       target: card('TURBO BUTTON', 'the TURBO BUTTON card'),
