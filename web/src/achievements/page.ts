@@ -193,9 +193,13 @@ function confirmReset(): Promise<boolean> {
       }
     });
     return [
-      h('p', null, 'Every achievement and its date will be forgotten in this browser.'),
+      h('p', null, 'Every achievement and its date will be forgotten in this browser, and the Starters’ Done marks, Transcript and certificates start over.'),
       h('p', { class: 'ach-reset-warn' }, 'This cannot be undone.'),
-      h('p', null, 'Your games, saves, tin hearts and felt eggs stay as they are.'),
+      h(
+        'p',
+        null,
+        'Your games, saves, tin hearts and felt eggs stay as they are. Hearts, eggs and scores already in your saves won’t count toward badges again.',
+      ),
       h('p', null, h('label', { for: 'ach-reset-word' }, 'Type RESET to go ahead: '), input),
       h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: () => close(false) }, 'Cancel'), go),
     ];
