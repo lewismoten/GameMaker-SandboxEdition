@@ -24,6 +24,8 @@ interface Step {
   heapMb: number;
   frames?: string;
   hot?: Hot[];
+  /** the step's action threw (a selector that never matched, a timeout): the numbers are partial */
+  failed?: true;
 }
 
 type PerfState = { events: Map<number, number>; cls: number; long: number[]; lastLong: number };
@@ -63,8 +65,10 @@ async function measure(page: Page, step: string, action: () => Promise<unknown>)
   });
   await cdp.send('Profiler.start');
   const t0 = Date.now();
+  let failed = false;
   await action().catch((e: Error) => {
     if (budget) throw new Error(`${step}: ${e.message}`, { cause: e });
+    failed = true;
     console.log(`  ! ${step}: ${e.message.split('\n')[0].slice(0, 90)}`);
   });
   await page.evaluate(
@@ -91,6 +95,7 @@ async function measure(page: Page, step: string, action: () => Promise<unknown>)
     longestMs: Math.round(Math.max(0, ...r.long)),
     heapMb: Math.round((metrics.find((m) => m.name === 'JSHeapUsedSize')?.value ?? 0) / 1048576),
   };
+  if (failed) out.failed = true;
   if (out.inpMs > SLOW || out.longestMs > SLOW || out.readyMs > 600) out.hot = hottest(profile);
   // --profiles <folder>: keep the whole CPU profile (open in DevTools) of every slow step
   if (keepDir && out.inpMs > SLOW) {
@@ -156,13 +161,22 @@ try {
       // Look inside opens the editor (#/p/look:<id>): back home (not timed) for the shelf, now a tab
       await go('#/');
       await page.waitForTimeout(1500);
+      // a fresh run starts on the Sandbox tab: select another one first (not timed), so the timed click opens a shelf
+      await click(page.getByRole('tab').filter({ hasNotText: /^Sandbox/ }))();
+      await page.waitForTimeout(500);
       await measure(page, 'home: open the Sandbox shelf', click(page.getByRole('tab', { name: /^Sandbox\s*\d+ games/ })));
       // the walkthrough player: open, play, step items, chapters, close
       await measure(page, 'walkthrough: open', click(page.getByRole('button', { name: /^Walkthrough of/ })));
       await page.waitForTimeout(1500);
       await measure(page, 'walkthrough: play', click(page.locator('.wt-play')));
       await measure(page, 'walkthrough: 8 x next item', async () => {
-        for (let i = 0; i < 8; i++) await click(page.locator('.wt-item-btn[aria-label="Next item"]'))();
+        // the player rewrites the label to "Next item: <what>" once it knows the next item: match the prefix
+        let landed = 0;
+        try {
+          for (; landed < 8; landed++) await click(page.locator('.wt-item-btn[aria-label^="Next item"]'))();
+        } catch (e) {
+          throw new Error(`only ${landed} of 8 clicks landed: ${(e as Error).message.split('\n')[0]}`, { cause: e });
+        }
       });
       await measure(page, 'walkthrough: chapter click', click(page.locator('.wt-chapter').nth(3)));
       await measure(page, 'walkthrough: close', () => page.keyboard.press('Escape'));
@@ -263,8 +277,11 @@ mkdirSync(out, { recursive: true });
 const file = join(out, `tasks-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.json`);
 writeFileSync(file, JSON.stringify({ base: srv.base, ...perfConditions(), steps }, null, 2));
 console.log('\nstep | ready ms | INP | long tasks (max) | heap MB | frames med/p95/max');
-for (const s of steps) console.log([s.step, s.readyMs, s.inpMs, `${s.longTasks} (${s.longestMs})`, s.heapMb, s.frames ?? ''].join(' | '));
+for (const s of steps)
+  console.log([s.failed ? `${s.step} (FAILED)` : s.step, s.readyMs, s.inpMs, `${s.longTasks} (${s.longestMs})`, s.heapMb, s.frames ?? ''].join(' | '));
 console.log('\nHot functions (self ms) for slow steps');
 for (const s of steps) if (s.hot) console.log(`${s.step}: ${s.hot.map((h) => `${h.fn} ${h.ms}`).join('; ')}`);
 console.log(`Report: ${file}`);
-process.exit(0);
+const failedSteps = steps.filter((s) => s.failed);
+if (failedSteps.length) console.log(`\n${failedSteps.length} step(s) failed: ${failedSteps.map((s) => s.step).join('; ')}`);
+process.exit(failedSteps.length ? 1 : 0);
