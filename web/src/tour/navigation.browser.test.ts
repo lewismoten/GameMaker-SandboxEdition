@@ -93,17 +93,29 @@ it('disables Back at the first playable busy warning and ignores Left Arrow', as
 
 it('returns from the busy warning to the preceding chapter’s last playable step', async () => {
   const page = await browser.newPage();
+  // Two chapters show a 2.6 s title card at each crossing: a fake page clock runs them on demand.
+  await page.clock.install();
+  const shows = async (text: string) => {
+    const shown = page.locator('.tour-caption').filter({ hasText: text });
+    for (let t = 0; t < 10000 && !(await shown.count()); t += 100) await page.clock.runFor(100);
+    await shown.waitFor({ timeout: 1000 });
+  };
   try {
     await start(page, false, true);
-    await caption(page, 'First stop.');
+    await shows('First stop.');
     await page.locator('.tour-next').click();
-    await caption(page, 'Second stop.');
+    await shows('Second stop.');
     await page.locator('.tour-next').click();
-    await bbs(page, 'bbs-busy');
+    await shows(
+      captionOf(
+        bbsChapter,
+        bbsChapter.steps.find((s) => s.id === 'bbs-busy')!,
+      ),
+    );
     await page.locator('.tour-back').click();
-    await caption(page, 'Second stop.');
+    await shows('Second stop.');
     await page.keyboard.press('ArrowLeft');
-    await caption(page, 'First stop.');
+    await shows('First stop.');
   } finally {
     await page.close();
   }
