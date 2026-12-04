@@ -6,13 +6,18 @@ ES modules with TypeScript declarations; no runtime npm dependencies.
 Playback needs a modern browser with canvas, Web Audio (including AudioWorklet) and keyboard
 events. Node.js **22.12+** is declared for Node consumers and builds.
 
-Install from your configured npm registry:
+Releases are published to GitHub Packages. Map the scope to that registry in `.npmrc`, and sign in with a token that has `read:packages` (GitHub requires one even for public packages):
+
+```ini
+@lewismoten:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+```
+
+Then install:
 
 ```sh
 npm install @lewismoten/gamemaker-sandbox-engine
 ```
-
-If your registry requires authentication or a scope mapping, configure npm using that registry's instructions.
 
 Pass the files from one game's DOS directory to `GameFiles`. Names are case insensitive and use DOS 8.3 names. `GameFiles.mainGame()` finds a `.GAM` file. Keep the original file names and bytes; the game refers to its other files by name.
 

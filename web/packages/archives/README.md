@@ -6,11 +6,16 @@ is `@lewismoten/gamemaker-sandbox-engine` **^3.2.0**. Compressed inputs use
 `DecompressionStream` (including `deflate-raw` for ZIP and `gzip` for compressed packs);
 ZIP writing uses `CompressionStream` when available and otherwise stores bytes.
 
+Releases are published to GitHub Packages. Map the scope to that registry in `.npmrc`, and sign in with a token that has `read:packages` (GitHub requires one even for public packages):
+
+```ini
+@lewismoten:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+```
+
 ```sh
 npm install @lewismoten/gamemaker-sandbox-archives
 ```
-
-Install through your configured npm registry; configure authentication according to that registry's instructions.
 
 ```ts
 import { unpackGame } from '@lewismoten/gamemaker-sandbox-archives';

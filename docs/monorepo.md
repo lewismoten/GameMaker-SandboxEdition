@@ -60,7 +60,7 @@ The isolation check copies each package outside the repository without `dist` or
 artifact from another consumer. It also checks all three artifacts together. No workspace
 source alias or root TypeScript configuration is available to those builds.
 
-Package READMEs are registry agnostic. [Tagged workflows](package-releases.md) publish to
+Package READMEs show the GitHub Packages install setup. [Tagged workflows](package-releases.md) publish to
 GitHub Packages; publish engine before archives and tools when their dependency versions
 change. npm tarballs, package distributions and dependencies stay out of Git.
 
