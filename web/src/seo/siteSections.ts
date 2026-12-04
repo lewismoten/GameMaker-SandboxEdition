@@ -66,6 +66,7 @@ const PAGES: [href: string, name: string, route: keyof typeof ROUTES][] = [
   ['./#/achievements', 'Your achievements', 'achievements'],
   ['./#/desk', 'The 1994 desk', 'desk'],
   ['./dos.html', 'DOS Game-Maker on its own page', 'dos'],
+  ['./downloads.html', 'Download the games as ZIPs of their DOS files', 'downloads'],
   ['./#/mac', 'Playing the games on a Mac', 'mac'],
   ['./#/windows', 'Playing the games on Windows', 'windows'],
   ['./#/linux', 'Playing the games on Linux', 'linux'],
