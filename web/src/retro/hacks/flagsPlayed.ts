@@ -48,5 +48,6 @@ export async function setPlayed(words: string[], clear: boolean): Promise<string
   apply('finished', found.done, withDone ? n : 0);
   await replaceAchievements(r);
   await refreshGoals();
-  return `${found.g}: ${n} of ${found.played.length} count as played${withDone ? ' and finished' : ', none as finished'}.`;
+  const kept = clear ? ' Badge counts never go down; RESET ACH first to try a lower count.' : '';
+  return `${found.g}: ${n} of ${found.played.length} count as played${withDone ? ' and finished' : ', none as finished'}.${kept}`;
 }
