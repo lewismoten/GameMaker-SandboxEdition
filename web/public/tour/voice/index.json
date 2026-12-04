@@ -2209,7 +2209,7 @@
   },
   "edit-sounds-voc": {
     "chapter": "edit-sounds",
-    "where": "Editor: Gwinn points at the Sound Blaster sample chooser",
+    "where": "Editor: Gwinn points at the Digital sound (Sound Blaster) chooser",
     "text": "Pick a recording for this effect here, a voc file. Leave it on PC speaker only and every computer plays the speaker sound.",
     "seconds": 8.44,
     "hash": "ba6b37cd0127",
