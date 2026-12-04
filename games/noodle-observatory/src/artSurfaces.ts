@@ -2,6 +2,7 @@
 import { Pixels, dither } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
 import type { Pal } from '../../kit/starter/palette';
 import { tile } from './artTile';
+import { rampShift } from '@lewismoten/gamemaker-sandbox-tools/kit/shading';
 
 type P = Pixels;
 
@@ -97,20 +98,16 @@ export function backdrop(pal: Pal, place: Place, v = 0): P {
 
 /** A painted pool of lamplight on a backdrop: shades step one lighter inside `r1`, dithered out to `r2` (lights-out). */
 export function litBy(pal: Pal, bg: P, cx: number, cy: number, r1: number, r2: number, ramps: string[]): P {
-  const up = new Map<number, number>();
-  for (const name of ramps) {
-    const ramp = pal.r(name);
-    ramp.forEach((v, i) => up.set(v, ramp[Math.min(ramp.length - 1, i + 1)]));
-  }
-  const p = new Pixels(bg.w, bg.h).blit(bg, 0, 0);
-  for (let y = 0; y < bg.h; y++)
-    for (let x = 0; x < bg.w; x++) {
-      const d = Math.hypot(x - cx, y - cy);
-      const lit = d < r1 || (d < r2 && dither(x, y, 1 - (d - r1) / (r2 - r1)));
-      const v = p.get(x, y);
-      if (lit && up.has(v)) p.set(x, y, up.get(v)!);
-    }
-  return p;
+  const level = (x: number, y: number): number => {
+    const d = Math.hypot(x - cx, y - cy);
+    return d < r1 ? 1 : d < r2 ? 1 - (d - r1) / (r2 - r1) : 0;
+  };
+  return rampShift(
+    new Pixels(bg.w, bg.h).blit(bg, 0, 0),
+    ramps.map((name) => pal.r(name)),
+    1,
+    level,
+  );
 }
 
 /** A solid cupboard door (a wall, a socket's frame); `dark` for the pantry's deeper doors. */
