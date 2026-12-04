@@ -29,6 +29,15 @@ direction and is distributed under the project's MIT License. OpenAI Codex moved
 the writer and its tests into this package and added the fixed-image SHA-256
 regression check under his direction.
 
+## Windows program resources
+
+`src/kit/peResources.ts` reads and writes the resource section of Windows programs as
+described by Microsoft's "PE Format" specification. That is a format reference; no
+third-party implementation code is included. The module was written for this project with
+Anthropic Claude Opus 5.5 under Lewis Moten's direction and is distributed under the
+project's MIT License. Claude Opus 5.5 moved it into this package and added its tests on a
+made-up program.
+
 ## Optional source audio conversion
 
 `audio-files` invokes an independently installed [FFmpeg](https://ffmpeg.org/) executable

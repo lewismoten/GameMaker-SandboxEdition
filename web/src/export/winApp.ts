@@ -1,7 +1,7 @@
 // Download → Windows: a game as a Windows program (one .exe), made right here in the
 // browser (and by scripts/winExe.ts with the same code). The program is the small player
 // from win/ (web/public/win/GameMakerPlayer-x64.exe or -arm64.exe), which plays the game in
-// Microsoft Edge WebView2, with these resources put into it (peResources.ts):
+// Microsoft Edge WebView2, with these resources put into it (the tools package's kit/peResources):
 //
 // - RCDATA "GAME": the game's one-web-page export;
 // - RCDATA "INFO": its title, id (the folder of its saved games, %LOCALAPPDATA%\GameMaker\<id>),
@@ -16,7 +16,7 @@
 import { requireOfflineFile } from '../offline/availability';
 import { createZip } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { SITE_URL } from '../seo/site';
-import { readResources, writeResources, RT, type PeResource } from './peResources';
+import { readResources, writeResources, RT, type PeResource } from '@lewismoten/gamemaker-sandbox-tools/kit/peResources';
 import { groupIcon, winIconImages } from './winIcon';
 import { thirdPartyNotices } from './notices';
 import type { IndexedImage } from '@lewismoten/gamemaker-sandbox-engine/formats/gif';

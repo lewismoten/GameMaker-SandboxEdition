@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { buildResourceSection, MACHINE_ARM64, MACHINE_X64, peChecksum, peLayout, readResources, RT, writeResources, type PeResource } from './peResources';
+import { MACHINE_ARM64, MACHINE_X64, peChecksum, peLayout, readResources, RT, writeResources } from '@lewismoten/gamemaker-sandbox-tools/kit/peResources';
 import { exeName, infoText, parseInfo, versionInfo, winExe, winExeZip, winId } from './winApp';
 import { groupIcon, icoFile, ICON_SIZES, winIconImages } from './winIcon';
 import { readZip } from '@lewismoten/gamemaker-sandbox-archives/zip';
@@ -81,25 +81,6 @@ describe('the Windows player', () => {
     const again = writeResources(players.x64, before);
     expect(readResources(again)).toEqual(before);
     checkHeaders(again);
-  });
-});
-
-describe('peResources', () => {
-  it('sorts named entries before numbered ones and keeps names upper case', () => {
-    const r = (type: number | string, name: number | string, n: number): PeResource => ({ type, name, lang: 0, data: Uint8Array.of(n) });
-    const section = buildResourceSection([r(10, 7, 1), r(10, 'GAME', 2), r(3, 1, 3), r(10, 'INFO', 4)], 0x1000);
-    const dv = new DataView(section.buffer);
-    expect([dv.getUint16(12, true), dv.getUint16(14, true)]).toEqual([0, 2]); // two numbered types
-    expect(dv.getUint32(16, true)).toBe(3); // icons first
-    expect(() => buildResourceSection([r(10, 'game', 1)], 0x1000)).toThrow(/upper case/);
-  });
-
-  it('refuses a signed program, and anything that is not one', () => {
-    expect(() => peLayout(new TextEncoder().encode('not a program at all, not at all, no, not even a little bit.....'))).toThrow(/MZ/);
-    const signed = players.x64.slice();
-    const l = peLayout(signed);
-    new DataView(signed.buffer).setUint32(l.dirs + 4 * 8 + 4, 16, true);
-    expect(() => writeResources(signed, [])).toThrow(/signed/);
   });
 });
 

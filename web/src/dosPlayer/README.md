@@ -34,7 +34,7 @@ below; these filenames are relative to that area.
 
 - The native downloads wrap the single page in the prebuilt players: `macApp.ts` (with
   `macSign.ts`, `macIcon.ts`, `dsStore.ts` and `udif.ts`, plus `iso9660` in the tools package for the `.dmg`),
-  `winApp.ts` (`peResources.ts`, `winIcon.ts`) and `linuxApp.ts` (`kit/tar` in the tools package).
+  `winApp.ts` (`winIcon.ts`, and `kit/peResources` in the tools package) and `linuxApp.ts` (`kit/tar` in the tools package).
 - What a download carries about itself: `notices.ts` (`THIRD-PARTY-NOTICES.txt`),
   `recordedAudio.ts` (a Bard of Bizarre game's non-commercial voice clips), `fiction.ts` (the note
   that this project's games were made in 2026), `pageSeo.ts` (an exported page's search and share
