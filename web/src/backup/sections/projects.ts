@@ -1,10 +1,11 @@
 // My games: your own projects (every file, and the companion with its to-do list), with what
 // the browser remembers about each (the game it was copied from, when it was last used, its
-// folded file lists, its Play Level pick, hidden next steps). Imported games are never taken.
+// folded file lists, its Play Level pick, hidden next steps), and the walkthroughs kept for
+// look-only CD games (by catalog id). Imported games are never taken.
 // Merge adds the file's games; one whose id is here already and differs is kept as a second
 // game, replaces this one, or is skipped, as chosen.
 import { same } from '../codec';
-import { PROJECT_HIDDEN_PREFIX, PROJECT_MAPS } from '../inventory';
+import { PROJECT_HIDDEN_PREFIX, PROJECT_MAPS, WALK_KEPT_PREFIX } from '../inventory';
 import type { World } from '../world';
 import { isRecord, json, need, plural, stringMap, type MergeContext, type Section } from './types';
 
@@ -20,6 +21,8 @@ export interface ProjectsPayload {
   maps: Record<string, Record<string, unknown>>;
   /** Project ids -> their gm-next-hidden-<id> value. */
   hidden: Record<string, string>;
+  /** Catalog ids -> their gm-walk-kept-<id> value (a look-only CD game's kept walkthrough and plays). */
+  kept: Record<string, string>;
 }
 
 /** Project ids marked imported (editor/shell/homeOrigin.ts SOURCE_KEY). */
@@ -40,11 +43,11 @@ export const projects: Section<ProjectsPayload> = {
   id: 'projects',
   title: 'My games',
   short: 'My games',
-  description: 'Games you made or copied, with every file, their to-do lists and editor notes. Imported games stay out.',
+  description: 'Games you made or copied, with every file, their to-do lists and editor notes, and walkthroughs made for CD games. Imported games stay out.',
   unit: ['game', 'games'],
   extract(w) {
     const ids = ownIds(w);
-    const p: ProjectsPayload = { projects: {}, maps: {}, hidden: {} };
+    const p: ProjectsPayload = { projects: {}, maps: {}, hidden: {}, kept: {} };
     for (const id of ids) p.projects[id] = w.stores.projects[id] as ProjectRow;
     for (const key of PROJECT_MAPS) {
       const m = mapOf(w, key);
@@ -52,9 +55,11 @@ export const projects: Section<ProjectsPayload> = {
       if (Object.keys(mine).length) p.maps[key] = mine;
     }
     for (const id of ids) if (w.local[PROJECT_HIDDEN_PREFIX + id] !== undefined) p.hidden[id] = w.local[PROJECT_HIDDEN_PREFIX + id];
+    for (const [key, v] of Object.entries(w.local)) if (key.startsWith(WALK_KEPT_PREFIX)) p.kept[key.slice(WALK_KEPT_PREFIX.length)] = v;
     return p;
   },
-  count: (p) => Object.keys(p.projects).length,
+  // a CD game's kept walkthrough counts as a game too, so a browser with only that can still back it up
+  count: (p) => Object.keys(p.projects).length + Object.keys(p.kept).length,
   validate(raw) {
     need(isRecord(raw) && isRecord(raw.projects) && isRecord(raw.maps), 'games');
     for (const [id, r] of Object.entries(raw.projects)) {
@@ -62,10 +67,16 @@ export const projects: Section<ProjectsPayload> = {
       for (const f of Object.values(r.files)) need(f instanceof Uint8Array, 'games');
     }
     for (const m of Object.values(raw.maps)) need(isRecord(m), 'games');
-    return { projects: raw.projects as Record<string, ProjectRow>, maps: raw.maps as ProjectsPayload['maps'], hidden: stringMap(raw.hidden ?? {}, 'games') };
+    return {
+      projects: raw.projects as Record<string, ProjectRow>,
+      maps: raw.maps as ProjectsPayload['maps'],
+      hidden: stringMap(raw.hidden ?? {}, 'games'),
+      kept: stringMap(raw.kept ?? {}, 'games'),
+    };
   },
   merge(mine, theirs, ctx) {
-    const next: ProjectsPayload = { projects: { ...mine.projects }, maps: {}, hidden: { ...mine.hidden } };
+    // kept walkthroughs are keyed by catalog id, not project id: this browser's stay, the file adds the rest
+    const next: ProjectsPayload = { projects: { ...mine.projects }, maps: {}, hidden: { ...mine.hidden }, kept: { ...theirs.kept, ...mine.kept } };
     for (const key of PROJECT_MAPS) next.maps[key] = { ...mine.maps[key] };
     const takeMeta = (from: string, to: string, overwrite: boolean) => {
       for (const key of PROJECT_MAPS) {
@@ -102,7 +113,7 @@ export const projects: Section<ProjectsPayload> = {
   },
   replace(theirs, ctx: MergeContext) {
     // a game of the file's whose id an imported game has here is kept beside it
-    const next: ProjectsPayload = { projects: {}, maps: {}, hidden: {} };
+    const next: ProjectsPayload = { projects: {}, maps: {}, hidden: {}, kept: { ...theirs.kept } };
     const imported = importedIds(ctx.world);
     for (const [id, r] of Object.entries(theirs.projects)) {
       const to = imported.has(id) ? (ctx.idMap[id] = ctx.newId()) : id;
@@ -126,6 +137,8 @@ export const projects: Section<ProjectsPayload> = {
     }
     for (const id of Object.keys(mine.hidden)) delete w.local[PROJECT_HIDDEN_PREFIX + id];
     for (const [id, v] of Object.entries(next.hidden)) w.local[PROJECT_HIDDEN_PREFIX + id] = v;
+    for (const id of Object.keys(mine.kept)) delete w.local[WALK_KEPT_PREFIX + id];
+    for (const [id, v] of Object.entries(next.kept)) w.local[WALK_KEPT_PREFIX + id] = v;
   },
   describe(mine, next) {
     const ids = Object.keys(next.projects);
