@@ -16,6 +16,7 @@ Block art keeps its public entry in `src/art.ts`: `artSurfaces.ts` draws place b
   the watched scenes it stops for the lens, the ring, each constellation, the bakery window and the
   tablecloth. `routeKit.ts` has the shared orders.
 - `play.ts`: the run itself, and how many ticks each scene took.
+- `sim.ts`: the headless player (PLAYGAME's play loop) pointed at this game's `disk/`.
 - `walkthrough.ts`, `gendemo.ts`: re-record the walkthrough and the title demo (the first scene).
 - `preview.ts`: PNGs of each scene's blocks and whole map in its look, Nell, the ring and the actors, and every
   picture on the disk.

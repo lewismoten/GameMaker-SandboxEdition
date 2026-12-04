@@ -57,7 +57,7 @@
     },
     {
       "head": "Level 1: The Plaza",
-      "html": "<h1>Level 1: The Plaza</h1><p>Cross the plaza to the theater. You start on the path with a welcome sign beside you, and the hall's doors are at the far end. Along the way are 3 small moments. Each one is a nod to a Starter you took in this stage, and each has a sign that gives its course number. Nothing here hurts, and nothing can trap you: every climb has a way back down.</p><ul><li><b>Course 401, Say Something.</b> A guest from the Cast stands by the path with a speech bubble.</li><li><b>Course 404, Sound Board.</b> Three pads on the path light up and chime when you step on them.</li><li><b>Course 412, Countdown.</b> A big number counts down from 9 on a wall; the door under it opens at 0.</li></ul><p>Walk through the doors under the banner to go inside.</p>",
+      "html": "<h1>Level 1: The Plaza</h1><p>Cross the plaza to the theater. You start on the path with a welcome sign beside you, and the doors are at the far end. Along the way are 3 small moments. Each one is a nod to a Starter you took, and each has a sign that gives its course number. Nothing here hurts, and nothing can trap you: every climb has a way back down.</p><ul><li><b>Course 401, Say Something.</b> A guest from the Cast stands by the path with a speech bubble.</li><li><b>Course 404, Sound Board.</b> Three pads on the path light up and chime when you step on them.</li><li><b>Course 412, Countdown.</b> A big number counts down from 9 on a wall; the door under it opens at 0.</li></ul><p>Walk through the doors under the banner to go inside.</p>",
       "from": "arrive"
     },
     {
