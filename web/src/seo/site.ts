@@ -88,7 +88,7 @@ export const ROUTES = {
   },
   editor: {
     title: `Editor · ${PRODUCT}`,
-    description: `Designing a game in ${PRODUCT}, the browser remake of RSD Game-Maker 3.0.`,
+    description: `Designing a game in ${PRODUCT}, a browser fork of RSD Game-Maker 3.0.`,
   },
   downloads: {
     title: `Download the games · ${PRODUCT}`,
