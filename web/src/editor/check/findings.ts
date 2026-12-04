@@ -200,7 +200,7 @@ export const CHECKS = {
     guide: { chapter: 'testing', section: 'A play-test checklist' },
   },
   'voc-missing': {
-    name: 'Sounds with no .VOC file',
+    name: 'Sounds whose digital sound is missing',
     why: 'With a Sound Blaster, a sound that names a .VOC the game doesn’t have plays nothing, and cuts off the sound before it.',
     guide: { chapter: 'sounds', section: 'Two sounds in every slot' },
   },

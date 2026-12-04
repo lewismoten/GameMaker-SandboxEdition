@@ -209,7 +209,7 @@ function makeVoc(project: Project): Promise<string | undefined> {
         { class: 'buttons' },
         h('button', { type: 'button', onclick: () => raw.length && play(ctx, result()) }, '▶ Listen'),
         h('button', { type: 'button', onclick: () => (void ctx.close(), close(undefined)) }, 'Cancel'),
-        h('button', { type: 'button', class: 'primary', onclick: save }, 'Save .VOC'),
+        h('button', { type: 'button', class: 'primary', onclick: save }, 'Save digital sound'),
       ),
     );
   });

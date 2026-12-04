@@ -255,7 +255,7 @@ function make(f: Finding, project: Project): Fix | undefined {
       const has = (v: string) => goodName(v) && files.has(`${v}.voc`);
       return {
         label: 'Play the speaker sound instead',
-        detail: `Clears the .VOC names in ${name} whose files the game doesn’t have, so those sounds play their PC speaker tune on every PC.`,
+        detail: `Clears the digital sound names in ${name} whose files the game doesn’t have, so those sounds play their PC speaker tune on every PC.`,
         files: [name],
         apply: () => {
           const snd = parseSoundSet(files.get(name)!);

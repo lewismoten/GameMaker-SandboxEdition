@@ -726,7 +726,7 @@ registerEditor(['chr'], (host, project, file) => {
                 ),
                 help(
                   sounds
-                    ? `Sounds come from ${sndName}: a Sound Blaster .voc where one is set, otherwise the PC speaker tune.`
+                    ? `Sounds come from ${sndName}: a Sound Blaster digital sound where one is set, otherwise the PC speaker tune.`
                     : 'This game has no sound set yet.',
                 ),
               ),

@@ -202,7 +202,7 @@ export function sfxMaker(project: Project, opts: Options = {}): Promise<SfxMade 
           { class: 'buttons' },
           h('button', { type: 'button', onclick: () => play(samples) }, '▶ Listen'),
           h('button', { type: 'button', onclick: () => finish(undefined) }, 'Cancel'),
-          h('button', { type: 'button', class: 'primary', onclick: save }, 'Save .VOC'),
+          h('button', { type: 'button', class: 'primary', onclick: save }, 'Save digital sound'),
         ),
       ),
     );
