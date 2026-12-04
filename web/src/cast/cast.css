@@ -118,6 +118,19 @@ main.cast .lead {
   border-bottom: 2px solid var(--border);
 }
 
+/* stuck under the top of the page while a long panel scrolls, as Credits' tabs are (not in a short
+   window, where the wrapped tabs would take a fifth of the screen); the small stage sits at the bottom */
+@media (min-height: 560px) {
+  .cast-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: 0 -16px 16px;
+    padding: 12px 16px 0;
+    background: var(--bg);
+  }
+}
+
 .cast-tab {
   min-height: 32px;
   padding: 5px 14px;

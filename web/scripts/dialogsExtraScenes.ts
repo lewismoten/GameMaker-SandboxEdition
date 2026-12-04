@@ -68,6 +68,26 @@ const moduleScene = (id: string, module: string, fn: string, args: unknown[] = [
   },
 });
 
+/** `scene` opened with `key` in localStorage set to `value` first (the fixture is this page's own storage). */
+const withLocal = (id: string, key: string, value: unknown, scene: Scene): Scene => ({
+  ...scene,
+  id,
+  open: async (page: Page) => {
+    await page.waitForSelector('.topbar', { timeout: 15000 });
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(value)] as const);
+    await scene.open(page);
+  },
+});
+
+/** Import history at its 20-record limit, some with failures: the list scrolls, the title and Close stay. */
+const fullImportHistory = Array.from({ length: 20 }, (_, i) => ({
+  at: Date.UTC(2026, 10, 20 - i, 12),
+  source: `games/audit-fixture-${i + 1}.zip`,
+  added: 3 + (i % 5),
+  skipped: i % 3,
+  failed: i % 4 === 1 ? [`BROKEN${i}.GAM: the file ends early`, `ODD${i}.MAP: not a Game-Maker map`] : [],
+}));
+
 /** The Library's per-game Disk labels print shop, opened as its shelf does (a real catalog entry). */
 const diskLabels: Scene = {
   id: 'disk-labels',
@@ -97,6 +117,7 @@ export const extraScenes: Scene[] = [
   moduleScene('describe-game', 'assistant/chat/homeDescribe', 'askDescription'),
   moduleScene('quick-color-check', 'editor/colorHelp/quickCheck', 'openQuickCheck'),
   moduleScene('import-history', 'editor/shell/importHistoryDialog', 'showImportHistory'),
+  withLocal('import-history-full', 'gm-import-history', fullImportHistory, moduleScene('', 'editor/shell/importHistoryDialog', 'showImportHistory')),
   moduleScene('recently-deleted-empty', 'editor/shell/recentlyDeletedDialog', 'showRecentlyDeleted', ['$noop']),
   moduleScene('damaged-copies-empty', 'editor/shell/damagedCopiesDialog', 'showDamagedCopies', ['$noop']),
   moduleScene('community-submit', 'community/submit', 'submitCommunityGame'),
