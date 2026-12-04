@@ -127,6 +127,14 @@ it('switches between DOS input and native toolbar navigation', async () => {
     await page.keyboard.press('Meta+F6');
     expect(await select.evaluate((el) => el === document.activeElement)).toBe(true);
     await page.keyboard.press('Meta+F6');
+    // macOS can drop the keyup of a key released while Cmd is held: a later plain F6 press must
+    // still reach the engine whole, its keyup included, so F6 isn't left held down
+    expect(await shiftF6(false)).toEqual({ prevented: true, onCanvas: false });
+    expect(await shiftF6(false)).toEqual({ prevented: true, onCanvas: true });
+    await page.keyboard.down('F6');
+    expect(await page.evaluate('fixture.keyboard.down.size')).toBe(1);
+    await page.keyboard.up('F6');
+    expect(await page.evaluate('fixture.keyboard.down.size')).toBe(0);
     const custom = await page.evaluate(`(() => {
       const costs = { ...fixture.speed.slowPc, tickMs: 6 };
       const speed = { slowPc: costs };
