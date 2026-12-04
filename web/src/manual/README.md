@@ -42,7 +42,7 @@ and the back cover as pictures), NO CARRIER #3 (`zineBook.ts`) and the Guide (`g
 
 Each game's box contents, with its own
 [README](printables/README.md). The viewer (`viewer.ts`) shows the paper in a "What's in
-the box" tray (`items.ts`); `chapterJump.ts` is its Chapters list for a booklet whose pages mark
+the box" tray (`items.ts`), and `printBox.ts` names the print job for one item or the whole box; `chapterJump.ts` is its Chapters list for a booklet whose pages mark
 their chapters (`BookPage.marks`: the Owner's Guide and The Ultimate Owner's Guide), and makes
 their contents rows buttons that turn to the page; `gen.ts` makes what every Sandbox Software box has; `kit.ts`,
 `fitSheet.ts`, `paginate.ts`, `imposition.ts` and `crisp.ts` lay paper out.
