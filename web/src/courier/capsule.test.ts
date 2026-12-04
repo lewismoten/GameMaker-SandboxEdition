@@ -2,7 +2,8 @@
 // as the mystery stamp, and a file that is too big, not a capsule, from a newer version, changed or
 // malformed is refused. The format has no text at all, so a world's name never rides along.
 import { describe, expect, it } from 'vitest';
-import { CAPSULE_MAX, CapsuleError, crc32, decodeCapsule, encodeCapsule, gameHash, type Capsule } from './capsule';
+import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
+import { CAPSULE_MAX, CapsuleError, decodeCapsule, encodeCapsule, gameHash, type Capsule } from './capsule';
 import { makeCourierId } from './courierId';
 import { WORLDS } from './tables';
 
@@ -86,6 +87,12 @@ describe('capsule', () => {
     const b = encodeCapsule(cap());
     b[60] ^= 1;
     expect(problem(b)).toBe('tampered');
+  });
+
+  it('seals with the standard ZIP CRC-32, so capsules written before still open', () => {
+    expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
+    const bytes = encodeCapsule(cap());
+    expect(new DataView(bytes.buffer, bytes.byteOffset).getUint32(bytes.length - 4, true)).toBe(crc32(bytes.subarray(0, bytes.length - 4)));
   });
 
   it('refuses malformed contents even with a good CRC', () => {
