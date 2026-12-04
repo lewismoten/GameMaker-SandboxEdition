@@ -79,4 +79,21 @@ describe('desk control target sizes', () => {
       }
     });
   }
+  it('gives the phone Sound Boaster switch and its note close button 44px on a touch screen', async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    try {
+      await page.setContent(`<meta name="viewport" content="width=device-width"><style>${css}</style>
+        <button class="sb-switch sb-mobile-switch" aria-label="Sound Boaster card"><span>Sound Boaster</span><span class="sb-track"></span></button>
+        <div class="sb-note"><p class="sb-note-text">Sound Boaster on.</p><button class="sb-note-close" aria-label="Close">×</button></div>`);
+      const sizes = await page
+        .locator('button')
+        .evaluateAll((els) =>
+          els.map((el) => ({ name: el.getAttribute('aria-label'), width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height })),
+        );
+      for (const s of sizes) expect(s.height, `${s.name} height`).toBeGreaterThanOrEqual(44);
+      expect(sizes[1].width, 'close width').toBeGreaterThanOrEqual(44);
+    } finally {
+      await page.close();
+    }
+  });
 });

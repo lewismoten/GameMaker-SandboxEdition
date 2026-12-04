@@ -45,6 +45,13 @@
     font-size: 14px;
   }
 }
+/* a touch screen: the phone's switch sits outside the scaled desk (the speaker art is unchanged),
+   so it gets a 44 px target */
+@media (max-width: 960px) and (any-pointer: coarse) {
+  .sb-mobile-switch {
+    min-height: 44px;
+  }
+}
 
 .sb-track {
   position: relative;
@@ -185,5 +192,13 @@
 @media (prefers-reduced-motion: reduce) {
   .sb-note {
     animation: none;
+  }
+}
+
+/* a touch screen: the note's close button is 44 px */
+@media (any-pointer: coarse) {
+  .sb-note-close {
+    width: 44px;
+    height: 44px;
   }
 }
