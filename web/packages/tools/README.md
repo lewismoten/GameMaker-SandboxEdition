@@ -182,7 +182,8 @@ Laser helpers use millimeters and take caller-supplied designs:
   cut-path distances, and `engravingRegionProblems` checks convex engraving in circular or annular regions.
 - `kit/laserPreview`: Node raster previews; it re-exports `pngFromRgb` from `kit/png`.
 - `kit/png`: Node PNG output for previews: `writePng` (indexed pixels through a 6-bit VGA palette,
-  scaled, clear pixels as a checkerboard), `pngFromRgb` (24-bit RGB bytes) and `blockSheet`.
+  scaled, clear pixels as a checkerboard), `pngFromRgb` (24-bit RGB bytes) and `blockSheet`; and
+  `decodePng`, which reads an 8-bit gray, RGB, palette or RGBA PNG (not interlaced) back to RGBA.
 
 ## Other subpaths
 

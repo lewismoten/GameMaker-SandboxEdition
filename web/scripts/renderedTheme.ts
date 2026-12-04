@@ -1,7 +1,7 @@
 // Compare a screenshot pixel on a real, uncovered neutral app surface with editor.css's two palettes.
 // Never add a swatch or repaint the page just to make a theme assertion pass.
 import type { Page } from 'playwright-core';
-import { decodePng } from './badgePng';
+import { decodePng } from '@lewismoten/gamemaker-sandbox-tools/kit/png';
 
 const COLORS = {
   light: [
