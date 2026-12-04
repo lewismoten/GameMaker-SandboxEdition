@@ -163,6 +163,14 @@ describe('quick switcher', () => {
     expect(deleteMessage(p, 'forest.bbl')).toMatch(/No known references/);
   });
 
+  it("says the game's high-score table is what a .his file holds", () => {
+    const p = project();
+    p.files.set('test.his', new Uint8Array(340));
+    p.files.set('other.his', new Uint8Array(340));
+    expect(deleteMessage(p, 'TEST.HIS')).toBe("Delete TEST.HIS? It holds this game's high scores; without it, the game starts an empty Top Ten.");
+    expect(deleteMessage(p, 'other.his')).toMatch(/No known references/);
+  });
+
   it('says a file used by several scenes is shared, and stays quiet for one use', () => {
     const p = project();
     expect(deleteMessage(p, 'one.map')).not.toContain('shared');
