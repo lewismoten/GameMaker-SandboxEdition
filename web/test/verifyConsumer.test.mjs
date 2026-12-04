@@ -56,6 +56,15 @@ it('counts overlapping exports once and checks their effective browser condition
   expect([...browserSpecs(name, safe, entries, true)]).toEqual([safe, name + '/drawing', name + '/kit/unsafe']);
 });
 
+it('treats a null export as an exclusion instead of an entry', () => {
+  const dir = fixture();
+  const name = '@lewismoten/gamemaker-sandbox-tools';
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ exports: { './mesh/*.test': null, './mesh/*': { import: './dist/mesh/*.js' }, './gone': null } }));
+  mkdirSync(join(dir, 'dist', 'mesh'), { recursive: true });
+  for (const file of ['field', 'field.test']) writeFileSync(join(dir, 'dist', 'mesh', file + '.js'), '');
+  expect(Object.fromEntries(exportedEntries(dir, name))).toEqual({ [name + '/mesh/field']: false });
+});
+
 it('requires both a working Node import and the specific browser refusal', () => {
   const error = 'No known conditions for "./drawing" specifier in "tools" package';
   const result = (message, imported = true, blocked = true, warnings = '') => browserResult('tools', 'tools/drawing', blocked, imported, message, warnings)[0];
