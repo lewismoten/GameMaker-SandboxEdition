@@ -72,6 +72,9 @@ export function toolbarKeyboard(
   container.addEventListener(
     'keydown',
     (e) => {
+      // A fresh F6 press means the shortcut's F6 came up, even when its keyup was lost (macOS
+      // drops keyups of keys released while Cmd is held); otherwise its keyup would be swallowed.
+      if (e.key === 'F6' && !e.repeat) ownF6 = false;
       if (e.key === 'F6' && ownF6 && e.repeat) {
         e.preventDefault();
         e.stopPropagation();
