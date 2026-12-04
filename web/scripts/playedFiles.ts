@@ -11,9 +11,11 @@ import {
   mkdtempSync,
   openSync,
   readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
+  type Stats,
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
@@ -49,6 +51,9 @@ export async function rebuildMount(target: string, build: (stage: string) => Pro
   const backups: { saves?: string; edits?: string } = {};
   const stamp = new Date().toLocaleString('sv-SE', { timeZone: 'America/New_York' }).replace(/[ :]/g, '-');
   const listings = new Map<string, Set<string>>();
+  // Each kept file's identity, size and modification time, checked again once the drive is detached.
+  const stamps: { rel: string; linked?: string; seen: string }[] = [];
+  const stampOf = (s: Stats): string => `${s.ino}:${s.size}:${s.mtimeMs}`;
   let restored = 0;
   async function preserve(rel: string): Promise<void> {
     const old = join(target, rel);
@@ -62,6 +67,8 @@ export async function rebuildMount(target: string, build: (stage: string) => Pro
     }
     const source = entry.isSymbolicLink() ? statSync(old) : entry;
     if (!source.isFile()) throw new Error(`Cannot back up special file ${old}`);
+    // Taken before reading, so a later in-place rewrite of a kept name is still noticed.
+    stamps.push({ rel, linked: entry.isSymbolicLink() ? realpathSync(old) : undefined, seen: stampOf(source) });
     const generated = existsSync(fresh) ? statSync(fresh) : undefined;
     if (generated?.isFile() && generated.size === source.size && (await digest(old)) === (await digest(fresh))) return;
     const kind = PLAYED.test(basename(rel)) ? 'saves' : 'edits';
@@ -97,6 +104,11 @@ export async function rebuildMount(target: string, build: (stage: string) => Pro
       for (const [rel, names] of listings) {
         const current = readdirSync(join(previous, rel));
         if (current.length !== names.size || current.some((name) => !names.has(name))) {
+          throw new Error(`Drive changed during rebuild: ${join(target, rel)}. Close DOSBox and try again.`);
+        }
+      }
+      for (const { rel, linked, seen } of stamps) {
+        if (stampOf(statSync(linked ?? join(previous, rel))) !== seen) {
           throw new Error(`Drive changed during rebuild: ${join(target, rel)}. Close DOSBox and try again.`);
         }
       }

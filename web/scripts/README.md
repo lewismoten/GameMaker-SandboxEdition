@@ -342,6 +342,7 @@ from the slim home-page catalog. Copying a selected file still reads its origina
   setups, saves and high scores (CONFIG.DAT, GAME0-9.SAV, SAVNAMES.DAT, NAME.SAV and .HIS) to
   `dosbox-saves/` and restores them where the new layout allows. Other edits, including launcher changes,
   go to `dosbox-edits/`. Each backup gets its own dated folder, even for rebuilds within the same second.
+  If a file is added, removed or rewritten while it runs (DOSBox still open), it stops and leaves the old drive.
   The script prints the backup paths. `games/<id>/disk`, the MCP's `~/GameMakerWork` and `pocket-out/` hold no play saves.
 - `phoneBoardPhotos.ts`: renders the Phone of the Future's front and back as top-down PNGs (a small z-buffer
   rasterizer over `games/year2000/phone/viewer/parts.json` + `parts.bin`) into
