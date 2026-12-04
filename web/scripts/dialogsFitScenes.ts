@@ -54,7 +54,11 @@ const startersButton = (id: string, label: string | RegExp, unhide?: string): Sc
         .locator('dialog[open] .hdi-list li')
         .filter({ has: p.locator('.hdi-q:visible') })
         .first();
-      await question.getByRole('button', { name: /^Play this level:/ }).waitFor({ timeout: 8000 });
+      // Stop at once when the dialog says its questions failed, rather than after the 8 s wait
+      const failed = p.locator('dialog[open] [role=alert]').filter({ hasText: 'The questions could not be loaded.' });
+      const play = question.getByRole('button', { name: /^Play this level:/ });
+      await play.or(failed).first().waitFor({ timeout: 8000 });
+      if (await failed.isVisible()) throw new Error('How do I…? shows “The questions could not be loaded.”');
     }
   },
 });
