@@ -67,3 +67,26 @@ it('drops the cleared state after a restore that is saved, so Clear history clea
   expect(importHistory()).toEqual([]);
   expect(button.textContent).toBe('Undo clear');
 });
+
+it('keeps the list and offers no Undo when the clear is not saved', () => {
+  recordImport({ at: 1, source: 'a.zip', added: 1, skipped: 0, failed: [] });
+  void showImportHistory();
+  const dlg = (document as unknown as FakeDoc).body.children.find((c) => c.tag === 'dialog')!;
+  const button = find(dlg, (e) => e.tag === 'button' && e.className === 'danger')!;
+  const failure = find(dlg, (e) => text(e).startsWith('Could not clear'))! as FakeEl & { hidden?: boolean };
+  expect(failure.hidden).toBe(true);
+
+  refuse = true; // the empty list is refused, so the record stays
+  button.fire('click');
+  expect(importHistory().map((r) => r.at)).toEqual([1]);
+  expect(text(button)).toBe('Clear history');
+  expect(failure.hidden).toBe(false);
+
+  refuse = false;
+  button.fire('click');
+  expect(importHistory()).toEqual([]);
+  expect(button.textContent).toBe('Undo clear');
+  expect(failure.hidden).toBe(true);
+  button.fire('click'); // Undo brings back one copy, not two
+  expect(importHistory().map((r) => r.at)).toEqual([1]);
+});
