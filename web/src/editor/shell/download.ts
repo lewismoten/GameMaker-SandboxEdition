@@ -353,8 +353,12 @@ const NAMES: Record<DownloadKind, string> = {
 
 /** Closes the "Building…" notice once the build is over (saved or failed). */
 let closeBuilding: (() => void) | undefined;
+/** Closes the last build's kept message (a failure, or what the Pocket Player leaves out) when the next build starts. */
+let closeKept: (() => void) | undefined;
 
 async function build(game: DownloadGame, kind: DownloadKind, alt: boolean, previews?: boolean): Promise<void> {
+  closeKept?.();
+  closeKept = undefined;
   closeBuilding = notice(`Building the ${kind === 'web' && alt ? 'web app' : NAMES[kind]} of ${game.title}…`, 'info', { persistent: true });
   try {
     if (kind === 'dos' && !game.project && game.entry?.pack?.endsWith('.zip')) {
@@ -463,7 +467,13 @@ async function build(game: DownloadGame, kind: DownloadKind, alt: boolean, previ
         controls: pocketControls(game),
         library,
       });
-      save(name, bytes, 'application/octet-stream', ['Copy it into the pocket folder on the microSD card, then restart the board.', ...notes].join(' '));
+      save(
+        name,
+        bytes,
+        'application/octet-stream',
+        ['Copy it into the pocket folder on the microSD card, then restart the board.', ...notes].join(' '),
+        notes.length > 0,
+      );
       return; // no achievement of its own
     } else {
       const [{ createZip }, { backupEntries }] = await Promise.all([import('@lewismoten/gamemaker-sandbox-archives/zip'), import('../../project/companion')]);
@@ -474,16 +484,19 @@ async function build(game: DownloadGame, kind: DownloadKind, alt: boolean, previ
     downloaded(kind === 'player' ? 'web' : kind);
   } catch (e) {
     closeBuilding?.();
-    toast(plainError(e), 'error', { repeat: true });
+    // kept until dismissed: a failure can list several things to change (a Pocket Player refusal), more than a fading toast leaves time for
+    closeKept = notice(plainError(e), 'error', { persistent: true });
   } finally {
     closeBuilding?.();
     closeBuilding = undefined;
   }
 }
 
-function save(name: string, data: Uint8Array | string, type: string, next: string): void {
+/** `keep`: the message reports what the download leaves out, so it stays until dismissed. */
+function save(name: string, data: Uint8Array | string, type: string, next: string, keep = false): void {
   download(name, data, type);
   closeBuilding?.();
   closeBuilding = undefined;
-  toast(`Saved ${name}. ${next}`, 'info', { repeat: true });
+  if (keep) closeKept = notice(`Saved ${name}. ${next}`, 'info', { persistent: true });
+  else toast(`Saved ${name}. ${next}`, 'info', { repeat: true });
 }
