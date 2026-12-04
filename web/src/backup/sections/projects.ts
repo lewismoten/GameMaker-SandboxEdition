@@ -43,7 +43,8 @@ export const projects: Section<ProjectsPayload> = {
   id: 'projects',
   title: 'My games',
   short: 'My games',
-  description: 'Games you made or copied, with every file, their to-do lists and editor notes, and walkthroughs made for CD games. Imported games stay out.',
+  description:
+    'Games you made or copied, with every file, their to-do lists and editor notes, and walkthroughs made for CD games. Imported games and games in Recently deleted stay out.',
   unit: ['game', 'games'],
   extract(w) {
     const ids = ownIds(w);
