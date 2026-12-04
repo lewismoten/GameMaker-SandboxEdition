@@ -401,7 +401,8 @@
 /* notes and scores pages */
 .mp-ruled {
   height: 112cqw;
-  background: repeating-linear-gradient(transparent 0 6.6cqw, #9aa7b8 6.6cqw 6.8cqw);
+  /* rules as a sized tile: Chromium's PDF output drops or smears a repeating-linear-gradient (see .pp-jr) */
+  background: linear-gradient(transparent 6.6cqw, #9aa7b8 6.6cqw) 0 0 / 100% 6.8cqw;
 }
 
 .gmb-pages .mp-scores td {
