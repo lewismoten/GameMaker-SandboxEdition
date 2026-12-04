@@ -1,11 +1,12 @@
 /* RSD's registration confirmation (regConfirm.ts): a dot-matrix letter on green-bar paper and
-   a wallet card. Sizes in cqw, so they hold on screen and in print. */
+   a wallet card. Sizes in cqw, so they hold on screen and in print. The green bars are a sized
+   tile: Chromium's PDF output smears a repeating-linear-gradient (see .pp-jr in items.css). */
 .pp-sheet.pp-rcf {
   padding: 4cqw 8cqw;
   background:
     radial-gradient(circle at 1.6cqw 1.6cqw, #d8cfb4 0.7cqw, transparent 0.8cqw) left top / 3.2cqw 3.2cqw repeat-y,
     radial-gradient(circle at 1.6cqw 1.6cqw, #d8cfb4 0.7cqw, transparent 0.8cqw) right top / 3.2cqw 3.2cqw repeat-y,
-    repeating-linear-gradient(#fdfcf6 0 4cqw, #eef3e6 4cqw 8cqw);
+    linear-gradient(#fdfcf6 4cqw, #eef3e6 4cqw) 0 0 / 100% 8cqw;
   color: #2a2a2a;
   font:
     1.9cqw/1.5 'Courier New',
