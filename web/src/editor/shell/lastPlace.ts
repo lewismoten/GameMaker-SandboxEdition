@@ -19,6 +19,8 @@ let watching = false;
 
 /** Notes where the editor is now: a file, or the Overview (path without a file). */
 export function noteLastPlace(): void {
+  // a guided tour's demo pages are not where the visitor was working
+  if (typeof document !== 'undefined' && document.documentElement.classList.contains('tour-on')) return;
   const at = currentRoute();
   if (at.path[0] !== 'p' || !at.path[1]) return;
   const params = { ...at.params };
