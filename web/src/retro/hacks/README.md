@@ -12,7 +12,7 @@ Entry points: `retro/computer.ts` runs them from the DOS prompt; `retro/bbs/ware
 - `patchingText.ts`: PATCHING.TXT and its FILE_ID.DIZ.
 - `flags.ts`, `flagsItems.ts`, `flagsBackup.ts`, `flagsPlayed.ts`, `flagsText.ts`: FLAGS.EXE, the desk PC's hard-to-see browser state. `flagsDesk.ts` holds the newer desk items (GRADES for Starter grades and graduations, COURIER, BUDDY, CHICKEN, TOUR); `flagsTypes.ts` the item type and its error.
 - `flagsHelp.ts`, `flagsBackupKeys.ts`: Command help loads with FLAGS, while the backup key list lets the PC list FLAGS.BAK without loading flag handlers or the achievement catalog.
-- `roomFix.ts`, `roomFixItems.ts`: ROOMFIX.EXE, putting the room's small remembered states back.
+- `roomFix.ts`, `roomFixItems.ts`, `roomFixText.ts`: ROOMFIX.EXE, putting the room's small remembered states back, and its FILE_ID.DIZ and ROOMFIX.DOC for the Warez area's ROOMFIX.ZIP.
 - `fastPlay.ts`, `fastPlayText.ts`: FASTPLAY.EXE, the first-run setup policy.
 - `reggie.ts`, `reggieText.ts`: REGGIE.EXE, who the rubber chicken is.
 - `dosUi.ts`: the look of a 1994 shareware utility in text mode, shared by several.

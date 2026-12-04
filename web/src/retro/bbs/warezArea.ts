@@ -1,6 +1,6 @@
 // The W)arez area of THE -= S A N D B O X =- BBS: not on the main menu, behind an "elite users
 // only" access code (bulletin 7 gives it away, and the SysOp breaks in with it after a couple
-// of wrong tries). It holds GMCRACK, SAVEHACK, PLAYHACK, PATCHING.TXT and a four-ZIP "rip" of Game-Maker 3.00, each
+// of wrong tries). Its releases are in warezList.ts (the scene tools, the PC's debugging tools and a four-ZIP "rip" of Game-Maker 3.00), each
 // downloaded by Zmodem and unzipped into C:\DOWNLOAD\<ID> with its FILE_ID.DIZ, as the
 // shareware games are (sandbox.ts); the C: drive shows the downloaded ones
 // (retro/hacks/deskFiles.ts). Warez is not FREE: each ZIP costs a file point, and a caller out

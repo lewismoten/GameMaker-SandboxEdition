@@ -8,6 +8,7 @@ import { SAVEHACK_DIZ, SAVEHACK_DOC } from '../hacks/saveHackText';
 import { FASTPLAY_DIZ, FASTPLAY_DOC } from '../hacks/fastPlayText';
 import { REGGIE_DIZ, REGGIE_DOC } from '../hacks/reggieText';
 import { FLAGS_DIZ, FLAGS_NFO } from '../hacks/flagsText';
+import { ROOMFIX_DIZ, ROOMFIX_DOC } from '../hacks/roomFixText';
 import { PLAYHACK_DIZ, PLAYHACK_NFO } from '../hacks/playHackText';
 import { PATCHING_DIZ, PATCHING_TXT } from '../hacks/patchingText';
 import { GM30_DIZ, GM30_NFO, GM30_PART_BYTES, GM30_PARTS } from '../hacks/gm30Text';
@@ -114,6 +115,16 @@ export const WAREZ: WarezRelease[] = [
     files: [
       { name: 'FLAGS.EXE', size: 24_576, run: { kind: 'flags' } },
       { name: 'FLAGS.NFO', size: 0, text: FLAGS_NFO },
+    ],
+  },
+  {
+    id: 'roomfix',
+    zip: 'ROOMFIX.ZIP',
+    bytes: 13_904,
+    diz: ROOMFIX_DIZ,
+    files: [
+      { name: 'ROOMFIX.EXE', size: 16_208, run: { kind: 'roomfix' } },
+      { name: 'ROOMFIX.DOC', size: 0, text: ROOMFIX_DOC },
     ],
   },
 ];
