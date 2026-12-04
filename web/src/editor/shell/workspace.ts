@@ -27,7 +27,8 @@ import { fileActions } from './fileActions';
 import { foldHint } from './hintFold';
 import { SHORT } from '../../edition';
 import { noteOpened, quickOpen } from './quickOpen';
-import { deleteMessage, renameMessage } from './usedBy';
+import { deleteMessage } from './usedBy';
+import { renameFile } from './renameFile';
 import { viewChanged } from './viewSync';
 import { firstStepsState, notePlayed } from './firstSteps';
 import type { FirstStepsPanel } from './firstStepsPanel';
@@ -599,23 +600,7 @@ export class Workspace implements AssistantHost {
     const ext = file.split('.').pop()!;
     const name = await this.askName(`Rename ${file}`, file, ext);
     if (!name) return;
-    const p = this.project;
-    const left = renameMessage(p, file, name);
-    if (left && !(await confirmDialog('Rename file', left, 'Rename'))) return;
-    p.files.set(name, p.files.get(file)!);
-    p.files.delete(file);
-    p.renameExtras(file, name);
-    // Point the scenes that used the old name at the new one.
-    const game = p.game();
-    let changed = false;
-    for (const s of game.scenes)
-      s.files.forEach((f, i) => {
-        if (normalize(f) === file) {
-          s.files[i] = name;
-          changed = true;
-        }
-      });
-    if (changed) p.saveGame(game);
+    if (!(await renameFile(this.project, file, name, (message) => confirmDialog('Rename file', message, 'Rename')))) return;
     this.open(name);
   }
 

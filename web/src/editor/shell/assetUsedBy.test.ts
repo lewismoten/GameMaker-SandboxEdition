@@ -123,6 +123,7 @@ it('warns before a rename only about the references it leaves on the old name', 
         import { GameFiles } from '../../project/files';
         import { Project } from '../core/project';
         import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+        import { serializeBackdrop } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
         import { renameMessage } from './usedBy';
         const game = newGame();
         game.scenes[0].desc = 'Start';
@@ -136,7 +137,16 @@ it('warns before a rename only about the references it leaves on the old name', 
           ['star.snd', snd],
           ['bell.voc', new Uint8Array()],
           ['lone.gif', new Uint8Array()],
+          ['show.lst', new TextEncoder().encode('slide.gif 3')],
+          ['back.bkd', serializeBackdrop({ x: 0, y: 0, gif: 'wall.gif' })],
+          ['slide.gif', new Uint8Array()],
+          ['wall.gif', new Uint8Array()],
         ]);
+        const long = newGame();
+        long.scenes[0].desc = 'x'.repeat(80);
+        long.scenes[0].files[0] = 'pic.gif';
+        const crowd = [['main.gam', serializeGame(newGame())], ['pic.gif', new Uint8Array()]];
+        for (let i = 0; i < 8; i++) crowd.push(['g' + i + '.gam', serializeGame(long)]);
         const single = new Project('test', 'One game', 'main.gam', new GameFiles([['main.gam', serializeGame(game)], ['pic.gif', new Uint8Array()]]));
         const two = new Project('test', 'Two games', 'main.gam', files);
         window.messages = [
@@ -144,6 +154,9 @@ it('warns before a rename only about the references it leaves on the old name', 
           renameMessage(two, 'pic.gif', 'art.gif'),
           renameMessage(two, 'bell.voc', 'chime.voc'),
           renameMessage(two, 'lone.gif', 'solo.gif'),
+          renameMessage(two, 'slide.gif', 'next.gif'),
+          renameMessage(two, 'wall.gif', 'brick.gif'),
+          renameMessage(new Project('test', 'Crowd', 'main.gam', new GameFiles(crowd)), 'pic.gif', 'art.gif'),
         ];
       `,
     },
@@ -156,14 +169,24 @@ it('warns before a rename only about the references it leaves on the old name', 
   try {
     const page = await browser.newPage();
     await page.addScriptTag({ type: 'module', content: script.outputFiles[0].text });
-    const [single, otherGame, soundSet, unused] = await page.evaluate<string[]>('window.messages');
+    const [single, otherGame, soundSet, unused, slideShow, backdrop, crowd] = await page.evaluate<string[]>('window.messages');
     expect(single).toBe('');
     expect(otherGame).toContain('second.gam · Start · title graphic');
     expect(otherGame).not.toContain('main.gam ·');
-    expect(soundSet).toBe(
-      "Rename bell.voc to chime.voc? This game's scenes will use the new name, but these still name bell.voc and will not find it: sound set star.snd.",
-    );
+    // no scene names bell.voc, so the message must not promise the scenes follow
+    expect(soundSet).toBe('Rename bell.voc to chime.voc? These still name bell.voc and will not find it: sound set star.snd.');
+    expect(soundSet).not.toContain('scenes');
+    // a scene does name pic.gif: the sentence is there
+    expect(otherGame).toContain("This game's scenes will use the new name");
     expect(unused).toBe('');
+    expect(slideShow).toBe('Rename slide.gif to next.gif? These still name slide.gif and will not find it: slide show show.lst.');
+    expect(backdrop).toBe('Rename wall.gif to brick.gif? These still name wall.gif and will not find it: backdrop back.bkd.');
+    // six listed, the rest counted, and each long scene description cut to 40 characters
+    expect(crowd).toContain(' and 2 more.');
+    expect(crowd.split('; ')).toHaveLength(6);
+    for (const part of crowd.split('; ').slice(1)) expect(part.replace(/ and 2 more\.$/, '')).toMatch(/^.{1,40}$/);
+    expect(crowd).toContain('…');
+    expect(crowd).not.toContain('x'.repeat(40));
   } finally {
     await browser.close();
   }

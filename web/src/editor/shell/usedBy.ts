@@ -196,18 +196,29 @@ export function deleteMessage(project: Project, file: string): string {
   return list ? `Delete ${file}? It is still used by: ${list}` : `Delete ${file}? No known references.`;
 }
 
+/** A use's text, capped so six of them still fit a phone-sized confirm dialog. */
+function brief(text: string): string {
+  return text.length > USE_TEXT_MAX ? `${text.slice(0, USE_TEXT_MAX - 1).trimEnd()}…` : text;
+}
+
+const USE_TEXT_MAX = 40;
+
 /**
  * Rename rewrites only this game's scene slots; anything else that names the file (a sound set, slide show,
  * backdrop, Scene Maker source, another game, a saved preview palette) keeps the old name. Empty when nothing would.
  */
 export function renameMessage(project: Project, file: string, name: string): string {
   const gam = normalize(project.gam);
-  const left = fileUses(project, file).filter((use) => use.scene === undefined || normalize(use.file) !== gam);
+  const uses = fileUses(project, file);
+  const left = uses.filter((use) => use.scene === undefined || normalize(use.file) !== gam);
   if (!left.length) return '';
   const shown = left
     .slice(0, 6)
-    .map((use) => use.text)
+    .map((use) => brief(use.text))
     .join('; ');
   const more = left.length > 6 ? ` and ${left.length - 6} more` : '';
-  return `Rename ${file} to ${name}? This game's scenes will use the new name, but these still name ${file} and will not find it: ${shown}${more}.`;
+  // only claim the scenes follow the rename when one of this game's scenes names the file
+  const scenes = uses.some((use) => use.scene !== undefined && normalize(use.file) === gam);
+  const lead = scenes ? "This game's scenes will use the new name, but these still name" : 'These still name';
+  return `Rename ${file} to ${name}? ${lead} ${file} and will not find it: ${shown}${more}.`;
 }
