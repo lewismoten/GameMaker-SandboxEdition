@@ -55,8 +55,9 @@ Game-Maker site itself.
   `.BAT` and the like) are left out.
 - **A .gam file**, with the game's other files in the same folder on your server. Game-Maker
   reads the .gam and fetches each file it names, plus the files those name in turn (a slide
-  list's pictures, a sound set's samples, the high score file). Names are tried in lower case,
-  then in upper case; use one of those spellings on a case-sensitive host. A file that returns
+  list's pictures, a sound set's samples, the high score file). Each name is tried in lower case
+  and in upper case, first in the case the .gam's own name uses (then the case that last
+  worked); use one of those spellings on a case-sensitive host. A file that returns
   404 in both cases is skipped, as DOS would; other fetch errors stop the request.
 - **A game pack** (`.gmpak`, gzipped or not): the format the site uses for its own games.
 - **A web page made by "Export as one web page".** It carries the whole game inside it.
