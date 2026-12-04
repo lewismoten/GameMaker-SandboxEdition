@@ -57,7 +57,7 @@
     },
     {
       "head": "Level 1: The Lab Yard",
-      "html": "<h1>Level 1: The Lab Yard</h1><p>Cross the yard to the lab doors. You start on the path with a welcome sign beside you, and the hall's doors are at the far end. Along the way are 3 small moments. Each one is a nod to a Starter you took in this stage, and each has a sign that gives its course number. Nothing here hurts, and nothing can trap you: every climb has a way back down.</p><ul><li><b>Course 501, Switches.</b> A lever on the path opens the gate in the wall beyond it.</li><li><b>Course 502, Three Tokens.</b> Three tokens lie on the path; the gate beyond wants all three.</li><li><b>Course 504, Looks Like a Wall.</b> A wall drawn like brick that you can simply walk through.</li></ul><p>Walk through the doors under the banner to go inside.</p>",
+      "html": "<h1>Level 1: The Lab Yard</h1><p>Cross the yard to the lab doors. You start on the path with a welcome sign beside you, and the doors are at the far end. Along the way are 3 small moments. Each one is a nod to a Starter you took, and each has a sign that gives its course number. Nothing here hurts, and nothing can trap you: every climb has a way back down.</p><ul><li><b>Course 501, Switches.</b> A lever on the path opens the gate in the wall beyond it.</li><li><b>Course 502, Three Tokens.</b> Three tokens lie on the path; the gate beyond wants all three.</li><li><b>Course 504, Looks Like a Wall.</b> A wall drawn like brick that you can simply walk through.</li></ul><p>Walk through the doors under the banner to go inside.</p>",
       "from": "arrive"
     },
     {
