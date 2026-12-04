@@ -197,6 +197,15 @@
   }
 }
 
+/* On phones the upper row of words is raised 31% above the strip (above), so the tab clears it too. */
+@media (max-width: 600px) {
+  @container key-template (max-width: 200px) {
+    .keyboard .key-template .kt-brand {
+      bottom: calc(131% + 5px);
+    }
+  }
+}
+
 /* the lock lights over the keypad: a green LED and its name, as on a 101-key board */
 .kb-locks {
   position: absolute;

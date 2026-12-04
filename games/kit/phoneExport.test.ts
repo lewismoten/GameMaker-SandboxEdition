@@ -52,4 +52,4 @@ it('rejects a missing drill before publishing the board ZIP', () => {
   expect(readFileSync(zip, 'utf8')).toBe('previous ZIP');
   expect(result.stderr).toContain('phone.drl');
   expect(result.status).toBe(1);
-});
+}, 30_000); // spawns vite-node, which starts slowly on a busy machine

@@ -25,4 +25,4 @@ it('preserves board settings and downloaded games while replacing loose files', 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
+}, 30_000); // spawns vite-node, which starts slowly on a busy machine
