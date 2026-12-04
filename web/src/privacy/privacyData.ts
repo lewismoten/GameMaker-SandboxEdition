@@ -5,7 +5,8 @@ import { STORES, DATABASES_NOT_BACKED_UP, type SectionId } from '../backup/inven
 
 /** Each kind of thing kept in localStorage or IndexedDB, in a sentence. */
 export const KEPT: Record<SectionId, string> = {
-  projects: 'Games you made or opened, and notes about them: where each came from, what you used last, which parts of the file list are folded.',
+  projects:
+    'Games you made or opened, and notes about them: where each came from, what you used last, which parts of the file list are folded. Also walkthroughs and your own plays made for CD games you opened only to look at.',
   saves: 'Saved games, scores and where you stopped playing.',
   trophies: 'Score trophies you earned.',
   achievements: 'Your achievements and when you earned them.',
