@@ -36,7 +36,7 @@ function card(id: string, title: string, picture: HTMLElement | null, status: st
     h(
       'div',
       { class: 'tool-body' },
-      h('h3', { id: name }, title),
+      h('h2', { id: name }, title),
       h('p', { class: 'tool-status', role: 'status' }, status),
       h('p', { class: 'hint' }, what),
       h('button', { type: 'button', 'aria-describedby': name, onclick: run }, label),
@@ -219,7 +219,7 @@ export function overviewTools(project: Project, host: ToolsHost): { el: HTMLElem
   const el = h(
     'div',
     { class: 'overview-tools' },
-    h('h2', { class: 'overview-title' }, 'Tools'),
+    h('h1', { class: 'overview-title' }, 'Tools'),
     h('p', { class: 'hint' }, 'Tools for the whole game. Each also opens from where it lives in the editor.'),
     h('ul', { class: 'tool-grid' }, ...cards),
   );
