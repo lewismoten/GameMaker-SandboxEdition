@@ -14,6 +14,7 @@ import { applyFliFrame, newFliCanvas, parseFli } from '@lewismoten/gamemaker-san
 import { decodeFliFrames } from '@lewismoten/gamemaker-sandbox-engine/formats/fliFrames';
 import { parseGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { decodeGif } from '@lewismoten/gamemaker-sandbox-engine/formats/gif';
+import { decodePartialJpeg } from '@lewismoten/gamemaker-sandbox-engine/formats/jpeg';
 import { decodePartialGif } from '@lewismoten/gamemaker-sandbox-engine/formats/gifProgressive';
 import { parseBackdrop, parseSlideList } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
 import { parseHighScores } from '@lewismoten/gamemaker-sandbox-engine/formats/highscore';
@@ -28,12 +29,16 @@ import { unpackGames } from '@lewismoten/gamemaker-sandbox-archives';
 import { encodeWav, parseWav, toPcm8 } from '@lewismoten/gamemaker-sandbox-tools/audio-wav';
 import { decodePart, encodePart, joinPart, zipDataRanges } from '../src/project/zipParts';
 import { decodeKeys } from '../src/walkthrough/format';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 /** Per-case time limit. Most cases take well under a millisecond; the slowest (a doubled FLI's frames, a game folder
  * import) take a few. The limit is generous so a loaded machine doesn't fail a fast reader. */
 const LIMIT_MS = 250;
 
 const fli = real('donut/black.fli');
+// The CD has no JPEGs; the desk BBS gallery's baseline and progressive pictures stand in.
+const bbs = (name: string) => new Uint8Array(readFileSync(resolve(__dirname, '../public/bbs', name)));
 const voc = real('donut/mu12.voc');
 const toBase64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
 // A small ZIP of real files, its split-ZIP part and a walkthrough's key stream, for the readers of those.
@@ -123,6 +128,7 @@ const READERS: [string, Uint8Array[], Read, Field[]?][] = [
   ['decodeFliFrames', [fli], decodeFliFrames, FLI_FIELDS],
   ['decodeGif', [real('donut/load.gif')], decodeGif, GIF_FIELDS],
   ['decodePartialGif', [real('donut/load.gif')], decodePartialGif, GIF_FIELDS],
+  ['decodePartialJpeg', [bbs('GWINN.JPG'), bbs('TEDDY.JPG')], decodePartialJpeg],
   ['decodeVoc', [voc], decodeVoc, VOC_FIELDS],
   ['parseSlideList', [real('donut/donutend.lst')], parseSlideList],
   ['parseBackdrop', [real('houses/houses.bkd')], parseBackdrop],
