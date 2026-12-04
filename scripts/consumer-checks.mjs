@@ -8,11 +8,21 @@ export function runCommand(cwd, cmd, args, { signal, timeout = 300_000 } = {}) {
   return exec(cmd, args, { cwd, encoding: 'utf8', timeout, signal, killSignal: 'SIGKILL' });
 }
 
+// Node's pattern order: the longer prefix before "*" wins, then the longer key.
+const patternWins = (a, b) => a.indexOf('*') - b.indexOf('*') || a.length - b.length;
+const patternMatches = (key, sub) => {
+  const [pre, post] = key.split('*');
+  return sub.length >= key.length && sub.startsWith(pre) && sub.endsWith(post);
+};
+
 // Every subpath an installed package exports; a "*" pattern expands from the files it maps to.
+// A null target is an exclusion: it exports nothing and hides what a less specific pattern would.
 export function exportedEntries(dir, name) {
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
   const out = new Map();
-  for (const [key, cond] of Object.entries(pkg.exports).sort(([a], [b]) => b.indexOf('*') - a.indexOf('*') || b.length - a.length)) {
+  const excluded = Object.keys(pkg.exports).filter((key) => key.includes('*') && pkg.exports[key] === null);
+  for (const [key, cond] of Object.entries(pkg.exports).sort(([a], [b]) => patternWins(b, a))) {
+    if (cond === null) continue;
     if (!key.includes('*')) {
       out.set(key === '.' ? name : name + key.slice(1), cond.browser === null);
       continue;
@@ -27,7 +37,9 @@ export function exportedEntries(dir, name) {
       );
     const base = pre.slice(dirname(pre).length + 1);
     for (const stem of walk(folder, '').filter((s) => s.startsWith(base))) {
-      const spec = name + key.slice(1).replace('*', stem.slice(base.length));
+      const sub = key.replace('*', stem.slice(base.length));
+      if (excluded.some((x) => patternWins(x, key) > 0 && patternMatches(x, sub))) continue;
+      const spec = name + sub.slice(1);
       if (!out.has(spec)) out.set(spec, cond.browser === null);
     }
   }
