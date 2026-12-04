@@ -114,8 +114,10 @@ monsters, the hero, palettes, music, sounds, animations, the Integrator, the Lev
 
 ## npm packages
 
-Use these packages in a separate JavaScript or TypeScript project, installed from your
-configured npm registry. All include TypeScript declarations.
+Use these packages in a separate JavaScript or TypeScript project. They are published to
+GitHub Packages, so npm needs that registry and a `read:packages` token first; the
+[engine README](web/packages/engine/README.md) shows the setup. All include TypeScript
+declarations.
 
 **[@lewismoten/gamemaker-sandbox-engine](web/packages/engine/README.md)** runs games from
 their original DOS files in a browser and includes the audio worklet. Its README provides
