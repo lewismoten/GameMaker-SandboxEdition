@@ -232,7 +232,7 @@ export function assetBrowser(host: BrowserHost): { el: HTMLElement; dispose(): v
     if (!kind) {
       const all = project.files.names();
       const categoryScenesUsing = categorySceneCounter(assetGames(project));
-      count.textContent = `${all.length.toLocaleString()} files · ${sizeText(project, all)}`;
+      count.textContent = `${all.length.toLocaleString()} ${all.length === 1 ? 'file' : 'files'} · ${sizeText(project, all)}`;
       clear(
         grid,
         ...groupedKinds().map((g) =>

@@ -240,7 +240,7 @@ async function importFiles(nav: HomeNav, imported: Imported, origin: Origin, mis
     return;
   }
   toast(
-    `Opened ${p.name} (${files.size} files). It is listed under Imported.${had ? ' You already had a copy of this game, so this is a second one; delete either from its ⋯ More menu.' : ''}`,
+    `Opened ${p.name} (${files.size} ${files.size === 1 ? 'file' : 'files'}). It is listed under Imported.${had ? ' You already had a copy of this game, so this is a second one; delete either from its ⋯ More menu.' : ''}`,
   );
   panel?.end();
   nav.openProject(p.id);
