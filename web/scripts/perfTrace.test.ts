@@ -61,7 +61,7 @@ it('waits for idle transfers that finish after the idle allowance', async () => 
   expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 1, kb: 4 }] });
 });
 
-it('counts the bytes of a transfer the page canceled, but rejects one that failed', async () => {
+it('counts the bytes of a transfer the page canceled, but rejects one that failed (still-pending ones stay "incomplete")', async () => {
   idleWork.mockImplementationOnce(() => {
     request('1', 'http://localhost/walkthrough.json.gz');
     cdp.emit('Network.dataReceived', { requestId: '1', encodedDataLength: 1024 });
@@ -69,7 +69,7 @@ it('counts the bytes of a transfer the page canceled, but rejects one that faile
     request('2', 'http://localhost/game.zip');
     cdp.emit('Network.loadingFailed', { requestId: '2', errorText: 'net::ERR_CONNECTION_RESET' });
   });
-  await expect(import('./perfTrace')).rejects.toThrow(/incomplete HTTP transfers: http:\/\/localhost\/game\.zip$/);
+  await expect(import('./perfTrace')).rejects.toThrow(/failed HTTP transfers: http:\/\/localhost\/game\.zip \(net::ERR_CONNECTION_RESET\)$/);
   vi.resetModules();
   cdp.removeAllListeners();
   writeFileSync.mockClear();
@@ -92,4 +92,16 @@ it('accepts finished transfers including zero bytes and ignores pending local UR
   });
   await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
   expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ throttle: 4, network: '4g', rows: [{ requests: 3, kb: 2 }] });
+});
+
+it('fails fast, naming the failed request and why, instead of waiting out the 60 s allowance', async () => {
+  idleWork.mockImplementation(() => {
+    if (idleWork.mock.calls.length !== 1) return;
+    request('1', 'http://localhost/game.zip');
+    cdp.emit('Network.loadingFailed', { requestId: '1', errorText: 'net::ERR_CONNECTION_RESET' });
+  });
+  await expect(import('./perfTrace')).rejects.toThrow(/failed HTTP transfers: http:\/\/localhost\/game\.zip \(net::ERR_CONNECTION_RESET\)/);
+  // The 1.5 s idle allowance, then no polling: before the fix this was 1 + 600 waits.
+  expect(idleWork.mock.calls.length).toBeLessThan(5);
+  expect(writeFileSync).not.toHaveBeenCalled();
 });

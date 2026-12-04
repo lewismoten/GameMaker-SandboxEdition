@@ -61,7 +61,7 @@ function topSelf(name: string, profile: CpuProfile) {
 }
 
 async function trace(page: Page, cdp: CDPSession, name: string, url: string, ready?: string, traceDir?: string, profileDir?: string): Promise<Row> {
-  const reqs = new Map<string, { url: string; type: string; bytes: number; complete: boolean }>();
+  const reqs = new Map<string, { url: string; type: string; bytes: number; complete: boolean; failed?: string }>();
   cdp.on('Network.requestWillBeSent', (e: { requestId: string; request: { url: string }; type?: string }) =>
     reqs.set(e.requestId, { url: e.request.url, type: e.type ?? '', bytes: 0, complete: false }),
   );
@@ -77,9 +77,11 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
     const r = reqs.get(e.requestId);
     if (r && !r.complete) r.bytes += e.encodedDataLength;
   });
-  cdp.on('Network.loadingFailed', (e: { requestId: string; canceled?: boolean }) => {
+  cdp.on('Network.loadingFailed', (e: { requestId: string; canceled?: boolean; errorText?: string }) => {
     const r = reqs.get(e.requestId);
-    if (r && e.canceled) r.complete = true;
+    if (!r) return;
+    if (e.canceled) r.complete = true;
+    else r.failed = e.errorText || 'unknown error';
   });
   await cdp.send('Network.enable');
   // Count cold transfers, including the game ZIP, rather than HTTP-cache hits.
@@ -116,8 +118,14 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   }
   await page.waitForTimeout(1500); // idle work (sound warm-up, prefetch) runs after the page is quiet
   // On a throttled network that idle prefetch is still downloading here; let it land (at most 60 s) so its bytes count.
-  const pending = () => [...reqs.values()].some((r) => !r.complete && /^https?:\/\//i.test(r.url));
-  for (let i = 0; i < 600 && pending(); i++) await page.waitForTimeout(100);
+  // A transfer that failed (network error, not a page cancel) will never finish: stop waiting and report it below.
+  const http = (r: { url: string }) => /^https?:\/\//i.test(r.url);
+  const pending = () => [...reqs.values()].some((r) => !r.complete && !r.failed && http(r));
+  const anyFailed = () => [...reqs.values()].some((r) => r.failed && http(r));
+  if (pending())
+    console.log(`${name}: waiting up to 60 s for ${[...reqs.values()].filter((r) => !r.complete && !r.failed && http(r)).length} transfer(s) still in flight`);
+  for (let i = 0; i < 600 && pending() && !anyFailed(); i++) await page.waitForTimeout(100);
+  if (pending()) console.log(`${name}: gave up waiting after 60 s`);
   const p = await page.evaluate(() => {
     const m = (
       window as unknown as {
@@ -152,7 +160,9 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   }
   const m = await metric(cdp);
   const all = [...reqs.values()];
-  const incomplete = all.filter((r) => !r.complete && /^https?:\/\//i.test(r.url));
+  const failed = all.filter((r) => r.failed && http(r));
+  if (failed.length) throw new Error(`${name}: failed HTTP transfers: ${failed.map((r) => `${r.url} (${r.failed})`).join(', ')}`);
+  const incomplete = all.filter((r) => !r.complete && http(r));
   if (incomplete.length) throw new Error(`${name}: incomplete HTTP transfers: ${incomplete.map((r) => r.url).join(', ')}`);
   const sum = (f: (r: (typeof all)[number]) => boolean) => all.filter(f).reduce((s, r) => s + r.bytes, 0) / 1024;
   const big = [...all].sort((a, b) => b.bytes - a.bytes)[0];
