@@ -9,6 +9,7 @@ const texts = [
   'Level 3: The Timing Beat, the syncopated verse',
   'Level 3: The Timing Beat, the double-time verse',
   'Level 5: Carl Has Seen Things',
+  "Where's the Remote?!",
   'Silentium Ridentium is a whole name followed by more words.',
 ];
 
@@ -26,6 +27,9 @@ describe('cut level names', () => {
     expect(describeCutLevelNames(cutLevelNames('carl.gam', [scene('Carl Has Seen Thing')], texts))).toEqual([
       'carl.gam scene 0: "Carl Has Seen Things" is 20 characters; only the first 19 show in menus and maps ("Carl Has Seen Thing").',
     ]);
+  });
+  it('warns when only closing punctuation is lost', () => {
+    expect(cutLevelNames('remote.gam', [scene("Where's the Remote?")], texts).map((c) => c.titles)).toEqual([["Where's the Remote?!"]]);
   });
   it('stays quiet for names that fit, whole 19-letter names and the start scene', () => {
     expect(cutLevelNames('x.gam', [scene('Carl Has Seen Thing', STARTTYPE), scene('Silentium Ridentium'), scene('The Timing Beat')], texts)).toEqual([]);

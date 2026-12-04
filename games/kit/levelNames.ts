@@ -21,7 +21,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Longer titles starting with `shown` in the given texts. A name that ends mid-word must continue that word, so a whole 19-letter name followed by more words isn't taken for a cut one. */
 function longerTitles(shown: string, texts: string[]): string[] {
-  const rest = /[\p{L}\p{N}’']$/u.test(shown) ? "[\\p{L}\\p{N}’'-]" : "[\\p{L}\\p{N}’'(]";
+  const rest = /[\p{L}\p{N}’']$/u.test(shown) ? "[\\p{L}\\p{N}’'-]" : "[\\p{L}\\p{N}’'(!?]";
   const re = new RegExp(`${escape(shown)}${rest}[^\\n.;:!?"<]*`, 'gu');
   const found = new Set<string>();
   for (const t of texts) for (const m of t.matchAll(re)) found.add(m[0].replace(/[\s,–—-]+$/u, ''));
