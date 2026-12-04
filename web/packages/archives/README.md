@@ -38,6 +38,16 @@ const files = new GameFiles(game.entries);
 // Supply files and game.gam to Machine/runGame from the engine package.
 ```
 
+In Node.js, pass the archive's bytes:
+
+```ts
+import { readFile } from 'node:fs/promises';
+import { unpackGame } from '@lewismoten/gamemaker-sandbox-archives';
+
+const game = await unpackGame(await readFile('game.zip'));
+console.log(game.gam, game.entries.length); // the main .GAM name and the file count
+```
+
 Supported inputs:
 
 - File/directory selections (`File[]` preserves `webkitRelativePath`), or portable `ScanFile[]` records with `path`, `size`, and async `read`.
