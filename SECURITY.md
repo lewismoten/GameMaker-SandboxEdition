@@ -9,7 +9,8 @@ built from them. Older releases are not patched.
 ## What is in scope
 
 - The web site, a static page with no server side, no accounts and no tracking. It keeps its
-  data in your browser. The optional AI features send text only to an address you set.
+  data in your browser. The optional AI features send text, and pictures of the game when a
+  feature uses them, only to an address you set.
 - The packages on GitHub Packages and the native player downloads.
 - Opening a game file or archive someone else made (the readers in `web/packages/`), and games
   that other sites open through the link-in protocol (`docs/embed.md`).
