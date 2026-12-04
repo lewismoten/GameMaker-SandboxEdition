@@ -133,3 +133,29 @@ it('backs up the bytes of a personal file linked from outside the drive', async 
   const { edits } = await rebuildMount(mount, () => {});
   expect(read(edits!, 'MINE.MAP')).toBe('linked map bytes');
 });
+
+it('notices a save rewritten in place after it was backed up', async () => {
+  const mount = join(scratch(), 'dosbox');
+  const stock = 'x'.repeat(1024 * 1024);
+  // Node lists names in order, so these stock files are compared after the save is copied.
+  const names = ['S1', 'S2', 'S3', 'S4'].map((n) => `GAME/${n}.GAM`);
+  put(mount, 'GAME/GAME0.SAV', 'save 0');
+  for (const rel of names) put(mount, rel, stock);
+  let n = 0;
+  let done = false;
+  const rewrite = () => {
+    if (done) return;
+    // Same name and inode: only the contents change, as when PLAYGAME saves again.
+    writeFileSync(join(mount, 'GAME/GAME0.SAV'), `save ${++n}`);
+    setImmediate(rewrite);
+  };
+  setImmediate(rewrite);
+  const outcome = await rebuildMount(mount, (stage) => names.forEach((rel) => put(stage, rel, stock))).then(
+    () => 'completed',
+    (error: Error) => error.message,
+  );
+  done = true;
+  expect(n).toBeGreaterThan(1);
+  expect(outcome).toMatch(/changed during rebuild/);
+  expect(read(mount, 'GAME/GAME0.SAV')).toBe(`save ${n}`);
+});
