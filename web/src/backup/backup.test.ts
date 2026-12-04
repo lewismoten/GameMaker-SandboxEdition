@@ -211,6 +211,25 @@ describe('merge rules', () => {
     expect(worldDiff(seeded(), skip.next).stores.every((s) => !s.puts.length && !s.deletes.length)).toBe(true);
   });
 
+  it('two clashing games kept as copies are named and counted as two (the Restore preview gives each its own id)', async () => {
+    const third = () => ({ id: 'p3', name: 'Third', gam: 'T3.GAM', updated: 1, files: {} });
+    const here = () => {
+      const w = seeded();
+      w.stores.projects.p3 = third();
+      w.stores.saves['game:other'] = { 'game0.sav': saveWith([9]) };
+      return w;
+    };
+    const theirs = here();
+    (theirs.stores.projects.p1 as { name: string }).name = 'One B';
+    theirs.stores.projects.p3 = { ...third(), name: 'Three B' };
+    (theirs.stores.saves['game:blaster'] as Record<string, Uint8Array>)['game0.sav'] = saveWith([7]);
+    theirs.stores.saves['game:other'] = { 'game0.sav': saveWith([8]) };
+    let k = 0;
+    const { changes } = await planImport(here(), await backupOf(theirs, ['projects', 'saves']), all('merge'), { newId: () => `preview-${++k}` });
+    expect(changes.find((c) => c.id === 'projects')?.lines).toEqual(['Adds 2 games: “One B (restored)”, “Three B (restored)”']);
+    expect(changes.find((c) => c.id === 'saves')?.lines).toContain('Adds 2 save backups');
+  });
+
   it('eggs and hearts found stay found; a broken egg stays broken', async () => {
     const theirs = seeded();
     theirs.local['gm-eggs'] = JSON.stringify({ depth: 'added', logic: 'added' });

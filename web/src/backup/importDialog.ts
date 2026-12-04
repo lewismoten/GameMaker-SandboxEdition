@@ -72,7 +72,9 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
 
     async function refresh() {
       const mine = ++version;
-      const { changes } = await planImport(world, backup, choices(), { newId: () => 'preview' });
+      // a fresh id for each copy, so two kept copies (or set-aside saves) aren't counted as one
+      let k = 0;
+      const { changes } = await planImport(world, backup, choices(), { newId: () => `preview-${++k}` });
       if (mine !== version) return;
       for (const [id, ui] of rowUi) {
         const c = changes.find((x) => x.id === id);
