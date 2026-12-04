@@ -101,7 +101,7 @@ const gradesItem: FlagItem = {
     const n = howMany(words[1], scope.length);
     const grade = parseGradeWord(words[2]);
     putGrades(withGrades(grades(), scope, n, grade));
-    return `${n} of ${scope.length} Starters now have a ${grade}; the rest of that scope have none (a finished game still counts as an A).`;
+    return `${n} of ${scope.length} Starters now have ${grade === 'A' ? 'an' : 'a'} ${grade}; the rest of that scope have none (a finished game still counts as an A).`;
   },
   async clear(words) {
     const scope = courseScope(words[0] ?? 'ALL');

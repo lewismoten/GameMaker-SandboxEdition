@@ -223,7 +223,8 @@ describe('FLAGS desk state (grades, courier, buddy, chicken, tour)', () => {
     expect(await item('GRADES').show()).toContain(`${stage1.length + 1} of`);
   });
   it('shows a middle tier: B counts toward a graduation, C does not', async () => {
-    await item('GRADES').set!(['1', '3', 'B']);
+    expect(await item('GRADES').set!(['1', '3', 'A'])).toContain('now have an A;');
+    expect(await item('GRADES').set!(['1', '3', 'B'])).toContain('now have a B;');
     expect(await item('GRADES').show()).toMatch(/GPA 3[;,]/);
     expect(await item('GRADES').show()).toContain('1:3/');
     await item('GRADES').set!(['1', '3', 'C']);
