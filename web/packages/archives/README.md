@@ -27,6 +27,8 @@ Then install:
 npm install @lewismoten/gamemaker-sandbox-archives
 ```
 
+This package ships ES modules. The examples use `import` and top-level `await`, so in Node.js save them as `.mjs` files or set `"type": "module"` in your `package.json`.
+
 ```ts
 import { unpackGame } from '@lewismoten/gamemaker-sandbox-archives';
 import { GameFiles } from '@lewismoten/gamemaker-sandbox-engine';

@@ -27,6 +27,8 @@ Then install:
 npm install @lewismoten/gamemaker-sandbox-engine
 ```
 
+This package ships ES modules. The examples use `import` and top-level `await`, so in Node.js save them as `.mjs` files or set `"type": "module"` in your `package.json`.
+
 Pass the files from one game's DOS directory to `GameFiles`. Names are case insensitive and use DOS 8.3 names. `GameFiles.mainGame()` finds a `.GAM` file. Keep the original file names and bytes; the game refers to its other files by name.
 
 ```ts

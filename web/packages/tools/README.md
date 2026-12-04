@@ -26,6 +26,8 @@ Then install:
 npm install --save-dev @lewismoten/gamemaker-sandbox-tools
 ```
 
+This package ships ES modules. The examples use `import` and top-level `await`, so in Node.js save them as `.mjs` files or set `"type": "module"` in your `package.json`.
+
 There is **no root import**. Import a subpath. `drawing`, `simulation`, `formats/*`,
 `audio-files`, `mesh/trinketTool` and most `kit/*` modules reject browser imports. The
 browser-safe kit modules are `kit/dastImage`, `kit/dastSymmetry`, `kit/tar`, `kit/peResources`,
