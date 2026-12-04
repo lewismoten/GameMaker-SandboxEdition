@@ -52,7 +52,7 @@ export const editSoundsChapter: Chapter = {
     {
       id: 'edit-sounds-voc',
       action: 'point',
-      target: { label: 'the Sound Blaster sample chooser', css: '.snd-top .file-field-choose' },
+      target: { label: 'the Digital sound (Sound Blaster) chooser', css: '.snd-top .file-field-choose' },
       say: 'Pick a recording for this effect here, a voc file. Leave it on PC speaker only and every computer plays the speaker sound.',
       spoken: 'Pick a recording for this effect here, a vock file. Leave it on P C speaker only and every computer plays the speaker sound.',
     },
