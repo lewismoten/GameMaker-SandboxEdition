@@ -80,6 +80,16 @@ describe('score record', () => {
     expect(parseScores(new TextEncoder().encode('not json'))).toEqual(emptyScores());
   });
 
+  it('keeps the larger best and adds only each gain when the same game ends twice at once', async () => {
+    await recordEnd('teddy', 3000);
+    // two ends of teddy, sent together: the same final score, each after F6 loaded a 3,000 save
+    await Promise.all([recordEnd('teddy', 5000, 2000), recordEnd('teddy', 5000, 2000)]);
+    expect(await loadScores()).toEqual({ best: { teddy: 5000 }, total: 7000, plays: 3 });
+    // a lower score after that never lowers the best; one that gained nothing adds nothing
+    await Promise.all([recordEnd('teddy', 4000, 0), recordEnd('teddy', 5000, 0)]);
+    expect(await loadScores()).toEqual({ best: { teddy: 5000 }, total: 7000, plays: 5 });
+  });
+
   it('unlocks the first trophy’s achievement with points, and the top one at the top', async () => {
     await recordEnd('teddy', 0);
     expect(unlocked).toEqual([]);
