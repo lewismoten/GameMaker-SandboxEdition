@@ -1,0 +1,51 @@
+// Import history's Undo clear survives a restore this browser would not save: the button stays
+// Undo clear and a later try brings the list back, instead of losing the cleared records.
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { FakeDoc, type FakeEl } from '../../../test/fakeDom';
+import { importHistory, recordImport } from '../../imported/importHistory';
+import { showImportHistory } from './importHistoryDialog';
+
+const find = (el: FakeEl, ok: (e: FakeEl) => boolean): FakeEl | undefined => (ok(el) ? el : el.children.map((c) => find(c, ok)).find(Boolean));
+const text = (el: FakeEl): string => el.textContent || el.children.map(text).join('');
+
+let store: Map<string, string>;
+let refuse: boolean;
+beforeEach(() => {
+  store = new Map();
+  refuse = false;
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      if (refuse) throw new DOMException('full', 'QuotaExceededError');
+      store.set(k, v);
+    },
+  });
+  vi.stubGlobal('document', new FakeDoc());
+});
+afterEach(() => vi.unstubAllGlobals());
+
+it('keeps Undo clear when the restore is not saved, and restores on a later try', () => {
+  recordImport({ at: 1, source: 'a.zip', added: 1, skipped: 0, failed: [] });
+  recordImport({ at: 2, source: 'b.zip', added: 0, skipped: 0, failed: ['B.GAM: damaged'] });
+  void showImportHistory();
+  const dlg = (document as unknown as FakeDoc).body.children.find((c) => c.tag === 'dialog')!;
+  const button = find(dlg, (e) => e.tag === 'button' && e.className === 'danger')!;
+  const list = find(dlg, (e) => e.attrs['data-list-area'] === 'imports')!;
+
+  button.fire('click');
+  expect(importHistory()).toEqual([]);
+  expect(button.textContent).toBe('Undo clear');
+
+  refuse = true; // storage full: the Undo's write is refused
+  button.fire('click');
+  expect(importHistory()).toEqual([]);
+  expect(button.textContent).toBe('Undo clear');
+  expect(button.className).toBe('');
+  expect(text(list)).toContain('Could not bring the list back');
+
+  refuse = false;
+  button.fire('click');
+  expect(importHistory().map((r) => r.at)).toEqual([2, 1]);
+  expect(button.textContent).toBe('Clear history');
+  expect(button.className).toBe('danger');
+});

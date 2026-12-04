@@ -4,7 +4,8 @@
 
 interface LocalJson<T> {
   read(): T;
-  write(value: T): void;
+  /** False when this browser refused to keep it (storage full or turned off). */
+  write(value: T): boolean;
 }
 
 export function localJson<T>(key: string, empty: () => T): LocalJson<T> {
@@ -20,8 +21,9 @@ export function localJson<T>(key: string, empty: () => T): LocalJson<T> {
     write(value) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
+        return true;
       } catch {
-        /* not remembered this time */
+        return false; // not remembered this time
       }
     },
   };

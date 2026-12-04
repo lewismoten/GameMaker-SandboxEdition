@@ -66,10 +66,14 @@ export function clearImportHistory(): ImportRecord[] {
   return was;
 }
 
-/** Undo for a clear: puts `records` back after any imports recorded since, newest first, cut to KEEP. */
-export function restoreImportHistory(records: readonly ImportRecord[]): void {
-  store.write([...importHistory(), ...records].sort((a, b) => b.at - a.at).slice(0, KEEP));
+/**
+ * Undo for a clear: puts `records` back after any imports recorded since, newest first, cut to KEEP.
+ * False when this browser would not save them, so the caller can keep its Undo.
+ */
+export function restoreImportHistory(records: readonly ImportRecord[]): boolean {
+  if (!store.write([...importHistory(), ...records].sort((a, b) => b.at - a.at).slice(0, KEEP))) return false;
   changed();
+  return true;
 }
 
 /** One line for a record: "Imported 3 games, 1 already held and left out, 1 failed". */

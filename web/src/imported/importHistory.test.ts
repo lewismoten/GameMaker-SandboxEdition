@@ -47,9 +47,22 @@ describe('import history', () => {
     const was = clearImportHistory();
     expect(was.map((r) => r.at)).toEqual([2, 1]);
     recordImport(rec(3));
-    restoreImportHistory(was);
+    expect(restoreImportHistory(was)).toBe(true);
     expect(importHistory().map((r) => r.at)).toEqual([3, 2, 1]);
     expect(importHistory()[1].failed).toEqual(['X.GAM: damaged']);
+  });
+
+  it('says so when this browser will not save a restored history', () => {
+    recordImport(rec(1));
+    const was = clearImportHistory();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: () => {
+        throw new Error('full');
+      },
+    });
+    expect(restoreImportHistory(was)).toBe(false);
+    expect(importHistory()).toEqual([]);
   });
 
   it('reads damaged storage as empty', () => {

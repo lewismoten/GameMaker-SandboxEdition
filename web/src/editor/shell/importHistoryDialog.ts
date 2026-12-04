@@ -10,6 +10,8 @@ export async function showImportHistory(): Promise<void> {
     const list = importHistory();
     const body = h('div', { class: 'ih-list', 'data-list-area': 'imports' });
     let cleared: ImportRecord[] | undefined;
+    // A restore this browser would not save keeps `cleared`, so Undo clear can be tried again.
+    let restoreFailed = false;
     const draw = () => {
       const now = importHistory();
       body.replaceChildren(
@@ -30,7 +32,17 @@ export async function showImportHistory(): Promise<void> {
                   : null,
               ),
             )
-          : [h('p', { role: 'status' }, cleared ? 'Cleared. Undo clear brings the list back until you close this.' : 'No imports are remembered.')]),
+          : [
+              h(
+                'p',
+                { role: 'status' },
+                restoreFailed
+                  ? 'Could not bring the list back: this browser would not save it. Undo clear can be tried again until you close this.'
+                  : cleared
+                    ? 'Cleared. Undo clear brings the list back until you close this.'
+                    : 'No imports are remembered.',
+              ),
+            ]),
       );
     };
     draw();
@@ -42,7 +54,8 @@ export async function showImportHistory(): Promise<void> {
         disabled: !list.length,
         onclick: () => {
           if (cleared) {
-            restoreImportHistory(cleared);
+            restoreFailed = !restoreImportHistory(cleared);
+            if (restoreFailed) return draw();
             cleared = undefined;
             clear.className = 'danger';
             clear.textContent = 'Clear history';
