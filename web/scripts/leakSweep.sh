@@ -63,7 +63,10 @@ if [ -n "$lp" ]; then
   done <"$lp"
 fi
 echo "== extra patterns: ${#extra[@]}"
-credentials=('sk-[A-Za-z0-9]{20,}' 'ghp_[A-Za-z0-9]{20,}' 'AKIA[0-9A-Z]{16}' 'BEGIN (RSA |EC )?PRIVATE KEY')
+# GitHub tokens (classic gh[pousr]_ and fine-grained github_pat_), npm tokens, and an npm _authToken
+# line with a literal value (the ${NODE_AUTH_TOKEN} form the package READMEs show is fine).
+credentials=('sk-[A-Za-z0-9]{20,}' 'gh[pousr]_[A-Za-z0-9]{20,}' 'github_pat_[A-Za-z0-9_]{20,}' 'npm_[A-Za-z0-9]{20,}'
+  '_authToken="?[A-Za-z0-9_-]' 'AKIA[0-9A-Z]{16}' 'BEGIN (RSA |EC )?PRIVATE KEY')
 homeShape='/(Users|home)/[[:alnum:]_.-]+/'
 
 echo "== secret ids/titles in tracked files outside their own folders"
