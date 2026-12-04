@@ -108,6 +108,7 @@
     "src/library/libraryRoom.browser.test.ts",
     "src/library/libraryTvHitbox.browser.test.ts",
     "src/linkIn/dialogs.browser.test.ts",
+    "src/manual/epub/raster.browser.test.ts",
     "src/manual/magazine/printMenu.browser.test.ts",
     "src/manual/printables/balloonCubeFoldView.browser.test.ts",
     "src/manual/printables/codeSheet.browser.test.ts",
@@ -380,7 +381,10 @@
       "loadEditor fli: loads its editor",
       "loadEditor cmf: loads its editor"
     ],
-    "src/editor/shell/assetUsedBy.test.ts": ["names each owning GAM in confirmations and header buttons for identical scene slots"],
+    "src/editor/shell/assetUsedBy.test.ts": [
+      "names each owning GAM in confirmations and header buttons for identical scene slots",
+      "warns before a rename only about the references it leaves on the old name"
+    ],
     "src/editor/shell/homeImport.test.ts": ["cancels during HTML read before saving or navigating"],
     "src/editor/shell/homeTags.test.ts": ["validates the saved tag only after loading (matching game: true) and refreshes the picker"],
     "src/editor/tools/opening/opening.test.ts": [
