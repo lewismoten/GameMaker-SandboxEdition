@@ -46,6 +46,7 @@ __pycache__/
 .env
 .env.*
 .npmrc
+.npmrc.*
 *.pem
 *.p12
 /web/public/trinkets/
