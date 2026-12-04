@@ -20,7 +20,7 @@ export const editIntegratorChapter: Chapter = {
   actor: 'ada',
   speaker: 'ada',
   music: 'sleuthParlor',
-  keep: { storage: ['gm-grator-tab'], params: ['side'] },
+  keep: { storage: ['gm-grator-tab'], selected: '.grator-tab[aria-selected="true"]', params: ['side'] },
   steps: [
     {
       id: 'edit-integrator-hello',

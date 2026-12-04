@@ -62,8 +62,12 @@ export function menuOpen(button: HTMLElement): boolean {
 export function closeMenu(button: HTMLElement): void {
   if (!button.isConnected || !menuOpen(button)) return;
   const details = button.closest('details');
-  if (button.tagName === 'SUMMARY' && details) details.open = false;
-  else button.click();
+  if (button.tagName === 'SUMMARY' && details) {
+    details.open = false;
+    // the browser says so later; a page that remembers it (Achievements' Start over) hears now,
+    // before the tour presses anything back that redraws it
+    details.dispatchEvent(new Event('toggle'));
+  } else button.click();
 }
 
 /** Waits for a selector to be on the page and visible, up to `ms`. */
