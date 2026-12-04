@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ACHIEVEMENTS } from '../src/achievements/catalog';
 import blockArt from '../src/achievements/blockArt.json';
-import { decodePng } from './badgePng';
+import { decodePng } from '@lewismoten/gamemaker-sandbox-tools/kit/png';
 import * as m from './badgeSimilarMetrics';
 import { badgeReport, type Pair, type Plain } from './badgeSimilarReport';
 

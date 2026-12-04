@@ -1,7 +1,7 @@
 // Compare the water tiles in the PNG that ships with the block animation lesson.
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { decodePng } from './badgePng';
+import { decodePng } from '@lewismoten/gamemaker-sandbox-tools/kit/png';
 
 it('moves the top frames five pixels left and tiles the first frame across the bottom', () => {
   const image = decodePng(readFileSync(new URL('../src/artCourses/figures/anim-water.png', import.meta.url)));

@@ -1,11 +1,11 @@
 // pngFromRgb writes a valid truecolor PNG: signature, IHDR, one IDAT that inflates back to the
-// rows (each with filter 0), IEND, and a correct CRC-32 on every chunk.
+// rows (each with filter 0), IEND, and a correct CRC-32 on every chunk; decodePng reads PNGs back.
 import { describe, expect, it } from 'vitest';
-import { inflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { crc32 as zipFileCrc } from '../mesh/zipFile';
 import { pngFromRgb as viaLaserPreview } from './laserPreview';
-import { pngFromRgb } from './png';
+import { decodePng, pngFromRgb } from './png';
 
 function chunks(png: Uint8Array): { type: string; data: Uint8Array; crc: number }[] {
   const dv = new DataView(png.buffer, png.byteOffset, png.byteLength);
@@ -47,5 +47,68 @@ describe('mesh/zipFile crc32', () => {
   it('is the archives package CRC-32 (standard check value)', () => {
     expect(zipFileCrc).toBe(crc32);
     expect(zipFileCrc(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
+  });
+});
+
+describe('decodePng', () => {
+  it('reads pngFromRgb output back as opaque RGBA', () => {
+    const [w, h] = [5, 3];
+    const rgb = Uint8Array.from({ length: w * h * 3 }, (_, i) => (i * 53 + 7) & 255);
+    const image = decodePng(pngFromRgb(w, h, rgb));
+    expect([image.w, image.h]).toEqual([w, h]);
+    for (let i = 0; i < w * h; i++) expect([...image.data.subarray(i * 4, i * 4 + 4)]).toEqual([rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2], 255]);
+  });
+
+  it('undoes every row filter and applies palette transparency', () => {
+    // 2x5 palette picture, one row per filter type (None, Sub, Up, Average, Paeth).
+    const head = Uint8Array.of(0, 0, 0, 2, 0, 0, 0, 5, 8, 3, 0, 0, 0);
+    const want = [0, 1, 1, 2, 2, 0, 3, 1, 0, 3];
+    const raw: number[] = [];
+    for (let y = 0; y < 5; y++) {
+      const row = want.slice(y * 2, y * 2 + 2);
+      const up = y ? want.slice(y * 2 - 2, y * 2) : [0, 0];
+      const enc = row.map((v, x) => {
+        const a = x ? row[x - 1] : 0,
+          b = up[x],
+          c = x && y ? up[x - 1] : 0;
+        const pa = Math.abs(b - c),
+          pb = Math.abs(a - c),
+          pc = Math.abs(a + b - 2 * c);
+        const pred = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][y];
+        return (v - pred) & 255;
+      });
+      raw.push(y, ...enc);
+    }
+    const chunk = (type: string, data: Uint8Array): number[] => {
+      const body = Uint8Array.from([...type].map((ch) => ch.charCodeAt(0)).concat([...data]));
+      const len = data.length,
+        sum = crc32(body);
+      return [len >>> 24, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...body, sum >>> 24, (sum >> 16) & 255, (sum >> 8) & 255, sum & 255];
+    };
+    const plte = Uint8Array.of(10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120);
+    const png = Uint8Array.from([
+      137,
+      80,
+      78,
+      71,
+      13,
+      10,
+      26,
+      10,
+      ...chunk('IHDR', head),
+      ...chunk('PLTE', plte),
+      ...chunk('tRNS', Uint8Array.of(0, 128)),
+      ...chunk('IDAT', deflateSync(Uint8Array.from(raw))),
+      ...chunk('IEND', new Uint8Array(0)),
+    ]);
+    const image = decodePng(png);
+    const alpha = [0, 128, 255, 255];
+    expect([...image.data]).toEqual(want.flatMap((k) => [plte[k * 3], plte[k * 3 + 1], plte[k * 3 + 2], alpha[k]]));
+  });
+
+  it('refuses 16-bit pictures', () => {
+    const png = pngFromRgb(1, 1, Uint8Array.of(1, 2, 3));
+    png[24] = 16; // IHDR bit depth
+    expect(() => decodePng(png)).toThrow(/depth 16/);
   });
 });

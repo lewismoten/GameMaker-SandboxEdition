@@ -56,6 +56,14 @@ written by Claude Opus 5.5 under Lewis Moten's direction for the web app, given 
 checks by OpenAI Codex, and moved here by Claude Opus 5.5. All of it is distributed under
 this project's MIT License.
 
+## PNG reader
+
+`decodePng` in `src/kit/png.ts` follows the chunk layout, filters and color types of the
+[PNG specification (W3C)](https://www.w3.org/TR/png/). No third-party implementation code is
+included. It was written for this project's badge look-alike check by Claude Sonnet 5.5 under
+Lewis Moten's direction and moved here by Claude Opus 5.5. It is distributed under this
+project's MIT License.
+
 ## Additional micro-font glyphs and variants
 
 The extended rounded repertoire and square technical-label variant are project-owned
