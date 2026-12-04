@@ -95,8 +95,7 @@ it('accepts finished transfers including zero bytes and ignores pending local UR
 });
 
 it('fails fast, naming the failed request and why, instead of waiting out the 60 s allowance', async () => {
-  idleWork.mockImplementation(() => {
-    if (idleWork.mock.calls.length !== 1) return;
+  idleWork.mockImplementationOnce(() => {
     request('1', 'http://localhost/game.zip');
     cdp.emit('Network.loadingFailed', { requestId: '1', errorText: 'net::ERR_CONNECTION_RESET' });
   });
@@ -104,4 +103,31 @@ it('fails fast, naming the failed request and why, instead of waiting out the 60
   // The 1.5 s idle allowance, then no polling: before the fix this was 1 + 600 waits.
   expect(idleWork.mock.calls.length).toBeLessThan(5);
   expect(writeFileSync).not.toHaveBeenCalled();
+});
+
+it('names a still-pending transfer beside the failed one, and does not claim it waited 60 s', async () => {
+  idleWork.mockImplementationOnce(() => {
+    request('1', 'http://localhost/game.zip');
+    cdp.emit('Network.loadingFailed', { requestId: '1', errorText: 'net::ERR_CONNECTION_RESET' });
+    request('2', 'http://localhost/slow.wav');
+  });
+  await expect(import('./perfTrace')).rejects.toThrow(
+    /failed HTTP transfers: http:\/\/localhost\/game\.zip \(net::ERR_CONNECTION_RESET\); incomplete HTTP transfers: http:\/\/localhost\/slow\.wav$/,
+  );
+  const logs = vi.mocked(console.log).mock.calls.map((c) => String(c[0]));
+  expect(logs).toContain('home: stopped waiting: a transfer failed');
+  expect(logs.some((l) => l.includes('gave up'))).toBe(false);
+  expect(idleWork).toHaveBeenCalledTimes(1);
+});
+
+it('says it gave up only after the full 60 s wait', async () => {
+  idleWork.mockImplementationOnce(() => request('1', 'http://localhost/slow.wav'));
+  await expect(import('./perfTrace')).rejects.toThrow(/incomplete HTTP transfers: http:\/\/localhost\/slow\.wav$/);
+  expect(idleWork).toHaveBeenCalledTimes(601);
+  expect(vi.mocked(console.log).mock.calls.map((c) => String(c[0]))).toContain('home: gave up waiting after 60 s');
+});
+
+it('leaves no injected transfer behind for a later test', async () => {
+  await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
+  expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 0 }] });
 });
