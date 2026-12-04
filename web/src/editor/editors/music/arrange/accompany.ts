@@ -68,7 +68,7 @@ function melodyNotes(song: CmfSong, ch: number): MelNote[] {
 function instrumentFor(song: CmfSong, patch: Uint8Array): number {
   const same = song.instruments.findIndex((i) => i.subarray(0, 11).every((b, k) => b === patch[k]));
   if (same >= 0) return same;
-  if (song.instruments.length >= 128) throw new Error('The song already has 128 instruments, as many as a CMF can hold.');
+  if (song.instruments.length >= 128) throw new Error('The song already has 128 instruments, as many as a song can hold.');
   song.instruments.push(patch.slice(0, 16));
   return song.instruments.length - 1;
 }

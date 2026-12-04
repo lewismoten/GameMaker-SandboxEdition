@@ -360,7 +360,7 @@ export async function openShrinkPanel(project: Project, file: string, apply: (by
             h(
               'small',
               { id: 'shrink-onePalette', class: 'hint' },
-              'An .FLI changes its colors with palette chunks, as in a fade. This picks one palette (Most colors sets how many, up to 256) for every frame and drops those chunks, so fades become pixel changes. That can cost more bytes than it saves: the saving shown says which.',
+              'An animation changes its colors with palette chunks, as in a fade. This picks one palette (Most colors sets how many, up to 256) for every frame and drops those chunks, so fades become pixel changes. That can cost more bytes than it saves: the saving shown says which.',
             ),
             h('label', { class: 'check' }, dropBox, h('span', null, 'Keep every other frame (each shown twice as long, so it lasts the same time)')),
             h('div', { class: 'toolbar' }, gentle, lossless),

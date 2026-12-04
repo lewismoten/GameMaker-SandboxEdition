@@ -446,7 +446,7 @@ function framesView(host: HTMLElement, project: Project, file: string): () => vo
       h(
         'p',
         { class: 'hint fli-help' },
-        'Every frame of an .FLI is shown for the same time. To hold a picture longer, duplicate its frame. In the game an animation plays once, then the slide show waits for its pause. Keys: Space play/pause, ← → step, Home/End.',
+        'Every frame of an animation is shown for the same time. To hold a picture longer, duplicate its frame. In the game an animation plays once, then the slide show waits for its pause. Keys: Space play/pause, ← → step, Home/End.',
       ),
     ),
   );
