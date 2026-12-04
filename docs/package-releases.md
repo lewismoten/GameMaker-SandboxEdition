@@ -14,7 +14,7 @@ The job installs once (`npm ci --ignore-scripts`, then `build:packages`), type-c
 
 Publishing uses the GitHub registry configured by the workflow and package manifest. GitHub manages package visibility and installation permissions; a new package is private by default. A publication to another registry is a separate release operation. Do not replace a published version; ship changed package documentation with a new version.
 
-Package READMEs describe installation through the consumer's configured npm registry. Consumers choose their registry independently of this repository's publishing automation. For GitHub Packages, configure the scope and authenticate as described in [GitHub's npm registry documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry).
+Package READMEs show the GitHub Packages setup (scope mapping in `.npmrc`, a token with `read:packages`), because that is where releases are published; a consumer who mirrors them elsewhere uses their own registry. See [GitHub's npm registry documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry).
 
 ## Release notes
 
