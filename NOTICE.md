@@ -592,7 +592,7 @@ game folder opens in the browser unchanged.
 
 - **Shared DOS tick timing (November 18, 2026)** (`web/packages/tools/src/kit/ticks.ts`): OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, extracted one DOS block-clock conversion and segmented countdown helper used by ten games, with every game disk unchanged. No third-party material was added.
 
-- **DAST picture helpers (November 2026)** (`web/packages/tools/src/kit/dastImage.ts`, `kit/dastSymmetry.ts`): Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten, wrote the DAST art check, its silhouettes and turns, and its search for swastika-like shapes (November 4); OpenAI Codex (GPT-6.1 Sol) moved the picture helpers and their tests into the tools package (November 18). No third-party code is included.
+- **DAST picture helpers (November 2026)** (`web/packages/tools/src/kit/dastImage.ts`, `kit/dastSymmetry.ts`): Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten, wrote the DAST art check, its silhouettes and turns, and its search for swastika-like shapes (November 4), and the per-game contact sheet (November 14); the move into the tools package (November 18) is credited under Picture review helper packaging; Hermes Agent running OpenAI Codex (GPT-6.2 Astra), with Claude Opus 5.5 as lead, made the symmetry debug output safe in browser bundles (November 20). No third-party code is included.
 
 - **Event log for bot runs (November 14, 2026)** (`web/packages/tools/src/kit/eventLog.ts`): Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten, wrote the log of key edges, score changes, scene changes and deaths over the headless simulation, and the intent check that reads it.
 
@@ -1914,7 +1914,7 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - **Starter entrance fixes (November 20, 2026)**: OpenAI Codex adjusted entrance floors and added left-first play checks.
 
 - **Preview colors, offline video and tooling (November 21, 2026)**: OpenAI Codex updated palette and text previews, Library video feedback, dependency credits checks, the privacy sweep and regression tests.
-- **Game review fixes (November 21, 2026)**: Hermes Agent running OpenAI Codex (GPT-6.1 Astra), directed by Lewis Moten, corrected the Beat the Clock and First Steps lessons, refreshed the First Steps demo, updated Lucky Cat route diagnostics, and corrected the Stick Man Stars lesson, signs, shed artwork and checks; OpenAI Codex restored the Heat Waves road and adjusted the Under the Hood credits.
+- **Game review fixes (November 21, 2026)**: Hermes Agent running OpenAI Codex (GPT-6.1 Astra), directed by Lewis Moten, corrected the Beat the Clock and First Steps lessons, refreshed the First Steps demo, updated Lucky Cat route diagnostics, corrected the Stick Man Stars lesson, signs, shed artwork and checks, kept Throw on the big touch action button, widened the hero-pair facing audit to every hero, and tightened the Flicker and Flow falls regression; OpenAI Codex restored the Heat Waves road and adjusted the Under the Hood credits.
 
 - **Digital hint-book covers (November 21, 2026)**: Hermes Agent/OpenAI Codex adapted the cover instructions for ePub readers and added a browser regression test for both editions.
 
