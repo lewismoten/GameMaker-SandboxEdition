@@ -10,6 +10,7 @@ const sources = {
   iso9660: 'iso9660',
   audio: 'audio',
   'audio-files': 'audioFiles',
+  'audio-wav': 'audioWav',
   colors: 'colors',
   'disk-diff': 'diskDiff',
   'fli-check': 'fliCheck',

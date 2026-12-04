@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { CmfPlayer, TICK_RATE } from '@lewismoten/gamemaker-sandbox-engine/audio/cmfPlayer';
 import { Opl2 } from '@lewismoten/gamemaker-sandbox-engine/audio/opl';
 import { parseCmf } from '@lewismoten/gamemaker-sandbox-engine/formats/cmf';
+import { encodeWav, toPcm16 } from '@lewismoten/gamemaker-sandbox-tools/audio-wav';
 
 const RATE = 22050;
 
@@ -39,26 +40,6 @@ function events(music: Uint8Array): { tick: number; data: number[] }[] {
     p += size;
   }
   return list;
-}
-
-function wav(samples: Float32Array): Uint8Array {
-  const b = new Uint8Array(44 + samples.length * 2);
-  const dv = new DataView(b.buffer);
-  const s = (o: number, t: string) => [...t].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
-  s(0, 'RIFF');
-  dv.setUint32(4, 36 + samples.length * 2, true);
-  s(8, 'WAVEfmt ');
-  dv.setUint32(16, 16, true);
-  dv.setUint16(20, 1, true);
-  dv.setUint16(22, 1, true);
-  dv.setUint32(24, RATE, true);
-  dv.setUint32(28, RATE * 2, true);
-  dv.setUint16(32, 2, true);
-  dv.setUint16(34, 16, true);
-  s(36, 'data');
-  dv.setUint32(40, samples.length * 2, true);
-  samples.forEach((v, i) => dv.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.round(v * 32767))), true));
-  return b;
 }
 
 /** Plays the song through the port's sequencer and OPL2, `seconds` long; also returns the time the drums' key bits were set. */
@@ -145,7 +126,7 @@ export function previewSongs(game: string, songs: [string, Uint8Array][]): void 
     if (rms < 0.005) problems.push(`silent (rms ${rms.toFixed(4)})`);
     if (drumKeys === 0) problems.push('no drums sounded');
     const norm = peak > 0 ? 0.9 / peak : 1;
-    writeFileSync(join(out, `${name}.wav`), wav(samples.map((v) => v * norm)));
+    writeFileSync(join(out, `${name}.wav`), encodeWav(toPcm16(samples.map((v) => v * norm)), RATE));
     const c = chroma(samples);
     const top = c
       .map((v, i) => [v, i] as [number, number])

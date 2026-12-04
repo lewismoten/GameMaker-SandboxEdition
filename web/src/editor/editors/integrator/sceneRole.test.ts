@@ -51,6 +51,22 @@ describe('sceneRole', () => {
     expect(roleNote(g, 2)).toBeUndefined();
   });
 
+  it('does not count a talk page that returns to the same room as a way out', () => {
+    // 2 (a.map) talks via 3 to 4, a copy of the room on a.map, or walks on to 1
+    const onMap = (s: Scene, file: string) => Object.assign(s, { files: ['', file] });
+    const g = game([
+      scene(STARTTYPE, [link(0, 0, 2)]),
+      scene(ENDTYPE),
+      onMap(scene(ADVTYPE, [link(9, 9, 1), link(8, 8, 3, 6, 6)]), 'a.map'),
+      onMap(scene(ADVTYPE, [link(6, 6, 4, 8, 7)]), 'talk.map'),
+      onMap(scene(ADVTYPE, [link(9, 9, 1), link(8, 8, 3, 6, 6)]), 'A.MAP'),
+    ]);
+    expect([2, 3, 4].map((i) => roleLabel(g, i))).toEqual(['level', 'pass', 'level']);
+    // A fade into another room is still a way out.
+    g.scenes[4].files[1] = 'b.map';
+    expect(roleLabel(g, 2)).toBe('2 ways out');
+  });
+
   it('checks only arrivals inside the selected printable room', () => {
     const g = room(entrances);
     expect(passesThrough(g, [2])).toBe(false);
@@ -83,6 +99,7 @@ describe('roles from real games', () => {
   };
   const cuts = native('cutscenes', 'cuts.gam');
   const carl = native('carl', 'carl.gam');
+  const dlg = native('dialog', 'dlg.gam');
 
   it('finds the timed stage and both tales, and keeps the menu room a branch', () => {
     expect([0, 1, 2, 3, 4, 5].map((i) => roleLabel(cuts.game, i, cuts.files))).toEqual([
@@ -101,6 +118,10 @@ describe('roles from real games', () => {
     expect(roleLabel(carl.game, 0, carl.files)).toBe('Title/Menu');
     expect(roleLabel(carl.game, 1, carl.files)).toBe('Ending');
     expect(roleLabel(carl.game, 2, carl.files)).toBe('level');
+  });
+
+  it('reads Dialog’s talk-and-return rooms as plain levels and its talks as pass-throughs', () => {
+    expect([2, 3, 4, 5, 6, 7].map((i) => roleLabel(dlg.game, i, dlg.files))).toEqual(['level', 'level', 'pass', 'pass', 'level', 'level']);
   });
 
   const changed = (name: string, bytes?: Uint8Array) => ({ get: (file: string) => (file === name ? bytes : cuts.files.get(file)) });

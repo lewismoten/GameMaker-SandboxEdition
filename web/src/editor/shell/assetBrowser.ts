@@ -264,7 +264,8 @@ export function assetBrowser(host: BrowserHost): { el: HTMLElement; dispose(): v
                   ),
                   h(
                     'small',
-                    { class: 'asset-card-count' },
+                    // an empty kind keeps its "None yet" on a phone too, so its icon never reads as a file's stand-in
+                    { class: files.length ? 'asset-card-count' : 'asset-card-count asset-card-none' },
                     files.length ? `${files.length.toLocaleString()} ${files.length === 1 ? 'file' : 'files'} · ${sizeText(project, files)}` : 'None yet',
                   ),
                   usedBy

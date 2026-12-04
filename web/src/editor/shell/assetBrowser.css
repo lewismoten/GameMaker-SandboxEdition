@@ -207,7 +207,7 @@
 }
 
 /* a phone (≤ 430 px): every bit of room goes to the cards. Names are short and fit one line, the count lines
-   go (they stay for screen readers, with the full names), and the cards are a little tighter. */
+   go (they stay for screen readers, with the full names; an empty kind keeps its "None yet"), and the cards are a little tighter. */
 .asset-card .name-short {
   display: none;
 }
@@ -220,7 +220,7 @@
   }
   .asset-count,
   .asset-card .name-full,
-  .asset-card .asset-card-count {
+  .asset-card .asset-card-count:not(.asset-card-none) {
     position: absolute;
     width: 1px;
     height: 1px;

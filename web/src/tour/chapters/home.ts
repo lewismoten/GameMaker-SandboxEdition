@@ -253,6 +253,14 @@ export const homeChapter: Chapter = {
       optional: true,
     },
     {
+      id: 'home-tab-community',
+      action: 'press',
+      target: tab('community', 'Community'),
+      click: true,
+      say: 'Community: games their makers host on their own websites. You can add yours, too.',
+      sound: 'boing',
+    },
+    {
       id: 'home-tab-gameware',
       action: 'press',
       target: tab('cd', 'CD'),

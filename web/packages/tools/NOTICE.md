@@ -48,10 +48,13 @@ maintained by Xiph.Org; its [FAQ](https://xiph.org/flac/faq.html) describes samp
 compression. The process wrapper and VOC conversion APIs were implemented with OpenAI
 Codex under Lewis Moten's direction, using this project's existing native VOC encoder.
 
-The native mono 8-bit PCM WAV reader uses RIFF/WAVE chunk layout and PCM format fields
+The WAV writer and readers (`audio-wav`) use RIFF/WAVE chunk layout and PCM format fields
 from [Microsoft's WAVEFORMATEX documentation](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/ns-mmeapi-waveformatex).
-No Microsoft implementation code is included. The reader was implemented with OpenAI
-Codex under Lewis Moten's direction and is distributed under this project's MIT License.
+No Microsoft implementation code is included. The mono 8-bit reader (`pcm8Wav`) was
+implemented with OpenAI Codex under Lewis Moten's direction. The writer and `parseWav` were
+written by Claude Opus 5.5 under Lewis Moten's direction for the web app, given chunk bounds
+checks by OpenAI Codex, and moved here by Claude Opus 5.5. All of it is distributed under
+this project's MIT License.
 
 ## Additional micro-font glyphs and variants
 

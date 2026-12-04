@@ -25,7 +25,7 @@ import { parseSoundSet } from '@lewismoten/gamemaker-sandbox-engine/formats/soun
 import { decodeVoc } from '@lewismoten/gamemaker-sandbox-engine/formats/voc';
 import { createZip, listZip, readZip } from '@lewismoten/gamemaker-sandbox-archives/project/zip';
 import { unpackGames } from '@lewismoten/gamemaker-sandbox-archives';
-import { encodeWav, parseWav, toPcm8 } from '../src/media/wav';
+import { encodeWav, parseWav, toPcm8 } from '@lewismoten/gamemaker-sandbox-tools/audio-wav';
 import { decodePart, encodePart, joinPart, zipDataRanges } from '../src/project/zipParts';
 import { decodeKeys } from '../src/walkthrough/format';
 

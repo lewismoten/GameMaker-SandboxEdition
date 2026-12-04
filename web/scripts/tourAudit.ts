@@ -1,6 +1,7 @@
-// Plays tour chapters in real time in headless Chrome and audits each step: the bubble's distance
-// from its speaker (and overlap with other hosts), whether its recorded voice clip played to the
-// end, and whether its target sits under the caption bar.
+// Plays tour chapters in real time in Playwright's bundled headless Chromium (no Chrome channel)
+// and audits each step: the bubble's distance from its speaker (and overlap with other hosts),
+// whether its recorded voice clip played to the end, and whether its target sits under the
+// caption bar.
 //   npm run tour:audit -- [--chapter <id>[,<id>]] [--url <url>] [--sizes 1440x900,390x844] [--max 240]
 // With no --url it starts its own Vite on a free port (never 5173) and stops it. Run it alone: two
 // Chromes at once give false voice cuts. Clips are matched to steps by file name
@@ -14,6 +15,7 @@ import { join } from 'node:path';
 import { chromium, type Page } from 'playwright-core';
 import { createServer } from 'vite';
 import { CHAPTERS } from '../src/tour/chapters/index';
+import { headlessShell } from './perfLib';
 
 interface Rect {
   x: number;
@@ -217,7 +219,7 @@ async function main(): Promise<number> {
         await s.listen();
         return s;
       })();
-  const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+  const browser = await chromium.launch({ executablePath: headlessShell(), args: ['--autoplay-policy=no-user-gesture-required'] });
   let flagged = 0;
   try {
     for (const id of ids)

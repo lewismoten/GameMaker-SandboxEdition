@@ -1,6 +1,6 @@
 // Tests: Encoders for saving media (media/): WAV, animated GIF, MP4 boxes, screen text.
 import { describe, expect, it } from 'vitest';
-import { encodeWav, parseWav, toPcm8 } from '../src/media/wav';
+import { encodeWav, parseWav, toPcm8 } from '@lewismoten/gamemaker-sandbox-tools/audio-wav';
 import { changedRect, encodeAnimatedGif, lzw } from '../src/media/gifEncode';
 import { decodeGif } from '@lewismoten/gamemaker-sandbox-engine/formats/gif';
 

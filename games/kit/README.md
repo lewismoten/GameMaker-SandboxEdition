@@ -277,7 +277,8 @@ catalogPatches.ts`) and the DOS download writes it into XFERPLAY.EXE; it never g
   exits 1 when a step is left to apply.
 - `syncCheck.ts` — `levelSecrets/<id>.json` and every box's play hours are current (what `scripts/levelSecrets.ts` and
   `playtime.ts` would write), and `levelViews/<id>.json` was scanned from the game's disk and walkthrough as they are now
-  (else rerun `npx vite-node scripts/levelViews.ts <id>`), without writing anything.
+  (else rerun `npx vite-node scripts/levelViews.ts <id>`), without writing anything. Games it isn't given that have
+  no `disk/` in the tree (a partial build) are counted, not compared.
 - `versionCheck.ts` / `versions.ts` — each game's version is `"version": "major.minor"` in its about.json, the one
   place it is written: the game's text reads it from there (the in-story date beside it stays as written), and the
   site shows it. Once a game's `disk/` differs from the last push to master (`git merge-base HEAD origin/master`, else
