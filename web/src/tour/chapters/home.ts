@@ -243,6 +243,16 @@ export const homeChapter: Chapter = {
       optional: true,
     },
     {
+      // the tab shows only while a Special is out or kept (homeLibrary.ts); never names one
+      id: 'home-tab-special',
+      action: 'press',
+      target: tab('special', 'Special'),
+      click: true,
+      say: 'Special: games here for a short while, for a holiday or a season. Play one and it stays.',
+      sound: 'boing',
+      optional: true,
+    },
+    {
       id: 'home-tab-gameware',
       action: 'press',
       target: tab('cd', 'CD'),
