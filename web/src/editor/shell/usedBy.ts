@@ -187,6 +187,11 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 export function deleteMessage(project: Project, file: string): string {
+  // PLAYGAME reads <game>.HIS for its Top Ten and starts an empty one without it (code/GM/HISCOREL.C:40)
+  const stem = normalize(file).replace(/\.his$/, '');
+  if (stem !== normalize(file) && project.files.byExtension('gam').some((gam) => normalize(gam).replace(/\.[^.]*$/, '') === stem)) {
+    return `Delete ${file}? It holds this game's high scores; without it, the game starts an empty Top Ten.`;
+  }
   const list = ownerList(project, file, 'it goes missing');
   return list ? `Delete ${file}? It is still used by: ${list}` : `Delete ${file}? No known references.`;
 }
