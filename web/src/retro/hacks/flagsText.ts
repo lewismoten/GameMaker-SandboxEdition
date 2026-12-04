@@ -7,9 +7,10 @@ export const FLAGS_DIZ = [
   'by vesuvian, 1994                   Freeware',
   '---------------------------------------------',
   'List, set, clear and reset what the PC',
-  'remembers: badges, eggs, hearts, trophies,',
-  'grades, phone bill, mail, caller file, the',
-  'courier. Backs up to FLAGS.BAK first.',
+  'remembers: badges, games played, eggs,',
+  'hearts, trophies, grades, phone bill, mail,',
+  'caller file, courier, desk buddy, chicken,',
+  'tour visit. Backs up to FLAGS.BAK first.',
   'Never touches saves.',
   warezSignoff(),
 ];
