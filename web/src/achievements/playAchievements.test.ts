@@ -16,8 +16,11 @@ describe('play achievement hooks', () => {
     s.onScene = previous;
     const hooks = playAchievements('game:test', 'web');
     hooks.onSession!(s);
+    expect(calls.unlocked).not.toHaveBeenCalled();
     s.onScene(2);
+    expect(calls.unlocked.mock.calls).toEqual([['play-first']]);
     s.onScene(1);
+    expect(calls.unlocked.mock.calls).toEqual([['play-first'], ['play-finish'], ['finish-web']]);
     expect(previous.mock.calls).toEqual([[2], [1]]);
     expect(calls.played).toHaveBeenCalledWith('game:test');
     expect(calls.finished).toHaveBeenCalledWith('game:test');
@@ -42,6 +45,7 @@ describe('play achievement hooks', () => {
     s.onScene!(1);
     expect(calls.outcome).toHaveBeenCalledTimes(3);
     expect(calls.finished).not.toHaveBeenCalled();
+    expect(calls.unlocked).not.toHaveBeenCalled();
     expect(playAchievements('bundle:test', 'web')).toEqual({});
   });
 });
