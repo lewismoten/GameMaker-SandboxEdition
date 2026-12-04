@@ -2005,3 +2005,7 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) added the road-height check and its regression tests for the Heat Waves entrance walk.
 - OpenAI Codex (gpt-6.2-astra) optimized the editor’s scene partner lookup and wrote its regression test.
 - OpenAI Codex (gpt-6.2-astra) wrote the regression test for the locked achievement hint.
+- **In The Year 2000! key ring and car-gate check (November 26, 2026)**: OpenAI Codex rewrote the manual and printable directions for the CitiCar's three gates, corrected the key ring's note in the source, moved the gate flow check into its own module and wrote its tests.
+- **Fireworks Night manual (December 2, 2026)**: OpenAI Codex, with Claude Sonnet 5.5 (Anthropic), clarified that the three big fireworks share a cycle but not their moves or timing, and wrote the manual text test.
+- **Out Loud level 3 notes (December 2, 2026)**: OpenAI Codex, with Claude Opus 5.5 (Anthropic), explained the farewell speaker and its sound set in the level notes.
+- **Lightning manual (December 2, 2026)**: OpenAI Codex corrected where the bolt ends, beside the hill, and wrote the test that keeps the sign clear of the hill.
