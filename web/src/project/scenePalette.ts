@@ -21,6 +21,14 @@ export function mapBlockSets(game: Game, file: string): string[] {
   return [...sets];
 }
 
+/** Files in slot `want` that a level scene pairs with `file` in slot `slot` (slots carried forward), in scene order. */
+export function levelPartners(game: Game, file: string, slot: number, want: number): string[] {
+  const n = normalize(file);
+  const out = new Set<string>();
+  for (const { files } of levelFiles(game)) if (files[slot] && files[want] && normalize(files[slot]) === n) out.add(files[want]);
+  return [...out];
+}
+
 /** Level file slots carry forward across level scenes, as in PLAYGAME. */
 export function* levelFiles(game: Game) {
   const held: string[] = [];
