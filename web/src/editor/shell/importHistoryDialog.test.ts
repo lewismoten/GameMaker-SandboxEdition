@@ -49,3 +49,21 @@ it('keeps Undo clear when the restore is not saved, and restores on a later try'
   expect(button.textContent).toBe('Clear history');
   expect(button.className).toBe('danger');
 });
+
+it('drops the cleared state after a restore that is saved, so Clear history clears again', () => {
+  recordImport({ at: 1, source: 'a.zip', added: 1, skipped: 0, failed: [] });
+  void showImportHistory();
+  const dlg = (document as unknown as FakeDoc).body.children.find((c) => c.tag === 'dialog')!;
+  const button = find(dlg, (e) => e.tag === 'button' && e.className === 'danger')!;
+  const list = find(dlg, (e) => e.attrs['data-list-area'] === 'imports')!;
+
+  button.fire('click');
+  button.fire('click'); // Undo clear, saved
+  expect(importHistory().map((r) => r.at)).toEqual([1]);
+  expect(button.textContent).toBe('Clear history');
+  expect(text(list)).not.toContain('Could not bring the list back');
+
+  button.fire('click'); // a fresh Clear, not a second Undo
+  expect(importHistory()).toEqual([]);
+  expect(button.textContent).toBe('Undo clear');
+});
