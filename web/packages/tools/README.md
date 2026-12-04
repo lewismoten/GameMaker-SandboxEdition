@@ -5,12 +5,20 @@ game assets. ES modules with TypeScript declarations; Node.js **22.12+**. Runtim
 dependencies are `@lewismoten/gamemaker-sandbox-engine` **^3.2.0** and
 `@lewismoten/gamemaker-sandbox-archives` **^3.2.0**.
 
-Releases are published to GitHub Packages. Map the scope to that registry in `.npmrc`, and sign in with a token that has `read:packages` (GitHub requires one even for public packages):
+Releases are published to GitHub Packages, which asks for a token even for public packages. Map the scope to that registry in `.npmrc`:
 
 ```ini
 @lewismoten:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
 ```
+
+npm reads the token from the `NODE_AUTH_TOKEN` environment variable. On GitHub, create a personal access token (classic) with the `read:packages` scope (Settings → Developer settings → Personal access tokens → Tokens (classic)), then set the variable in the shell you install from, or from a secret in CI:
+
+```sh
+export NODE_AUTH_TOKEN=<your token>
+```
+
+Keep the token itself out of `.npmrc` and anything you commit. If the variable is unset or the token is wrong, npm stops with `E401 Unauthorized`; a token without `read:packages` gets `403 Forbidden`.
 
 Then install:
 
