@@ -124,8 +124,9 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   const anyFailed = () => [...reqs.values()].some((r) => r.failed && http(r));
   if (pending())
     console.log(`${name}: waiting up to 60 s for ${[...reqs.values()].filter((r) => !r.complete && !r.failed && http(r)).length} transfer(s) still in flight`);
-  for (let i = 0; i < 600 && pending() && !anyFailed(); i++) await page.waitForTimeout(100);
-  if (pending()) console.log(`${name}: gave up waiting after 60 s`);
+  let polls = 0;
+  for (; polls < 600 && pending() && !anyFailed(); polls++) await page.waitForTimeout(100);
+  if (pending()) console.log(anyFailed() ? `${name}: stopped waiting: a transfer failed` : `${name}: gave up waiting after ${polls / 10} s`);
   const p = await page.evaluate(() => {
     const m = (
       window as unknown as {
@@ -161,9 +162,12 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   const m = await metric(cdp);
   const all = [...reqs.values()];
   const failed = all.filter((r) => r.failed && http(r));
-  if (failed.length) throw new Error(`${name}: failed HTTP transfers: ${failed.map((r) => `${r.url} (${r.failed})`).join(', ')}`);
-  const incomplete = all.filter((r) => !r.complete && http(r));
-  if (incomplete.length) throw new Error(`${name}: incomplete HTTP transfers: ${incomplete.map((r) => r.url).join(', ')}`);
+  const incomplete = all.filter((r) => !r.complete && !r.failed && http(r));
+  const problems = [
+    failed.length ? `failed HTTP transfers: ${failed.map((r) => `${r.url} (${r.failed})`).join(', ')}` : '',
+    incomplete.length ? `incomplete HTTP transfers: ${incomplete.map((r) => r.url).join(', ')}` : '',
+  ].filter(Boolean);
+  if (problems.length) throw new Error(`${name}: ${problems.join('; ')}`);
   const sum = (f: (r: (typeof all)[number]) => boolean) => all.filter(f).reduce((s, r) => s + r.bytes, 0) / 1024;
   const big = [...all].sort((a, b) => b.bytes - a.bytes)[0];
   return {
