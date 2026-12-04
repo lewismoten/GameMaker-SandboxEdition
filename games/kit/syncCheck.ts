@@ -20,7 +20,12 @@ const secretsPath = join(gamesDir, '../web/src/manual/printables/levelSecrets');
 const fresh = scanLevelSecrets(gamesDir);
 const saved = readMetadata<unknown>(secretsPath);
 const keys = new Set([...Object.keys(fresh), ...Object.keys(saved)]);
-const stale = [...keys].filter((k) => JSON.stringify(fresh[k]) !== JSON.stringify(saved[k]));
+// A game not named here and not built in this tree (a partial build, as `check:games --game`
+// makes) has no disk to scan, so it can't be judged stale; a saved entry for a game whose folder
+// is gone still is.
+const unbuilt = (k: string) => existsSync(join(gamesDir, k, 'about.json')) && !existsSync(join(gamesDir, k, 'disk'));
+const skipped = [...keys].filter((k) => !ids.includes(k) && unbuilt(k));
+const stale = [...keys].filter((k) => !skipped.includes(k) && JSON.stringify(fresh[k]) !== JSON.stringify(saved[k]));
 for (const id of stale.filter((k) => ids.includes(k))) problems.push(`${id}: levelSecrets/<id>.json is out of date`);
 if (stale.some((k) => !ids.includes(k))) problems.push('levelSecrets/<id>.json is out of date');
 
@@ -43,6 +48,7 @@ for (const id of ids) {
 }
 
 for (const p of problems) console.log(p);
+if (skipped.length) console.log(`levelSecrets: ${skipped.length} unbuilt games not compared (build them to check)`);
 if (staleViews.length) console.log(`Rerun: npx vite-node scripts/levelViews.ts ${staleViews.join(' ')}`);
 if (problems.length) console.log('Rerun: npx vite-node scripts/levelSecrets.ts, then npx vite-node ../games/kit/playtime.ts');
 console.log(`levelSecrets and box hours: ${problems.length ? `${problems.length} out of date` : 'current'}`);
