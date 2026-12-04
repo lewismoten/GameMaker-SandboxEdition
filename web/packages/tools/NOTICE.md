@@ -152,5 +152,11 @@ and row dithering, and the bot event log (`kit/eventLog`), and moved `kit/laserN
 `kit/mumble` into this toolkit. OpenAI Codex (GPT-6.2 Astra), directly and through Hermes
 Agent, directed by Lewis Moten, fixed trinket build validation, cleanup and case-only ID
 changes, and compact sign margins.
+Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten, also wrote the DAST picture
+helpers (`kit/dastImage`, `kit/dastSymmetry`): silhouettes, turns, contact sheets and the
+search for swastika-like shapes. OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten,
+moved them into this toolkit and extracted the shared DOS tick timing (`kit/ticks`).
+Hermes Agent running OpenAI Codex GPT-6.2 Astra made the DAST debug output safe in browser
+bundles.
 Hermes Agent running OpenAI Codex GPT-6.1 Terra kept generated jumps inside known map
 boundaries under his direction.
