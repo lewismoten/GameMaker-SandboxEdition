@@ -1,7 +1,7 @@
 // The asset gallery's file operations; all writes retain native bytes and companion boundaries.
 import type { Project, FileKind } from '../core/project';
 import { KIND_LABELS, kindOf } from '../core/project';
-import { confirmDialog, download, h, modal, promptText, toast } from '../core/ui';
+import { confirmDialog, download, h, modal, notice, promptText, toast } from '../core/ui';
 import { normalize } from '../../project/files';
 import { validDosName } from '../../project/health';
 import { deleteMessage, replaceMessage } from './usedBy';
@@ -12,6 +12,8 @@ import { isPlayOnlyProject } from './released';
 
 export function assetCommands(project: Project, open: (file: string) => void) {
   const locked = () => !!project.readOnly;
+  // The last batch's kept list of problems, closed when the next batch starts
+  let closeProblems: (() => void) | undefined;
   async function newName(asset: AssetFile, title: string): Promise<string | undefined> {
     const dot = asset.name.lastIndexOf('.'),
       base = dot < 0 ? asset.name : asset.name.slice(0, dot),
@@ -87,8 +89,11 @@ export function assetCommands(project: Project, open: (file: string) => void) {
   }
   async function importFiles(kind: FileKind, files: File[]): Promise<void> {
     if (locked()) return;
+    closeProblems?.();
+    closeProblems = undefined;
     let added = 0,
       skipped = 0;
+    const problems: string[] = [];
     for (const file of files) {
       const original = normalize(file.name);
       if (kindOf(original) !== kind) {
@@ -105,11 +110,15 @@ export function assetCommands(project: Project, open: (file: string) => void) {
         writeAsset(project, name, { name: original, bytes, extras: {} });
         added++;
       } catch (e) {
-        toast(`Could not add ${file.name}: ${(e as Error).message}`, 'error');
+        problems.push(`Could not add ${file.name}: ${(e as Error).message.replace(/(?<![.!?])$/, '.')}`);
       }
     }
     if (added) toast(`Added ${added} ${added === 1 ? 'file' : 'files'}.`);
-    if (skipped) toast(`Choose files belonging to ${KIND_LABELS[kind].toLowerCase()} for this category.`, 'error');
+    if (skipped) problems.push(`Choose files belonging to ${KIND_LABELS[kind].toLowerCase()} for this category.`);
+    // One error for the whole batch: a newer error toast replaces an older one, so separate toasts
+    // would leave only the last reason. Several reasons stay until dismissed, to be read and acted on.
+    if (problems.length > 1) closeProblems = notice(problems.join(' '), 'error', { persistent: true });
+    else if (problems.length) toast(problems[0], 'error');
   }
   function actions(file: string): AssetAction[] {
     const asset = copiedAsset(kindOf(file)),
