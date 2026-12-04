@@ -58,6 +58,26 @@
   height: 24px;
   margin: 0;
 }
+.machine-sounds label.machine-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+/* a touch screen with room (800px tall, so the dialog still fits 360x740 and landscape without scrolling):
+   each sound switch's cell, and the All drive sounds row, is a 44 px label around its 24 px box */
+@media (hover: none) and (pointer: coarse) and (min-height: 800px) {
+  .machine-sounds td {
+    padding: 0;
+  }
+  .machine-sounds label.machine-cell {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .machine-settings .machine-all {
+    min-height: 44px;
+  }
+}
 
 /* Hardware on the left, drive sounds on the right; keep every sound switch at 24px. */
 @media (max-height: 480px) and (orientation: landscape) {
