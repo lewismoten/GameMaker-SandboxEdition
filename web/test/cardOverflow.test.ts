@@ -1,6 +1,6 @@
 // Synthetic Starter card rasters exercise paper bounds independently of game builds.
 import { expect, it } from 'vitest';
-import { cardOverflow } from '../packages/tools/src/kit/textfit';
+import { cardOverflow } from '@lewismoten/gamemaker-sandbox-tools/kit/textfit';
 
 function paper(bottom: number) {
   const pixels = new Uint8Array(320 * 200);

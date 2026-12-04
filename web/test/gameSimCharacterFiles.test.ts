@@ -1,7 +1,7 @@
 // PLAYGAME keeps the previous character assets only for blank scene slots.
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { GameSim, readDisk } from '../packages/tools/src/kit/gameSim';
+import { GameSim, readDisk } from '@lewismoten/gamemaker-sandbox-tools/kit/gameSim';
 
 function sample() {
   return new GameSim(readDisk(fileURLToPath(new URL('../../cd/gameware/sample/', import.meta.url))));

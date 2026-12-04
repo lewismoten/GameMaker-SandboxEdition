@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Facing, RoleMap } from '@lewismoten/gamemaker-sandbox-tools/kit/blockRoles';
 import { generate, proveResult, verifyReach, type GenKind, type GenResult } from '@lewismoten/gamemaker-sandbox-tools/kit/levelGen';
 
-import { castle } from '../packages/tools/src/kit/levelGen/castle';
-import { WALL, distances, stream } from '../packages/tools/src/kit/levelGen/grid';
+import { castle } from '@lewismoten/gamemaker-sandbox-tools/kit/levelGen/castle';
+import { WALL, distances, stream } from '@lewismoten/gamemaker-sandbox-tools/kit/levelGen/grid';
 
 type E = { roles: string[]; facing?: Facing; pair?: number };
 const map = (e: Record<number, E>): RoleMap => e as unknown as RoleMap;
