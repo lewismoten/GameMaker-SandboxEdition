@@ -2,7 +2,7 @@
 // palettes as color grids, block sets as mosaics, maps as mini maps, monsters and
 // characters as their first frame, pictures and animations as themselves, sounds as
 // waveforms, music as a little score.
-import { mapBlockSets } from '../../project/scenePalette';
+import { levelPartners, mapBlockSets } from '../../project/scenePalette';
 import { kindOf, type FileKind } from '../core/project';
 import { paintIndexed } from '../core/draw';
 import { drawSpeakerPitch, drawWave } from './waveform';
@@ -26,7 +26,7 @@ import { parseHighScores } from '@lewismoten/gamemaker-sandbox-engine/formats/hi
 import { TEXT_TILE, textColors, textTilePicture } from './textPicture';
 import type { PlayerPatches } from '@lewismoten/gamemaker-sandbox-engine/player/patchRules';
 import { parseBackdrop, parseSlideList } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
-import type { GameFiles } from '../../project/files';
+import { normalize, type GameFiles } from '../../project/files';
 
 /** Everything a thumbnail may need: the file and its neighbors (for palettes and blocks). */
 export interface ThumbSource {
@@ -90,10 +90,30 @@ function blocksMosaic(blocks: Block[], pal: Palette, count: number, cols: number
   return c;
 }
 
-/** The block a monster set is shown by: the first frame of the first monster a .mon uses, else the fullest block. */
-function monsterBlockChoice(blocks: Block[], files: GameFiles): Block[] {
+/** Monster (.mon, slot 3) and monster block (.mbl, slot 4) files are paired by the level scenes that use them. */
+const MON_SLOT = 3;
+const MBL_SLOT = 4;
+
+/** The files a level scene pairs with `name`, those first, then every other file of that kind in the game. */
+function partnersFirst(src: ThumbSource, name: string, slot: number, want: number, ext: string): string[] {
+  const gam = src.gam ?? src.files.byExtension('gam')[0];
+  let paired: string[] = [];
+  try {
+    if (gam)
+      paired = levelPartners(parseGame(src.files.get(gam)!), name, slot, want)
+        .filter((f) => src.files.has(f))
+        .map(normalize);
+  } catch {
+    // an unreadable game file: no pairing, so every file of the kind in order
+  }
+  const all = src.files.byExtension(ext);
+  return [...new Set([...paired, ...all])];
+}
+
+/** The block a monster set is shown by: the first frame of the first monster its scene's .mon uses (else any .mon's), else the fullest block. */
+function monsterBlockChoice(blocks: Block[], files: GameFiles, monFiles: string[]): Block[] {
   const opaque = (b: Block) => b.pixels.reduce((n, p) => n + (p === TRANSPARENT ? 0 : 1), 0);
-  for (const monFile of files.byExtension('mon')) {
+  for (const monFile of monFiles) {
     try {
       const first = parseMonsters(files.get(monFile)!).find((m) => m.used && blocks[m.pic[0][0]] && opaque(blocks[m.pic[0][0]]));
       if (first) return [blocks[first.pic[0][0]]];
@@ -145,7 +165,7 @@ export function fileThumb(name: string, bytes: Uint8Array | undefined, src: Thum
       case 'bbl':
         return blocksMosaic(parseBlocks(bytes, BACKBL), pal, 16, 4);
       case 'mbl':
-        return blocksMosaic(monsterBlockChoice(parseBlocks(bytes, MONBL), src.files), pal, 1, 1, true);
+        return blocksMosaic(monsterBlockChoice(parseBlocks(bytes, MONBL), src.files, partnersFirst(src, name, MBL_SLOT, MON_SLOT, 'mon')), pal, 1, 1, true);
       case 'cbl': {
         const picture = characterBlockPicture(src.files, name, bytes);
         const [c] = canvas();
@@ -178,7 +198,7 @@ export function fileThumb(name: string, bytes: Uint8Array | undefined, src: Thum
       }
       case 'mon': {
         const mons = parseMonsters(bytes);
-        const mbl = src.files.byExtension('mbl')[0];
+        const mbl = partnersFirst(src, name, MON_SLOT, MBL_SLOT, 'mbl')[0];
         const blocks = mbl ? parseBlocks(src.files.get(mbl)!, MONBL) : [];
         const first = mons.find((m) => m.used && blocks[m.pic[0][0]]);
         return first ? sprite(blocks[first.pic[0][0]], undefined, pal) : iconFor(kind);
