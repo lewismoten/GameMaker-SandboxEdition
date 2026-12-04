@@ -1,11 +1,10 @@
 // The Kit design sheet (v3): every side-view pose for Kit and every helper at 1x, Kit's poses at 4x, the slim
 // top-down and diagonal facings, and the size ladder (near, far, very far). A design preview, never part of a disk.
 //   cd web && npx vite-node ../games/kit/starter/kitSheet.ts <out.png>
-import { deflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import { FONT8X8 } from '@lewismoten/gamemaker-sandbox-engine/gfx/font8x8';
-import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { Pixels } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
+import { pngFromRgb } from '@lewismoten/gamemaker-sandbox-tools/kit/png';
 import { helperPalettes, KIT_LOOK, nameBlock, nameBlockIds, recolor } from './heroLook';
 import { atSize, type Size } from './kitSizes';
 import { sidePoses, wholePose } from './kitPoses';
@@ -103,22 +102,5 @@ for (const [pi, who] of [
 const cap = (s: string) => text(s, 10, y + 130);
 cap('');
 
-// write the RGB PNG
-const raw = new Uint8Array((W * 3 + 1) * H);
-for (let r = 0; r < H; r++) raw.set(px.subarray(r * W * 3, (r + 1) * W * 3), r * (W * 3 + 1) + 1);
-const chunk = (type: string, data: Uint8Array) => {
-  const out = new Uint8Array(12 + data.length);
-  const dv = new DataView(out.buffer);
-  dv.setUint32(0, data.length);
-  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-  out.set(data, 8);
-  dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
-  return out;
-};
-const ihdr = new Uint8Array(13);
-new DataView(ihdr.buffer).setUint32(0, W);
-new DataView(ihdr.buffer).setUint32(4, H);
-ihdr.set([8, 2, 0, 0, 0], 8);
-const parts = [Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array(0))];
-writeFileSync(process.argv[2], Buffer.concat(parts));
+writeFileSync(process.argv[2], pngFromRgb(W, H, px));
 console.log('wrote', process.argv[2], 'poses', poses.length);

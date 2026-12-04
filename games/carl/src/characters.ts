@@ -8,10 +8,10 @@
 // 110) and wakes what's asleep: an ear buzzed twitches, and flying into a twitching ear counts.
 import { INF_REPEAT, emptyFrame, newCharacter, type Character, type Frame } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
 import { CHARBL, MONBL } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
-import { emptyMonster, newMonsterSet, type March, type Monster } from '@lewismoten/gamemaker-sandbox-engine/formats/monster';
+import { newMonsterSet, type March, type Monster } from '@lewismoten/gamemaker-sandbox-engine/formats/monster';
 import { EARS, HOURS, KEY, MON, SEQ, SMILES, SND, SNACKS, SUGAR_START } from './ids';
 import type { buildCharBlocks, buildMonsterBlocks } from './sprites/sprites';
-import { set, corner } from '@lewismoten/gamemaker-sandbox-tools/kit/actors';
+import { set, corner, mon as kitMon, pace } from '@lewismoten/gamemaker-sandbox-tools/kit/actors';
 
 const JOY = { up: 1, upRight: 2, right: 3, downRight: 4, down: 5, downLeft: 6, left: 7, upLeft: 8, any: 9 };
 const MIRROR = 0x40; // the block flipped left-right (the bottom block's orientation is the high nibble)
@@ -123,17 +123,7 @@ export function buildCarl(cb: ReturnType<typeof buildCharBlocks>): Character {
 /** Stays put (animating). */
 const still = (): March[] => [corner(0, 0, 1), corner(0, 0, 1)];
 
-function mon(pics: [number, number][], o: Partial<Monster>, path: March[] = still()): Monster {
-  const m = emptyMonster();
-  m.used = 1;
-  pics.forEach((p, i) => (m.pic[i] = p));
-  Object.assign(m, o);
-  path.forEach((c, i) => (m.march[0][i] = c));
-  return m;
-}
-
-/** Back and forth `run` blocks (to the right first) at `speed`, facing the way it goes. */
-const pace = (run: number, speed: number): March[] => [corner(0, 0, speed), corner(run, 0, speed, 0), corner(0, 0, speed, 4)];
+const mon = (pics: [number, number][], o: Partial<Monster>, path: March[] = still()): Monster => kitMon(pics, o, path);
 
 export interface MonsterOptions {
   /** Ticks a towel/clap/swatter waits between swings. */
