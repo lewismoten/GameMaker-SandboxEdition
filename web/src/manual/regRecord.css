@@ -140,5 +140,6 @@
 .mpage.cover .rr-notes {
   margin: 4cqw 6cqw 0;
   height: 40cqw;
-  background: repeating-linear-gradient(to bottom, transparent 0 5.6cqw, rgba(24, 21, 15, 0.55) 5.6cqw calc(5.6cqw + 0.2cqw));
+  /* rules as a sized tile: Chromium's PDF output drops or smears a repeating-linear-gradient (see .pp-jr) */
+  background: linear-gradient(transparent 5.6cqw, rgba(24, 21, 15, 0.55) 5.6cqw) 0 0 / 100% 5.8cqw;
 }
