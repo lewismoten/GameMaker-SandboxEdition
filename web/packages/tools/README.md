@@ -28,9 +28,9 @@ npm install --save-dev @lewismoten/gamemaker-sandbox-tools
 
 There is **no root import**. Import a subpath. `drawing`, `simulation`, `formats/*`,
 `audio-files`, `mesh/trinketTool` and most `kit/*` modules reject browser imports. The
-browser-safe kit modules are `kit/dastImage`, `kit/dastSymmetry`, `kit/tar`, `kit/peResources`, `kit/fliShrink`,
-`kit/blockRoles`, `kit/levelGen`, `kit/flashMeter`, `kit/blockTimers`, `kit/ticks` and the
-`kit/laser*` modules except `kit/laserStock` and `kit/laserPreview`. Other entries include
+browser-safe kit modules are `kit/dastImage`, `kit/dastSymmetry`, `kit/tar`, `kit/peResources`,
+`kit/fliShrink`, `kit/blockRoles`, `kit/levelGen`, `kit/flashMeter`, `kit/blockTimers`, `kit/ticks`
+and the `kit/laser*` modules except `kit/laserStock` and `kit/laserPreview`. Other entries include
 browser-safe APIs; PNG and compressed tar output need `CompressionStream`. Filesystem
 helpers such as `kit/disk`, `kit/photo`, `kit/png`, `kit/laserPreview` and
 `mesh/trinketTool` need Node.
@@ -142,7 +142,8 @@ const iso = createIso([
   `reachFrom(area, physics, start, locksOpen, options?)`. The reach model tracks touched
   and standing cells; `{ route: true }` enables `routeTo(cell)`. It treats space above the
   generated rectangle as unknown and rejects moves through ledges that require uncertain
-  engine correction. Its proof does not judge monsters or fun.
+  engine correction. Its proof does not judge monsters or fun. Its parts (`kit/levelGen/grid`,
+  `jumpModel`, `platformReach` and the rest) can also be imported on their own, in Node only.
 - `kit/fliShrink`: `fliReport`, decoding/encoding, lossless sparse palettes and optional
   lossy shrink steps with visibility scores. `kit/fliClips` splits clips; `kit/fadeOut`
   adds palette fades; `kit/recordedDemo` builds native demos.
