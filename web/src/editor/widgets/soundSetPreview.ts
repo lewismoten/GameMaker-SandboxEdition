@@ -28,9 +28,9 @@ export async function previewSoundSet(
   const mode = h(
     'select',
     { 'aria-label': 'Sound source' },
-    h('option', { value: 'both' }, 'Both: PC speaker, then VOC'),
+    h('option', { value: 'both' }, 'Both: PC speaker, then digital sound'),
     h('option', { value: 'speaker' }, 'PC speaker'),
-    h('option', { value: 'voc' }, 'Sound Blaster VOC'),
+    h('option', { value: 'voc' }, 'Digital sound (Sound Blaster)'),
   );
   const button = h('button', { type: 'button', 'aria-pressed': 'false', disabled: !parts.length }, '▶ Play');
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -46,7 +46,7 @@ export async function previewSoundSet(
     button.setAttribute('aria-pressed', 'false');
   };
   const show = (part: SoundAudition) => {
-    status.textContent = `${part.label} · ${part.kind === 'speaker' ? 'PC speaker pitch' : `VOC waveform: ${part.file!.toUpperCase()}`}`;
+    status.textContent = `${part.label} · ${part.kind === 'speaker' ? 'PC speaker pitch' : `digital sound: ${part.file!.toLowerCase()}`}`;
     canvas.setAttribute('aria-label', status.textContent);
     for (const target of thumbnail ? [canvas, thumbnail] : [canvas]) {
       if (part.kind === 'speaker') drawSpeakerPitch(target, part.freqs!);

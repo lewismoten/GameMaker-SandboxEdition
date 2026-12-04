@@ -32,7 +32,7 @@ export function setSlotFit(project: Extras, file: string, slot: number, fit: Spe
 }
 
 const OPTIONS: [SpeakerFit, string, string][] = [
-  ['whole', 'Squeeze the whole sound', 'Speeds a longer .voc up so all of it plays in the quarter second; its pitches stay the same.'],
+  ['whole', 'Squeeze the whole sound', 'Speeds a longer digital sound up so all of it plays in the quarter second; its pitches stay the same.'],
   ['start', 'Keep the first ¼ second', 'Plays its start at its own speed and pitch; anything after a quarter second is left out.'],
 ];
 
@@ -49,13 +49,13 @@ export function fitChoice(get: () => SpeakerFit, set: (v: SpeakerFit) => void, s
     seconds === undefined
       ? `The PC speaker sound lasts a quarter of a second (${NUMFREQ} steps).`
       : fits
-        ? `This .voc lasts ${seconds.toFixed(2)} s, short enough to fit as it is, so both give the same steps.`
-        : `This .voc lasts ${seconds.toFixed(2)} s; the PC speaker sound lasts a quarter of a second (${NUMFREQ} steps).`,
+        ? `This digital sound lasts ${seconds.toFixed(2)} s, short enough to fit as it is, so both give the same steps.`
+        : `This digital sound lasts ${seconds.toFixed(2)} s; the PC speaker sound lasts a quarter of a second (${NUMFREQ} steps).`,
   );
   return h(
     'fieldset',
     { class: 'snd-fit', 'aria-describedby': id },
-    h('legend', null, 'Fit a long .voc'),
+    h('legend', null, 'Fit a long digital sound'),
     note,
     ...OPTIONS.map(([v, name, about]) => {
       const radio = h('input', { type: 'radio', name: 'snd-fit', value: v, checked: v === get() });

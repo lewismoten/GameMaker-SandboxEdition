@@ -81,7 +81,7 @@ const SHORTCUTS: Partial<Record<FileKind, Group[]>> = {
   snd: [
     {
       title: 'Sound set',
-      rows: [[['P'], 'Play the PC speaker sound'], [['V'], 'Play the .voc'], [['G'], 'Play it as the game would'], [['Esc'], 'Stop'], ...UNDO],
+      rows: [[['P'], 'Play the PC speaker sound'], [['V'], 'Play the digital sound'], [['G'], 'Play it as the game would'], [['Esc'], 'Stop'], ...UNDO],
     },
   ],
   bkd: [{ title: 'Backdrop', rows: [...UNDO, [['←', '→', '↑', '↓'], 'Move the view on the backdrop (Shift: 20 pixels at a time)']] }],

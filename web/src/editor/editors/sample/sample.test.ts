@@ -77,7 +77,7 @@ it('undoes a maker replacement together with its original encoded bytes and synt
         });
         button('Sound effect maker').click();
         await ready;
-        [...document.querySelectorAll('dialog button')].find(b => b.textContent === 'Save .VOC').click();
+        [...document.querySelectorAll('dialog button')].find(b => b.textContent === 'Save digital sound').click();
         await new Promise(resolve => setTimeout(resolve, 0));
         const made = state();
         button('Undo').click(); const undo = state();

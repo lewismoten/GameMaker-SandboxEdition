@@ -135,7 +135,7 @@ registerEditor(['snd'], (host, project, file) => {
             {
               class: `snd-name${i === current ? ' primary' : ''}`,
               'aria-current': i === current ? 'true' : undefined,
-              title: snd.digital[i] ? `Uses ${snd.digital[i].trim()}.VOC on a Sound Blaster` : undefined,
+              title: snd.digital[i] ? `Uses the digital sound ${snd.digital[i].trim().toLowerCase()}.voc on a Sound Blaster` : undefined,
               onclick: () => ((current = i), render()),
             },
             `${soundLabel(i, SOUND_NAMES, names)}${snd.digital[i] ? ' 🔊' : ''}`,
@@ -148,9 +148,9 @@ registerEditor(['snd'], (host, project, file) => {
               title: hasSpeaker(i)
                 ? 'PC speaker'
                 : vocOf(i)
-                  ? 'No PC speaker steps (the game is silent here on a PC speaker): plays a draft made from its .voc'
-                  : 'No PC speaker steps and no .voc file',
-              'aria-label': `Play effect ${i} on the PC speaker${hasSpeaker(i) ? '' : vocOf(i) ? ' (a draft from its .voc)' : ''}`,
+                  ? 'No PC speaker steps (the game is silent here on a PC speaker): plays a draft made from its digital sound'
+                  : 'No PC speaker steps and no digital sound',
+              'aria-label': `Play effect ${i} on the PC speaker${hasSpeaker(i) ? '' : vocOf(i) ? ' (a draft from its digital sound)' : ''}`,
               disabled: !hasSpeaker(i) && !vocOf(i),
               onclick: () => void previewSpeaker(i),
             },
@@ -160,7 +160,7 @@ registerEditor(['snd'], (host, project, file) => {
             'button',
             {
               class: 'snd-col',
-              title: vocOf(i) ? `Sound Blaster: ${vocOf(i)!.toUpperCase()}` : 'No .voc file: a Sound Blaster plays the PC speaker sound',
+              title: vocOf(i) ? `Sound Blaster: ${vocOf(i)!.toLowerCase()}` : 'No digital sound: a Sound Blaster plays the PC speaker sound',
               'aria-label': `Play effect ${i} on the Sound Blaster`,
               disabled: !vocOf(i),
               onclick: () => void playVoc(i),
@@ -180,7 +180,7 @@ registerEditor(['snd'], (host, project, file) => {
       { 'aria-keyshortcuts': 'P', 'aria-describedby': 'snd-speaker-state', onclick: () => void playSpeaker(current) },
       '▶ Play PC speaker',
     );
-    const vocBtn = h('button', { 'aria-keyshortcuts': 'V', 'aria-describedby': 'snd-voc-state', onclick: () => void playVoc(current) }, '▶ Play VOC');
+    const vocBtn = h('button', { 'aria-keyshortcuts': 'V', 'aria-describedby': 'snd-voc-state', onclick: () => void playVoc(current) }, '▶ Play digital sound');
     const speakerState = h('p', { id: 'snd-speaker-state', class: 'hint snd-state', 'aria-live': 'polite' });
     const vocState = h('p', { id: 'snd-voc-state', class: 'hint snd-state', 'aria-live': 'polite' });
     const renderPlay = () => {
@@ -188,22 +188,22 @@ registerEditor(['snd'], (host, project, file) => {
       const voc = vocOf(current);
       playBtn.disabled = !hasAudio(current);
       playBtn.title = playBtn.disabled
-        ? 'Nothing to play yet: draw some PC speaker steps or pick a .voc file'
+        ? 'Nothing to play yet: draw some PC speaker steps or pick a digital sound'
         : voc
-          ? `With a Sound Blaster the game plays ${name.toUpperCase()}.VOC (G)`
+          ? `With a Sound Blaster the game plays the digital sound ${name.toLowerCase()}.voc (G)`
           : 'The game plays the PC speaker sound (G)';
       speakerBtn.disabled = !hasSpeaker(current);
       speakerBtn.title = speakerBtn.disabled ? '' : 'Play only the PC speaker sound (P)';
       speakerState.hidden = !speakerBtn.disabled;
       speakerState.textContent = 'No PC speaker sound yet: draw the steps below or make one.';
       vocBtn.disabled = !voc;
-      vocBtn.title = voc ? `Play only ${name.toUpperCase()}.VOC (V)` : '';
+      vocBtn.title = voc ? `Play only the digital sound ${name.toLowerCase()}.voc (V)` : '';
       vocState.classList.toggle('snd-empty', !voc);
       vocState.textContent = voc
         ? 'Played instead of the PC speaker sound on a Sound Blaster.'
         : name
-          ? `${name.toUpperCase()}.VOC is not in this project, so the game plays the PC speaker sound.`
-          : 'No .voc assigned: the game plays the PC speaker sound, even on a Sound Blaster.';
+          ? `The digital sound ${name.toLowerCase()}.voc is not in this project, so the game plays the PC speaker sound.`
+          : 'No digital sound chosen: the game plays the PC speaker sound, even on a Sound Blaster.';
     };
     renderPlay();
     keyPlay = (k) => (k === 'p' ? playSpeaker(current) : k === 'v' ? playVoc(current) : play(current));
@@ -267,20 +267,20 @@ registerEditor(['snd'], (host, project, file) => {
     const convState = h('p', { class: 'hint snd-state', 'aria-live': 'polite' });
     const convert = () => {
       preview = fromVoc(current);
-      if (!preview) toast('That .voc file could not be read.', 'error');
+      if (!preview) toast('That digital sound could not be read.', 'error');
       return preview;
     };
     const previewBtn = h(
       'button',
       {
-        title: 'Hear this effect’s .voc as the PC speaker would play it: one tone at a time, on or off (the outlines show it)',
+        title: 'Hear this effect’s digital sound as the PC speaker would play it: one tone at a time, on or off (the outlines show it)',
         onclick: async () => {
           if (!convert()) return;
           drawPreview();
           applyBtn.disabled = false;
           convState.textContent = preview!.some((v) => v)
             ? 'The outlines show it. Use it if you like it (Undo takes it back).'
-            : 'The .voc is too quiet to turn into PC speaker steps.';
+            : 'The digital sound is too quiet to turn into PC speaker steps.';
           await audio.resume();
           audio.stopVoc();
           audio.playSpeaker(preview!);
@@ -301,7 +301,7 @@ registerEditor(['snd'], (host, project, file) => {
           renderDetail();
           renderList();
           void playSpeaker(current);
-          toast('The PC speaker version is made from the .voc. Undo (Ctrl+Z) takes it back.');
+          toast('The PC speaker version is made from the digital sound. Undo (Ctrl+Z) takes it back.');
         },
       },
       '✓ Use it for the PC speaker',
@@ -316,7 +316,14 @@ registerEditor(['snd'], (host, project, file) => {
       vocSeconds(current),
     );
     const convPart = vocOf(current)
-      ? h('div', { class: 'snd-part', role: 'group', 'aria-label': 'Make the PC speaker version from the .voc' }, fitField, previewBtn, applyBtn, convState)
+      ? h(
+          'div',
+          { class: 'snd-part', role: 'group', 'aria-label': 'Make the PC speaker version from the digital sound' },
+          fitField,
+          previewBtn,
+          applyBtn,
+          convState,
+        )
       : null;
 
     const digital = snd.digital[current];
@@ -328,7 +335,7 @@ registerEditor(['snd'], (host, project, file) => {
       {
         title: remake
           ? `Change ${remake.toUpperCase()} with the sliders it was made with`
-          : 'Make a .voc for this effect with sliders and presets, and use it here',
+          : 'Make a digital sound for this effect with sliders and presets, and use it here',
         onclick: async () => {
           const { sfxMaker } = await import('../../tools/sfxMaker'); // loaded when first used
           const { SLOT_PRESET } = await import('../../../audio/sfxPresets');
@@ -373,7 +380,7 @@ registerEditor(['snd'], (host, project, file) => {
         ),
         fileField(
           project,
-          'Sound Blaster sample (.voc)',
+          'Digital sound (Sound Blaster)',
           ['voc'],
           () => (digital ? `${digital.trim().toLowerCase()}.voc` : ''),
           (v) => {
