@@ -10,6 +10,7 @@ import { md5Hex } from '@lewismoten/gamemaker-sandbox-archives/player/md5';
 import { STOCK_PLAYER_MD5 } from '@lewismoten/gamemaker-sandbox-archives/player/applyPatches';
 import { ACORD_EXTENSIONS, EXT_KINDS, extId } from '@lewismoten/gamemaker-sandbox-engine/player/fileExtensions';
 import { adoptPlayer } from '@lewismoten/gamemaker-sandbox-archives/project/importPlayer';
+import { GameReader, scanImport, type ScanFile } from '@lewismoten/gamemaker-sandbox-archives/scan';
 import { parseGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { parseSlideList } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
 
@@ -51,6 +52,29 @@ describe('exportDos and the DOS player', () => {
     expect(entries.find((e) => e.name === 'CONFIG.HLP')!.data).toEqual(Uint8Array.of(2));
     expect(entries.find((e) => e.name === 'NEBULA.GAM')!.data).toEqual(gam);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('writes its read-me fresh when its own earlier download is imported and exported again', async () => {
+    const options = { title: 'Nebula', gam: 'nebula.gam', date: new Date(2000, 0, 1), runtime: { player: exe, driver: Uint8Array.of(1) } };
+    let files = new GameFiles([['nebula.gam', gam]]);
+    const first = (await readZip((await exportDos(files, options)).zip)).map((e) => e.name);
+    for (let round = 0; round < 3; round++) {
+      const { zip } = await exportDos(files, options);
+      const given: ScanFile[] = [{ path: 'nebula.zip', size: zip.length, read: () => Promise.resolve(zip) }];
+      const read = await new GameReader(given).read((await scanImport(given)).games[0]);
+      adoptPlayer(read.files, read.players);
+      files = read.files;
+      // the import keeps the read-me as one of the game's files; the next export does not add a PLAYER.TXT beside it
+      expect((await readZip((await exportDos(files, options)).zip)).map((e) => e.name)).toEqual(first);
+    }
+    // an author's own README.TXT stays, with the player's read-me beside it; with PLAYER.TXT taken too, it says so
+    const own = new GameFiles([
+      ['nebula.gam', gam],
+      ['readme.txt', Uint8Array.of(65)],
+    ]);
+    expect((await readZip((await exportDos(own, options)).zip)).map((e) => e.name)).toContain('PLAYER.TXT');
+    own.set('player.txt', Uint8Array.of(66));
+    await expect(exportDos(own, options)).rejects.toThrow(/README.TXT and PLAYER.TXT/);
   });
 
   it('ships the CD’s player as it came when nothing is customized', async () => {
