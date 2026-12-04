@@ -246,6 +246,7 @@
     "scripts/offlineArchive.test.ts": ["emits a production manifest without an archive and no offline ZIP"],
     "scripts/offlineManifest.test.ts": ["excludes every real secret folder from the public manifest and keeps private inventories separate"],
     "scripts/ogAudit.test.ts": ["reports a finding when the og directory contains no preview pictures"],
+    "scripts/playedFiles.test.ts": ["notices a save rewritten in place after it was backed up"],
     "scripts/pocketFirmware.test.ts": ["downloads into a fresh checkout whose path contains a space"],
     "scripts/pocketRepo.test.ts": ["does not skip an existing Pocket clone under a spaced parent (override: false)"],
     "scripts/publishPackages.test.ts": [
