@@ -10,11 +10,33 @@ import { fromCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 
 type SceneRole = 'title' | 'ending' | 'pass' | 'branch' | 'cutscene' | 'level' | 'unused';
 
-/** Where the scene's links lead: the distinct scenes that exist. */
-function exits(game: Game, i: number): number[] {
+/** Where a scene's links lead: the distinct scenes that exist, other than itself. */
+function destinations(game: Game, i: number): number[] {
   const out = new Set<number>();
   for (const l of game.scenes[i].links) if (l.toScene !== i && l.toScene !== NOSCENE && game.scenes[l.toScene]) out.add(l.toScene);
   return [...out];
+}
+
+/** A talk page or fade that only brings the hero back to this room (the scene itself, or another
+ * scene on the same map, as after a conversation), so it is part of the room, not a way out. */
+function detourHome(game: Game, home: number, to: number, seen: number[] = []): boolean {
+  if (seen.includes(to) || !passesThrough(game, [to])) return false;
+  const map = game.scenes[home].files[1]?.toLowerCase();
+  const back = destinations(game, to);
+  return (
+    back.length > 0 &&
+    back.every(
+      (d) =>
+        d === home ||
+        (!!map && sceneKind(game.scenes[d]) === 'adventure' && game.scenes[d].files[1]?.toLowerCase() === map) ||
+        detourHome(game, home, d, [...seen, to]),
+    )
+  );
+}
+
+/** Where the scene's links lead, leaving out talk pages that return to the same room. */
+function exits(game: Game, i: number): number[] {
+  return destinations(game, i).filter((d) => !detourHome(game, i, d));
 }
 
 export interface SceneFiles {
