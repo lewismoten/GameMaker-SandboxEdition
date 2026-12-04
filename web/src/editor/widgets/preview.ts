@@ -128,7 +128,7 @@ export function previewButton(
       return;
     }
     if (kind === 'snd') {
-      if (!source) return toast('This sound set needs its neighboring VOC files to compare the sound pairs.');
+      if (!source) return toast('This sound set needs its game’s digital sounds to compare each PC speaker sound with its digital sound.');
       try {
         const [{ previewSoundSet }, files] = await Promise.all([import('./soundSetPreview'), source()]);
         if (requested === generation && btn.isConnected) await previewSoundSet(name, data, files, screen?.());
