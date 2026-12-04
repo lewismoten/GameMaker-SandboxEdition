@@ -2,7 +2,11 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const { idleWork, writeFileSync } = vi.hoisted(() => ({ idleWork: vi.fn(), writeFileSync: vi.fn() }));
+const { idleWork, pageEvaluate, writeFileSync } = vi.hoisted(() => ({
+  idleWork: vi.fn(),
+  pageEvaluate: vi.fn(() => ({ long: [], cls: 0 })),
+  writeFileSync: vi.fn(),
+}));
 const cdp = Object.assign(new EventEmitter(), { send: async () => ({ metrics: [] }) });
 vi.mock('node:fs', () => ({ mkdirSync: vi.fn(), writeFileSync }));
 vi.mock('./perfLib', () => ({
@@ -21,7 +25,7 @@ vi.mock('./perfLib', () => ({
         goto: vi.fn(),
         waitForLoadState: vi.fn().mockRejectedValue(new Error('Network idle timed out')),
         waitForTimeout: idleWork,
-        evaluate: () => ({ long: [], cls: 0 }),
+        evaluate: pageEvaluate,
       }),
     }),
   }),
@@ -36,6 +40,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   cdp.removeAllListeners();
   vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(process, 'exit').mockImplementation(() => {
     throw new Error('Trace exited successfully');
   });
@@ -114,7 +119,7 @@ it('names a still-pending transfer beside the failed one, and does not claim it 
   await expect(import('./perfTrace')).rejects.toThrow(
     /failed HTTP transfers: http:\/\/localhost\/game\.zip \(net::ERR_CONNECTION_RESET\); incomplete HTTP transfers: http:\/\/localhost\/slow\.wav$/,
   );
-  const logs = vi.mocked(console.log).mock.calls.map((c) => String(c[0]));
+  const logs = vi.mocked(console.error).mock.calls.map((c) => String(c[0]));
   expect(logs).toContain('home: stopped waiting: a transfer failed');
   expect(logs.some((l) => l.includes('gave up'))).toBe(false);
   expect(idleWork).toHaveBeenCalledTimes(1);
@@ -124,7 +129,44 @@ it('says it gave up only after the full 60 s wait', async () => {
   idleWork.mockImplementationOnce(() => request('1', 'http://localhost/slow.wav'));
   await expect(import('./perfTrace')).rejects.toThrow(/incomplete HTTP transfers: http:\/\/localhost\/slow\.wav$/);
   expect(idleWork).toHaveBeenCalledTimes(601);
-  expect(vi.mocked(console.log).mock.calls.map((c) => String(c[0]))).toContain('home: gave up waiting after 60 s');
+  expect(vi.mocked(console.error).mock.calls.map((c) => String(c[0]))).toContain('home: gave up waiting after 60 s');
+});
+
+it('waits for a transfer the page starts after the first wait, and counts it', async () => {
+  // the first evaluate is the long-task wait; the second reads the figures, after the first wait for transfers
+  pageEvaluate
+    .mockImplementationOnce(() => ({ long: [], cls: 0 }))
+    .mockImplementationOnce(() => {
+      request('9', 'http://localhost/gm/index.json');
+      return { long: [], cls: 0 };
+    });
+  idleWork
+    .mockImplementationOnce(() => undefined)
+    .mockImplementationOnce(() => cdp.emit('Network.loadingFinished', { requestId: '9', encodedDataLength: 4096 }));
+  await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
+  expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 1, kb: 4 }] });
+});
+
+it('measures a page again when the host network changed mid-load, and counts only the clean load', async () => {
+  idleWork.mockImplementationOnce(() => {
+    request('1', 'http://localhost/a.js');
+    cdp.emit('Network.loadingFailed', { requestId: '1', errorText: 'net::ERR_NETWORK_CHANGED' });
+  });
+  await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
+  expect(vi.mocked(console.error).mock.calls.map((c) => String(c[0]))).toContain(
+    "home: the host's network changed mid-load (net::ERR_NETWORK_CHANGED); measuring the page again",
+  );
+  expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 0 }] });
+});
+
+it('gives up after the third load in a row hits a network change', async () => {
+  const fail = () => {
+    request('1', 'http://localhost/a.js');
+    cdp.emit('Network.loadingFailed', { requestId: '1', errorText: 'net::ERR_NETWORK_CHANGED' });
+  };
+  idleWork.mockImplementationOnce(fail).mockImplementationOnce(fail).mockImplementationOnce(fail);
+  await expect(import('./perfTrace')).rejects.toThrow(/failed HTTP transfers: http:\/\/localhost\/a\.js \(net::ERR_NETWORK_CHANGED\)/);
+  expect(writeFileSync).not.toHaveBeenCalled();
 });
 
 it('leaves no injected transfer behind for a later test', async () => {
