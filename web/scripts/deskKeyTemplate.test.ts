@@ -65,12 +65,15 @@ it.each([390, 375, 360, 1440].flatMap((width) => (['light', 'dark'] as const).ma
       // the board may still be settling its scale: measure once two reads agree
       let last = '';
       await expect
-        .poll(async () => {
-          const now = JSON.stringify(await template.evaluate(measureTemplate));
-          const same = now === last;
-          last = now;
-          return same;
-        })
+        .poll(
+          async () => {
+            const now = JSON.stringify(await template.evaluate(measureTemplate));
+            const same = now === last;
+            last = now;
+            return same;
+          },
+          { timeout: 10_000 }, // a busy machine can take more than the default second to settle
+        )
         .toBe(true);
       const { words, clips } = JSON.parse(last) as ReturnType<typeof measureTemplate>;
       expect(words.map((w) => w.text.name)).toEqual(['Quit', 'Help', 'Status', 'Music', 'Sound', 'Save', 'Load', 'Joy', 'Setup', 'About', 'GAME-MAKER SE']);

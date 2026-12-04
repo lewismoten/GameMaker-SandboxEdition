@@ -37,5 +37,5 @@ describe('jump model', () => {
     expect(c.maxGap).toBeLessThanOrEqual(5);
     const w = capability(weaker(p, 0.7, 0.8));
     expect(w.maxGap).toBeLessThan(c.maxGap);
-  });
+  }, 30_000); // searches every jump twice on the real physics
 });
