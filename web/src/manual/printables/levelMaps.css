@@ -161,9 +161,13 @@
   align-items: flex-start;
 }
 
+/* a caption wraps under its map: it adds nothing to the column's width, which the maps set */
 .lm-view .rv-folio {
   align-self: stretch;
+  width: 0;
+  min-width: 100%;
   font: inherit;
+  line-height: 1.35;
   letter-spacing: 0;
   text-transform: none;
   opacity: 1;
@@ -177,6 +181,11 @@
 
   .lm-view {
     flex-direction: column;
+  }
+
+  /* scrolled, the column is as wide as the screen, not as wide as its longest caption */
+  .lm-view.scrolled .lm-stage {
+    align-self: stretch;
   }
 
   .lm-side {

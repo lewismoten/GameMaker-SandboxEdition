@@ -577,6 +577,7 @@ export function openBox(title: string, pages: BookPage[], items: BoxItem[], opti
       sizes,
       () => percent,
       () => (sizes.el.hidden ? undefined : (column?.el ?? (isBook() ? spread : ((stage.firstElementChild as HTMLElement | null) ?? undefined)))),
+      () => !sizes.el.hidden,
     );
 
     const overlay = h(

@@ -137,14 +137,21 @@ export function zoomKey(e: KeyboardEvent, c: SizeControl, reset: ReadSize): bool
 
 /**
  * Ctrl with the wheel and a two-finger pinch on `stage` zoom the pages. While pinching, `preview`
- * is scaled as a picture; on letting go the size is set (`percent` is the one shown now).
+ * is scaled as a picture; on letting go the size is set (`percent` is the one shown now). While
+ * `active` says no (a piece with no size to set), both are left to the browser, so its own zoom works.
  */
-export function pinchZoom(stage: HTMLElement, c: SizeControl, percent: () => number, preview: () => HTMLElement | undefined): () => void {
+export function pinchZoom(
+  stage: HTMLElement,
+  c: SizeControl,
+  percent: () => number,
+  preview: () => HTMLElement | undefined,
+  active: () => boolean = () => true,
+): () => void {
   let start = 0;
   let scale = 1;
   const gap = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const onStart = (e: TouchEvent) => {
-    if (e.touches.length !== 2) return;
+    if (e.touches.length !== 2 || !active()) return;
     start = gap(e.touches);
     scale = 1;
     const el = preview();
@@ -170,7 +177,7 @@ export function pinchZoom(stage: HTMLElement, c: SizeControl, percent: () => num
   // a trackpad's pinch comes as Ctrl and many small wheel turns: a step for each notch's worth
   let turned = 0;
   const onWheel = (e: WheelEvent) => {
-    if (!e.ctrlKey && !e.metaKey) return;
+    if ((!e.ctrlKey && !e.metaKey) || !active()) return;
     e.preventDefault();
     turned += e.deltaY;
     if (Math.abs(turned) < 50) return;
