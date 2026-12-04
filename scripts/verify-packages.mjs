@@ -81,7 +81,7 @@ const files=new GameFiles(result.entries);
 assert.equal(files.mainGame(),'demo.gam');assert.deepEqual(files.get('demo.gam'),bytes);
 assert.equal(new Pixels(20,20).px.length,400);
 // Every subpath each package declares must resolve and load from the installed tarballs.
-// A wildcard (./kit/*) loads every module the tarball ships in that folder; the build fails when one is missing.
+// A wildcard (./kit/*) loads every module the tarball ships in that folder and its subfolders; the build fails when one is missing.
 import { readFileSync, readdirSync } from 'node:fs';
 for (const name of ['engine','archives','tools']) {
   const pkg = '@lewismoten/gamemaker-sandbox-' + name;
@@ -92,7 +92,7 @@ for (const name of ['engine','archives','tools']) {
     if (!sub.includes('*')) { await import(sub === '.' ? pkg : pkg + sub.slice(1)); continue; }
     if (!sub.endsWith('/*') || !target?.import) continue;
     const folder = target.import.slice(0, target.import.lastIndexOf('/') + 1);
-    for (const file of readdirSync(new URL(folder, home)))
+    for (const file of readdirSync(new URL(folder, home), { recursive: true }))
       if (file.endsWith('.js')) await import(pkg + sub.slice(1, -1) + file.slice(0, -3));
   }
 }
