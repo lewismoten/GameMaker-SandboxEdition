@@ -224,7 +224,7 @@ async function importFiles(nav: HomeNav, imported: Imported, origin: Origin, mis
   noteImport(p.id, origin.source, origin.fingerprint);
   recordImport({ at: Date.now(), source: origin.source, added: 1, skipped: 0, failed: [] });
   // what is wrong with the game is said whether it opens or the visitor stayed in the library
-  if (madeGam) toast('No .gam file found — a new one was created for these files.');
+  if (madeGam) toast('These files had no game file (.gam), so a new one was made for them.');
   if (note) toast(note);
   if (origin.alsoIn?.length) toast(copiesLeftOut(origin.alsoIn));
   if (missing) {

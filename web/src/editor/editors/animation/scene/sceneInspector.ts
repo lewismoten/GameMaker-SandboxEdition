@@ -544,7 +544,7 @@ function sceneFields(ctx: SceneCtx): HTMLElement {
   return h(
     'div',
     { class: 'stack' },
-    h('p', { class: 'hint' }, `${s.frames} frames, ${s.speed}/70 s each: ${secs.toFixed(1)} s. Every change is written to the .FLI the game plays.`),
+    h('p', { class: 'hint' }, `${s.frames} frames, ${s.speed}/70 s each: ${secs.toFixed(1)} s. Every change is written to the animation the game plays.`),
     h(
       'div',
       { class: 'grid-fields' },
