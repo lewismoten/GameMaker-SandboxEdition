@@ -14,6 +14,7 @@ import { parseCompanion, getSection, releaseNotesOf, exportPreviewsOf, takeCompa
 import { checkpointList, versionAt } from '../src/project/checkpoint';
 import { readReservations } from '../src/editor/editors/palette/paletteReservations';
 import { readBackup } from '../src/backup/file';
+import { keptFor } from '../src/editor/check/walk/keptWalk';
 import { planImport } from '../src/backup/plan';
 import { emptyWorld } from '../src/backup/world';
 import { SECTION_IDS } from '../src/backup/sections';
@@ -42,7 +43,9 @@ function expectMineResumes(files: GameFiles, bytes: Uint8Array) {
 }
 
 describe.each(dirs)('saves from %s', (dir) => {
-  const november24 = dir === '2026-11-24-develop-beda6ecc7';
+  // a folder's date says which stored fields its release could write (folders sort by date)
+  const november24 = dir >= '2026-11-24';
+  const december4 = dir >= '2026-12-04';
   const companion = () => parseCompanion(read(dir, 'MINE.GMC.json'));
   const settings = {
     'gm-theme': 'dark',
@@ -156,6 +159,16 @@ describe.each(dirs)('saves from %s', (dir) => {
     const ach = next.stores.saves['site:achievements'] as Record<string, Uint8Array>;
     expect((JSON.parse(new TextDecoder().decode(ach['achievements.json'])) as { unlocked: unknown }).unlocked).toEqual({ a: 1, b: 2 });
     expect(next.local).toMatchObject(settings);
+    // My games carries a look-only CD game's kept walkthrough and plays from December 4; older backups have none
+    const keptKeys = Object.keys(next.local).filter((k) => k.startsWith('gm-walk-kept-'));
+    expect(keptKeys).toEqual(december4 ? ['gm-walk-kept-blaster'] : []);
+    expect(b.manifest.sections.find((s) => s.id === 'projects')?.items).toBe(december4 ? 2 : 1);
+    if (december4) {
+      const store = { getItem: (k: string) => next.local[k] ?? null, setItem: vi.fn(), removeItem: vi.fn() };
+      const kept = keptFor({ id: 'blaster', pack: 'sandbox', gamCrc: 0x1234abcd, bytes: 4321 }, store);
+      expect(kept?.walkthrough).toMatchObject({ won: true, verifiedWon: true, scenes: [{ scene: 0, strategy: 'route' }] });
+      expect(kept?.myPlays).toEqual([{ when: '2026-12-04T12:05:00.000Z', won: false }]);
+    }
   });
 });
 
