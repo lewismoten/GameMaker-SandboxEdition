@@ -60,7 +60,7 @@ picture; `host.ts` is what programs on it can use.
   `/BACKUP` and `/RESTORE` keep and put back everything in C:\DOS\FLAGS.BAK (made by the first
   change when none exists). It never writes a game save (SAVEHACK's job); `replaceAchievements` in
   achievements/store.ts is its one way to take a badge away. Tests: `hacks/flags.test.ts`.
-- `hacks/roomFix.ts` and `roomFixItems.ts`: ROOMFIX.EXE in C:\DOS (`/SAFE`, `/FULL`, `/ROOM`,
+- `hacks/roomFix.ts`, `roomFixItems.ts` and `roomFixText.ts` (its FILE_ID.DIZ and ROOMFIX.DOC): ROOMFIX.EXE in C:\DOS and in the BBS's Warez area (ROOMFIX.ZIP) (`/SAFE`, `/FULL`, `/ROOM`,
   `/ALL`, names like `LIGHTS MUG`, `/?`) puts the desk room's small remembered states back: the toy
   safe's door (coins and treats kept unless `/FULL`), lights, wall-clock lume paint, mug, mouse pad,
   mouse spot and shelf front. The DOS page may not load the desk, so it names the storage keys itself
