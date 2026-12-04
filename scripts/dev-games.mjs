@@ -1,7 +1,8 @@
-// npm run dev's game step: start serving at once. When every game already has a built disk/, the
-// refresh (scripts/build-games.mjs, minutes when any source changed) runs in the background and
-// the dev server picks the new disks up as they land; only a fresh clone with no disks waits for it.
-import { spawn, spawnSync } from 'node:child_process';
+// npm run dev's game step: start serving at once. The refresh (scripts/build-games.mjs, minutes
+// when any source changed, longer on a tree with no disks yet) runs in the background and the dev
+// server picks the new disks up as they land: the catalog answers 202 while it rescans and the page
+// retries (src/project/archiveWait.ts), so a game with no disk yet joins the list once it is built.
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { root } from './game-build-inputs.mjs';
@@ -12,10 +13,7 @@ const missing = readdirSync(games).some(
   (id) =>
     existsSync(join(games, id, 'build.ts')) && !(existsSync(join(games, id, 'disk')) && readdirSync(join(games, id, 'disk')).some((n) => /\.gam$/i.test(n))),
 );
-if (missing) {
-  console.log('Some games have no disk yet: building them first.');
-  process.exit(spawnSync(process.execPath, [heavy, process.execPath, script], { stdio: 'inherit' }).status ?? 1);
-}
+if (missing) console.log('Some games have no disk yet: they join the catalog as the background build finishes them.');
 const dir = join(root, 'node_modules/.cache');
 const pidFile = join(dir, 'games-dev.pid');
 const log = join(dir, 'games-dev.log');

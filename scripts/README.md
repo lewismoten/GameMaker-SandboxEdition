@@ -184,7 +184,9 @@ appends start, wait, duration, exit code, cwd and command to `log.tsv` there. En
 checkout while something listens on 5173. `noSymlinkedDiskBuild.mjs` blocks game builds while any
 `games/*/disk` is a symlink. `commitTrailer.mjs` blocks `git commit -m` with no `Co-Authored-By: Claude` line.
 
-Development refreshes (`dev-games.mjs`) use the shared heavy-job slots too. The console
+Development refreshes (`dev-games.mjs`) use the shared heavy-job slots too. They always run in the background, even
+when some games have no disk yet (a fresh clone installed with `GM_SKIP_GAME_BUILD=1`, or a new game), so Vite starts
+at once; the catalog answers 202 while it rescans and gains each game when its disk lands. The console
 shows each public game as it starts, the remaining public queue, completions and the final
 ready message; stdout also stays in `node_modules/.cache/games-dev.log`. Admission waits
 and errors stay visible in the console. `web/test/devGames.test.mjs` checks both

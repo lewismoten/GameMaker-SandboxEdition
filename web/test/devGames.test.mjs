@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 
-it.each([true, false])('routes development builds through heavy (existing disk: %s)', async (existing) => {
+it.each([true, false])('starts serving at once and builds through heavy in the background (existing disk: %s)', async (existing) => {
   const root = mkdtempSync(join(tmpdir(), 'dev-games-test-'));
   try {
     mkdirSync(join(root, 'scripts'), { recursive: true });
@@ -37,18 +37,16 @@ it.each([true, false])('routes development builds through heavy (existing disk: 
       timeout: 5000,
       env: { ...process.env, GM_BUILD_PROGRESS: '' },
     });
+    // either way the dev server starts at once: the build runs detached and is still waiting here
     expect(result.status).toBe(0);
-    if (existing) {
-      expect(existsSync(join(root, 'expired'))).toBe(false);
-      writeFileSync(join(root, 'release'), '');
-      await vi.waitFor(() => expect(readFileSync(join(root, 'node_modules/.cache/games-dev.log'), 'utf8')).toContain('fixture heavy admission and progress'));
-      expect(result.stderr).toBe('');
-    } else {
-      expect(result.stderr).toContain('fixture heavy admission and progress');
-    }
+    expect(existsSync(join(root, 'expired'))).toBe(false);
+    expect(result.stdout.includes('Some games have no disk yet')).toBe(!existing);
+    writeFileSync(join(root, 'release'), '');
+    await vi.waitFor(() => expect(readFileSync(join(root, 'node_modules/.cache/games-dev.log'), 'utf8')).toContain('fixture heavy admission and progress'));
+    expect(result.stderr).toBe('');
     const invocation = JSON.parse(readFileSync(join(root, 'invocation.json'), 'utf8'));
     expect(invocation.args).toEqual([process.execPath, join(root, 'scripts/build-games.mjs')]);
-    expect(invocation.progress).toBe(existing ? '1' : '');
+    expect(invocation.progress).toBe('1');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
