@@ -31,7 +31,9 @@ game text, art, printables or credits.
   Music); lyrics shaped by ChatGPT from the maintainer's prompts. Exceptions are noted in
   NOTICE.md. Riffusion, Producer.ai and Google Flow Music are one service under successive
   names (Riffusion renamed itself Producer.ai; Google bought it); never present them as
-  different companies.
+  different companies. The recordings made on the service's free plan, and every clip cut
+  from them, are for personal, non-commercial use only, not MIT: a new Bard game, clip or
+  download carries that note (NOTICE.md, `web/src/export/notices.ts`).
 - **Facts and jokes:**
   - Use the maintainer's personal facts as given. Don't invent family or history details.
   - Background you were given isn't game text: leave out anything that explains itself to
