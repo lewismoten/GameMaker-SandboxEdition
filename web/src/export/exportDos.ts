@@ -71,8 +71,19 @@ export async function exportDos(files: GameFiles, opts: DosExportOptions): Promi
     );
   const { dosInstallFiles, isGeneratedDosInstall } = await import('./dosInstall');
   const cd = dosNames(files, opts.gam);
-  const stored = files.names().filter((n) => !WEB_ONLY.test(n) && !isGeneratedDosInstall(n, files.get(n)!, stem));
   const exts = extensionMap(opts.player);
+  const changes = playerChanges(opts.player ?? {});
+  const gamExt = (exts.get('gam') ?? 'gam').toUpperCase();
+  const readmeBytes = textBytes(
+    readme(opts.title, stem, recordedAudioNotice(recordedClips(files), 78, '  '), changes, renamedFiles(opts.player ?? {}), gamExt, !!opts.kept).replace(
+      /\n/g,
+      '\r\n',
+    ),
+  );
+  // a DOS download imported again holds this export's own read-me: written fresh, not kept beside a new one
+  const stored = files
+    .names()
+    .filter((n) => !WEB_ONLY.test(n) && !isGeneratedDosInstall(n, files.get(n)!, stem) && !isOwnReadme(n, files.get(n)!, readmeBytes));
   const clash = [...extensionClashes(opts.player)][0];
   if (clash) throw new Error(`The DOS player’s Files tab gives two kinds of file one extension (${clash[1]}); change one first.`);
   const ext = extensionRenames(files, normalize(opts.gam), new Map(stored.map((n) => [n, cd.get(n) ?? n])), exts);
@@ -83,15 +94,17 @@ export async function exportDos(files: GameFiles, opts: DosExportOptions): Promi
   const bad = dosNameProblems(names);
   if (bad.length) throw new Error(`These file names won’t work in DOS (use up to 8 letters or digits plus a 3 letter extension): ${bad.join(', ')}`);
   const exe = `${stem}.EXE`;
-  const gamExt = (exts.get('gam') ?? 'gam').toUpperCase();
   if (names.some((n) => [exe, 'SNDBLAST.DRV', 'CONFIG.BAT', 'INSTALL.BAT', 'INSTALL.TXT'].includes(n.toUpperCase()))) {
     throw new Error(`The game already has a file named ${exe}, SNDBLAST.DRV, CONFIG.BAT, INSTALL.BAT or INSTALL.TXT; rename or remove it first.`);
   }
+  // the player's read-me goes beside the game's own README.TXT as PLAYER.TXT, so it needs one of the two names free
+  const taken = (n: string) => names.some((m) => m.toUpperCase() === n);
+  const readmeName = taken('README.TXT') ? 'PLAYER.TXT' : 'README.TXT';
+  if (taken(readmeName)) throw new Error('The game already has files named README.TXT and PLAYER.TXT; rename or remove one first.');
 
   const runtime = opts.runtime ?? (await loadRuntime(opts.appBase));
   let player = runtime.player;
   const driver = runtime.driver;
-  const changes = playerChanges(opts.player ?? {});
   if (changes.length || opts.kept) player = applyPlayerPatches(player, opts.player ?? {}, opts.kept);
   const help: ZipEntry[] = runtime.help && !names.some((n) => n.toUpperCase() === 'CONFIG.HLP') ? [{ name: 'CONFIG.HLP', data: runtime.help }] : [];
 
@@ -104,21 +117,18 @@ export async function exportDos(files: GameFiles, opts: DosExportOptions): Promi
     ...help,
     ...stored.map((n) => ({ name: renamed.get(n)!.toUpperCase(), data: ext.rewrite.has(n) ? rewriteNames(files.get(n)!, exts) : files.get(n)! })),
     // (beside the game's own README.TXT, if it has one, under another name)
-    {
-      name: names.some((n) => n.toUpperCase() === 'README.TXT') ? 'PLAYER.TXT' : 'README.TXT',
-      data: textBytes(
-        readme(opts.title, stem, recordedAudioNotice(recordedClips(files), 78, '  '), changes, renamedFiles(opts.player ?? {}), gamExt, !!opts.kept).replace(
-          /\n/g,
-          '\r\n',
-        ),
-      ),
-    },
+    { name: readmeName, data: readmeBytes },
   ];
   // the board-style description, unless the game's own files already include one
   const written = opts.about && Object.keys(opts.about).length && !names.some((n) => n.toUpperCase() === DIZ_NAME);
   const diz = written ? fileIdDiz(opts.about!, opts.title, opts.version) : undefined;
   if (diz) entries.push({ name: DIZ_NAME, data: diz });
   return { name: `${stem.toLowerCase()}.zip`, zip: await createZip(entries, opts.date), exe };
+}
+
+/** A README.TXT or PLAYER.TXT with exactly the bytes this export writes: one an earlier DOS download left, not the author's. */
+function isOwnReadme(file: string, data: Uint8Array, mine: Uint8Array): boolean {
+  return /^(README|PLAYER)\.TXT$/i.test(file) && data.length === mine.length && data.every((b, i) => b === mine[i]);
 }
 
 /** Runtime files from the site's CD copy; catalog builds supply these bytes themselves. */
