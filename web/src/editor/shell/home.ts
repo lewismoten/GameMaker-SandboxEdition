@@ -420,6 +420,8 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
   renderCats();
   try {
     lib.catalog = await loadLeanGameList();
+    // My games drawn before the catalog came had no original to name ("copy of …"): made afresh
+    lib.forgetOwn();
   } catch {
     lib.catalogError = 'These games are unavailable offline until they have been opened once.';
   }
