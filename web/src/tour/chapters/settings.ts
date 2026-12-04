@@ -17,7 +17,8 @@ export const settingsChapter: Chapter = {
   speaker: 'max',
   music: 'maxStation',
   // the page's open tab is kept in the address
-  keep: { params: ['tab'] },
+  // the Credits tabs are really pressed: the visitor's own tab comes back at the end, or when the tour is closed
+  keep: { selected: '.credits-tab[aria-selected="true"]', params: ['tab'] },
   steps: [
     {
       id: 'settings-hello',

@@ -259,8 +259,8 @@ export class Tour {
         this.navigating = false;
       }
       this.sound.music(chapter.music);
-      // each chapter its own video, numbered in the whole tour's order
-      await this.recorder?.chapter(CHAPTERS.indexOf(chapter) + 1, chapter.id);
+      // each chapter its own video, numbered in the whole tour's order (by id: a whole tour plays copies)
+      await this.recorder?.chapter(CHAPTERS.findIndex((c) => c.id === chapter.id) + 1, chapter.id);
       if (!this.live(token)) return;
       if (this.opts.record || this.chapters.length > 1 || this.opts.cont) {
         this.stage.bubble.hidden = true;
@@ -518,7 +518,10 @@ export class Tour {
   /** Clicks a control (a menu button, Another) and keeps the keyboard on the tour's bar. */
   private clickKeepingFocus(el: HTMLElement): void {
     const had = document.activeElement as HTMLElement | null;
+    const at = location.hash;
     el.click();
+    // a press that moved the page's address (Home's game tile) is put back like a tour's own move
+    if (location.hash !== at) this.moved = true;
     const back = had && this.bar.contains(had) ? had : this.opts.record ? this.bar : undefined;
     back?.focus();
     if (back) this.holdFocus(back);

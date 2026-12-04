@@ -17,6 +17,8 @@ export const achievementsChapter: Chapter = {
   actor: 'dex',
   speaker: 'dex',
   music: 'y2kTitle',
+  // the category tabs are really pressed to show each section: the visitor's own comes back at the end
+  keep: { selected: '[role="tab"][id^="ach-tab-"][aria-selected="true"]' },
   steps: [
     {
       id: 'achievements-hello',

@@ -126,6 +126,7 @@
     "src/retro/leaveProgram.browser.test.ts",
     "src/retro/text/textScreenRender.test.ts",
     "src/saves/panelNav.browser.test.ts",
+    "src/tour/cancelRestore.browser.test.ts",
     "src/tour/navigation.browser.test.ts",
     "test/backupRestore.test.ts",
     "test/branchTriage.test.mjs",

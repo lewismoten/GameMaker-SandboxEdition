@@ -18,6 +18,8 @@ export const editAnimationChapter: Chapter = {
   actor: 'lewie',
   speaker: 'lewie',
   music: 'snowTitle',
+  // the Scene maker tab is really pressed: the visitor's own tab comes back if the tour ends on this file
+  keep: { selected: '.fli-tabs [role="tab"][aria-selected="true"]' },
   steps: [
     {
       id: 'edit-animation-hello',

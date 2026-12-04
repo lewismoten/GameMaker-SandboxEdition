@@ -37,6 +37,8 @@ export const editPaletteChapter: Chapter = {
   actor: 'watt',
   speaker: 'watt',
   music: 'ohmGarage',
+  // the Vision and Backgrounds tabs are really pressed: the visitor's own tab comes back at the end
+  keep: { selected: '.pal-tab[aria-selected="true"]' },
   steps: [
     {
       id: 'edit-palette-hello',
