@@ -1,6 +1,10 @@
 // A minimal ZIP writer and reader for small container files (the 3MF models in threeMf.ts are ZIPs).
 // Entries are stored, or deflated when the caller passes a raw-deflate function (Node's zlib has one;
-// there is no compressor here so the module stays browser safe and dependency free).
+// there is no compressor here so the module stays browser safe). The CRC-32 is the archives package's.
+import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
+
+/** The ZIP CRC-32 (from the archives package; kept here so existing imports work). */
+export { crc32 };
 
 export interface ZipEntry {
   name: string;
@@ -12,18 +16,6 @@ export interface ZipCodec {
   deflate?: (data: Uint8Array) => Uint8Array;
   /** Raw inflate, needed to read deflated entries. */
   inflate?: (data: Uint8Array) => Uint8Array;
-}
-
-const TABLE = new Uint32Array(256).map((_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-
-export function crc32(data: Uint8Array): number {
-  let c = 0xffffffff;
-  for (const b of data) c = TABLE[(c ^ b) & 255] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
 }
 
 export function writeZip(entries: ZipEntry[], codec: ZipCodec = {}): Uint8Array {

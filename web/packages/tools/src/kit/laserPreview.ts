@@ -1,8 +1,6 @@
 // A PNG preview of a LaserSheet (laserSvg.ts) without a browser: wood-colored board, engraving dark, cut lines red and
 // score lines blue, anti-aliased by supersampling. Every shape the builder makes is convex (circles, rings, rectangles),
 // so a point test per shape inside its bounding box is enough.
-import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
-import { deflateSync } from 'node:zlib';
 import { HAIRLINE, type Item, type LaserSheet } from './laserSvg';
 
 const WOOD = [226, 190, 140];
@@ -103,31 +101,5 @@ export function renderPreview(sheet: LaserSheet, pxPerMm: number, ss = 3): { w: 
   return { w, h, rgb };
 }
 
-const chunk = (type: string, data: Uint8Array) => {
-  const out = new Uint8Array(12 + data.length);
-  const dv = new DataView(out.buffer);
-  dv.setUint32(0, data.length);
-  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-  out.set(data, 8);
-  dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
-  return out;
-};
-/** A truecolor PNG from RGB bytes. */
-export function pngFromRgb(w: number, h: number, rgb: Uint8Array): Uint8Array {
-  const raw = new Uint8Array((w * 3 + 1) * h);
-  for (let y = 0; y < h; y++) raw.set(rgb.subarray(y * w * 3, (y + 1) * w * 3), y * (w * 3 + 1) + 1);
-  const head = new Uint8Array(13);
-  const dv = new DataView(head.buffer);
-  dv.setUint32(0, w);
-  dv.setUint32(4, h);
-  head[8] = 8;
-  head[9] = 2;
-  const parts = [Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array(0))];
-  const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
-  let at = 0;
-  for (const p of parts) {
-    out.set(p, at);
-    at += p.length;
-  }
-  return out;
-}
+/** A truecolor PNG from RGB bytes (moved to kit/png; kept here so existing imports work). */
+export { pngFromRgb } from './png';

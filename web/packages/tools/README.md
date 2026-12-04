@@ -176,7 +176,9 @@ Laser helpers use millimeters and take caller-supplied designs:
 - `kit/laserPixels`: pixel engraving, straight/arc text, bitmap toning and ink bounds.
 - `kit/laserClearance`: `tooClose` reports element pairs below supplied gaps; `cutSpacingProblems` checks exact compensated
   cut-path distances, and `engravingRegionProblems` checks convex engraving in circular or annular regions.
-- `kit/laserPreview`: Node raster previews and PNG output.
+- `kit/laserPreview`: Node raster previews; it re-exports `pngFromRgb` from `kit/png`.
+- `kit/png`: Node PNG output for previews: `writePng` (indexed pixels through a 6-bit VGA palette,
+  scaled, clear pixels as a checkerboard), `pngFromRgb` (24-bit RGB bytes) and `blockSheet`.
 
 ## Other subpaths
 

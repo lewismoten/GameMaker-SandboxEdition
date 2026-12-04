@@ -1,6 +1,7 @@
 // Software renders of a trinket for a quick look: orthographic, flat-shaded triangles with a z-buffer,
 // colored per body, written as PNG. Used by pixelTrinkets.ts for its front, three-quarter and contact sheet.
 import { deflateSync } from 'node:zlib';
+import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import type { Mesh } from '@lewismoten/gamemaker-sandbox-tools/mesh/mesh';
 
 export interface Body {
@@ -102,17 +103,6 @@ export function sheet(images: Image[], gap = 8, bg: [number, number, number] = [
   return { w, h, rgba };
 }
 
-const CRC = new Uint32Array(256).map((_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-const crc = (b: Uint8Array) => {
-  let c = ~0;
-  for (const v of b) c = CRC[(c ^ v) & 255] ^ (c >>> 8);
-  return ~c >>> 0;
-};
-
 /** An 8-bit RGBA PNG. */
 export function encodePng(im: Image): Uint8Array {
   const raw = new Uint8Array((im.w * 4 + 1) * im.h);
@@ -123,7 +113,7 @@ export function encodePng(im: Image): Uint8Array {
     dv.setUint32(0, data.length);
     out.set(new TextEncoder().encode(type), 4);
     out.set(data, 8);
-    dv.setUint32(8 + data.length, crc(out.subarray(4, 8 + data.length)));
+    dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
     return out;
   };
   const head = new Uint8Array(13);
