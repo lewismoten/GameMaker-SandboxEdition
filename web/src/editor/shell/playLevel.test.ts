@@ -38,6 +38,20 @@ describe('Play Level menu', () => {
     ]);
   });
 
+  it('lists several exits of one level that land on the same spot once, playing the first', () => {
+    const g = game();
+    for (const k of [1, 2, 3, 5]) g.scenes[3].links[k] = { toScene: 2, from: { x: 10 + k, y: 3 }, to: { x: 60, y: 7 } };
+    const c = playChoices(g);
+    expect(c.map((x) => x.label)).toEqual([
+      'Level 1 at 5,6, from the title',
+      'Level 2 at 1,2, from Level 1’s exit',
+      'Level 1 at 60,7, from Level 2’s exits 1–4 and 6',
+    ]);
+    expect(c[2]).toMatchObject({ from: 3, link: 0 });
+    // a remembered pick of a folded exit still finds the entry by its spot
+    expect(currentPick(c, { to: 2, at: { x: 60, y: 7 }, from: 3, link: 5 })).toBe(c[2]);
+  });
+
   it('plays the last pick, else a way into the open map’s level, else the first', () => {
     const c = playChoices(game());
     expect(currentPick(c)).toBe(c[0]);
