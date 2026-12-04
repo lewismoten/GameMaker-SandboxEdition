@@ -121,6 +121,14 @@ it('scans the phone book chunk and accepts SVG coordinates and known domains', (
     expect(run().status).toBe(1);
   });
 });
+it('scans downloads.html for secret game names', () => {
+  fixture('FixturePrivateSurname', (dist, run) => {
+    writeFileSync(join(dist, 'downloads.html'), '<li>Hidden Fixture</li>');
+    const result = run();
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stdout).toContain('downloads.html');
+  });
+});
 it('lets only the egg bundle name secret ids; privacy markers there still fail', () => {
   fixture('FixturePrivateSurname', (dist, run) => {
     mkdirSync(join(dist, 'assets'));
