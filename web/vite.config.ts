@@ -350,6 +350,9 @@ export default defineConfig({
     // game builds' half-written disk files (.NAME.pid.part), which come and go while games
     // rebuild in the background and would otherwise stop the watcher.
     watch: { ignored: ['**/vite.config.ts', '**/scripts/**', '**/*.part'] },
+    // Vite's own deny list (the first four) plus npm's config, which may hold a registry token
+    // (the package READMEs show an _authToken line) and its copies, such as .npmrc.bak.
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '.npmrc', '.npmrc.*'] },
   },
   test: {
     environment: 'node',
