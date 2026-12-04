@@ -90,3 +90,29 @@ it('keeps the list and offers no Undo when the clear is not saved', () => {
   button.fire('click'); // Undo brings back one copy, not two
   expect(importHistory().map((r) => r.at)).toEqual([1]);
 });
+
+it('announces Clear and Undo clear in one live region that was there from the start', () => {
+  recordImport({ at: 1, source: 'a.zip', added: 1, skipped: 0, failed: [] });
+  void showImportHistory();
+  const dlg = (document as unknown as FakeDoc).body.children.find((c) => c.tag === 'dialog')!;
+  const button = find(dlg, (e) => e.tag === 'button' && e.className === 'danger')!;
+  const live = (): FakeEl[] => {
+    const out: FakeEl[] = [];
+    const walk = (e: FakeEl) => {
+      if (e.attrs.role === 'status') out.push(e);
+      e.children.forEach(walk);
+    };
+    walk(dlg);
+    return out;
+  };
+  const region = live();
+  expect(region).toHaveLength(1);
+  expect(text(region[0])).toBe('');
+
+  button.fire('click');
+  expect(live()).toEqual(region); // the list's own "Cleared." line is not a second region
+  expect(text(region[0])).toContain('Cleared. Undo clear');
+
+  button.fire('click');
+  expect(text(region[0])).toBe('The list is back.');
+});

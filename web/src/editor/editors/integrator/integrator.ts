@@ -436,10 +436,13 @@ registerEditor(['gam'], (host, owner, file) => {
     const now = shownTab();
     const ids: (typeof sideTab)[] = panelInSide() ? ['scene', 'screens', 'music'] : ['screens', 'music'];
     const choose = (id: typeof sideTab) => {
+      const hadFocus = side.contains(document.activeElement);
       sideTab = id;
       store.set('gm-grator-tab', id);
       view.set({ side: id });
       renderSide();
+      // the tabs are drawn anew: focus the chosen one, or the keyboard falls back to the page
+      if (hadFocus) document.getElementById(`grator-tab-${id}`)?.focus();
     };
     const tab = (id: typeof sideTab, label: string) =>
       h(
@@ -459,7 +462,6 @@ registerEditor(['gam'], (host, owner, file) => {
             if (to === undefined) return;
             e.preventDefault();
             choose(ids[to]);
-            document.getElementById(`grator-tab-${ids[to]}`)?.focus();
           },
         },
         label,
