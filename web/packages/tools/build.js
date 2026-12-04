@@ -69,6 +69,20 @@ const sources = {
   'kit/flashMeter': 'kit/flashMeter',
   'kit/gameSim': 'kit/gameSim',
   'kit/levelGen': 'kit/levelGen/index',
+  'kit/levelGen/castle': 'kit/levelGen/castle',
+  'kit/levelGen/dungeon': 'kit/levelGen/dungeon',
+  'kit/levelGen/forest': 'kit/levelGen/forest',
+  'kit/levelGen/furnish': 'kit/levelGen/furnish',
+  'kit/levelGen/grid': 'kit/levelGen/grid',
+  'kit/levelGen/interior': 'kit/levelGen/interior',
+  'kit/levelGen/jumpModel': 'kit/levelGen/jumpModel',
+  'kit/levelGen/needs': 'kit/levelGen/needs',
+  'kit/levelGen/overworld': 'kit/levelGen/overworld',
+  'kit/levelGen/platform': 'kit/levelGen/platform',
+  'kit/levelGen/platformCap': 'kit/levelGen/platformCap',
+  'kit/levelGen/platformReach': 'kit/levelGen/platformReach',
+  'kit/levelGen/props': 'kit/levelGen/props',
+  'kit/levelGen/town': 'kit/levelGen/town',
   'kit/laserClearance': 'kit/laserClearance',
   'kit/laserJoints': 'kit/laserJoints',
   'kit/laserLayout': 'kit/laserLayout',
@@ -191,8 +205,9 @@ const missing = Object.entries(exportMap)
 for (const [key, v] of Object.entries(exportMap)) {
   if (!key.endsWith('/*') || !v || typeof v !== 'object' || !v.import) continue;
   const folder = key.slice(2, -2);
-  for (const file of readdirSync(resolve(here, 'src', folder))) {
-    if (!file.endsWith('.ts') || file.endsWith('.test.ts') || file.endsWith('.d.ts')) continue;
+  // `*` also matches slashes, so ./kit/* promises kit/levelGen/grid too; a folder's index is its own export.
+  for (const file of readdirSync(resolve(here, 'src', folder), { recursive: true })) {
+    if (!file.endsWith('.ts') || file.endsWith('.test.ts') || file.endsWith('.d.ts') || file.endsWith('/index.ts')) continue;
     const sub = `./${folder}/${file.slice(0, -3)}`;
     if (!(sub in exportMap) && !existsSync(resolve(here, v.import.replace('*', file.slice(0, -3))))) missing.push(sub);
   }
