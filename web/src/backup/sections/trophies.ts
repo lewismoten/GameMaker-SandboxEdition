@@ -60,10 +60,15 @@ export const trophies: Section<TrophiesPayload> = {
   describe(mine, next) {
     const a = parseScores(mine.files[FILE]);
     const b = parseScores(next.files[FILE]);
-    const raised = Object.keys(b.best).filter((g) => b.best[g] !== a.best[g]).length;
+    const games = Object.keys(b.best).filter((g) => b.best[g] !== a.best[g]);
+    const added = games.filter((g) => !(g in a.best)).length;
+    const raised = games.filter((g) => g in a.best && b.best[g] > a.best[g]).length;
+    const lowered = games.length - added - raised;
     const dropped = Object.keys(a.best).filter((g) => !(g in b.best)).length;
     const out: string[] = [];
-    if (raised) out.push(`Sets ${plural(raised, this.unit)}`);
+    if (added) out.push(`Adds ${plural(added, this.unit)}`);
+    if (raised) out.push(`Raises ${plural(raised, this.unit)}`);
+    if (lowered) out.push(`Lowers ${plural(lowered, this.unit)}`);
     if (dropped) out.push(`Removes ${plural(dropped, this.unit)}`);
     if (b.total !== a.total) out.push(`Total points ${a.total.toLocaleString('en-US')} → ${b.total.toLocaleString('en-US')}`);
     const money = Object.keys(parseMoney(next.files[MONEY_FILE])).length;
