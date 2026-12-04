@@ -37,7 +37,7 @@ lives under `web/packages/*/src/`. See `docs/monorepo.md`.
 (cd .. && npm ci)                                 # install from the root so verify gets its tools
 npm run format                                     # Prettier: web/, games/*.ts, code/README.md
 npm run format:check                               # checking only (part of the root npm run verify)
-npm run lint                                       # ESLint (type-aware) on web/; lint:fix fixes; lint:full skips the cache
+npm run lint                                       # ESLint (type-aware) on web/ with a 4 GB heap; lint:fix fixes; lint:full skips the cache
 npm run typecheck                                  # typecheck: declaration preflight, then tsc with a 4 GB heap (a bare npx tsc skips both)
 npx vitest run                                     # tests
 npx vite-node ../games/<id>/build.ts               # rebuild a game's disk/
