@@ -156,3 +156,11 @@
   overflow-x: auto;
   min-height: 2.5em;
 }
+
+/* a touch screen: the cards' buttons and the version field get a 44 px target, as the other Overview tabs' controls do */
+@media (hover: none) and (pointer: coarse) {
+  .tool-body button,
+  .version-field input[type='text'] {
+    min-height: 44px;
+  }
+}
