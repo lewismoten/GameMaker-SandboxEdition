@@ -1,10 +1,12 @@
-// Writes the arrival level's pages and questions into each graduation's manual.json (run it again after changing a
-// nod's words or a game's list: it replaces what it wrote before and leaves the rest of the manual alone).
+// Writes the arrival level's pages and questions, the Welcome page and "What the honors mean" into each graduation's
+// manual.json (run it again after changing a nod's words, a game's list or the unlock rule in web/src/project/ceremonies.ts:
+// it replaces what it wrote before and leaves the rest of the manual alone).
 //   cd web && npx vite-node ../games/kit/graduationManual.ts
 // The arrival is level 1 (scene 2) and the hall level 2 (scene 3); the pages and "How do I...?" entries of the
 // hall (written when it was the only level) are renumbered.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { arrivalLayout } from './starter/graduationArrive';
+import { honorsPage, welcomePage } from './starter/graduationManualPages';
 
 import { cfg as basics } from '../graduation-basics/src/config';
 import { cfg as moving } from '../graduation-moving/src/config';
@@ -53,19 +55,8 @@ for (const [id, cfg] of Object.entries(GAMES)) {
       if (p.head.startsWith('Level 1:')) [p.head, p.html] = [p.head.replace('Level 1:', 'Level 2:'), p.html.replace('<h1>Level 1:', '<h1>Level 2:')];
     for (const h of manual.howDoI) Object.assign(h, { scene: 3, level: 2 });
   }
-  const welcome = manual.pages.find((p) => p.head === 'Welcome')!;
-  if (!welcome.html.includes('two levels')) {
-    welcome.html = welcome.html
-      .replace('It takes about a minute.', 'It takes a couple of minutes.')
-      .replace(
-        '<h2>The keys</h2>',
-        '<p>There are two levels. First you cross campus to the hall, with a few small nods to lessons you took on the way. Then you walk the aisle to the stage.</p><h2>The keys</h2>',
-      )
-      .replace(
-        '<kbd>Left</kbd> and <kbd>Right</kbd> walk.',
-        '<kbd>Left</kbd> and <kbd>Right</kbd> walk, <kbd>Space</kbd> hops, and <kbd>Up</kbd> and <kbd>Down</kbd> climb a ladder.',
-      );
-  }
+  manual.pages.find((p) => p.head === 'Welcome')!.html = welcomePage(cfg);
+  manual.pages.find((p) => p.head === 'What the honors mean')!.html = honorsPage(cfg);
 
   const course = (p: (typeof placed)[number]): string => `Course ${p.course ?? ''}, ${titleOf(p.nod.course)}`.replace(' ,', ',');
   const level = `<h1>Level 1: ${cfg.arrive.title}</h1><p>${cfg.arrive.hint} You start on the path with a welcome sign beside you, and the hall's doors are at the far end. Along the way are ${placed.length} small moments. Each one is a nod to a Starter you took in this stage, and each has a sign that gives its course number. Nothing here hurts, and nothing can trap you: every climb has a way back down.</p><ul>${placed.map((p) => `<li><b>${course(p)}.</b> ${p.nod.note}</li>`).join('')}</ul><p>Walk through the doors under the banner to go inside.</p>`;

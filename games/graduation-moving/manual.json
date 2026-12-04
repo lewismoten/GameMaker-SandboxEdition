@@ -53,7 +53,7 @@
   "pages": [
     {
       "head": "Welcome",
-      "html": "<h1>Welcome</h1><p><b>Graduation: First Steps</b> is a Starter of a different kind. It is a short walk, not a lesson. You have been through The Basics; now the helpers who led those Starters are on the balcony, Doc Leo is on the stage, and your honors are on the lectern.</p><p>It takes a couple of minutes. Play it first, then open it in Game-Maker (<b>Edit a copy</b> on the home page keeps the original safe) and read the pages below.</p><p>There are two levels. First you cross campus to the hall, with a few small nods to lessons you took on the way. Then you walk the aisle to the stage.</p><h2>The keys</h2><p><kbd>Left</kbd> and <kbd>Right</kbd> walk, <kbd>Space</kbd> hops, and <kbd>Up</kbd> and <kbd>Down</kbd> climb a ladder. There is nothing to fight and nothing that hurts. Walk into the scroll on the lectern and the game ends with your honors.</p>"
+      "html": "<h1>Welcome</h1><p><b>Graduation: Moving and Pushing</b> is a Starter of a different kind. It is a short walk, not a lesson. You have been through Moving and Pushing and Worlds That Push Back; now the helpers who led those Starters are in the hall, Doc Leo is on the stage, and your honors are on the lectern.</p><p>It takes a couple of minutes. Play it first, then open it in Game-Maker (<b>Edit a copy</b> on the home page keeps the original safe) and read the pages below.</p><p>There are two levels. First, <b>The Green</b>: Cross the green to the gym doors. Along the way are a few small nods to lessons you took. Then <b>The Court</b>: Walk across the court to the stage.</p><h2>The keys</h2><p><kbd>Left</kbd> and <kbd>Right</kbd> walk, <kbd>Space</kbd> hops, and <kbd>Up</kbd> and <kbd>Down</kbd> climb a ladder. There is nothing to fight and nothing that hurts. Walk into the scroll on the lectern and the game ends with your honors.</p>"
     },
     {
       "head": "Level 1: The Green",
@@ -75,7 +75,7 @@
     },
     {
       "head": "What the honors mean",
-      "html": "<h1>What the honors mean</h1><p>A graduation comes after a group of Starters and gives you honors for what they taught. <b>Honors in First Steps</b> is for The Basics:</p><ul><li><b>First Steps</b>: walking, jumping, gravity and ladders.</li><li><b>Keys and Doors</b> and <b>Room to Room</b>: keys, doors and getting from one room to the next.</li><li><b>Meet the Monsters</b> and <b>Watch Your Step</b>: things that move and things that hurt.</li><li><b>Coins and Score</b>: pickups that give points.</li><li><b>Smash It</b> and <b>Dig It</b>: blocks that break and soil that turns into a tunnel.</li><li><b>Seeds and Nests</b>: blocks that hatch things.</li></ul><p>You do not have to finish every one. The graduation opens when you have finished most of them.</p>"
+      "html": "<h1>What the honors mean</h1><p>A graduation comes after a group of Starters and gives you honors for what they taught. <b>Honors in Moving and Pushing</b> is for <b>Moving and Pushing</b> and <b>Worlds That Push Back</b>, 13 courses numbered 201 to 213. Its certificate names what you learned: power-ups, throwing, ice, water, gravity and wind.</p><p>You do not have to finish every one. The graduation opens when you have a B or better in 10 of the 13. Finishing a Starter counts as an A.</p><p>On the home page’s <b>Starters</b> tab, the <b>Transcript</b> button lists every course with your grade, and its <b>Honors</b> tab shows the honors you have.</p>"
     },
     {
       "head": "What it cannot do",
