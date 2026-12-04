@@ -42,5 +42,51 @@
     "desk: close Virus Blaster box": {
       "inpMs": 120
     }
+  },
+  "4g": {
+    "about": "Written by npm run verify:perf -- --update. The same pages and clicks on DevTools' 4G network (9 Mbit/s, 170 ms): page LCP and ready at full CPU speed, a click's ready (until 600 ms without a long task, so it includes what the click downloads) at 4x CPU slowdown. Median of the runs plus 50% or 1000 ms (pages) or 300 ms (clicks), whichever is more (timings swing; anything over is measured twice).",
+    "pages": {
+      "home": {
+        "lcpMs": 2880,
+        "readyMs": 4398
+      },
+      "editor map": {
+        "lcpMs": 9108,
+        "readyMs": 9591
+      },
+      "library": {
+        "lcpMs": 2200,
+        "readyMs": 8396
+      },
+      "desk": {
+        "lcpMs": 5166,
+        "readyMs": 8375
+      },
+      "dos.html": {
+        "lcpMs": 8190,
+        "readyMs": 3482
+      },
+      "play.html blaster": {
+        "lcpMs": 4710,
+        "readyMs": 5985
+      }
+    },
+    "clicks": {
+      "editor map: tab Blocks": {
+        "readyMs": 441
+      },
+      "editor map: tab Monsters": {
+        "readyMs": 442
+      },
+      "editor map: tab Tool options": {
+        "readyMs": 454
+      },
+      "desk: open Virus Blaster box": {
+        "readyMs": 4127
+      },
+      "desk: close Virus Blaster box": {
+        "readyMs": 935
+      }
+    }
   }
 }
