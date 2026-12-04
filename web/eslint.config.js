@@ -30,6 +30,7 @@ export default defineConfig(
             'packages/tools/src/kit/dast.test.ts',
             'packages/tools/src/kit/flashMeter.test.ts',
             'packages/tools/src/kit/peResources.test.ts',
+            'packages/tools/src/kit/png.test.ts',
           ],
         },
         tsconfigRootDir: import.meta.dirname,

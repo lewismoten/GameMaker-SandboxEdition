@@ -1,6 +1,7 @@
 // A tiny PNG writer for design previews of block sheets, maps and screens (never part of a
 // game disk): indexed pixels through a 6-bit VGA palette, scaled up by whole pixels, with
-// clear pixels (255) shown as a gray checkerboard. Used by the games' tools/ scripts.
+// clear pixels (255) shown as a gray checkerboard, or plain 24-bit RGB bytes (pngFromRgb).
+// Used by the games' tools/ scripts.
 import { crc32 as crc } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { deflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
@@ -47,6 +48,26 @@ export function writePng(file: string, p: Pixels, pal: Uint8Array, s = 1): void 
     o += x.length;
   }
   writeFileSync(file, out);
+}
+
+/** A truecolor PNG from RGB bytes, `w` x `h` pixels, 3 bytes each, row by row. */
+export function pngFromRgb(w: number, h: number, rgb: Uint8Array): Uint8Array {
+  const raw = new Uint8Array((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) raw.set(rgb.subarray(y * w * 3, (y + 1) * w * 3), y * (w * 3 + 1) + 1);
+  const head = new Uint8Array(13);
+  const dv = new DataView(head.buffer);
+  dv.setUint32(0, w);
+  dv.setUint32(4, h);
+  head[8] = 8;
+  head[9] = 2;
+  const parts = [Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array(0))];
+  const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
 }
 
 /** A sheet of 20x20 blocks, `cols` across, with a 2 pixel gap. */

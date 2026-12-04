@@ -7,7 +7,6 @@
 // --png writes each screen as the player sees it (art near text tinted magenta) to <dir>;
 // --all writes every screen, not just the ones with issues.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { deflateSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -21,41 +20,21 @@ import {
   W,
   type TextFitIssue,
 } from '@lewismoten/gamemaker-sandbox-tools/kit/textfit';
+import { pngFromRgb } from '@lewismoten/gamemaker-sandbox-tools/kit/png';
 import { parseGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { asciiFor, gwriteLines, highChars } from '../../web/src/editor/check/checks/dosChars';
 import { readPlayer } from './player';
 
 /** A plain 24-bit PNG, scaled up `s` times. */
 function rgbPng(file: string, rgb: Uint8Array, w: number, h: number, s = 2): void {
-  const crcTable = Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  const chunk = (type: string, data: Uint8Array) => {
-    const out = new Uint8Array(12 + data.length);
-    const dv = new DataView(out.buffer);
-    dv.setUint32(0, data.length);
-    for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-    out.set(data, 8);
-    let c = 0xffffffff;
-    for (const b of out.subarray(4, 8 + data.length)) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
-    dv.setUint32(8 + data.length, (c ^ 0xffffffff) >>> 0);
-    return out;
-  };
   const [sw, sh] = [w * s, h * s];
-  const raw = new Uint8Array((sw * 3 + 1) * sh);
+  const big = new Uint8Array(sw * 3 * sh);
   for (let y = 0; y < sh; y++)
     for (let x = 0; x < sw; x++) {
       const i = (Math.floor(y / s) * w + Math.floor(x / s)) * 3;
-      raw.set(rgb.subarray(i, i + 3), y * (sw * 3 + 1) + 1 + x * 3);
+      big.set(rgb.subarray(i, i + 3), (y * sw + x) * 3);
     }
-  const ihdr = new Uint8Array(13);
-  new DataView(ihdr.buffer).setUint32(0, sw);
-  new DataView(ihdr.buffer).setUint32(4, sh);
-  ihdr.set([8, 2, 0, 0, 0], 8);
-  const parts = [Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array(0))];
-  writeFileSync(file, Buffer.concat(parts));
+  writeFileSync(file, pngFromRgb(sw, sh, big));
 }
 
 const args = process.argv.slice(2);
