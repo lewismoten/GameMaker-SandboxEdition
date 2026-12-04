@@ -33,7 +33,7 @@ npm run release:draft -- <pages|engine|archives|tools>  # pending fragments and 
 npm run release:cut -- <target> <version>          # Unreleased becomes a dated version; sets a package's version
 npm run release:check                              # a package whose src changed since its tag needs a fragment or Unreleased line (in root npm run verify)
 npm run domains:check                              # every made-up domain is still unregistered (whois + DNS; needs network)
-npm run dosbox                                     # dosbox/ (git-ignored) to mount as C: in DOSBox (open DOSBox or any window only when Lewis is away)
+npm run dosbox                                     # dosbox/ (git-ignored) to mount as C: in DOSBox (open DOSBox or any window only when the maintainer is away)
 npm run voice                                      # tour voice clips for new or changed lines (local Pocket TTS; -- --only <id> retakes one)
 npm run voice:all                                  # every tour voice clip again
 npm run voice:check                                # Whisper hears every tour clip and lists words said wrong (retake those)

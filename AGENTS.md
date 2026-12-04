@@ -123,7 +123,7 @@ preserve what was there.
   `web/vite.config.ts` or a file it imports restarts the dev server and reloads every open
   page, so change those only when the maintainer has it stopped.
 - **GitHub Actions:** only builds and publishes (the packages on their tags, the native downloads by hand), in as few jobs as
-  possible: Lewis budgets the total minutes of a run, every job bills at least a minute, and
+  possible: the maintainer budgets the total minutes of a run, every job bills at least a minute, and
   CI must not rely on caches from earlier runs. Format, lint, typecheck, tests, game checks and
   `npm run verify:packages` run locally (`npm run verify` from the root runs the checks).
   Prefer fake timers over real waits in tests

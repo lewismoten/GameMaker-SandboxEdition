@@ -17,7 +17,7 @@ cd web && npm run dev
 several agents work at once, so every task gets its own branch. In a worktree:
 `git fetch origin && git switch -c feature/<short-name> origin/develop`. Commit small and often
 (one feature or one game per commit, about 3 uncommitted files at most, `git commit -- <paths>`
-so you only commit your own files) and push the branch every few minutes; no workflow runs on a
+so you only commit your own files) and push the branch every 5 to 10 minutes when it has new commits; no workflow runs on a
 branch push. To finish, merge `origin/develop` into the feature branch, settle conflicts there,
 and once the checks pass, run
 `git switch --detach origin/develop && git merge --no-ff feature/<short-name> && git push origin HEAD:develop`.
