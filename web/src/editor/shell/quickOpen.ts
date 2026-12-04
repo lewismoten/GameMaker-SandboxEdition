@@ -65,7 +65,12 @@ export function quickHits(project: Project, query: string): Hit[] {
 
 /** Opens the switcher; resolves with the file chosen (or undefined). */
 export function quickOpen(project: Project): Promise<string | undefined> {
+  // the list is this game's: the address moving on while it is open (Back, Forward, a typed
+  // address) closes it, so it never offers the last game's files over the next one
+  let away = (): void => undefined;
   return modal<string>('Open a file', (close) => {
+    away = () => close(undefined);
+    window.addEventListener('hashchange', away);
     const list = h('ul', { class: 'qo-list', 'data-list-area': 'files', role: 'listbox', id: 'qo-list', 'aria-label': 'Files' });
     const input = h('input', {
       type: 'search',
@@ -169,5 +174,5 @@ export function quickOpen(project: Project): Promise<string | undefined> {
     requestAnimationFrame(() => input.focus());
     show();
     return h('div', { class: 'qo' }, input, status, list);
-  });
+  }).finally(() => window.removeEventListener('hashchange', away));
 }

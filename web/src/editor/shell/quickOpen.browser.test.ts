@@ -88,3 +88,37 @@ it('shows a short word at one CSS pixel per source pixel on desktop and phone', 
     await browser.close();
   }
 });
+
+it('closes, choosing nothing, when the address moves to another page', async () => {
+  const script = await build({
+    stdin: {
+      resolveDir: 'src/editor/shell',
+      contents: `
+        import { quickOpen } from './quickOpen';
+        import { GameFiles } from '../../project/files';
+        import { Project } from '../core/project';
+        import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+        const files = new GameFiles([['test.gam', serializeGame(newGame('Test'))]]);
+        window.chosen = 'pending';
+        void quickOpen(new Project('away-test', 'Test', 'test.gam', files)).then((f) => (window.chosen = f ?? 'nothing'));
+      `,
+    },
+    loader: { '.css': 'empty' },
+    bundle: true,
+    format: 'esm',
+    write: false,
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<html lang="en"><head><title>Away test</title></head><body></body></html>');
+    await page.addScriptTag({ type: 'module', content: script.outputFiles[0].text });
+    await page.locator('dialog[open] .qo-input').waitFor();
+    await page.evaluate(() => (location.hash = '#/p/look:other'));
+    await page.waitForFunction(() => (window as unknown as { chosen: string }).chosen !== 'pending');
+    expect(await page.evaluate(() => (window as unknown as { chosen: string }).chosen)).toBe('nothing');
+    expect(await page.locator('dialog').count()).toBe(0);
+  } finally {
+    await browser.close();
+  }
+});
