@@ -114,5 +114,11 @@ export const editSoundsChapter: Chapter = {
       say: 'Settings: the drum kit, the song’s speed, where it repeats, and how loud it is. Then you are done. Woof!',
       sound: 'gwinnBark',
     },
+    {
+      // walks off like every other chapter; its clip is still to record
+      id: 'edit-sounds-bye',
+      action: 'exit',
+      say: 'Go make some noise. Next up: things that move!',
+    },
   ],
 };
