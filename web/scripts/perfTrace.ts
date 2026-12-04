@@ -122,7 +122,10 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   const http = (r: { url: string }) => /^https?:\/\//i.test(r.url);
   const pending = () => [...reqs.values()].some((r) => !r.complete && !r.failed && http(r));
   const anyFailed = () => [...reqs.values()].some((r) => r.failed && http(r));
+  if (pending())
+    console.log(`${name}: waiting up to 60 s for ${[...reqs.values()].filter((r) => !r.complete && !r.failed && http(r)).length} transfer(s) still in flight`);
   for (let i = 0; i < 600 && pending() && !anyFailed(); i++) await page.waitForTimeout(100);
+  if (pending()) console.log(`${name}: gave up waiting after 60 s`);
   const p = await page.evaluate(() => {
     const m = (
       window as unknown as {
