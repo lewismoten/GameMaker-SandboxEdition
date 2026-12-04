@@ -98,7 +98,7 @@ Scheduling, timezone, retention, and recovery: [nightly validation](../docs/nigh
 `verify-packages.mjs` runs through root `npm run verify:packages`. It copies each SDK
 workspace outside the monorepo, installs declared development dependencies plus locally
 packed SDK dependencies, and invokes that package's own build and packed-consumer tests.
-A final consumer exercises engine, archives and tools together. Run this longer verification locally before a package release. GitHub workflows have five-minute job limits and run only the fast Vitest selection; they do not run this isolated-consumer check. Temporary source copies
+A final consumer exercises engine, archives and tools together and imports every subpath each package declares; a wildcard such as `./kit/*` loads every module the tarball ships in that folder and its subfolders, so a missing build entry fails here. Run this longer verification locally before a package release. GitHub workflows have five-minute job limits and run only the fast Vitest selection; they do not run this isolated-consumer check. Temporary source copies
 and tarballs are removed afterwards. This catches hidden repository source dependencies
 that testing a package inside the workspace would miss.
 

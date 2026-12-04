@@ -36,7 +36,7 @@ offline in its own window on Windows 10 and 11, x64 or Arm.
   and copies the programs to `web/public/win/GameMakerPlayer-x64.exe` and `-arm64.exe`
   (committed, about 100 KB and 60 KB). The build is reproducible.
 - `web/src/export/winApp.ts` makes a game's program from it, in plain JavaScript: it reads
-  the player's resource section (`peResources.ts`), puts in the game's page and `INFO`, an
+  the player's resource section (`kit/peResources` in the tools package), puts in the game's page and `INFO`, an
   icon drawn from the game's first level like the Mac app's (`winIcon.ts`) and version
   information naming the game (what the Explorer and the Task Manager show), and writes the
   section back (the base relocations after it move down; sizes and the checksum are
