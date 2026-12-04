@@ -113,6 +113,12 @@ describe('roles from real games', () => {
     expect(roleNote(cuts.game, 2, cuts.files)).toBe('cutscene');
   });
 
+  it('explains Level check findings on a timed cutscene, not on its menu room or without files', () => {
+    expect(levelCheckNote(cuts.game, 2, cuts.files)).toContain('timed cutscene');
+    expect(levelCheckNote(cuts.game, 3, cuts.files)).toBe('');
+    expect(levelCheckNote(cuts.game, 2)).toBe('');
+  });
+
   it('keeps the Bard logo intro in Carl’s title role and its timed level cards in level roles', () => {
     expect(parseSlideList(carl.files.get('title.lst')!).some((s) => s.name.endsWith('.fli') && s.pause === 0)).toBe(true);
     expect(roleLabel(carl.game, 0, carl.files)).toBe('Title/Menu');

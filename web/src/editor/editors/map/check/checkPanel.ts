@@ -397,11 +397,11 @@ export function checkPanel(host: CheckHost): {
     said.textContent = `${at(c)}: ${describe(c).join('. ')}.`;
   }
 
-  /** A scene the hero leaves at once (a talk page or a fade) has no level to check: say so beside the status. */
+  /** A scene the hero leaves at once (a talk page or a fade) or a timed cutscene is not a level to get through: say so beside the status. */
   const passNote = (): string => {
     if (host.scene === undefined) return '';
     try {
-      return levelCheckNote(project.game(), host.scene);
+      return levelCheckNote(project.game(), host.scene, project.files);
     } catch {
       return '';
     }

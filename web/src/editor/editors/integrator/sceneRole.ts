@@ -115,11 +115,13 @@ function sceneRole(game: Game, i: number, files?: SceneFiles): SceneRole {
   return exits(game, i).length >= 2 ? 'branch' : 'level';
 }
 
-/** Explain the Level check results when every entrance immediately exits. */
-export function levelCheckNote(game: Game, i: number): string {
-  return passesThrough(game, [i])
-    ? ' This scene is a talk page or fade: the hero arrives on one of its own links and leaves at once, so findings about getting through a level may not apply to it.'
-    : '';
+/** Explain the Level check results on a talk page or fade, or on a timed cutscene. */
+export function levelCheckNote(game: Game, i: number, files?: SceneFiles): string {
+  if (passesThrough(game, [i]))
+    return ' This scene is a talk page or fade: the hero arrives on one of its own links and leaves at once, so findings about getting through a level may not apply to it.';
+  if (files && advancesByTime(game, i, files))
+    return ' This scene looks like a timed cutscene: the hero drops onto its way out once a timed block opens, so findings about long waits or getting through a level may be on purpose.';
+  return '';
 }
 
 /** Words for a scene's footer or note; undefined for an ordinary level, which needs no label. */
