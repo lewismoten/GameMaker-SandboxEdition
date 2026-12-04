@@ -29,6 +29,7 @@ export default defineConfig(
             'packages/tools/src/kit/blockTimers.test.ts',
             'packages/tools/src/kit/dast.test.ts',
             'packages/tools/src/kit/flashMeter.test.ts',
+            'packages/tools/src/kit/peResources.test.ts',
           ],
         },
         tsconfigRootDir: import.meta.dirname,

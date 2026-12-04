@@ -25,7 +25,9 @@ line.
 
 The Mac disk image uses `createIso` from `@lewismoten/gamemaker-sandbox-tools/iso9660`
 for the generic ISO 9660 / Rock Ridge file system. App branding, icons, signing,
-Finder layout and UDIF compression stay here.
+Finder layout and UDIF compression stay here. The Windows program's resources are read
+and replaced with `@lewismoten/gamemaker-sandbox-tools/kit/peResources`; the game's page,
+info, icon and version information stay here (`winApp.ts`, `winIcon.ts`).
 
 `exportDos` also accepts supplied CD runtime bytes and a fixed ZIP date for reproducible website distributions without browser globals or network requests.
 

@@ -114,6 +114,7 @@ const sources = {
   'kit/dastImage': 'kit/dastImage',
   'kit/dastSymmetry': 'kit/dastSymmetry',
   'kit/tar': 'kit/tar',
+  'kit/peResources': 'kit/peResources',
   'kit/raytrace': 'kit/raytrace',
   'kit/actors': 'kit/actors',
   'kit/screenText': 'kit/screenText',

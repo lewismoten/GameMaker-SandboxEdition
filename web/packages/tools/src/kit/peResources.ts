@@ -1,7 +1,7 @@
 // Reading and replacing the resources of a Windows program (a PE file: an .exe), in plain
-// JavaScript, so the web app can make each game's program from the one player program
-// (win/Player) without a compiler: winApp.ts puts in the game's page, its info, its icon
-// and its version information.
+// JavaScript with no dependencies, so a browser or Node can make a program's copies from one
+// prebuilt program without a compiler. The web app's Windows download uses it to put each
+// game's page, info, icon and version information into the one player program.
 //
 // The resources live in one section (.rsrc), as a three-level tree of directories (type,
 // name, language) whose leaves point (by RVA) at the data. This module reads every leaf,

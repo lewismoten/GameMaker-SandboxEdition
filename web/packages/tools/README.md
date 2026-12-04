@@ -28,7 +28,7 @@ npm install --save-dev @lewismoten/gamemaker-sandbox-tools
 
 There is **no root import**. Import a subpath. `drawing`, `simulation`, `formats/*`,
 `audio-files`, `mesh/trinketTool` and most `kit/*` modules reject browser imports. The
-browser-safe kit modules are `kit/dastImage`, `kit/dastSymmetry`, `kit/tar`, `kit/fliShrink`,
+browser-safe kit modules are `kit/dastImage`, `kit/dastSymmetry`, `kit/tar`, `kit/peResources`, `kit/fliShrink`,
 `kit/blockRoles`, `kit/levelGen`, `kit/flashMeter`, `kit/blockTimers`, `kit/ticks` and the
 `kit/laser*` modules except `kit/laserStock` and `kit/laserPreview`. Other entries include
 browser-safe APIs; PNG and compressed tar output need `CompressionStream`. Filesystem
@@ -147,6 +147,11 @@ const iso = createIso([
   lossy shrink steps with visibility scores. `kit/fliClips` splits clips; `kit/fadeOut`
   adds palette fades; `kit/recordedDemo` builds native demos.
 - `kit/tar`: `createTar`, `createTarGz`, `readTar`, with Unix modes and ustar prefixes.
+- `kit/peResources`: `readResources` and `writeResources` read and replace a Windows program's
+  (PE file's) resources without a compiler; `writeResources` grows the `.rsrc` section, moves
+  base relocations after it and updates sizes and the checksum. It refuses signed programs
+  and other data directories after the resources. `peLayout`, `buildResourceSection`,
+  `peChecksum`, `RT` and the `MACHINE_*` constants are exported too. No dependencies.
 - `audio-files`: `decodeAudioFile`, `audioFileToVoc`. Matching mono unsigned 8-bit PCM WAV
   decodes directly; other inputs/resampling require separately installed FFmpeg on PATH
   or `ffmpegPath`. VOC defaults to 11025 Hz and a 65535-byte cap; oversize output throws.

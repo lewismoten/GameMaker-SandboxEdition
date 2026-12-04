@@ -68,6 +68,11 @@
       "gamemaker-source": "./src/kit/tar.ts",
       "import": "./dist/kit/tar.js"
     },
+    "./kit/peResources": {
+      "types": "./dist/types/kit/peResources.d.ts",
+      "gamemaker-source": "./src/kit/peResources.ts",
+      "import": "./dist/kit/peResources.js"
+    },
     "./kit/fliShrink": {
       "types": "./dist/types/kit/fliShrink.d.ts",
       "gamemaker-source": "./src/kit/fliShrink.ts",
