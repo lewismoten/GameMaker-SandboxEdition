@@ -1,6 +1,6 @@
 // readSize.ts: a page's width at each size, the zoom steps, and the size a browser keeps.
 import { describe, expect, it } from 'vitest';
-import { clampPercent, percentOf, sizeFrom, stepFrom, widthAt, type Room } from './readSize';
+import { clampPercent, percentOf, pinchZoom, sizeFrom, stepFrom, widthAt, type Room } from './readSize';
 
 // a booklet page (5.5 x 8.5 inches) on a phone and on a desktop stage
 const PAGE = { natural: 528, ratio: 8.5 / 5.5, most: 860 };
@@ -54,5 +54,56 @@ describe('sizeFrom', () => {
     expect(sizeFrom('9000')).toBeUndefined();
     expect(sizeFrom('huge')).toBeUndefined();
     expect(sizeFrom(null)).toBeUndefined();
+  });
+});
+
+describe('pinchZoom', () => {
+  // a stage that only keeps its listeners, and touch events with just what the pinch reads
+  const setup = (active: boolean) => {
+    const on: Record<string, (e: unknown) => void> = {};
+    const stage = { addEventListener: (t: string, f: (e: unknown) => void) => (on[t] = f), removeEventListener: () => undefined } as unknown as HTMLElement;
+    const sized: number[] = [];
+    const c = { to: (p: number) => sized.push(p), zoom: (d: number) => sized.push(d) } as unknown as Parameters<typeof pinchZoom>[1];
+    pinchZoom(
+      stage,
+      c,
+      () => 100,
+      () => undefined,
+      () => active,
+    );
+    const touches = (gap: number) =>
+      Object.assign(
+        [
+          { clientX: 0, clientY: 0 },
+          { clientX: gap, clientY: 0 },
+        ],
+        { length: 2 },
+      );
+    const event = (gap: number) => {
+      const e = { touches: touches(gap), prevented: false, preventDefault: () => (e.prevented = true) };
+      return e;
+    };
+    const pinch = () => {
+      on.touchstart(event(100));
+      const move = event(200);
+      on.touchmove(move);
+      on.touchend({});
+      const wheel = { ctrlKey: true, deltaY: -60, prevented: false, preventDefault: () => (wheel.prevented = true) };
+      on.wheel(wheel);
+      return { moved: move.prevented, wheeled: wheel.prevented };
+    };
+    return { pinch, sized };
+  };
+
+  it('sets the size from a pinch or Ctrl and the wheel', () => {
+    const { pinch, sized } = setup(true);
+    expect(pinch()).toEqual({ moved: true, wheeled: true });
+    expect(sized).toEqual([200, 1]);
+  });
+
+  it('leaves both to the browser when the piece has no size to set', () => {
+    const { pinch, sized } = setup(false);
+    expect(pinch()).toEqual({ moved: false, wheeled: false });
+    expect(sized).toEqual([]);
   });
 });

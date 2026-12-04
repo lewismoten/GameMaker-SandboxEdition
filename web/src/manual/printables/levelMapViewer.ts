@@ -171,6 +171,8 @@ export function levelViewer(id: string, opts: Loaded, o: ReaderOptions): Reader 
       });
       stage.replaceChildren(legend(all.some((l) => !!l.course)), column.el);
       column.resize();
+      // opened straight into Scroll, the viewer is not on the page yet (no width to fit): fit again once it is
+      requestAnimationFrame(refit);
     }
     column.scrollTo(i);
     mark(i);
