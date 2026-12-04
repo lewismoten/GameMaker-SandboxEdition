@@ -191,6 +191,7 @@ Making the files:
 - `starter/stuck.ts` — the bot’s blocked-movement rule, including an optional check for jitter without progress.
 - `starter/stuck.test.ts` — checks unchanged-position and jitter detection, resets and movement toward either goal.
 - `starter/text.ts` — wraps text pages to 30 columns and 16 lines, preserving lines marked with `|`.
+- `starter/throwHero.ts` — `buildThrower`, the kit hero with Enter throwing a monster mid-swing (THROW IT, THE GIANT, WHO WINS?).
 - `starter/titleSamples.ts` — renders one sample title per group look: `npx vite-node ../games/kit/starter/titleSamples.ts <outDir>`.
 - `starter/titleStyles.ts` — each Starter group’s title sky, lettering colors and frame.
 - `starter/topHero.ts` — four top-down facings and two strides, with an arrow/WASD character and no gravity.

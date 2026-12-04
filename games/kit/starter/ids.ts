@@ -36,10 +36,12 @@ export const KEY = {
   a: 0x1e61,
   s: 0x1f73,
   d: 0x2064,
+  /** Enter: scan code 28, ASCII 13. */
+  enter: 0x1c0d,
 } as const;
 
 /** PC scan codes the bot and the demo press. */
-export const SCAN = { up: 72, down: 80, left: 75, right: 77, space: 57, q: 16, e: 18 } as const;
+export const SCAN = { up: 72, down: 80, left: 75, right: 77, space: 57, q: 16, e: 18, enter: 28 } as const;
 
 /** Monster numbers in a Starter's .MON file. */
 export const MON = {
