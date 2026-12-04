@@ -10,6 +10,23 @@ export const GROUP = 'DiGiTAL DUNE';
 export const bakName = (exe: string): string => exe.replace(/\.EXE$/i, '.BAK').toUpperCase();
 export const VERSION = '1.0';
 const RELEASED = '09/04/94';
+/** GMCRACK /?: the switches, then what it is (the .NFO says the same at more length). */
+export const GMCRACK_HELP: string[] = [
+  `GMCRACK v${VERSION}  (c) 1994 ${GROUP}`,
+  '',
+  '  GMCRACK            the menu: register, unregister, KEYGEN, crack, RESERIAL',
+  '  GMCRACK /K name    prints the registration key for a name',
+  '  GMCRACK /R name    the same for a made-up serial of some other copy',
+  '  GMCRACK /S         RESERIAL: stamps a random serial into PLAYGAME.EXE',
+  '  GMCRACK /S number  stamps that serial in (a counter x 1029, plus 4)',
+  '  GMCRACK /S F       puts the factory serial back',
+  '  GMCRACK /?         this help',
+  '',
+  "  A toy for this desk's pretend PC, for testing Game-Maker registered and",
+  '  unregistered. It changes files on this PC only, and works only on',
+  "  Game-Maker and this desk's own shareware. GM REGISTER is the honest way.",
+];
+
 /** Who the scroller and the .NFO greet. */
 export const GREETS = ['PIXEL WIZARD', 'THE BLOCKSMITH', 'SCROLLMASTER', 'MONSTER MASH', 'SAND CASTLE'];
 

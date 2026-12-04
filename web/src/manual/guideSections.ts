@@ -486,9 +486,9 @@ export const GUIDE_SECTIONS: [id: string, title: string, html: string][] = [
     their authors’ own, and really are from the 1990s, which is why they are play-only here.</p>
     <h3>The desk’s hacking tools</h3>
     <p>The desk’s PC has 1990s-style tools for cracking, hacking and editing (GMCRACK and its
-    KEYGEN, SAVEHACK, HEXEDIT and more). They are mainly for debugging: switching a game between
-    shareware and registered to test both, editing and backing up saved games, and looking inside
-    Game-Maker’s files. They act only on the pretend PC and this site’s own data. Nothing here
+    KEYGEN, SAVEHACK, HEXEDIT, FLAGS and more). They are mainly for debugging: switching a game between
+    shareware and registered to test both, editing and backing up saved games, looking inside
+    Game-Maker’s files, and setting or resetting what the desk remembers (badges, eggs, trophies). They act only on the pretend PC and this site’s own data. Nothing here
     cracks or generates keys for any real product: GMCRACK’s key is worked out the way
     Game-Maker’s own code, now MIT licensed, checks it, and the “warez” are this project’s own
     free files. They are here to show what that era felt like, not to encourage software piracy.
