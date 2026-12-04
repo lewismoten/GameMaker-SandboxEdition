@@ -418,6 +418,7 @@
     ],
     "src/export/exportDos.test.ts": [
       "exportDos and the DOS player builds reproducibly from supplied runtime bytes without network requests",
+      "exportDos and the DOS player writes its read-me fresh when its own earlier download is imported and exported again",
       "exportDos with renamed extensions changes nothing when every kind keeps its own extension",
       "exportDos with renamed extensions renames the files, the names inside them and the player, as Acord did",
       "exportDos with renamed extensions comes back as the same files and choices through the import"
