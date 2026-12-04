@@ -482,6 +482,7 @@ it('says when one game picked twice, byte for byte, was imported once', async ()
     expect(save).toHaveBeenCalledOnce();
     expect(nav.openProject).toHaveBeenCalledOnce();
     expect(toast).toHaveBeenCalledWith('A second copy in goat-copy.zip was the same game, so only one was imported.');
+    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/^Opened .* \(1 file\)\. It is listed under Imported\.$/));
   } finally {
     save.mockRestore();
   }
