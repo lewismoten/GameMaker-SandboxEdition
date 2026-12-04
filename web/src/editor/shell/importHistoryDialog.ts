@@ -13,8 +13,14 @@ export async function showImportHistory(): Promise<void> {
     // A restore this browser would not save keeps `cleared`, so Undo clear can be tried again.
     let restoreFailed = false;
     // A clear this browser would not save leaves the list as it was, with no Undo to offer.
-    const failure = h('p', { role: 'status' }, 'Could not clear the list: this browser would not save the change.');
+    const failure = h('p', null, 'Could not clear the list: this browser would not save the change.');
     failure.hidden = true;
+    // One live region that is in the dialog from the start, set after each press: a status inserted
+    // already holding its text is often not read out, and Undo clear had nothing to read at all.
+    const announce = h('p', { role: 'status', class: 'sr-only' });
+    const say = (text: string) => {
+      announce.textContent = text;
+    };
     const draw = () => {
       const now = importHistory();
       body.replaceChildren(
@@ -38,7 +44,7 @@ export async function showImportHistory(): Promise<void> {
           : [
               h(
                 'p',
-                { role: 'status' },
+                null,
                 restoreFailed
                   ? 'Could not bring the list back: this browser would not save it. Undo clear can be tried again until you close this.'
                   : cleared
@@ -58,14 +64,22 @@ export async function showImportHistory(): Promise<void> {
         onclick: () => {
           if (cleared) {
             restoreFailed = !restoreImportHistory(cleared);
-            if (restoreFailed) return draw();
+            if (restoreFailed) {
+              say('Could not bring the list back: this browser would not save it.');
+              return draw();
+            }
+            say('The list is back.');
             cleared = undefined;
             clear.className = 'danger';
             clear.textContent = 'Clear history';
           } else {
             cleared = clearImportHistory();
             failure.hidden = !!cleared;
-            if (!cleared) return;
+            if (!cleared) {
+              say(failure.textContent ?? '');
+              return;
+            }
+            say('Cleared. Undo clear brings the list back until you close this.');
             clear.className = '';
             clear.textContent = 'Undo clear';
           }
@@ -78,6 +92,7 @@ export async function showImportHistory(): Promise<void> {
       h('p', null, 'The last 20 imports, kept in this browser. Clearing this list does not remove any game.'),
       body,
       failure,
+      announce,
       h('div', { class: 'buttons' }, clear, h('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => close(undefined) }, 'Close')),
     ];
   });

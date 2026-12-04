@@ -14,11 +14,13 @@
 }
 /* narrow windows (as the music editor does at 760): the folded side list is a full-width bar under the board, not a sliver */
 @media (max-width: 760px) {
+  /* open or folded, the side panel sits under the board, not squeezed beside it */
+  .grator,
   .grator.side-collapsed {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 8px;
   }
-  .grator.side-collapsed .grator-resize {
+  .grator .grator-resize {
     display: none;
   }
   .grator.side-collapsed .grator-side {
@@ -247,6 +249,208 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+/* The side panel's Screens and Music lists, the scene form's song field and links table. These rules were lost
+   in a 2026-11-01 rewrite of this file while sideLists.ts and sceneForm.ts kept using them, so the
+   screens drew at full size and spilled past the panel. */
+.grator-screens {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.grator-screen {
+  margin: 0;
+}
+.grator-screen-pic {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 2px solid #2b3bb0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 16 / 10;
+  cursor: pointer;
+}
+.grator-screen-pic:hover {
+  border-color: var(--title-text);
+}
+.grator-screen-pic canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.grator-noshot {
+  color: var(--muted);
+  font:
+    11px ui-monospace,
+    Menlo,
+    monospace;
+}
+.grator-screen figcaption {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  line-height: 1.25;
+  margin-top: 2px;
+  min-width: 0;
+}
+.grator-screen figcaption b,
+.grator-screen figcaption span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.grator-screen figcaption span {
+  color: var(--muted);
+  font-family: ui-monospace, Menlo, monospace;
+  white-space: nowrap;
+}
+.grator-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  box-sizing: border-box;
+  padding: 0 3px;
+  line-height: 1.2;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  text-decoration: none;
+}
+.grator-missing {
+  color: var(--danger);
+}
+.grator-songs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.grator-songs li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  font-size: 12px;
+}
+.grator-songs li .meta {
+  grid-column: 2;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 11px;
+}
+.grator-songs .linklike {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.grator-songs .linklike:hover {
+  text-decoration: underline;
+}
+.grator-songs li > .grator-play {
+  grid-row: span 2;
+}
+.grator-play {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  line-height: 1;
+}
+button.grator-play.playing {
+  background: var(--title-text);
+  color: #000;
+  border-color: #000;
+  box-shadow: 0 0 8px var(--title-text);
+}
+.grator-song-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.grator-song-field > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+/* the scene's links table scrolls on its own in a narrow side panel, not the whole Scene tab */
+.grator-links {
+  overflow-x: auto;
+}
+
+/* wide windows: the selected scene's panel is the side panel's Scene tab */
+@media (min-width: 1000px) {
+  .grator {
+    --grator-side-w: clamp(320px, 27vw, 440px);
+  }
+}
+.grator-side-scene {
+  container-type: inline-size;
+  padding: 0;
+}
+.grator-side-scene .grator-panel {
+  gap: 0;
+}
+.grator-side-scene .grator-panel > .panel {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 10px 12px 12px;
+}
+.grator-side-scene .grator-panel > .panel + .panel {
+  border-top: 1px solid var(--border);
+}
+.grator-side-scene .grator-panel h2 {
+  font-size: 15px;
+}
+.grator-side-scene .grid-fields {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;
+}
+/* field labels don't wrap elsewhere, but a long one ("Description (… up to 19 letters in DOS)")
+   ran past this narrow panel's edge */
+.grator-side-scene .field > span {
+  white-space: normal;
+}
+/* a narrow panel shows each link as a small block instead of a wide table row */
+@container (max-width: 520px) {
+  .grator-links table,
+  .grator-links tbody,
+  .grator-links td {
+    display: block;
+  }
+  .grator-links thead {
+    display: none;
+  }
+  .grator-links tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+    row-gap: 4px;
+    align-items: end;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .grator-links td {
+    padding: 0;
+    border: 0;
+  }
+  .grator-links td:first-child {
+    grid-row: span 3;
+    align-self: start;
+    font-weight: bold;
+  }
+  .grator-links td:empty {
+    display: none;
+  }
 }
 
 /* Touch: the board's buttons, fields, menus and the side lists are 44 px. */

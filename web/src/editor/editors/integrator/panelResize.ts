@@ -13,9 +13,12 @@ interface PanelResizeContext {
 export function panelResize({ grator, side, store, renderSide, fit, draw }: PanelResizeContext) {
   /** The side panel folds away so the board gets the whole width (remembered; folded by default on phones). */
   const setCollapsed = (on: boolean, remember = true) => {
+    const hadFocus = side.contains(document.activeElement);
     grator.classList.toggle('side-collapsed', on);
     if (remember) store.set('gm-grator-side-collapsed', on ? '1' : '0');
     renderSide();
+    // the pressed button was drawn away: keep the keyboard on what took its place, not the page
+    if (hadFocus) side.querySelector<HTMLElement>(on ? '.grator-side-open' : '.grator-tab[aria-selected="true"]')?.focus();
     requestAnimationFrame(fit);
   };
   const savedCollapsed = store.get('gm-grator-side-collapsed');
