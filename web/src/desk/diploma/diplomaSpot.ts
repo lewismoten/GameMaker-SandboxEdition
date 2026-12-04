@@ -1,14 +1,15 @@
 // The framed certificate above the desk's wall phone: nothing at all until a graduation game is played to its
 // ending (its id in the achievements' finished set, the same record the web player, play.html, the desk's PC
 // and the DOS page fill), then a frame for the highest level earned (frameLevel.ts). It follows new honors
-// while the desk is open (ACHIEVEMENTS_CHANGED, from this tab or another) and on coming back to the window.
+// while the desk is open (ACHIEVEMENTS_CHANGED, from this tab or another), when a grade changes (GRADES_CHANGED:
+// the diploma's tier follows the grades) and on coming back to the window.
 // Pressing it opens the Honors tab of the Starters' transcript dialog.
 import './diploma.css';
 import { h } from '../../editor/core/ui';
 import { cover, pressable } from '../props/propKit';
 import { loadFinished } from '../../editor/shell/homeDone';
 import { ACHIEVEMENTS_CHANGED } from '../../achievements/store';
-import { loadGrades } from '../../achievements/courseGrades';
+import { GRADES_CHANGED, loadGrades } from '../../achievements/courseGrades';
 import { frameLook } from './frameLevel';
 import { diplomaSvg } from './diplomaArt';
 
@@ -38,11 +39,13 @@ export function diplomaFrame(place: (el: HTMLElement) => void): () => void {
   );
   const changed = () => void refresh();
   window.addEventListener(ACHIEVEMENTS_CHANGED, changed);
+  window.addEventListener(GRADES_CHANGED, changed); // a better grade (or FLAGS SET GRADES) can raise an earned diploma's tier
   window.addEventListener('focus', changed);
   void refresh();
   return () => {
     unpress();
     window.removeEventListener(ACHIEVEMENTS_CHANGED, changed);
+    window.removeEventListener(GRADES_CHANGED, changed);
     window.removeEventListener('focus', changed);
     frame.remove();
   };

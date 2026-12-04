@@ -8,8 +8,8 @@ import { gradeOfRun, parseGrades, recordRun, type Grades, type Run } from '../pr
 import { courseNumber } from '../project/ceremonies';
 
 export const GRADES_KEY = 'gm-course-grades';
-/** Fired on window when a grade changes (the transcript and Done marks listen). */
-const GRADES_CHANGED = 'course-grades-changed';
+/** Fired on window when a grade changes (the desk's diploma frame listens; a diploma's tier follows the grades). */
+export const GRADES_CHANGED = 'course-grades-changed';
 
 /** The saved grades (none when nothing is kept or storage is off). */
 export function loadGrades(): Grades {
