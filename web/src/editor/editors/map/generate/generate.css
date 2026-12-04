@@ -138,3 +138,12 @@
 .gen-diff[hidden] {
   display: none;
 }
+
+/* a touch screen: "Four more", Use, Cancel and the "Needs…" summary sit outside the dialog's .buttons row, so they get its 44 px here */
+@media (hover: none) and (pointer: coarse) {
+  .gen-row > button,
+  .gen-dialog .toolbar > button,
+  .mt-needs summary {
+    min-height: 44px;
+  }
+}

@@ -61,7 +61,13 @@ function soundSwitches(current: DriveSwitches): { el: HTMLElement; value(): Driv
       'table',
       null,
       h('thead', null, h('tr', null, h('td'), ...SOUND_KINDS.map((k) => h('th', { scope: 'col' }, k.name)))),
-      h('tbody', null, ...DRIVES.map((d, i) => h('tr', null, h('th', { scope: 'row' }, d.name), ...cells[i].map((c) => h('td', null, c))))),
+      h(
+        'tbody',
+        null,
+        ...DRIVES.map((d, i) =>
+          h('tr', null, h('th', { scope: 'row' }, d.name), ...cells[i].map((c) => h('td', null, h('label', { class: 'machine-cell' }, c)))),
+        ),
+      ),
     ),
     h('p', { class: 'machine-note' }, 'Disk and tray clicks follow All drive sounds. Sound effects off silences them all.'),
   );

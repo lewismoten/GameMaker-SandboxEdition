@@ -80,3 +80,10 @@
   min-width: 32px;
   min-height: 32px;
 }
+
+/* a touch screen: the Keys dialog, Undo and Redo buttons are 44 px, as the other Overview tabs' controls are */
+@media (hover: none) and (pointer: coarse) {
+  .ovc-head .row > button {
+    min-height: 44px;
+  }
+}
