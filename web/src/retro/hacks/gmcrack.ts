@@ -21,7 +21,7 @@ import { pcExtras } from './pcExtras';
 import { FACTORY_SERIAL, NAME_MAX, checkRegistration, regFile, registrationNumber } from '../gmReg/registration';
 import { BAD_SERIAL, parseSerial, patchLine, randomSerial, regAfter, reserialCli } from './gmcrackSerial';
 import { QUESTIONS } from '../gmReg/copyCheck';
-import { GMCRACK_NFO, GREETINGS, GROUP, VERSION, bakName } from './gmcrackText';
+import { GMCRACK_HELP, GMCRACK_NFO, GREETINGS, GROUP, VERSION, bakName } from './gmcrackText';
 
 /** The keygen's name field: CHK.C's fgets keeps 28 letters of a 29-letter name, so 28 is the most that works. */
 const KEYGEN_MAX = NAME_MAX - 1;
@@ -395,16 +395,7 @@ async function answerTable(h: RetroHost): Promise<void> {
 }
 
 function usage(h: RetroHost): void {
-  const p = (t: string) => h.screen.print(`${toCp437(t)}\n`);
-  p(`GMCRACK v${VERSION}  (c) 1994 ${GROUP}`);
-  p('');
-  p('  GMCRACK            the menu: register, unregister, KEYGEN, crack, RESERIAL');
-  p('  GMCRACK /K name    prints the registration key for a name');
-  p('  GMCRACK /R name    the same for a made-up serial of some other copy');
-  p('  GMCRACK /S         RESERIAL: stamps a random serial into PLAYGAME.EXE');
-  p('  GMCRACK /S number  stamps that serial in (a counter x 1029, plus 4)');
-  p('  GMCRACK /S F       puts the factory serial back');
-  p('  GMCRACK /?         this help');
+  for (const t of GMCRACK_HELP) h.screen.print(`${toCp437(t)}\n`);
 }
 
 /** GMCRACK.EXE [/K name] [/R name] [/S [serial | F]] [/?] */

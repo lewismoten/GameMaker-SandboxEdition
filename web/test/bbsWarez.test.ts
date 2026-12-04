@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { DIZ_LINES, DIZ_WIDTH } from '../src/retro/bbs/fileId';
 import { ACCESS_CODE, WAREZ, accessOk, fileSize, pointsFor, zipsOf } from '../src/retro/bbs/warezList';
 import { GM30_NFO, GM30_REG_NAME, GM30_REG_NUMBER, GM30_SERIAL } from '../src/retro/hacks/gm30Text';
-import { GMCRACK_NFO } from '../src/retro/hacks/gmcrackText';
+import { GMCRACK_HELP, GMCRACK_NFO } from '../src/retro/hacks/gmcrackText';
 import { PLAYHACK_NFO } from '../src/retro/hacks/playHackText';
 import { isGmDir, registrationLines } from '../src/retro/hacks/gm30Install';
 import { checkRegistration, defaultReg, regFile, registrationNumber, FACTORY_SERIAL as SERIAL, validSerial } from '../src/retro/gmReg/registration';
@@ -34,6 +34,13 @@ describe('the Warez area', () => {
       const box = nfo.filter((l) => /[║╔╚]/.test(l));
       expect(new Set(box.map((l) => l.length)).size).toBe(1);
     }
+  });
+
+  it("says in GMCRACK /? that it is a toy for this desk's pretend PC only", () => {
+    for (const l of GMCRACK_HELP) expect(l.length, l).toBeLessThanOrEqual(79);
+    const words = GMCRACK_HELP.join(' ');
+    expect(words).toContain("this desk's pretend PC");
+    expect(words).toContain('this PC only');
   });
 
   it('costs a file point a ZIP: GM30 comes in four', () => {
