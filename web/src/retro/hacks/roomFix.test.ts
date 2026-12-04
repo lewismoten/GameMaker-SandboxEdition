@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseRoomFix } from './roomFix';
 import { ITEMS, KEYS } from './roomFixItems';
+import * as safeStore from '../../fortKnox/store';
 
 describe('ROOMFIX command line', () => {
   it('lists with no words, helps with /?', () => {
@@ -49,6 +50,19 @@ describe('what ROOMFIX resets', () => {
     expect(localStorage.getItem(KEYS.mug.key)).toBeNull();
     expect(localStorage.getItem(KEYS.pad.key)).toBeNull();
     expect(localStorage.getItem('gm-other')).toBe('keep');
+  });
+  it('locks an opened safe and keeps its coins and treats, unless FULL', async () => {
+    let rec: safeStore.SafeRecord = { opened: true, spent: 40, treats: { bone: 2 } };
+    vi.spyOn(safeStore, 'loadSafe').mockImplementation(async () => structuredClone(rec));
+    vi.spyOn(safeStore, 'saveSafe').mockImplementation(async (next) => void (rec = structuredClone(next)));
+    const safe = ITEMS.find((i) => i.id === 'SAFE')!;
+    expect(await safe.show()).toBe('has been opened; 40 coins spent, 2 treats bought');
+    await safe.reset(false);
+    expect(rec).toEqual({ opened: false, spent: 40, treats: { bone: 2 } });
+    expect(await safe.show()).toBe('never opened; 40 coins spent, 2 treats bought');
+    await safe.reset(true);
+    expect(rec).toEqual(safeStore.emptySafe());
+    vi.restoreAllMocks();
   });
   it('puts the lights back to the clock', async () => {
     sessionStorage.setItem(KEYS.overhead.key, 'on');

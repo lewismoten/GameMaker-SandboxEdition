@@ -13,6 +13,10 @@ import { statusOf as eggStatus } from '../../eggs/eggState';
 import { huntComplete, statusOf as heartStatus } from '../../tinHearts/tinHearts';
 import { TIER_NAMES, readTrophyOverrides, shownTier, tierOf } from '../../scoreTrophies/tiers';
 import * as achievementStore from '../../achievements/store';
+import * as goals from '../../achievements/goals';
+import { ACHIEVEMENTS } from '../../achievements/catalog';
+import * as files from '../../project/files';
+import * as secretGames from '../../project/secretGames';
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -276,5 +280,68 @@ describe('FLAGS desk state (grades, courier, buddy, chicken, tour)', () => {
     for (const k of ['gm-course-grades', 'gm-courier', 'gm-desk-buddy', 'gm-chicken', 'gm-tour-seen']) expect(BACKUP_KEYS).toContain(k);
     for (const id of ['GRADES', 'COURIER', 'BUDDY', 'CHICKEN', 'TOUR']) expect(item(id).reset, id).toBeDefined();
     expect(item('SPECIALS').elsewhere).toContain('SPECIALS.EXE');
+  });
+});
+
+describe('FLAGS one step at a time (a single badge, part of a group, one bonus game, the mail halfway)', () => {
+  const record = { unlocked: {} as Record<string, number>, progress: {} as Record<string, { n: number; of: number }>, sets: {} as Record<string, string[]> };
+  beforeEach(() => {
+    record.unlocked = {};
+    record.progress = {};
+    record.sets = {};
+    vi.stubGlobal('localStorage', memory());
+    vi.stubGlobal('window', { dispatchEvent: () => true });
+    vi.spyOn(achievementStore, 'loadAchievements').mockImplementation(async () => structuredClone(record));
+    vi.spyOn(achievementStore, 'replaceAchievements').mockImplementation(async (next) => void Object.assign(record, structuredClone(next)));
+    vi.spyOn(goals, 'refreshGoals').mockResolvedValue();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('SET ACH earns one badge and CLEAR ACH takes back one partly done, leaving the others', async () => {
+    const [a, b] = ACHIEVEMENTS;
+    record.progress[b.id] = { n: 1, of: 3 };
+    expect(await item('ACH').set!([a.id])).toContain(`${a.id} earned`);
+    expect(await item('ACH').show()).toMatch(new RegExp(`^1 of ${ACHIEVEMENTS.length} earned`));
+    expect(record.progress[b.id]).toEqual({ n: 1, of: 3 });
+    expect(await item('ACH').clear!([b.id])).toContain('taken back');
+    expect(record.progress[b.id]).toBeUndefined();
+    expect(record.unlocked[a.id]).toBeTypeOf('number');
+    await expect(item('ACH').clear!([b.id])).rejects.toBeInstanceOf(FlagError);
+    await expect(item('ACH').set!(['no-such-badge'])).rejects.toBeInstanceOf(FlagError);
+  });
+
+  it('PLAYED counts the first n of a group, then n finished with DONE, and leaves other groups alone', async () => {
+    const starter = (id: string) => ({ id, title: id, kind: 'gameware', path: `${id}/`, gam: 'A.GAM', original: {}, series: 'starter' });
+    vi.spyOn(files, 'loadGameList').mockResolvedValue([starter('s1'), starter('s2'), starter('s3')] as never);
+    record.sets.played = ['other'];
+    for (let n = 0; n <= 3; n++) {
+      await item('PLAYED').set!(['STARTERS', String(n)]);
+      expect(record.sets.played.filter((id) => id !== 'other')).toEqual(['s1', 's2', 's3'].slice(0, n));
+      expect(record.sets.played).toContain('other');
+      expect(await item('PLAYED').show()).toContain(`STARTERS ${n}/3 played, 0 finished`);
+    }
+    await item('PLAYED').set!(['STARTERS', '2', 'DONE']);
+    expect(await item('PLAYED').show()).toContain('STARTERS 2/3 played, 2 finished');
+    await item('PLAYED').reset!();
+    expect(await item('PLAYED').show()).toContain('STARTERS 0/3 played, 0 finished');
+    expect(record.sets.played).toEqual(['other']);
+  });
+
+  it('BONUS tells one opened bonus game from the other still hidden', async () => {
+    const reveal = vi.spyOn(secretGames, 'secretsRevealed');
+    reveal.mockResolvedValue(1);
+    expect(await item('BONUS').show()).toBe('1: revealed; 2: hidden');
+    reveal.mockResolvedValue(2);
+    expect(await item('BONUS').show()).toBe('1: hidden; 2: revealed');
+    reveal.mockResolvedValue(0);
+    expect(await item('BONUS').show()).toBeUndefined();
+  });
+
+  it('MAIL shows an envelope delivered before its reply is saved', async () => {
+    expect(await item('MAIL').show()).toBe('no card sent');
+    localStorage.setItem('gm-reg-mail', '{}');
+    expect(await item('MAIL').show()).toBe('no reply; envelope delivered');
+    localStorage.setItem('gm-reg-reply', '{}');
+    expect(await item('MAIL').show()).toBe('reply saved; envelope delivered');
   });
 });
