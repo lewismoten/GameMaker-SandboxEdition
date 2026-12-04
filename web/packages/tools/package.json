@@ -171,6 +171,11 @@
       "gamemaker-source": "./src/image/*.ts",
       "import": "./dist/image/*.js"
     },
+    "./audio-wav": {
+      "types": "./dist/types/audioWav.d.ts",
+      "gamemaker-source": "./src/audioWav.ts",
+      "import": "./dist/audio-wav.js"
+    },
     "./audio-files": {
       "types": "./dist/types/audioFiles.d.ts",
       "browser": null,

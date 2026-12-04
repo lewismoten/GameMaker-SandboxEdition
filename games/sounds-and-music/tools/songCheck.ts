@@ -9,40 +9,12 @@ import { join } from 'node:path';
 import { CmfPlayer, TICK_RATE } from '@lewismoten/gamemaker-sandbox-engine/audio/cmfPlayer';
 import { Opl2 } from '@lewismoten/gamemaker-sandbox-engine/audio/opl';
 import { parseCmf } from '@lewismoten/gamemaker-sandbox-engine/formats/cmf';
+import { encodeWav, toPcm16 } from '@lewismoten/gamemaker-sandbox-tools/audio-wav';
 import { meadow, waltz } from '../src/song';
 
 const RATE = 22050;
 const out = process.argv[2] ?? join(tmpdir(), 'sounds-and-music-audio');
 mkdirSync(out, { recursive: true });
-
-/** The song as 16-bit mono WAV bytes. */
-function wav(x: Float32Array): Uint8Array {
-  const b = new Uint8Array(44 + x.length * 2);
-  const dv = new DataView(b.buffer);
-  b.set(
-    [...'RIFF'].map((c) => c.charCodeAt(0)),
-    0,
-  );
-  dv.setUint32(4, 36 + x.length * 2, true);
-  b.set(
-    [...'WAVEfmt '].map((c) => c.charCodeAt(0)),
-    8,
-  );
-  dv.setUint32(16, 16, true);
-  dv.setUint16(20, 1, true);
-  dv.setUint16(22, 1, true);
-  dv.setUint32(24, RATE, true);
-  dv.setUint32(28, RATE * 2, true);
-  dv.setUint16(32, 2, true);
-  dv.setUint16(34, 16, true);
-  b.set(
-    [...'data'].map((c) => c.charCodeAt(0)),
-    36,
-  );
-  dv.setUint32(40, x.length * 2, true);
-  x.forEach((v, i) => dv.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.round(v * 32767))), true));
-  return b;
-}
 
 let failed = false;
 for (const [name, bytes, seconds] of [
@@ -79,7 +51,7 @@ for (const [name, bytes, seconds] of [
   if (rms < 0.005) problems.push(`silent (rms ${rms.toFixed(4)})`);
   if (peak >= 1) problems.push('clips');
   if (Math.abs(lasts - seconds) > seconds * 0.06 + 0.5) problems.push(`sounds for ${lasts.toFixed(1)} s, expected about ${seconds.toFixed(1)}`);
-  writeFileSync(join(out, `${name}.wav`), wav(samples));
+  writeFileSync(join(out, `${name}.wav`), encodeWav(toPcm16(samples), RATE));
   console.log(
     `${name.padEnd(7)} ${bytes.length} bytes  ${lasts.toFixed(1)} s  rms ${rms.toFixed(3)}  peak ${peak.toFixed(2)}${problems.length ? '  PROBLEMS: ' + problems.join('; ') : '  ok'}`,
   );

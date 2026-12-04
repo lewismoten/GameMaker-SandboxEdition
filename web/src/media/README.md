@@ -6,7 +6,7 @@ Demo playback (`.REC`, `demo.ts`), previews (`demoPreview.ts`, which demo
 `demoKind.ts`, the recording one plays `demoSource.ts`), demos added for CD games (`extraDemos.ts`, `addedDemo.ts`), the attract mode
 (`attractDemo.ts`), the demos' sound choice (`demoAudio.ts`, applied to the game's audio engine by `demoAudioEngine.ts`) and which player may play
 (`mediaFocus.ts`); saving the screen as video (MP4 or WebM: `video.ts`, `frames.ts`, `mp4Mux.ts`),
-animated GIF (`gifEncode.ts`) or WAV (`wav.ts`). How they fit together is below.
+animated GIF (`gifEncode.ts`) or WAV (the tools package's `audio-wav`). How they fit together is below.
 
 ## How the media fit together
 
@@ -18,7 +18,7 @@ renders it to MP4 with its own `exportVideo.ts` and `mp4av.ts`.
 with MediaRecorder (with the game's sound from `audioTap.ts`). Frame-by-frame MP4 needs an
 available H.264 WebCodecs encoder; `frames.ts` falls back to real-time recording when there is
 none. The live recorder tries MP4 first, then WebM, and cannot record if neither is supported.
-`gifEncode.ts` writes animated GIFs and `wav.ts` sounds.
+`gifEncode.ts` writes animated GIFs; sounds are saved as WAV with `encodeWav` from the tools package (`audio-wav`).
 The desk's capture card (`desk/pc/capture.ts`) takes screenshots and
 recordings of the PC's screen with `screenCapture.ts` and the live recorder; every download is
 saved with `editor/core/ui.ts` `download`.

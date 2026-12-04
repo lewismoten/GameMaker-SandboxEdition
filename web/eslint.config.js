@@ -19,6 +19,9 @@ export default defineConfig(
       globals: { ...globals.browser, ...globals.node },
       parserOptions: {
         projectService: {
+          // packages/tools' test files sit outside any tsconfig project (its tsconfig excludes
+          // *.test.ts); the default limit is 8 matched files, and this package now has 9.
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 16,
           allowDefaultProject: [
             'eslint.config.js',
             'test/*.mjs',
@@ -31,6 +34,7 @@ export default defineConfig(
             'packages/tools/src/kit/flashMeter.test.ts',
             'packages/tools/src/kit/peResources.test.ts',
             'packages/tools/src/kit/png.test.ts',
+            'packages/tools/src/audioWav.test.ts',
           ],
         },
         tsconfigRootDir: import.meta.dirname,

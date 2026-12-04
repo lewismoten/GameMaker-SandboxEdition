@@ -13,7 +13,7 @@ import { decodeVoc, isVoc } from '@lewismoten/gamemaker-sandbox-engine/formats/v
 import { encodeAnimatedGif, type AnimatedFrame } from '@lewismoten/gamemaker-sandbox-tools/image/animatedGif';
 import { escapeHtml } from '../seo/site';
 import type { AboutGame } from '../project/aboutGame';
-import { encodeWav, toPcm8 } from '../media/wav';
+import { encodeWav, toPcm8 } from '@lewismoten/gamemaker-sandbox-tools/audio-wav';
 import { toBase64 } from './singlePage';
 import { bytesFromText, textFromBytes } from './insideText';
 
