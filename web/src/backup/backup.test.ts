@@ -308,6 +308,7 @@ describe('what an import touches', () => {
     expect(changes.find((c) => c.id === 'projects')?.lines).toEqual([
       'Adds 1 game: “From The File”',
       'Removes 1 game: “My Game”. It doesn’t go to Recently deleted',
+      'Removes 1 CD game walkthrough',
     ]);
   });
 
@@ -333,6 +334,11 @@ describe('what an import touches', () => {
     expect([merged['gm-walk-kept-cd:donut'], merged['gm-walk-kept-cd:peach']]).toEqual(['{"sig":"mine","sections":{}}', '{"sig":"mine","sections":{}}']);
     const replaced = (await planImport(here, b, { sections: { projects: 'replace' }, projects: {} })).next.local;
     expect([replaced['gm-walk-kept-cd:donut'], replaced['gm-walk-kept-cd:peach']]).toEqual(['{"sig":"a","sections":{}}', undefined]);
+    const lines = async (mode: 'merge' | 'replace', at = here) =>
+      (await planImport(at, b, { sections: { projects: mode }, projects: {} })).changes.find((c) => c.id === 'projects')?.lines;
+    expect(await lines('merge')).toEqual([]);
+    expect(await lines('replace')).toEqual(['Changes 1 CD game walkthrough', 'Removes 1 CD game walkthrough']);
+    expect(await lines('merge', emptyWorld())).toEqual(['Adds 1 CD game walkthrough']);
     expect((await planImport(emptyWorld(), b, { sections: { projects: 'merge' }, projects: {} })).next.local['gm-walk-kept-cd:donut']).toBe(
       w.local['gm-walk-kept-cd:donut'],
     );

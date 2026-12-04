@@ -7,7 +7,7 @@
 import { same } from '../codec';
 import { PROJECT_HIDDEN_PREFIX, PROJECT_MAPS, WALK_KEPT_PREFIX } from '../inventory';
 import type { World } from '../world';
-import { isRecord, json, need, plural, stringMap, type MergeContext, type Section } from './types';
+import { describeKeys, isRecord, json, need, plural, stringMap, type MergeContext, type Section } from './types';
 
 interface ProjectRow {
   id: string;
@@ -156,6 +156,8 @@ export const projects: Section<ProjectsPayload> = {
     if (added.length) out.push(`Adds ${named(added, next.projects)}`);
     if (changed.length) out.push(`Replaces ${named(changed, mine.projects)}`);
     if (removed.length) out.push(`Removes ${named(removed, mine.projects)}. ${removed.length === 1 ? 'It doesn’t' : 'They don’t'} go to Recently deleted`);
+    // CD games' kept walkthroughs, so a restore that only adds or (replacing) drops them doesn't read "No change"
+    out.push(...describeKeys(mine.kept, next.kept, ['CD game walkthrough', 'CD game walkthroughs']));
     return out;
   },
 };
