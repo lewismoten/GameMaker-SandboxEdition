@@ -44,7 +44,7 @@ describe('import history', () => {
   it('brings a cleared history back on Undo, after any import recorded since', () => {
     recordImport(rec(1));
     recordImport(rec(2, { failed: ['X.GAM: damaged'] }));
-    const was = clearImportHistory();
+    const was = clearImportHistory()!;
     expect(was.map((r) => r.at)).toEqual([2, 1]);
     recordImport(rec(3));
     expect(restoreImportHistory(was)).toBe(true);
@@ -54,7 +54,7 @@ describe('import history', () => {
 
   it('says so when this browser will not save a restored history', () => {
     recordImport(rec(1));
-    const was = clearImportHistory();
+    const was = clearImportHistory()!;
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: () => {
@@ -63,6 +63,18 @@ describe('import history', () => {
     });
     expect(restoreImportHistory(was)).toBe(false);
     expect(importHistory()).toEqual([]);
+  });
+
+  it('returns no Undo list when this browser will not save the clear', () => {
+    recordImport(rec(1));
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: () => {
+        throw new Error('full');
+      },
+    });
+    expect(clearImportHistory()).toBeUndefined();
+    expect(importHistory().map((r) => r.at)).toEqual([1]);
   });
 
   it('reads damaged storage as empty', () => {

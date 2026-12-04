@@ -58,10 +58,13 @@ export function recordImport(record: ImportRecord): void {
   changed();
 }
 
-/** Forgets the history and returns what it held, for an Undo. */
-export function clearImportHistory(): ImportRecord[] {
+/**
+ * Forgets the history and returns what it held, for an Undo. Undefined when this browser would not
+ * save the empty list, so the caller doesn't offer an Undo that would add every record a second time.
+ */
+export function clearImportHistory(): ImportRecord[] | undefined {
   const was = importHistory();
-  store.write([]);
+  if (!store.write([])) return undefined;
   changed();
   return was;
 }

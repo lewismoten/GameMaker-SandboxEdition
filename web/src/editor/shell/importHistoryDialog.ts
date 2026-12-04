@@ -12,6 +12,9 @@ export async function showImportHistory(): Promise<void> {
     let cleared: ImportRecord[] | undefined;
     // A restore this browser would not save keeps `cleared`, so Undo clear can be tried again.
     let restoreFailed = false;
+    // A clear this browser would not save leaves the list as it was, with no Undo to offer.
+    const failure = h('p', { role: 'status' }, 'Could not clear the list: this browser would not save the change.');
+    failure.hidden = true;
     const draw = () => {
       const now = importHistory();
       body.replaceChildren(
@@ -61,6 +64,8 @@ export async function showImportHistory(): Promise<void> {
             clear.textContent = 'Clear history';
           } else {
             cleared = clearImportHistory();
+            failure.hidden = !!cleared;
+            if (!cleared) return;
             clear.className = '';
             clear.textContent = 'Undo clear';
           }
@@ -72,6 +77,7 @@ export async function showImportHistory(): Promise<void> {
     return [
       h('p', null, 'The last 20 imports, kept in this browser. Clearing this list does not remove any game.'),
       body,
+      failure,
       h('div', { class: 'buttons' }, clear, h('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => close(undefined) }, 'Close')),
     ];
   });
