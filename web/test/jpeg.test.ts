@@ -65,4 +65,19 @@ describe('JPEG', () => {
     }
     expect(lastErr).toBe(0);
   });
+
+  it('fails plainly on a scan naming a component or Huffman table the file never defined', () => {
+    // Found by npm run fuzz:files (bit flips in the scan header threw TypeErrors from deep inside).
+    for (const name of ['GWINN.JPG', 'TEDDY.JPG']) {
+      const bytes = sample(name);
+      let sos = 2;
+      while (!(bytes[sos] === 0xff && bytes[sos + 1] === 0xda)) sos += 4 + ((bytes[sos + 2] << 8) | bytes[sos + 3]) - 2;
+      const badComponent = bytes.slice();
+      badComponent[sos + 5] = 0x77;
+      expect(() => decodePartialJpeg(badComponent), name).toThrow('Invalid JPEG scan');
+      const badTable = bytes.slice();
+      badTable[sos + 6] = 0x33;
+      expect(() => decodePartialJpeg(badTable), name).toThrow('missing Huffman table');
+    }
+  });
 });

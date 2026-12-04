@@ -216,18 +216,23 @@ export function decodePartialJpeg(data: Uint8Array): PartialJpeg | undefined {
       case 0xda: {
         if (end > data.length || !comps.length) break outer;
         const n = data[seg];
-        const scanComps: Component[] = [];
-        for (let i = 0; i < n; i++) {
-          const c = comps.find((c) => c.id === data[seg + 1 + i * 2])!;
-          c.dc = dcTables[data[seg + 2 + i * 2] >> 4];
-          c.ac = acTables[data[seg + 2 + i * 2] & 15];
-          scanComps.push(c);
-        }
         const o = seg + 1 + n * 2;
         const ss = data[o];
         const se = data[o + 1];
         const ah = data[o + 2] >> 4;
         const al = data[o + 2] & 15;
+        // A damaged scan header can name a component or Huffman table the file never defined.
+        const needDc = !progressive || (ss === 0 && ah === 0);
+        const needAc = !progressive || ss > 0;
+        const scanComps: Component[] = [];
+        for (let i = 0; i < n; i++) {
+          const c = comps.find((c) => c.id === data[seg + 1 + i * 2]);
+          if (!c) throw new Error('Invalid JPEG scan');
+          c.dc = dcTables[data[seg + 2 + i * 2] >> 4];
+          c.ac = acTables[data[seg + 2 + i * 2] & 15];
+          if ((needDc && !c.dc) || (needAc && !c.ac)) throw new Error('JPEG scan uses a missing Huffman table');
+          scanComps.push(c);
+        }
         const r = decodeScan(data, end, scanComps, { progressive, ss, se, ah, al, restart, mcusPerLine, mcusPerColumn });
         if (!r.done) break outer;
         scans++;

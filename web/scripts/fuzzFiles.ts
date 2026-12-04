@@ -65,7 +65,7 @@ const READERS: Record<string, [string[], Run]> = {
   decodeVoc: [['voc'], decodeVoc],
   parseSlideList: [['lst'], parseSlideList],
   parseBackdrop: [['gif', 'lst'], parseBackdrop],
-  parseHighScores: [['hi'], parseHighScores],
+  parseHighScores: [['his'], parseHighScores],
   parseRecording: [['rec'], parseRecording],
   listZip: [['zip'], (b) => listZip(b)],
   readZip: [['zip'], (b) => readZip(b)],
@@ -209,7 +209,7 @@ function walk(dir: string, out: string[], depth = 0) {
     else out.push(p);
   }
 }
-const TYPES = ['gam', 'map', 'mbl', 'bbl', 'cbl', 'chr', 'mon', 'snd', 'pal', 'cmf', 'fli', 'gif', 'jpg', 'voc', 'lst', 'hi', 'rec', 'zip'];
+const TYPES = ['gam', 'map', 'mbl', 'bbl', 'cbl', 'chr', 'mon', 'snd', 'pal', 'cmf', 'fli', 'gif', 'jpg', 'voc', 'lst', 'his', 'rec', 'zip'];
 function loadSources(want: Set<string>, seed: number): Source[] {
   const r = rng(seed);
   const files: string[] = [];
