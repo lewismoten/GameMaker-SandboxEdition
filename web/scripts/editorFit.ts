@@ -78,6 +78,7 @@ try {
     for (const [width, height] of [
       [390, 844],
       [844, 390],
+      [667, 375], // the 4:3 poster once reached over the Esc/F1 column here
     ]) {
       for (const scheme of themes) {
         const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme, isMobile: true, hasTouch: true });

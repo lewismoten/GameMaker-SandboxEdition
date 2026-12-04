@@ -578,8 +578,10 @@
   }
 }
 
-/* Keep the landscape start poster over the 4:3 game area, clear of the side controls. */
+/* Keep the landscape start poster over the 4:3 game area, clear of the side controls. On a
+   short, narrow phone (667x375) the 4:3 box alone reached over the Esc/F1 column, so it also
+   stays inside the corner bar's left offset on both sides. */
 .gm-player.has-touch.touch-landscape .gm-start {
-  width: min(100%, calc(100cqh * 4 / 3));
+  width: min(100%, calc(100cqh * 4 / 3), calc(100% - 2 * (10px + env(safe-area-inset-left) + 52px * 2 + 6px + 8px)));
   margin-inline: auto;
 }
