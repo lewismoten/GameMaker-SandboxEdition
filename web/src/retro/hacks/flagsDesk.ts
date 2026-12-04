@@ -3,7 +3,8 @@
 // "What's new" remembers. Browser progress flags only; a game's save file is never written.
 // Nothing here names a secret game: the postcard counts stamps without saying whose they are.
 import { CEREMONIES, needed, stageGames } from '../../project/ceremonies';
-import { gpa, isB, parseGrades, type Grade, type Grades } from '../../project/grades';
+import { gpa, isB, parseGrades, withFinished, type Grade, type Grades } from '../../project/grades';
+import { loadAchievements } from '../../achievements/store';
 import { COURIER_KEY, loadCourier, saveCourier } from '../../courier/courierStore';
 import { LETTERS } from '../../courier/tables';
 import { chickenNow, setChicken } from '../../chicken/chickenState';
@@ -87,11 +88,13 @@ const gradesItem: FlagItem = {
   id: 'GRADES',
   label: 'Starter course grades (graduations)',
   async show() {
-    const g = grades();
+    // the transcript's grades: a finished Starter counts as an A even with no stored grade
+    const finished = new Set((await loadAchievements().catch(() => undefined))?.sets.finished ?? []);
+    const g = withFinished(grades(), finished);
     const all = CEREMONIES.flatMap((c) => stageGames(c));
     const graded = all.filter((id) => g[id]);
     const stages = CEREMONIES.map((c, i) => `${i + 1}:${stageGames(c).filter((id) => isB(g[id])).length}/${needed(c)}`).join(' ');
-    return `${graded.length} of ${all.length} Starters graded, GPA ${gpa(graded.map((id) => g[id])) ?? 'none'}; B+ vs needed ${stages}`;
+    return `${graded.length} of ${all.length} Starters graded, GPA ${gpa(graded.map((id) => g[id])) ?? 'none'}; B or better vs needed ${stages}`;
   },
   async set(words) {
     const scope = courseScope(words[0]);
@@ -103,12 +106,12 @@ const gradesItem: FlagItem = {
   async clear(words) {
     const scope = courseScope(words[0] ?? 'ALL');
     putGrades(withGrades(grades(), scope, 0, 'A'));
-    return `Grades cleared for ${words[0] ? `stage ${words[0]}` : 'every stage'}.`;
+    return `Grades cleared for ${words[0] ? `stage ${words[0]}` : 'every stage'} (a finished game still counts as an A).`;
   },
   async reset() {
     putGrades({});
     clearHonorDates(); // the graduations go, so a re-earned one gets a new day
-    return 'No Starter has a grade; the transcript is blank.';
+    return 'No Starter has a stored grade; a finished Starter still counts as an A (CLEAR PLAYED STARTERS to undo those).';
   },
 };
 

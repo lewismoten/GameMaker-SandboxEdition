@@ -1,7 +1,7 @@
 // FLAGS.EXE's command line, its counts of eggs and hearts (intermediate states, not just none and
 // all), trophy tiers, the bill, the backup's text, and that its keys are the owners' and backed up.
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flagLine, parseFlags, runFlags } from './flags';
 import { BACKUP_KEYS, FlagError, HINT_CENTS_PER_MINUTE, ITEMS, overridesForCount, parseCount, parseTier } from './flagsItems';
 import { parseBak } from './flagsBackup';
@@ -12,6 +12,7 @@ import { sectionOfKey } from '../../backup/inventory';
 import { statusOf as eggStatus } from '../../eggs/eggState';
 import { huntComplete, statusOf as heartStatus } from '../../tinHearts/tinHearts';
 import { TIER_NAMES, readTrophyOverrides, shownTier, tierOf } from '../../scoreTrophies/tiers';
+import * as achievementStore from '../../achievements/store';
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -192,9 +193,22 @@ describe('FLAGS and the bonus games', () => {
 });
 
 describe('FLAGS desk state (grades, courier, buddy, chicken, tour)', () => {
+  let finished: string[] = [];
   beforeEach(() => {
+    finished = [];
     vi.stubGlobal('localStorage', memory());
     vi.stubGlobal('window', { dispatchEvent: () => true });
+    vi.spyOn(achievementStore, 'loadAchievements').mockImplementation(async () => ({ unlocked: {}, progress: {}, sets: { finished } }));
+  });
+  afterEach(() => vi.restoreAllMocks());
+  it('GRADES counts a finished Starter as an A, as the transcript does, and says so after a reset', async () => {
+    const stage1 = courseScope('1');
+    finished = [stage1[0]];
+    expect(await item('GRADES').show()).toMatch(/^1 of .*GPA 4.*B or better vs needed 1:1\//);
+    expect(await item('GRADES').reset!()).toContain('a finished Starter still counts as an A');
+    expect(await item('GRADES').show()).toMatch(/^1 of /);
+    finished = [];
+    expect(await item('GRADES').show()).toMatch(/^0 of .*1:0\//);
   });
   it('grades the first n Starters of a stage, from none to all, and only that stage', async () => {
     const stage1 = courseScope('1');

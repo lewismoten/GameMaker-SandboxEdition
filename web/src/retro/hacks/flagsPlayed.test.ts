@@ -26,3 +26,10 @@ it.each([['DNOE'], ['DONE', 'EXTRA']])('rejects trailing arguments starting with
   expect(read).not.toHaveBeenCalled();
   expect(write).not.toHaveBeenCalled();
 });
+
+it('CLEAR PLAYED says badge counts never go down, and SET does not', async () => {
+  seedProgress();
+  vi.spyOn(files, 'loadGameList').mockResolvedValue([{ id: 'a', title: 'A', kind: 'gameware', path: 'a/', gam: 'A.GAM', original: {}, series: 'starter' }]);
+  expect(await played.clear!(['STARTERS'])).toContain('RESET ACH first');
+  expect(await played.set!(['STARTERS', '1'])).not.toContain('RESET ACH');
+});

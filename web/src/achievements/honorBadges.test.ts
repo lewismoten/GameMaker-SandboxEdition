@@ -30,4 +30,7 @@ describe('honors badges', () => {
     await refreshGoals([]);
     expect(unlocked).toEqual(['honor-graduation-basics', 'honor-graduation-diploma']);
   });
+  it("the diploma's help says the diploma game must be finished, not just opened", () => {
+    expect(achievementById('honor-graduation-diploma')?.desc).toMatch(/six stages, then finished the diploma graduation/);
+  });
 });
