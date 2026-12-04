@@ -107,16 +107,29 @@ export async function fetchGame(url: string, onProgress?: (done: number, total: 
   let total = first.length;
   const queue = wanted.filter((n) => !seen.has(n));
   let done = 0;
+  // The files sit beside the .gam. DOS names are case-blind, so each name is tried in both
+  // cases, first in the case that last worked (starting with the .gam's own), so a folder
+  // of upper-case DOS names does not cost a 404 per file.
+  let upperFirst = name === name.toUpperCase() && name !== name.toLowerCase();
+  const at = (file: string) => new URL(encodeURIComponent(file), url).href;
+  const fetchBeside = async (n: string): Promise<Uint8Array | undefined> => {
+    const start = upperFirst;
+    for (const upper of [start, !start]) {
+      const bytes = await fetchCapped(at(upper ? n.toUpperCase() : n), MAX_FILE_BYTES, true, signal);
+      if (bytes) {
+        upperFirst = upper;
+        return bytes;
+      }
+    }
+    return undefined;
+  };
   while (queue.length) {
     checkAbort(signal);
     const batch = queue.splice(0, 4);
     const got = await Promise.all(
       batch.map(async (n) => {
         seen.add(n);
-        // the files sit beside the .gam; DOS names are case-blind, so try as named, then upper case
-        const at = (file: string) => new URL(encodeURIComponent(file), url).href;
-        const bytes = (await fetchCapped(at(n), MAX_FILE_BYTES, true, signal)) ?? (await fetchCapped(at(n.toUpperCase()), MAX_FILE_BYTES, true, signal));
-        return [n, bytes] as const;
+        return [n, await fetchBeside(n)] as const;
       }),
     );
     for (const [n, bytes] of got) {
