@@ -487,6 +487,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed and tested platform layout verification in the map editor.
 - OpenAI Codex revised and tested the home tour cue for the Games link and Game-Maker logo.
 - OpenAI Codex added the regression test for stale tour narration.
+- OpenAI Codex re-ran the tour's narration script for lines whose captions changed (four clips on November 24, 2026, and the editor's group headings on November 26, 2026), in the same local voices credited below.
 - OpenAI Codex fixed and tested tour narration when a BBS prompt fails to appear.
 - OpenAI Codex fixed and tested backward navigation in the guided tour.
 - OpenAI Codex fixed and tested the magazine toolbar layout on phones.
