@@ -247,14 +247,15 @@ export const ITEMS: readonly FlagItem[] = [
         return Number.isFinite(n) && n > 0 ? n : 0;
       })();
       const cents = Math.floor((ms * HINT_CENTS_PER_MINUTE) / 60000);
-      return `$${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')} (${Math.round(ms / 60000)} minutes listened)`;
+      const minutes = Math.round(ms / 60000);
+      return `$${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')} (${minutes} ${minutes === 1 ? 'minute' : 'minutes'} listened)`;
     },
     async set(words) {
       const m = Number(words[0]);
       if (!/^\d+$/.test(words[0] ?? '') || m > 100_000) throw new FlagError('SET BILL needs minutes listened, 0 to 100000');
       if (m === 0) drop('gm-hint-phone-bill');
       else area()?.setItem('gm-hint-phone-bill', String(m * 60000));
-      return `The bill now counts ${m} minutes.`;
+      return `The bill now counts ${m} ${m === 1 ? 'minute' : 'minutes'}.`;
     },
     async clear() {
       drop('gm-hint-phone-bill');
