@@ -2,6 +2,7 @@
 import { loadCatalogList } from '../project/files';
 import { unlockAchievement } from '../achievements';
 import { installFiles, offlineLock, offlineNames, readOfflineCopy, verificationStores, fourWorkers, stageName, contentHash } from './archiveStore';
+import { offlineWorkerProblem } from './workerStatus';
 import { gameTier, migrateTiers, selectedFiles, type OfflineFile, type OfflineManifest, type OfflineTier } from './tiers';
 
 /** localStorage: the copy was asked for: "started", or the version (offline.json) it was finished for. */
@@ -38,8 +39,11 @@ export interface OfflineStatus {
   wireTotal: number;
   wireMissing: number;
   storedMissing: number;
-  /** Every file is in. */
+  /** The selected files are committed and the active site worker can serve this page. */
   ready: boolean;
+  workerProblem?: string;
+  /** All selected files are committed, even if the worker failed. */
+  complete: boolean;
   /** A copy was asked for here: 'unfinished' (stopped partway), or 'outdated' (finished for an older version of the site), else 'none'. */
   copy: 'none' | 'unfinished' | 'outdated';
   /** A staged or committed copy exists and can be removed. */
@@ -126,6 +130,7 @@ const empty = (reason: string): OfflineStatus => ({
   wireMissing: 0,
   storedMissing: 0,
   ready: false,
+  complete: false,
   copy: 'none',
   shell: [],
   tiers: ['core'],
@@ -156,6 +161,7 @@ export async function offlineStatus(selection?: OfflineTier[], onSelection?: (st
     wireMissing: sum(selectionFiles, 'wire'),
     storedMissing: sum(selectionFiles, 'stored'),
     ready: false,
+    complete: false,
     version: m.version,
     copy: copyBefore(m.version),
     removable: !!copy,
@@ -177,7 +183,10 @@ export async function offlineStatus(selection?: OfflineTier[], onSelection?: (st
   );
   const missing = files.filter((f) => !have.has(f.path));
   const sameSelection = copy?.tiers && tiers.length === copy.tiers.length && tiers.every((t) => copy.tiers!.includes(t));
-  const ready = copy?.version === m.version && committed.size === files.length && !!sameSelection;
+  const complete = copy?.version === m.version && committed.size === files.length && !!sameSelection;
+  const workerProblem = await offlineWorkerProblem();
+  const ready = complete && !workerProblem;
+  if (ready) unlockAchievement('offline-copy');
   return {
     supported: true,
     files,
@@ -189,12 +198,14 @@ export async function offlineStatus(selection?: OfflineTier[], onSelection?: (st
     wireTotal: sum(files, 'wire'),
     wireMissing: sum(missing, 'wire'),
     // Cache API snapshots duplicate reused bodies while the old complete copy is protected.
-    storedMissing: ready
+    storedMissing: complete
       ? 0
       : sum(
           files.filter((f) => !pending.has(f.path)),
           'stored',
         ),
+    complete,
+    workerProblem,
     ready,
     version: m.version,
     copy: copyBefore(m.version),
@@ -243,7 +254,6 @@ export async function makeOffline(status: OfflineStatus, onProgress: (p: Offline
     const base = siteBase().href;
     await offlineLock(base, () => installFiles(base, status.manifest!, extras, status.tiers, onProgress, signal), signal);
     rememberCopy(status.version);
-    unlockAchievement('offline-copy');
     return { ok: true };
   } catch (e) {
     console.warn('Offline copy stopped:', e);

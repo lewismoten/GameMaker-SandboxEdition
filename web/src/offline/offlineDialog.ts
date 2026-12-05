@@ -1,5 +1,6 @@
 // Today's web: choose offline tiers, download or resume, and remove a prepared copy.
 import './offline.css';
+import { startOfflineWorker } from '../offline';
 import { inArchiveReplay } from './replay';
 import { h, clear, modal } from '../editor/core/ui';
 import { progressAnnouncements } from '../editor/core/progressAnnouncements';
@@ -27,6 +28,7 @@ export async function openOfflineDialog(): Promise<void> {
       }
       const message =
         note ||
+        s.workerProblem ||
         (s.ready
           ? readyMessage
           : s.copy === 'outdated'
@@ -39,22 +41,22 @@ export async function openOfflineDialog(): Promise<void> {
         const input = h('input', { type: 'checkbox', checked: s.tiers.includes(tier), disabled: checking || tier === 'core' });
         input.addEventListener('change', () => {
           const tiers = input.checked ? [...s.tiers, tier] : s.tiers.filter((t) => t !== tier);
-          for (const control of choices.querySelectorAll('input')) control.disabled = true;
-          go.disabled = true;
-          remove.disabled = true;
-          const request = ++generation;
-          status.textContent = 'Checking selected files…';
-          void offlineStatus(tiers)
-            .then((next) => {
-              if (request === generation) show(next);
-            })
-            .catch((e: unknown) => {
-              if (request === generation) show(s, `Could not check the selection: ${String(e)}`);
-            });
+          check(tiers, s);
         });
         const bytes = s.tierFiles.filter((f) => f.tier === tier).reduce((n, f) => n + f.stored, 0);
         choices.append(h('label', null, input, ` ${label} (${sizeText(bytes)})`));
       }
+      const retry = h(
+        'button',
+        {
+          type: 'button',
+          onclick: () => {
+            startOfflineWorker();
+            check(s.tiers, s);
+          },
+        },
+        'Retry offline play',
+      );
       const room = hasRoom(s, s.storedMissing);
       const go = h(
         'button',
@@ -89,7 +91,7 @@ export async function openOfflineDialog(): Promise<void> {
             : `${sizeText(s.wireMissing)} still needed; about ${sizeText(s.storedMissing)} free space needed for a safe replacement.${room ? '' : ' There is not enough room.'}`,
         ),
         h('p', { class: 'meta' }, 'Video playback needs the internet. You can change tiers later.'),
-        h('div', { class: 'buttons' }, closeButton(), !s.ready && go, s.removable && remove),
+        h('div', { class: 'buttons' }, closeButton(), !s.complete && go, s.workerProblem && retry, s.removable && remove),
       );
     };
     const download = async (s: OfflineStatus) => {
@@ -114,22 +116,38 @@ export async function openOfflineDialog(): Promise<void> {
           stop.signal,
         );
         if (request !== generation) return;
-        const outcome = result.ok ? readyMessage : result.message;
+        const outcome = result.ok ? 'Files saved. Checking offline play…' : result.message;
         clear(content, closeButton());
         status.className = '';
         speech.finish(outcome);
         const next = await offlineStatus(s.tiers).catch(() => undefined);
-        if (next?.supported && request === generation) show(next, result.ok ? '' : outcome);
+        if (request !== generation) return;
+        if (!next && result.ok) status.textContent = 'Files saved. Reopen Play offline to check the copy.';
+        if (next && (next.supported || result.ok)) show(next, result.ok ? '' : outcome);
       } catch (e) {
         show(s, `The offline copy could not finish: ${(e as Error).message}`);
       }
     };
-    void offlineStatus(undefined, (s) => show(s, 'Checking saved files…', true))
-      .then((s) => show(s))
-      .catch((e: unknown) => {
-        status.textContent = String(e);
-        clear(content, closeButton());
-      });
+    const check = (tiers?: OfflineTier[], previous?: OfflineStatus) => {
+      const request = ++generation;
+      status.textContent = 'Checking offline play…';
+      clear(content, closeButton());
+      void offlineStatus(tiers, (s) => {
+        if (request === generation) show(s, 'Checking saved files…', true);
+      })
+        .then((s) => {
+          if (request === generation) show(s);
+        })
+        .catch((e: unknown) => {
+          if (request !== generation) return;
+          if (previous) show(previous, `Could not check the selection: ${String(e)}`);
+          else {
+            status.textContent = String(e);
+            clear(content, closeButton());
+          }
+        });
+    };
+    check();
     return body;
   });
   ++generation;

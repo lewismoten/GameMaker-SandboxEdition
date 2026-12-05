@@ -2,6 +2,7 @@
 // text-mode program in Game-Maker's colors. It says what a copy of the whole site costs,
 // downloads selected files (Esc stops; the previous complete copy stays), and once it is all in
 // says so, with R to remove it again.
+import { startOfflineWorker } from '../offline';
 import { attr } from '../retro/text/textScreen';
 import { MENUATTR, SHADATTR, TITLEATTR, BARATTR, type Ui } from '../retro/text/textUi';
 import { toCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
@@ -56,20 +57,23 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
     for (;;) {
       if (!st.supported) {
         frame('TAKE IT ALONG', ' Esc Quit');
-        lines([[st.reason ?? 'An offline copy cannot be made here.'], [''], ['Each part still works offline once you have used it.', DIM]]);
+        lines([[st.reason ?? 'An offline copy cannot be made here.']]);
         const k = await ui.keys.next();
         if (k.key === 'Escape' || k.key === 'Enter' || k.key.toUpperCase() === 'Q') return;
         continue;
       }
       const tiers = Object.entries(offlineTiers) as [OfflineTier, string][];
       const room = hasRoom(st, st.storedMissing);
-      frame(st.ready ? 'READY OFFLINE' : 'TAKE IT ALONG', ' 1-8 Toggle tier   Y Save selection   R Remove   Esc Quit');
+      frame(
+        st.ready ? 'READY OFFLINE' : 'TAKE IT ALONG',
+        st.workerProblem ? ' 1-8 Tiers   Y Save   T Retry offline play   R Remove   Esc Quit' : ' 1-8 Toggle tier   Y Save selection   R Remove   Esc Quit',
+      );
       lines([
         ['Core is always included. Video needs the internet.'],
         ...tiers.slice(1).map(([id, label], i): [string] => [`${i + 1} [${st.tiers.includes(id) ? 'X' : ' '}] ${label}`]),
         [`Download: ${sizeText(st.wireMissing)}   Free space needed: ${sizeText(st.storedMissing)}`],
         [space(st), DIM],
-        [st.ready ? 'Ready offline. Selected tiers are kept here.' : 'Verified files resume. The old copy stays until ready.'],
+        [st.workerProblem ?? (st.ready ? 'Ready offline. Selected tiers are kept here.' : 'Verified files resume. The old copy stays until ready.')],
         [room ? note : 'Not enough room for the replacement.', DIM],
       ]);
       note = '';
@@ -80,12 +84,17 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
         st = await offlineStatus(st.tiers.includes(id) ? st.tiers.filter((t) => t !== id) : [...st.tiers, id]);
         continue;
       }
+      if (k === 'T' && st.workerProblem) {
+        startOfflineWorker();
+        st = await offlineStatus(st.tiers);
+        continue;
+      }
       if (k === 'R') {
         await removeOffline(st);
         st = await offlineStatus();
         continue;
       }
-      if (k !== 'Y' || !room || st.ready) continue;
+      if (k !== 'Y' || !room || st.complete) continue;
 
       // the download, with a bar of blocks; Esc stops it
       const stop = new AbortController();

@@ -24,6 +24,7 @@ it('passes selected tiers and per-file hashes without fetching an archive', asyn
     wireTotal: 10,
     wireMissing: 10,
     storedMissing: 10,
+    complete: false,
     ready: false,
     copy: 'none',
     version: 'v1',
