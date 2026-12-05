@@ -1,10 +1,116 @@
-// A waiting update can take control of an initially uncontrolled tab for the first time.
+// Worker retries keep one update timer; a waiting update reloads only on request.
 import { afterEach, expect, it, vi } from 'vitest';
 import { FakeDoc } from '../test/fakeDom';
 
 afterEach(() => {
+  vi.clearAllTimers();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+});
+
+it('keeps one hourly timer and sends resources once after three precache failures and Retry', async () => {
+  vi.resetModules();
+  vi.useFakeTimers();
+  vi.stubEnv('PROD', true);
+  vi.stubGlobal('window', { setInterval, clearInterval });
+  vi.stubGlobal('location', { origin: 'https://example.test' });
+  const resource = 'https://example.test/app.js';
+  vi.stubGlobal('performance', {
+    now: () => 0,
+    getEntriesByType: () => [{ name: resource }, { name: resource }, { name: 'https://other.test/app.js' }],
+  });
+  const registrations = Array.from({ length: 4 }, () => {
+    const worker = Object.assign(new EventTarget(), { state: 'installing', postMessage: vi.fn() });
+    const reg = Object.assign(new EventTarget(), {
+      installing: null as typeof worker | null,
+      active: null as typeof worker | null,
+      waiting: null,
+      update: vi.fn().mockResolvedValue(undefined),
+    });
+    reg.installing = worker;
+    return { worker, reg };
+  });
+  let resolveReady!: (reg: (typeof registrations)[number]['reg']) => void;
+  const ready = new Promise<(typeof registrations)[number]['reg']>((resolve) => {
+    resolveReady = resolve;
+  });
+  const register = vi.fn();
+  vi.stubGlobal('navigator', { serviceWorker: { controller: null, register, ready } });
+  const { startOfflineWorker } = await import('./offline');
+  const liveTimers: number[] = [];
+  for (const [index, { reg, worker }] of registrations.entries()) {
+    register.mockResolvedValueOnce(reg);
+    startOfflineWorker();
+    await vi.advanceTimersByTimeAsync(0);
+    if (index < 3) {
+      // Registration succeeded, but a shell precache 404 rejects installation.
+      // The browser makes that worker redundant; its shared ready promise stays pending.
+      worker.state = 'redundant';
+      reg.installing = null;
+      worker.dispatchEvent(new Event('statechange'));
+    } else {
+      reg.active = worker;
+      reg.installing = null;
+      worker.state = 'activating';
+      resolveReady(reg);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(worker.postMessage).not.toHaveBeenCalled();
+      worker.state = 'activated';
+      worker.dispatchEvent(new Event('statechange'));
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    liveTimers.push(vi.getTimerCount());
+  }
+
+  const recovered = registrations[3];
+  expect.soft(liveTimers).toEqual([1, 1, 1, 1]);
+  expect.soft(recovered.worker.postMessage).toHaveBeenCalledTimes(1);
+  expect(recovered.worker.postMessage).toHaveBeenCalledWith({ cacheUrls: [resource] });
+
+  // Retrying the same successful registration and repeated lifecycle notifications
+  // must not resend the list or add another timer.
+  register.mockResolvedValueOnce(recovered.reg);
+  startOfflineWorker();
+  await vi.advanceTimersByTimeAsync(0);
+  recovered.reg.dispatchEvent(new Event('updatefound'));
+  recovered.worker.dispatchEvent(new Event('statechange'));
+  expect(vi.getTimerCount()).toBe(1);
+  expect(recovered.worker.postMessage).toHaveBeenCalledTimes(1);
+  // Superseded registrations no longer own lifecycle listeners, either.
+  for (const { reg, worker } of registrations.slice(0, 3)) {
+    reg.active = worker;
+    worker.state = 'activated';
+    worker.dispatchEvent(new Event('statechange'));
+    expect(worker.postMessage).not.toHaveBeenCalled();
+  }
+  await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+  expect(registrations.map(({ reg }) => reg.update.mock.calls.length)).toEqual([0, 0, 0, 1]);
+});
+
+it('ignores an older registration attempt that resolves after Retry', async () => {
+  vi.resetModules();
+  vi.useFakeTimers();
+  vi.stubEnv('PROD', true);
+  vi.stubGlobal('window', { setInterval, clearInterval });
+  const registration = () => Object.assign(new EventTarget(), { installing: null, active: null, waiting: null, update: vi.fn().mockResolvedValue(undefined) });
+  const older = registration();
+  const current = registration();
+  let resolveOlder!: (reg: typeof older) => void;
+  const pending = new Promise<typeof older>((resolve) => {
+    resolveOlder = resolve;
+  });
+  const register = vi.fn().mockReturnValueOnce(pending).mockResolvedValueOnce(current);
+  vi.stubGlobal('navigator', { serviceWorker: { controller: null, register } });
+  const { startOfflineWorker } = await import('./offline');
+  startOfflineWorker();
+  startOfflineWorker();
+  await vi.advanceTimersByTimeAsync(0);
+  resolveOlder(older);
+  await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+  expect(vi.getTimerCount()).toBe(1);
+  expect(older.update).not.toHaveBeenCalled();
+  expect(current.update).toHaveBeenCalledOnce();
 });
 
 async function offerWaitingUpdate() {

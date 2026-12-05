@@ -38,30 +38,49 @@ export function registerServiceWorker(): void {
   startOfflineWorker();
 }
 
-const watched = new WeakSet<ServiceWorkerRegistration>();
+let workerAttempt = 0;
+let currentRegistration: ServiceWorkerRegistration | undefined;
+let updateTimer: number | undefined;
+let registrationListeners: AbortController | undefined;
+const cachedWorkers = new WeakSet<ServiceWorker>();
 
 /** Also used by Play offline to retry a failed registration without reloading the page. */
 export function startOfflineWorker(): void {
   if (!import.meta.env.PROD || inArchiveReplay()) return;
   const sw = navigator.serviceWorker;
+  const attempt = ++workerAttempt;
   registerSiteWorker()
-    .then(async (reg) => {
-      if (watched.has(reg)) return;
-      watched.add(reg);
+    .then((reg) => {
+      if (attempt !== workerAttempt || reg === currentRegistration) return;
+      registrationListeners?.abort();
+      registrationListeners = new AbortController();
+      const { signal } = registrationListeners;
+      currentRegistration = reg;
+      if (updateTimer !== undefined) window.clearInterval(updateTimer);
+      // A page left open for hours still hears of a new version, from its current registration.
+      updateTimer = window.setInterval(() => void reg.update().catch(() => undefined), HOUR);
       const offer = (worker: ServiceWorker | null) => worker && (sw.controller || reg.active) && offerUpdate(worker);
-      offer(reg.waiting);
-      reg.addEventListener('updatefound', () => {
-        const worker = reg.installing;
-        worker?.addEventListener('statechange', () => worker.state === 'installed' && offer(worker));
-      });
-      // a page left open for hours still hears of a new version
-      window.setInterval(() => void reg.update().catch(() => undefined), HOUR);
-      const ready = await sw.ready;
-      const urls = performance
-        .getEntriesByType('resource')
-        .map((e) => e.name)
-        .filter((u) => u.startsWith(location.origin));
-      ready.active?.postMessage({ cacheUrls: [...new Set(urls)] });
+      const watched = new WeakSet<ServiceWorker>();
+      const watch = (worker: ServiceWorker | null) => {
+        if (!worker || watched.has(worker)) return;
+        watched.add(worker);
+        const changed = () => {
+          if (worker.state === 'installed') offer(worker);
+          if (worker.state !== 'activated' || reg.active !== worker || cachedWorkers.has(worker)) return;
+          cachedWorkers.add(worker);
+          const urls = performance
+            .getEntriesByType('resource')
+            .map((e) => e.name)
+            .filter((u) => u.startsWith(location.origin));
+          worker.postMessage({ cacheUrls: [...new Set(urls)] });
+        };
+        worker.addEventListener('statechange', changed, { signal });
+        changed();
+      };
+      reg.addEventListener('updatefound', () => watch(reg.installing), { signal });
+      watch(reg.active);
+      watch(reg.waiting);
+      watch(reg.installing);
     })
     .catch((error: unknown) => console.warn('Could not start the offline worker:', error));
 }
