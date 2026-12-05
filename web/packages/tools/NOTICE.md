@@ -53,8 +53,9 @@ from [Microsoft's WAVEFORMATEX documentation](https://learn.microsoft.com/en-us/
 No Microsoft implementation code is included. The mono 8-bit reader (`pcm8Wav`) was
 implemented with OpenAI Codex under Lewis Moten's direction. The writer and `parseWav` were
 written by Claude Opus 5.5 under Lewis Moten's direction for the web app, given chunk bounds
-checks by OpenAI Codex, and moved here by Claude Opus 5.5. All of it is distributed under
-this project's MIT License.
+checks by OpenAI Codex, and moved here by Claude Opus 5.5. OpenAI Codex (GPT-6.2 Astra) fixed
+format tag and chunk order handling in `parseWav` and added its regression tests.
+All of it is distributed under this project's MIT License.
 
 ## PNG reader
 

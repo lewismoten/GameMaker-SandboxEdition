@@ -181,7 +181,9 @@ await build({
   },
   worker: { format: 'es' },
 });
-execFileSync(process.execPath, [createRequire(import.meta.url).resolve('typescript/bin/tsc'), '-p', resolve(here, 'tsconfig.json')], { stdio: 'inherit' });
+execFileSync(process.execPath, [createRequire(import.meta.url).resolve('typescript/bin/tsc'), '-p', resolve(here, 'tsconfig.build.json')], {
+  stdio: 'inherit',
+});
 // NodeNext declarations keep explicit relative JS extensions.
 function finish(dir) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
