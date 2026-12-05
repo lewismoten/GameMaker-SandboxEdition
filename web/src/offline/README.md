@@ -21,7 +21,7 @@ Nothing starts a bulk download until the visitor chooses Download (Y on the desk
 - `workerStatus.ts` checks the active site worker at the scope of the current page. Play offline
   and OFFLINE.EXE wait up to ten seconds for registration and activation. A failed or slow
   start offers a retry that keeps the verified files. A matching installed replacement
-  instead offers Reload in Play offline, using the existing activation/reload action;
+  instead offers Reload in Play offline and OFFLINE.EXE, using the existing activation/reload action;
   it never activates or interrupts a game until the visitor chooses Reload.
 - `archiveStore.ts`: status checks snapshot each eligible cache with one keys/matchAll pair,
   then verify selected files with 32 workers, sharing results across reuse, committed and
@@ -44,7 +44,8 @@ Nothing starts a bulk download until the visitor chooses Download (Y on the desk
   readiness and byte estimates wait for full verification.
   Wide, short screens show the tier list in two columns without removing names or sizes.
 - `offlineExe.ts`: the same operation in the desk's text UI. Keys 1–8 toggle optional
-  tiers, Y saves the selection, R removes the prepared copy and Esc stops/quits.
+  tiers, Y saves the selection, T retries worker startup, L activates a waiting worker and
+  reloads after warning that this ends a running game, R removes the prepared copy and Esc stops/quits.
 - `loadFailure.ts`, `replay.ts`, `updateState.ts`: load notices, archive replay detection,
   and the explicit Reload handshake for a waiting worker.
 

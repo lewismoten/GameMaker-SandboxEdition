@@ -1,16 +1,135 @@
-// Escape can leave a status check without waiting for worker installation.
+// EXE retry/reload choices, real-worker activation, and Escape during status checks.
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { build } from 'esbuild';
+import { chromium } from 'playwright-core';
 import { afterEach, expect, it, vi } from 'vitest';
+import { requestReload, startOfflineWorker } from '../offline';
 import { TextKeys, key } from '../retro/text/textInput';
 import type { Ui } from '../retro/text/textUi';
+import { siteWorkerSource } from '../siteWorker';
 import { offlineStatus, type OfflineStatus } from './offlineCopy';
 import { runOfflineExe } from './offlineExe';
 
-vi.mock('../offline', () => ({ startOfflineWorker: vi.fn() }));
+vi.mock('../offline', () => ({ requestReload: vi.fn(), startOfflineWorker: vi.fn() }));
 vi.mock('./offlineCopy', () => ({ offlineStatus: vi.fn(), hasRoom: () => true, sizeText: () => '1 KB' }));
 afterEach(() => {
   vi.resetAllMocks();
   vi.useRealTimers();
 });
+
+it('keeps plain Retry as a re-check without a waiting worker and ignores Reload', async () => {
+  const status = { supported: true, tiers: ['core'], workerProblem: 'Try again', storedMissing: 0 } as OfflineStatus;
+  vi.mocked(offlineStatus).mockResolvedValue(status);
+  const screen = { gameMakerColors: vi.fn(), fill: vi.fn(), write: vi.fn(), window: vi.fn(), resetPalette: vi.fn(), clear: vi.fn() };
+  const keys = ['l', 't', 'Escape'];
+  await runOfflineExe({ screen, keys: { poll: () => undefined, next: () => Promise.resolve(key(keys.shift()!)) } } as unknown as Ui);
+  expect(startOfflineWorker).toHaveBeenCalledOnce();
+  expect(offlineStatus).toHaveBeenCalledTimes(2);
+  expect(offlineStatus).toHaveBeenLastCalledWith(['core']);
+  expect(requestReload).not.toHaveBeenCalled();
+  const text = screen.write.mock.calls.map((call) => call[3] as string).join('\n');
+  expect(text).toContain('T Retry offline play');
+  expect(text).not.toContain('L Reload offline play');
+});
+
+it('activates an installed replacement and reloads once only after the EXE Reload key', async () => {
+  // Bundle the actual modules: Vitest's unit mocks above do not enter this browser fixture.
+  const { outputFiles } = await build({
+    stdin: {
+      resolveDir: process.cwd(),
+      contents: `
+        import { registerServiceWorker } from './src/offline';
+        import { runOfflineExe } from './src/offline/offlineExe';
+        registerServiceWorker();
+        window.runExe = async (keys) => {
+          window.screens = [];
+          let rows = [];
+          const screen = {
+            gameMakerColors() {}, fill() { rows = []; }, write(x, y, a, text) { rows.push(text); },
+            window() {}, resetPalette() {}, clear() {}
+          };
+          await runOfflineExe({ screen, keys: {
+            poll() {},
+            async next() { window.screens.push(rows.join('\\n')); return { key: keys.shift() || 'Escape' }; }
+          } });
+        };`,
+    },
+    bundle: true,
+    write: false,
+    format: 'esm',
+    define: { 'import.meta.env.PROD': 'true' },
+    loader: { '.css': 'empty' },
+    outfile: 'app.js',
+  });
+  const worker = siteWorkerSource({ version: 'exe-replacement', precache: [], groups: {}, assets: [] });
+  const files: Record<string, string> = {
+    'bootstrap.html': '<!doctype html><title>Old worker setup</title>',
+    'play.html': '<!doctype html><title>EXE worker fixture</title><script type="module" src="./app.js"></script>',
+    'app.js': outputFiles[0].text,
+    'offline.json': JSON.stringify({ version: 'exe-replacement', shell: [], files: [] }),
+    'old.js': "self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));",
+    'sw.js': worker,
+  };
+  const server = createServer((req, res) => {
+    const path = req.url?.slice('/site/'.length) ?? '';
+    const body = files[path];
+    const type = path.endsWith('.js') ? 'text/javascript' : path.endsWith('.json') ? 'application/json' : 'text/html';
+    res.writeHead(body === undefined ? 404 : 200, { 'Content-Type': type, 'Cache-Control': 'no-store' }).end(body);
+  });
+  const browser = await chromium.launch();
+  try {
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/site/`;
+    const page = await browser.newPage();
+    await page.goto(base + 'bootstrap.html');
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register('./old.js');
+      await navigator.serviceWorker.ready;
+    });
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(base + 'old.js');
+    await page.goto(base + 'play.html');
+    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe('installed');
+    let navigations = 0;
+    page.on('framenavigated', () => navigations++);
+    await page.evaluate(() => {
+      sessionStorage.setItem('activations', '0');
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- instrumentation forwards the worker as `this` below.
+      const post = ServiceWorker.prototype.postMessage;
+      ServiceWorker.prototype.postMessage = function (message: unknown) {
+        if ((message as { type?: string })?.type === 'skip-waiting')
+          sessionStorage.setItem('activations', String(Number(sessionStorage.getItem('activations')) + 1));
+        post.call(this, message);
+      };
+    });
+    type ExeFixture = { runExe: (keys: string[]) => Promise<void>; screens: string[] };
+    // Retry cannot activate a waiting replacement, nor may merely opening or quitting the EXE.
+    await page.evaluate(() => (window as unknown as ExeFixture).runExe(['T', 'Escape']));
+    const screens = await page.evaluate(() => (window as unknown as ExeFixture).screens);
+    expect(screens).toHaveLength(2);
+    for (const screen of screens) {
+      expect(screen).toContain('L Reload offline play');
+      expect(screen).not.toContain('T Retry offline play');
+      expect(screen).toContain('Reload to start offline play');
+      expect(screen).toContain('This ends any game running on this page.');
+    }
+    expect(await page.evaluate(() => sessionStorage.getItem('activations'))).toBe('0');
+    expect(navigations).toBe(0);
+    expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(base + 'old.js');
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe('installed');
+    await Promise.all([page.waitForEvent('load'), page.evaluate(() => void (window as unknown as ExeFixture).runExe(['l']))]);
+    expect(navigations).toBe(1);
+    expect(await page.evaluate(() => sessionStorage.getItem('activations'))).toBe('1');
+    expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(base + 'sw.js');
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.scriptURL)).toBe(base + 'sw.js');
+  } finally {
+    try {
+      await browser.close();
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  }
+}, 30000);
 
 it.each(['initial', 'retry'] as const)('exits during the %s worker check and ignores its late result', async (phase) => {
   vi.useFakeTimers();

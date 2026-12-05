@@ -2,7 +2,7 @@
 // text-mode program in Game-Maker's colors. It says what a copy of the whole site costs,
 // downloads selected files (Esc stops; the previous complete copy stays), and once it is all in
 // says so, with R to remove it again.
-import { startOfflineWorker } from '../offline';
+import { requestReload, startOfflineWorker } from '../offline';
 import { attr } from '../retro/text/textScreen';
 import { MENUATTR, SHADATTR, TITLEATTR, BARATTR, type Ui } from '../retro/text/textUi';
 import { toCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
@@ -88,7 +88,9 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
       frame(
         st.ready ? 'READY OFFLINE' : 'TAKE IT ALONG',
         st.workerProblem && !st.workerBlocked
-          ? ' 1-8 Tiers   Y Save   T Retry offline play   R Remove   Esc Quit'
+          ? st.waitingWorker
+            ? ' 1-8 Tiers   Y Save   L Reload offline play   R Remove   Esc Quit'
+            : ' 1-8 Tiers   Y Save   T Retry offline play   R Remove   Esc Quit'
           : ' 1-8 Toggle tier   Y Save selection   R Remove   Esc Quit',
       );
       lines([
@@ -108,7 +110,11 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
         if (!st) return;
         continue;
       }
-      if (k === 'T' && st.workerProblem && !st.workerBlocked) {
+      if (k === 'L' && st.waitingWorker) {
+        requestReload(st.waitingWorker);
+        return;
+      }
+      if (k === 'T' && st.workerProblem && !st.workerBlocked && !st.waitingWorker) {
         startOfflineWorker();
         st = await checkStatus(st.tiers);
         if (!st) return;
