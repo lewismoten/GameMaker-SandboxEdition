@@ -120,6 +120,7 @@ interface StreamedGame {
  * by default, so a game being played has everything by the time it gets there; `done` then
  * waits for files that may never be asked for. A pack read past that budget, with nothing
  * asked for still on its way, is stopped; what is asked for later comes file by file.
+ * Offline, the reader stays open: the stored pack may be the only copy of those files.
  */
 export function streamHostedGame(entry: CatalogEntry, base = './', concurrency = 4, aheadBytes = Infinity): StreamedGame {
   const files = new GameFiles();
@@ -200,6 +201,8 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
       checking = true;
       setTimeout(() => {
         checking = false;
+        // Keep the only stored source available for later demands while offline.
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
         if (ahead > aheadBytes && ![...asked].some((n) => waiting.has(n))) quitPack();
       });
     }

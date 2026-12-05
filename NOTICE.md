@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) preserved stored legacy game packs for delayed offline preview requests and wrote the budget regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed update timers and duplicate resource caching after failed offline worker installations and wrote the retry regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed offline readiness after another tab removes or replaces the saved copy during worker activation and wrote the cross-tab browser regression tests.
 - OpenAI Codex (GPT-6) kept keyboard focus inside the Play offline dialog while tier selection and worker retry refresh its controls, added regression checks, and enlarged the map generator’s block-editor link and Level Maps checkbox label targets.
