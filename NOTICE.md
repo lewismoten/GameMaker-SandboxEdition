@@ -1652,6 +1652,9 @@ The converter, source-format migration and verification were implemented with Op
 Codex under Lewis Moten's direction. Existing audio, voices, source recordings and their
 credits are unchanged; the native DOS audio bytes are preserved.
 
+OpenAI Codex (GPT-6.2 Astra) fixed WAV format tag and chunk order handling in the tools package,
+added its regression tests and wired the package's tests into TypeScript verification.
+
 The source-only game build runner, reproducibility and historical-version checks, and
 parallel Depth Perception animation rendering were implemented with OpenAI Codex under
 Lewis Moten's direction. No third-party rendering code or data was added.

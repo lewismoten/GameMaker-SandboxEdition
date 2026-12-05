@@ -255,13 +255,17 @@
   },
   "scripts": {
     "build": "node build.js",
+    "check": "tsc --noEmit -p .",
+    "test": "npm run check && vitest run",
     "prepack": "npm run build",
-    "verify": "npm run build && node verify.js"
+    "verify": "npm run check && npm run build && node verify.js"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "esbuild": "^0.28.2",
     "typescript": "~5.9.0",
-    "vite": "^7.1.0"
+    "vite": "^7.1.0",
+    "vitest": "5.1.2"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com/"

@@ -485,11 +485,11 @@ The specialized web commands are listed with their scripts above or in the [kit 
 - `npm run prepare` — root install hook: builds SDK packages and game outputs.
 - `npm run preview` — `web/` only: previews a Vite production build.
 - `npm run build:games` — root only: generates game disks and extras; `--force` rebuilds games and `--force-all` also rebuilds extras.
-- `npm run verify` — root only: runs web format checking, lint, typecheck, tests, package isolation and release-note checks.
+- `npm run verify` runs web format checking, lint, typecheck, tests, package isolation and release-note checks from the root or `web/`.
 - `npm run verify:changed` — root or `web/`: checks changed files against `origin/develop` or `--base <ref>`, with whole-project typechecking. Prefer it to `verify` for a quick pre-merge check; it exits 0 when nothing changed.
 - `npm run verify:packages` — root only: builds and verifies SDK packages outside the monorepo.
 - `npm run test` — root or `web/`: runs Vitest after refreshing game outputs.
-- `npm run typecheck` — root or `web/`: checks TypeScript with an incremental build-info cache.
+- `npm run typecheck` checks the web project with an incremental build-info cache, then type-checks the tools package source and tests. Run it from the root or `web/`.
 - `npm run format` — root or `web/`: formats the repository with Prettier’s content cache.
 - `npm run format:check` — `web/` only: checks repository formatting with the same Prettier cache.
 - `npm run lint` — root or `web/`: runs type-aware ESLint with a content cache. Loading the web TypeScript project can exhaust Node’s default heap. On a host with more than 8 GB of memory, retry with `NODE_OPTIONS=--max-old-space-size=8192 npm run lint`. `npm run typecheck` sets its own 4 GB heap on the command line, which `NODE_OPTIONS` does not override.

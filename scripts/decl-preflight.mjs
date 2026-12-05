@@ -30,7 +30,8 @@ export function staleDeclarations(webRoot, packages = PACKAGES) {
     if (!built) reason = 'dist/types is missing';
     else {
       let input = newestMtime(join(dir, 'src'));
-      for (const f of ['package.json', 'tsconfig.json']) if (existsSync(join(dir, f))) input = Math.max(input, statSync(join(dir, f)).mtimeMs);
+      for (const f of ['package.json', 'tsconfig.json', 'tsconfig.build.json'])
+        if (existsSync(join(dir, f))) input = Math.max(input, statSync(join(dir, f)).mtimeMs);
       if (input > built) reason = 'source is newer than dist/types';
       else if (upstream) reason = 'an earlier package was rebuilt';
     }

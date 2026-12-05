@@ -156,9 +156,9 @@ const iso = createIso([
   and other data directories after the resources. `peLayout`, `buildResourceSection`,
   `peChecksum`, `RT` and the `MACHINE_*` constants are exported too. No dependencies.
 - `audio-wav`: `encodeWav` writes a mono WAV from 8-bit unsigned or 16-bit signed PCM;
-  `toPcm8` and `toPcm16` turn float samples into either; `parseWav` reads any PCM WAV's
-  format and sample bytes; `pcm8Wav` reads only mono 8-bit ones. No dependencies; works in
-  Node and browsers.
+  `toPcm8` and `toPcm16` turn float samples into either. `parseWav` reads the format and
+  sample bytes in either chunk order and throws for format tags other than PCM (1).
+  `pcm8Wav` reads only mono 8-bit PCM. These functions have no dependencies and work in Node and browsers.
 - `audio-files`: `decodeAudioFile`, `audioFileToVoc`. Matching mono unsigned 8-bit PCM WAV
   decodes directly; other inputs/resampling require separately installed FFmpeg on PATH
   or `ffmpegPath`. VOC defaults to 11025 Hz and a 65535-byte cap; oversize output throws.
@@ -230,7 +230,9 @@ sew a test on scrap before using a design.
 
 ## Development and license
 
-Run `npm run build`, `npm run verify` or `npm pack` in the package folder. Standalone
+Run `npm run build` or `npm pack` in the package folder. `npm run check` type-checks the source and tests. `npm test` runs
+that check and the package's Vitest suite. `npm run verify` runs the same type check,
+builds the package and checks the packed output in a temporary consumer. Standalone
 builds use only package-owned source and declared dependencies. Repository development
 uses root `npm ci`; root `npm run verify:packages` checks isolated builds with packed
 sibling dependencies. See the

@@ -50,16 +50,20 @@ export function parseWav(bytes: Uint8Array): { sampleRate: number; bits: number;
   if (str(0) !== 'RIFF' || str(8) !== 'WAVE') throw new Error('Not a WAV file');
   let p = 12;
   let fmt: { sampleRate: number; bits: number; channels: number } | undefined;
+  let data: Uint8Array | undefined;
   while (p + 8 <= bytes.length) {
     const id = str(p);
     const len = v.getUint32(p + 4, true);
     if (len > bytes.length - p - 8) throw new Error(`WAV chunk ${id} is cut short`);
-    if (id === 'fmt ' && len < 16) throw new Error('WAV fmt chunk is shorter than 16 bytes');
-    if (id === 'fmt ') fmt = { channels: v.getUint16(p + 10, true), sampleRate: v.getUint32(p + 12, true), bits: v.getUint16(p + 22, true) };
-    if (id === 'data' && fmt) return { ...fmt, data: bytes.subarray(p + 8, p + 8 + len) };
+    if (id === 'fmt ') {
+      if (len < 16) throw new Error('WAV fmt chunk is shorter than 16 bytes');
+      if (v.getUint16(p + 8, true) !== 1) throw new Error('Only PCM WAV is supported');
+      fmt = { channels: v.getUint16(p + 10, true), sampleRate: v.getUint32(p + 12, true), bits: v.getUint16(p + 22, true) };
+    } else if (id === 'data') data ??= bytes.subarray(p + 8, p + 8 + len);
+    if (fmt && data) return { ...fmt, data };
     p += 8 + len + (len & 1);
   }
-  throw new Error('WAV without data');
+  throw new Error(data ? 'WAV without format' : 'WAV without data');
 }
 
 /** Reads a mono 8-bit unsigned PCM WAV; undefined for any other PCM layout, throws on damaged files. */
