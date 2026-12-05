@@ -17,6 +17,7 @@ import * as goals from '../../achievements/goals';
 import { ACHIEVEMENTS } from '../../achievements/catalog';
 import * as files from '../../project/files';
 import * as secretGames from '../../project/secretGames';
+import { HintBill } from '../../desk/room/phone/hintBill';
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -91,11 +92,22 @@ describe('FLAGS items', () => {
     expect(() => parseTier('9')).toThrow(FlagError);
   });
   it('sets and clears the phone bill by minutes', async () => {
+    vi.spyOn(achievementStore, 'loadAchievements').mockResolvedValue({ unlocked: {}, progress: {}, sets: {} });
+    const lines: string[] = [];
+    const host = { screen: { print: (line: string) => lines.push(line) } } as never;
+    await runFlags(host, ['/?']);
+    expect(lines.join('')).toContain('SET BILL 45');
+    lines.length = 0;
+    await runFlags(host, ['SET', 'BILL', '1']);
+    expect(lines.join('')).toContain('The bill now counts 1 minute.');
+    expect(await item('BILL').show()).toBe('$1.99 (1 minute listened)');
+    expect(new HintBill(() => localStorage).cents).toBe(199);
     await item('BILL').set!(['30']);
-    expect(await item('BILL').show()).toContain('$59.70');
+    expect(await item('BILL').show()).toBe('$59.70 (30 minutes listened)');
     await item('BILL').clear!([]);
     expect(await item('BILL').show()).toContain('$0.00');
     await expect(item('BILL').set!(['x'])).rejects.toThrow(FlagError);
+    vi.restoreAllMocks();
   });
   it('clears the registration mail and nothing else', async () => {
     localStorage.setItem('gm-reg-mail', '{}');
