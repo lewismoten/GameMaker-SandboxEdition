@@ -6,7 +6,7 @@ import { GameFiles } from '../project/files';
 import { testGame } from '../editor/check/testGame';
 import { serializeRecording } from '@lewismoten/gamemaker-sandbox-engine/formats/recording';
 import { headlessCanvas, WalkAudio } from '../walkthrough/runtime';
-import { Machine } from '@lewismoten/gamemaker-sandbox-engine/engine/machine';
+import { GameAborted, Machine } from '@lewismoten/gamemaker-sandbox-engine/engine/machine';
 import { simKeyPress } from '@lewismoten/gamemaker-sandbox-engine/engine/keys';
 import { runGame, type RunOptions } from '@lewismoten/gamemaker-sandbox-engine/engine/game';
 import { playAchievements } from '../achievements';
@@ -26,8 +26,19 @@ const ROWS = [
   '##############################',
 ];
 
-beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
-afterEach(() => vi.useRealTimers());
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  vi.stubGlobal(
+    'BroadcastChannel',
+    class {
+      postMessage = vi.fn();
+    },
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 class TestMachine extends Machine {
   time = 0;
@@ -72,14 +83,18 @@ async function play(opts: RunOptions, live = false, total = 900) {
       };
       opts.onSession?.(s);
     },
-  }).catch(() => undefined);
+  }).catch((error: unknown) => {
+    if (m.aborted && error instanceof GameAborted) return;
+    return { error };
+  });
   for (let frame = 0; frame < total; frame++) {
     m.time += 1000 / 60;
     m.presentFrame(false);
     await vi.advanceTimersByTimeAsync(1000 / 60);
   }
   m.destroy();
-  await ended;
+  const failure = await ended;
+  if (failure) throw failure.error;
   return { touched, ends, playing, scenes };
 }
 
