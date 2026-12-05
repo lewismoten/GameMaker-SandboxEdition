@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6.2 Astra) found and fixed missing files when reopening cached game packs and wrote the GMPK and ZIP regression tests.
 - OpenAI Codex (GPT-6.1 Terra) wrote the recorded-playback achievement regression test confirming the engine awards play-first during live play but not while replaying a recorded level.
 - OpenAI Codex (GPT-6.2 Astra) updated that test to report replay errors after teardown and to stub the achievement store’s broadcast channel.
 - OpenAI Codex (GPT-6) sped up the dungeon reachability and partial walkthrough regression tests.
