@@ -56,11 +56,13 @@ export async function openOfflineDialog(): Promise<void> {
               reloadStop = new AbortController();
               const controller = reloadStop;
               status.textContent = 'Checking for the offline update…';
-              body.closest('dialog')?.querySelector<HTMLButtonElement>('.modal-close')?.focus();
+              const modalClose = body.closest('dialog')?.querySelector<HTMLButtonElement>('.modal-close');
+              modalClose?.focus();
               clear(content, h('button', { type: 'button', onclick: () => controller.abort() }, 'Cancel'));
               void requestOfflineReload(controller.signal).then((started) => {
                 if (!started && reloadStop === controller) {
                   reloadStop = undefined;
+                  if (content.contains(document.activeElement)) modalClose?.focus();
                   show(s, controller.signal.aborted ? 'Reload canceled.' : 'The offline update is taking too long. Try again.');
                 }
               });

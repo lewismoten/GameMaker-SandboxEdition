@@ -18,9 +18,14 @@ interface OfflineFixture {
   loadAchievements: typeof import('../src/achievements/store').loadAchievements;
 }
 
-it.each(['during', 'before', 'superseded'] as const)(
-  'offers an explicit reload when a replacement worker finishes installing %s Retry',
-  async (installed) => {
+it.each([
+  ['during', 'reload'],
+  ['before', 'dismiss'],
+  ['before', 'cancel'],
+  ['superseded', 'reload'],
+] as const)(
+  'handles a worker installed %s Retry with the %s action',
+  async (installed, action) => {
     const { outputFiles } = await build({
       stdin: {
         resolveDir: process.cwd(),
@@ -28,6 +33,9 @@ it.each(['during', 'before', 'superseded'] as const)(
         import { registerServiceWorker } from './src/offline';
         import { openOfflineDialog } from './src/offline/offlineDialog';
         registerServiceWorker();
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') document.documentElement.dataset.escaped = 'true';
+        });
         document.querySelector('button').onclick = openOfflineDialog;`,
       },
       bundle: true,
@@ -101,11 +109,6 @@ it.each(['during', 'before', 'superseded'] as const)(
         await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.installing?.state)).toBe('installing');
         // Keyboard Retry keeps Escape inside the modal even while installation is held.
         expect(await dialog.locator('.modal-close').evaluate((el) => el === document.activeElement)).toBe(true);
-        await page.evaluate(() => {
-          document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') document.documentElement.dataset.escaped = 'true';
-          });
-        });
         await page.keyboard.press('Escape');
         expect(await dialog.count()).toBe(0);
         expect(await page.evaluate(() => document.documentElement.dataset.escaped)).toBeUndefined();
@@ -139,7 +142,7 @@ it.each(['during', 'before', 'superseded'] as const)(
           };
         });
       }
-      if (installed === 'before') {
+      if (action !== 'reload') {
         await page.evaluate(() => {
           const sw = navigator.serviceWorker;
           const original = sw.getRegistration.bind(sw);
@@ -155,9 +158,17 @@ it.each(['during', 'before', 'superseded'] as const)(
             post.call(this, message);
           };
         });
-        await reload.click();
+        await reload.press('Enter');
+        if (action === 'cancel') {
+          await page.keyboard.press('Tab');
+          expect(await dialog.getByRole('button', { name: 'Cancel' }).evaluate((el) => el === document.activeElement)).toBe(true);
+          await page.keyboard.press('Enter');
+          await status.filter({ hasText: 'Reload canceled.' }).waitFor();
+          expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+        }
         await page.keyboard.press('Escape');
         expect(await dialog.count()).toBe(0);
+        expect(await page.evaluate(() => document.documentElement.dataset.escaped)).toBeUndefined();
         await page.evaluate(() => (window as unknown as { releaseLookup: () => void }).releaseLookup());
         await page.waitForTimeout(250);
         expect(await page.evaluate(() => document.documentElement.dataset.lateActivation)).toBeUndefined();
