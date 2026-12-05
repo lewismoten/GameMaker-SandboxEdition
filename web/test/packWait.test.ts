@@ -2,7 +2,7 @@
 import { gzipSync } from 'node:zlib';
 import { encodePack } from '@lewismoten/gamemaker-sandbox-archives/pack';
 import { afterEach, expect, it, vi } from 'vitest';
-import { openPack } from '../src/project/hostedFiles';
+import { fetchSiteFile, openPack } from '../src/project/hostedFiles';
 import { streamHostedGame } from '../src/project/streamGame';
 
 afterEach(() => {
@@ -107,6 +107,119 @@ it.each([200, 404])('accepts the pack after a loose fallback returns %s or is st
   releaseLoose?.(new Response(Uint8Array.of(7)));
   await vi.advanceTimersByTimeAsync(0);
   expect(game.files.get('one.gif')).toEqual(Uint8Array.of(42));
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it.each(['pending', 'complete', 'failed'] as const)('frees all four losing fallback slots while the pack is %s', async (state) => {
+  vi.useFakeTimers();
+  const firstFour = ['a.gif', 'b.gif', 'c.gif', 'd.gif'];
+  const entry = {
+    id: `slots-${state}`,
+    title: 'Slots',
+    kind: 'gameware' as const,
+    path: `games/pack-slots-${state}/`,
+    pack: 'game.gmpak',
+    gam: null,
+    files: [...firstFour, 'e.gif'],
+  };
+  let body!: ReadableStreamDefaultController<Uint8Array>;
+  const releases: ((response: Response) => void)[] = [];
+  const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('.gmpak')) return new Response(new ReadableStream<Uint8Array>({ start: (controller) => (body = controller) }));
+    if (url.endsWith('e.gif')) return new Response(Uint8Array.of(7));
+    return new Promise<Response>((resolve) => releases.push(resolve));
+  });
+  vi.stubGlobal('fetch', fetch);
+  const sharedPack = openPack(entry)!;
+  const game = streamHostedGame(entry); // default concurrency: four
+  const need = game.files.stream!.need(firstFour)!;
+  let fifthReady = false;
+  try {
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(releases).toHaveLength(4);
+    const sharedLoose = fetchSiteFile(`./${entry.path}a.gif`);
+    expect(fetch).toHaveBeenCalledTimes(5);
+    body.enqueue(gzipSync(encodePack(firstFour.map((name) => [name, Uint8Array.of(42)]))));
+    await need;
+    expect(game.files.names()).toEqual(firstFour);
+    if (state === 'complete') body.close();
+    if (state === 'failed') body.error(new Error('Pack interrupted after four files'));
+    if (state !== 'pending') expect(await sharedPack.done).toBe(state === 'complete');
+    const fifth = game.files.stream!.need(['e.gif'])!;
+    void fifth.then(() => (fifthReady = true));
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(fifthReady).toBe(true);
+    expect(game.files.get('e.gif')).toEqual(Uint8Array.of(7));
+    await game.done;
+    // A separate consumer still owns the loose request; its eventual result must survive.
+    for (const release of releases) release(new Response(Uint8Array.of(9)));
+    expect(await sharedLoose).toEqual(Uint8Array.of(9));
+    await vi.advanceTimersByTimeAsync(0);
+    for (const name of firstFour) expect(game.files.get(name)).toEqual(Uint8Array.of(42));
+  } finally {
+    if (state === 'pending') body.close();
+    for (const release of releases) release(new Response(Uint8Array.of(9)));
+    await vi.advanceTimersByTimeAsync(0);
+    await sharedPack.done;
+    sharedPack.stop();
+    await game.done;
+  }
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('does not release slots twice when losing loose requests settle during later downloads', async () => {
+  vi.useFakeTimers();
+  const firstFour = ['a.gif', 'b.gif', 'c.gif', 'd.gif'];
+  const later = ['e.gif', 'f.gif', 'g.gif', 'h.gif', 'i.gif'];
+  const entry = {
+    id: 'late-loose-slots',
+    title: 'Late loose slots',
+    kind: 'gameware' as const,
+    path: 'games/late-loose-slots/',
+    pack: 'game.gmpak',
+    gam: null,
+    files: [...firstFour, ...later],
+  };
+  let body!: ReadableStreamDefaultController<Uint8Array>;
+  const releases = new Map<string, (response: Response) => void>();
+  const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('.gmpak')) return new Response(new ReadableStream<Uint8Array>({ start: (controller) => (body = controller) }));
+    return new Promise<Response>((resolve) => releases.set(url, resolve));
+  });
+  vi.stubGlobal('fetch', fetch);
+  const sharedPack = openPack(entry)!;
+  const game = streamHostedGame(entry);
+  const need = game.files.stream!.need(firstFour)!;
+  const release = (name: string) => releases.get(`./${entry.path}${name}`)?.(new Response(Uint8Array.of(7)));
+  try {
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(releases.size).toBe(4);
+    const laterNeed = game.files.stream!.need(later)!;
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(releases.size).toBe(4); // later fallbacks are queued behind the occupied slots
+    body.enqueue(gzipSync(encodePack(firstFour.map((name) => [name, Uint8Array.of(42)]))));
+    await need;
+    await vi.advanceTimersByTimeAsync(0);
+    expect([...releases.keys()]).toEqual([...firstFour, ...later.slice(0, 4)].map((name) => `./${entry.path}${name}`));
+    firstFour.forEach(release);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(releases.size).toBe(8); // the four newer downloads still own all four slots
+    for (const name of firstFour) expect(game.files.get(name)).toEqual(Uint8Array.of(42));
+    release(later[0]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(releases.has(`./${entry.path}i.gif`)).toBe(true);
+    later.forEach(release);
+    await laterNeed;
+  } finally {
+    body.close();
+    await sharedPack.done;
+    sharedPack.stop();
+    for (const name of entry.files) {
+      release(name);
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    await game.done;
+  }
   expect(vi.getTimerCount()).toBe(0);
 });
 

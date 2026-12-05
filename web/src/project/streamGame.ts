@@ -150,7 +150,7 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
   const loose = new Set<string>(); // demands whose pack wait expired; either source may still supply them
   const sizeOf = (name: string) => entry.sizes?.[names.indexOf(name)] ?? 0;
   let ahead = 0; // bytes fetched before they were asked for
-  let active = 0;
+  const slots = new Set<string>(); // local scheduling slots, released when either source supplies the file
   let resolveDone!: () => void;
   const done = new Promise<void>((r) => (resolveDone = r));
 
@@ -168,6 +168,7 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
   };
 
   const arrived = (name: string, bytes: Uint8Array | undefined) => {
+    slots.delete(name);
     clearTimeout(packWaits.get(name));
     packWaits.delete(name);
     loose.delete(name);
@@ -207,6 +208,7 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
     started.add(name);
     if (!asked.has(name)) ahead += bytes.length;
     arrived(name, bytes);
+    pump();
     // a preview's budget spent, and nothing it asked for still to come (once what just came is
     // looked at: the .gam's arrival is what names the demo's files): stop
     if (ahead > aheadBytes && !checking) {
@@ -243,15 +245,15 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
 
   const pump = () => {
     if (openingPack) return;
-    while (active < concurrency) {
+    while (slots.size < concurrency) {
       const name = next();
       if (!name) return;
       started.add(name);
-      active++;
+      slots.add(name);
       void fetchSiteFile(`${base}${entry.path}${name}`, entry.gz)
         .catch(() => undefined)
         .then((bytes) => {
-          active--;
+          slots.delete(name); // a pack win may already have released this slot
           if (waiting.has(name)) {
             if (bytes || !pack) arrived(name, bytes);
             else {
