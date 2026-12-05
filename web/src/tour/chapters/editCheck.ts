@@ -97,14 +97,14 @@ export const editCheckChapter: Chapter = {
     {
       id: 'edit-check-finding',
       action: 'point',
-      target: lc('a finding', '.lc-list .lc-go'),
+      target: lc('a finding with a place on the map', '.lc-list .lc-go:enabled'),
       say: 'Each finding says what and where. Press it and the map shows the place. Beneath is why players mind, with a link to the guide.',
       optional: true,
     },
     {
       id: 'edit-check-accept',
       action: 'point',
-      target: lc('the Mark as checked button', '.lc-list .lc-accept'),
+      target: lc('the button to accept a finding', '.lc-list .lc-accept'),
       say: 'If a finding is how you want it, mark it checked. It leaves the list, the counts and the badges. Some also offer a fix button.',
       optional: true,
     },

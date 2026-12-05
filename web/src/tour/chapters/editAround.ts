@@ -66,7 +66,7 @@ export const editAroundChapter: Chapter = {
       id: 'edit-around-assets',
       action: 'point',
       go: { hash: '#/p/look:logic', ready: '.asset-grid' },
-      target: { label: 'the Game assets button', css: ['.sidebar .asset-home', '.sidebar .files-toggle'] },
+      target: { label: 'the Overview button', css: '.sidebar .asset-home[aria-current="page"]', reveal: '.sidebar .files-toggle[aria-expanded="false"]' },
       say: 'In the file list, Game assets shows the whole game at once: a card for each kind of file. Press a card to browse those files as pictures.',
     },
     {
@@ -81,7 +81,7 @@ export const editAroundChapter: Chapter = {
       // the line shows when some scene uses the kind (assetUsedBy.ts); a short form on a phone
       id: 'edit-around-card-used',
       action: 'point',
-      target: { label: 'a card’s used-by line', css: '.asset-category .used-full, .asset-category .used-short' },
+      target: { label: 'a card’s used-by line', css: '.asset-category .asset-card-used' },
       say: 'A card also says how many scenes use its files, so you can see what matters before you open it.',
       optional: true,
       since: '2026-11-05',
@@ -111,7 +111,7 @@ export const editAroundChapter: Chapter = {
     {
       id: 'edit-around-used',
       action: 'point',
-      target: { label: 'the Used by links', css: '.used-by-link' },
+      target: { label: 'the Used by links', css: '.used-by:not(.uses) .used-by-link', reveal: '.refs-toggle[aria-expanded="false"]' },
       say: 'Here is every scene that uses this file. Press one to open it in the game’s own scene list.',
       optional: true,
     },
