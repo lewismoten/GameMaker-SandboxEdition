@@ -28,6 +28,22 @@ async function audit(ids: string[], edit?: (files: GameFiles, id: string) => voi
   }
 }
 
+it('accepts the built Title Demo recording that reaches the third sign in the first hall', async () => {
+  const result = await audit(['title-demo']);
+  expect(result.rows).toEqual([['title-demo', 'demo', 'PASS', 'ESC', '2', 254, 254, 256, '']]);
+  expect(result.code).toBe(0);
+}, 120000);
+
+it('rejects a Title Demo recording that taps Right three times and misses the third sign', async () => {
+  const result = await audit(['title-demo'], (files) => {
+    files.set('demo.rec', recordedDemo([21, 77, 1, 205, 50, 77, 1, 205, 50, 77, 1, 205], 130, 2));
+  });
+  expect(result.rows).toEqual([
+    ['title-demo', 'demo', 'FAIL', 'ESC', '2', 254, 254, 256, expect.stringContaining('missed landmark "third sign" (column 13/33)')],
+  ]);
+  expect(result.code).toBe(1);
+}, 120000);
+
 it('accepts the exact recorded exits before the demoCheck-only trailing scene', async () => {
   const result = await audit(['colors', 'flicker', 'overhead', 'slippery-and-bouncy', 'twinkle']);
   expect(result.rows).toEqual([
