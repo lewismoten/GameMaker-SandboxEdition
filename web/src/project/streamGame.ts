@@ -16,6 +16,7 @@ const TITLE = [1, 0, 3, 2]; // title song and picture, menu song and screen
 const FRONT_REST = [11, 6, 4, 5, 7, 8, 9, 10]; // demo, instructions, storyline (and song), credits, high scores, load/save
 const LEVEL = [9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 10];
 const WON = [1, 0, 3, 2];
+const PACK_DEMAND_WAIT_MS = 30_000; // one maximum build-retry delay before trying an explicitly requested loose file
 
 /**
  * The game's files in the order play first needs them: the .gam, the title and menu, the
@@ -121,6 +122,8 @@ interface StreamedGame {
  * waits for files that may never be asked for. A pack read past that budget, with nothing
  * asked for still on its way, is stopped; what is asked for later comes file by file.
  * Offline, the reader stays open: the stored pack may be the only copy of those files.
+ * Explicit demands also try loose files after 30 seconds, leaving the pack available;
+ * the first successful source satisfies the demand.
  */
 export function streamHostedGame(entry: CatalogEntry, base = './', concurrency = 4, aheadBytes = Infinity): StreamedGame {
   const files = new GameFiles();
@@ -143,6 +146,8 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
   let ordered = !(entry.gam && names.includes(entry.gam));
   const started = new Set<string>();
   const asked = new Set<string>(entry.gam ? [entry.gam] : []);
+  const packWaits = new Map<string, ReturnType<typeof setTimeout>>();
+  const loose = new Set<string>(); // demands whose pack wait expired; either source may still supply them
   const sizeOf = (name: string) => entry.sizes?.[names.indexOf(name)] ?? 0;
   let ahead = 0; // bytes fetched before they were asked for
   let active = 0;
@@ -152,13 +157,20 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
   /** Moves files to the front of the queue; `ask`: they are wanted now (not just next in line). */
   const front = (list: string[], ask = true) => {
     const wanted = list.map((x) => resolveName(names, x)).filter((n): n is string => !!n && !started.has(n));
-    if (ask) wanted.forEach((n) => asked.add(n));
+    if (ask)
+      wanted.forEach((n) => {
+        asked.add(n);
+        boundPackWait(n);
+      });
     if (!wanted.length) return;
     queue = [...new Set([...wanted, ...queue])];
     pump();
   };
 
   const arrived = (name: string, bytes: Uint8Array | undefined) => {
+    clearTimeout(packWaits.get(name));
+    packWaits.delete(name);
+    loose.delete(name);
     if (bytes) {
       files.put(name, bytes.slice()); // a copy: the game may change its files
       const named = filesNamedBy(name, bytes);
@@ -180,18 +192,18 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
   /** The next file to fetch: the first asked for, or (while the budget lasts) the first in play order. */
   const next = (): string | undefined => {
     queue = queue.filter((n) => !started.has(n));
-    const i = queue.findIndex((n) => asked.has(n) || ahead + sizeOf(n) <= aheadBytes);
+    const i = queue.findIndex((n) => (!pack || loose.has(n)) && (asked.has(n) || ahead + sizeOf(n) <= aheadBytes));
     if (i < 0) return undefined;
     const [name] = queue.splice(i, 1);
     if (!asked.has(name)) ahead += sizeOf(name);
     return name;
   };
 
-  // the pack, while it is being read: it brings every file, so none is fetched on its own meanwhile
+  // The pack brings every file; only demands that outwait it are fetched on their own meanwhile.
   let pack: PackHandle | undefined;
   let openingPack = true; // openPack replays cached members before returning its handle
   const fromPack = (name: string, bytes: Uint8Array) => {
-    if (started.has(name) || !waiting.has(name)) return;
+    if ((started.has(name) && !loose.has(name)) || !waiting.has(name)) return;
     started.add(name);
     if (!asked.has(name)) ahead += bytes.length;
     arrived(name, bytes);
@@ -211,12 +223,26 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
   const quitPack = () => {
     const p = pack;
     pack = undefined;
+    for (const timer of packWaits.values()) clearTimeout(timer);
+    packWaits.clear();
     p?.stop();
     pump();
   };
 
+  const boundPackWait = (name: string) => {
+    if (!pack || started.has(name) || !waiting.has(name) || packWaits.has(name)) return;
+    packWaits.set(
+      name,
+      setTimeout(() => {
+        packWaits.delete(name);
+        loose.add(name);
+        pump(); // keep the shared pack and its normal build-progress retries alive
+      }, PACK_DEMAND_WAIT_MS),
+    );
+  };
+
   const pump = () => {
-    if (openingPack || pack) return;
+    if (openingPack) return;
     while (active < concurrency) {
       const name = next();
       if (!name) return;
@@ -226,8 +252,17 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
         .catch(() => undefined)
         .then((bytes) => {
           active--;
-          arrived(name, bytes);
-          pump();
+          if (waiting.has(name)) {
+            if (bytes || !pack) arrived(name, bytes);
+            else {
+              // A missing loose copy must not discard the pack, especially while offline.
+              started.delete(name);
+              loose.delete(name);
+              queue.unshift(name);
+            }
+          }
+          if (!waiting.size && pack) quitPack();
+          else pump();
         });
     }
   };
@@ -245,6 +280,7 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
   else resolveDone();
   pack = names.length ? openPack(entry, base, fromPack) : undefined;
   openingPack = false;
+  for (const name of asked) boundPackWait(name);
   // a pack that fails (or ends without a file) leaves the rest to be fetched one by one
   void pack?.done.then(() => pack && quitPack());
   pump();
