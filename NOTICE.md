@@ -67,6 +67,7 @@ game folder opens in the browser unchanged.
 
 - OpenAI Codex (GPT-6.1 Terra) wrote the recorded-playback achievement regression test confirming the engine awards play-first during live play but not while replaying a recorded level.
 - OpenAI Codex (GPT-6.2 Astra) updated that test to report replay errors after teardown and to stub the achievement store’s broadcast channel.
+- OpenAI Codex (GPT-6.2 Astra) found the offline readiness error. OpenAI Codex (GPT-6) fixed the worker check and added the browser regression test.
 - OpenAI Codex (GPT-6) sped up the dungeon reachability and partial walkthrough regression tests.
 - OpenAI Codex (GPT-6.1 Terra) corrected singular minute wording in FLAGS and wrote its regression test.
 - OpenAI Codex (GPT-6) investigated replay audit mismatches, corrected five native demo scene expectations, and wrote the regression test using the unchanged recordings.

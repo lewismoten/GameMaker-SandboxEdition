@@ -9,6 +9,7 @@
 import { reloadForNewest, watchLoadFailures } from './offline/loadFailure';
 import { inArchiveReplay, REPLAY_MISSING } from './offline/replay';
 import { fadeOutLater, isPlayPage, setPendingUpdate } from './offline/updateState';
+import { registerSiteWorker } from './offline/workerStatus';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -34,8 +35,19 @@ export function registerServiceWorker(): void {
     reloading = true;
     location.reload();
   });
-  sw.register('./sw.js')
-    .then((reg) => {
+  startOfflineWorker();
+}
+
+const watched = new WeakSet<ServiceWorkerRegistration>();
+
+/** Also used by Play offline to retry a failed registration without reloading the page. */
+export function startOfflineWorker(): void {
+  if (!import.meta.env.PROD || inArchiveReplay()) return;
+  const sw = navigator.serviceWorker;
+  registerSiteWorker()
+    .then(async (reg) => {
+      if (watched.has(reg)) return;
+      watched.add(reg);
       const offer = (worker: ServiceWorker | null) => worker && (sw.controller || reg.active) && offerUpdate(worker);
       offer(reg.waiting);
       reg.addEventListener('updatefound', () => {
@@ -44,16 +56,14 @@ export function registerServiceWorker(): void {
       });
       // a page left open for hours still hears of a new version
       window.setInterval(() => void reg.update().catch(() => undefined), HOUR);
-      return sw.ready;
-    })
-    .then((reg) => {
+      const ready = await sw.ready;
       const urls = performance
         .getEntriesByType('resource')
         .map((e) => e.name)
         .filter((u) => u.startsWith(location.origin));
-      reg.active?.postMessage({ cacheUrls: [...new Set(urls)] });
+      ready.active?.postMessage({ cacheUrls: [...new Set(urls)] });
     })
-    .catch(() => undefined);
+    .catch((error: unknown) => console.warn('Could not start the offline worker:', error));
 }
 
 let asked = false;

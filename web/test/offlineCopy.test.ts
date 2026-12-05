@@ -1,6 +1,35 @@
 // The offline copy: sizes in words, and checking there is room.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gameCount, hasRoom, sizeText } from '../src/offline/offlineCopy';
+
+import { offlineWorkerProblem } from '../src/offline/workerStatus';
+
+describe('offline worker', () => {
+  const base = 'https://example.test/site/';
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['https://example.test/', 'https://example.test/sw.js'],
+    [base, base + 'other-worker.js'],
+  ])('rejects an active worker for scope %s and script %s', async (scope, scriptURL) => {
+    vi.stubGlobal('location', { href: base });
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ scope, active: { state: 'activated', scriptURL } }) } });
+    expect(await offlineWorkerProblem()).toContain('Retry');
+  });
+
+  it('returns a retry state if installation stays pending', async () => {
+    vi.useFakeTimers();
+    const installing = Object.assign(new EventTarget(), { state: 'installing', scriptURL: base + 'sw.js' });
+    vi.stubGlobal('location', { href: base });
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ scope: base, installing }) } });
+    const problem = offlineWorkerProblem();
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(await problem).toContain('still starting');
+  });
+});
 
 describe('offline copy', () => {
   it('says sizes the way people read them', () => {
