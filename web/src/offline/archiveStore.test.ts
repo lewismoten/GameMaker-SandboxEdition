@@ -1,5 +1,6 @@
 // Cache/fetch boundary regressions for resumable atomic per-file copies.
 import { afterEach, expect, it, vi } from 'vitest';
+import { unlockAchievement } from '../achievements';
 import { contentHash, installFiles, readOfflineCopy, verificationStores } from './archiveStore';
 import type { OfflineGame, OfflineManifest, OfflineTier } from './tiers';
 const revealed = vi.hoisted(() => ({ entries: [] as (OfflineGame & { pack: string })[] }));
@@ -167,6 +168,62 @@ it('reports cached byte reuse but requires publication for a changed tier select
   expect(add.wireMissing).toBe(m.files[5].wire);
   expect(add.storedMissing).toBe(m.files.reduce((n, f) => n + f.stored, 0));
 });
+
+it.each(['removed', 'replaced', 'pointer replaced', 'selection changed'] as const)(
+  'refreshes implicit status when the copy is %s during worker activation',
+  async (change) => {
+    setup();
+    const { offlineStatus, removeOffline } = await import('./offlineCopy');
+    const { m, fetcher } = await fixture();
+    await install(m);
+    const saved = new Map<string, string>([
+      ['gm-offline', m.version],
+      ['gm-offline-tiers', JSON.stringify({ version: 2, tiers: ['core', 'cd'] })],
+    ]);
+    vi.stubGlobal('location', { href: base });
+    vi.stubGlobal('localStorage', { getItem: (key: string) => saved.get(key) ?? null, removeItem: (key: string) => saved.delete(key) });
+    vi.stubGlobal('navigator', { serviceWorker, locks, storage: {} });
+    fetcher.mockImplementation(async () => new Response(JSON.stringify(m), { headers: { 'content-type': 'application/json' } }));
+    const before = await offlineStatus();
+    expect(before.ready).toBe(true);
+    vi.mocked(unlockAchievement).mockClear();
+    const worker = Object.assign(new EventTarget(), { state: 'installing', scriptURL: base + 'sw.js' });
+    const registration = { scope: base, installing: worker, active: undefined as typeof worker | undefined };
+    let started!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const add = worker.addEventListener.bind(worker);
+    vi.spyOn(worker, 'addEventListener').mockImplementation((...args) => {
+      add(...args);
+      started();
+    });
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => registration }, locks, storage: {} });
+    const checking = offlineStatus();
+    await waiting;
+    if (change === 'removed') await removeOffline(before);
+    else if (change === 'pointer replaced') {
+      // A newer tab can publish a different build without changing the saved tiers.
+      await install((await fixture('two')).m);
+      vi.stubGlobal('fetch', fetcher);
+    } else {
+      saved.set('gm-offline-tiers', JSON.stringify({ version: 2, tiers: ['core'] }));
+      if (change === 'replaced') await install(m, ['core']);
+    }
+    registration.active = worker;
+    worker.state = 'activated';
+    worker.dispatchEvent(new Event('statechange'));
+    const status = await checking;
+    expect(status.tiers).toEqual(change === 'pointer replaced' ? ['core', 'cd'] : ['core']);
+    expect(status.ready).toBe(change === 'replaced');
+    expect(status.complete).toBe(change === 'replaced');
+    expect(status.missing.map((f) => f.path)).toEqual(
+      change === 'removed' ? m.files.slice(0, 5).map((f) => f.path) : change === 'pointer replaced' ? ['index.html'] : [],
+    );
+    expect(status.removable).toBe(change !== 'removed');
+    expect(vi.mocked(unlockAchievement).mock.calls).toEqual(change === 'replaced' ? [['offline-copy']] : []);
+  },
+);
 
 it('keeps a ready Core copy when adding an optional tier fails', async () => {
   setup();
@@ -368,9 +425,9 @@ it('batches status reads and hashes each selected body once across reuse, commit
   const digest = vi.spyOn(crypto.subtle, 'digest');
   const { offlineStatus } = await import('./offlineCopy');
   expect((await offlineStatus()).ready).toBe(true);
-  expect(open).toHaveBeenCalledTimes(2); // control pointer + selected copy
+  expect(open).toHaveBeenCalledTimes(3); // control pointer before/after worker wait + selected copy
   expect(keys).toHaveBeenCalledTimes(1);
-  expect(match).toHaveBeenCalledTimes(1); // control pointer only
+  expect(match).toHaveBeenCalledTimes(2); // control pointer before/after worker wait
   expect(all).toHaveBeenCalledTimes(1);
   expect(cacheKeys).toHaveBeenCalledTimes(1);
   expect(digest).toHaveBeenCalledTimes(m.files.length + 1); // bodies + stage identifier
