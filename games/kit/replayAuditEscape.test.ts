@@ -1,5 +1,5 @@
 // Built REC endings must be checked with their Escape intact, unlike demoCheck's extended runs.
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { recordedDemo } from '@lewismoten/gamemaker-sandbox-tools/kit/recordedDemo';
 import { parseCharacter, serializeCharacter } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
 import { parseGame, serializeGame, type Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
@@ -82,6 +82,43 @@ it.each(['Escape only', 'Right walks in place', 'one short walk'])(
   },
   120000,
 );
+
+describe.each([
+  { id: 'flicker', gam: 'flk.gam', target: 61 },
+  { id: 'twinkle', gam: 'twin.gam', target: 48 },
+])('$id landmark at world column $target', ({ id, gam, target }) => {
+  const escape = 60;
+  // Keep the stock map and hero. Only the entrance and recorded input change.
+  function replayFrom(column: number, rightTicks: number) {
+    return audit([id], (files) => {
+      const game = parseGame(files.get(gam)!);
+      game.scenes[0].links[0].to.x = column;
+      files.set(gam, serializeGame(game));
+      // The entrance is raised. Let the hero land before pressing Right.
+      const rec = rightTicks ? recordedDemo([40, 77, rightTicks, 205], escape - 40 - rightTicks, 2) : recordedDemo([], escape, 2);
+      files.set('demo.rec', rec);
+    });
+  }
+
+  it('rejects a fall at the landmark with no control held', async () => {
+    const result = await replayFrom(target, 0);
+    expect(result.rows).toEqual([[id, 'demo', 'FAIL', 'ESC', '2', escape, escape, escape + 2, expect.stringContaining('no movement')]]);
+    expect(result.code).toBe(1);
+  });
+
+  // Right moves four pixels per tick. From one column back, the fifth tick crosses the 20-pixel tile boundary.
+  it('reports the observed and required columns for a walk ending one tick short', async () => {
+    const result = await replayFrom(target - 1, 4);
+    expect(result.rows).toEqual([[id, 'demo', 'FAIL', 'ESC', '2', escape, escape, escape + 2, expect.stringContaining(`column ${target - 1}/${target}`)]]);
+    expect(result.code).toBe(1);
+  });
+
+  it('accepts a walk ending exactly at the landmark', async () => {
+    const result = await replayFrom(target - 1, 5);
+    expect(result.rows).toEqual([[id, 'demo', 'PASS', 'ESC', '2', escape, escape, escape + 2, '']]);
+    expect(result.code).toBe(0);
+  });
+});
 
 // Patch the built Integrator file in this replay's private disk.
 function editLinks(files: GameFiles, edit: (game: Game) => void) {
