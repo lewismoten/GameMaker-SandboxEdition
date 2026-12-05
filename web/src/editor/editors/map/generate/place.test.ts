@@ -44,13 +44,14 @@ describe('placing a layout', () => {
       const o = generate(roles, { kind: 'dungeon', seed, rect });
       if (!o.ok) throw new Error(o.message);
       const { blocks } = place(base, o.result, roles, [wallSet]);
-      expect(new Set(blocks).has(10) || new Set(blocks).has(14), `seed ${seed} edges`).toBe(true);
+      expect(blocks.includes(10) || blocks.includes(14), `seed ${seed} edges`).toBe(true);
       const solid = solidAt(blocks);
       const entry = (rect.y + ((o.result.entry / rect.w) | 0)) * MLEN + rect.x + (o.result.entry % rect.w);
       const seen = openFrom(blocks, bg, [entry]);
-      for (let i = 0; i < blocks.length; i++) expect(seen[i] === 1, `seed ${seed} cell ${i}`).toBe(!solid[i]);
+      const mismatch = solid.findIndex((wall, i) => (seen[i] === 1) !== (wall === 0));
+      expect(mismatch, `seed ${seed}: first cell with incorrect reachability`).toBe(-1);
     }
-  }, 30_000); // 1 to 2 s alone, over 5 s when the machine is loaded
+  });
 
   it.each(Array.from({ length: 30 }, (_, i) => i + 1))('forest with tree edges and a path stays reachable (seed %i)', (seed) => {
     const base = new Uint8Array(MLEN * MWID).fill(2);

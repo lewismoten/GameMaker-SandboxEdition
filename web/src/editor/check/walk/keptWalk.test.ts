@@ -43,7 +43,8 @@ function twoLevels() {
   const map = newMap();
   map.blocks.fill(WALL);
   OPEN.forEach((row, y) => [...row].forEach((ch, x) => ch !== '#' && (map.blocks[y * MLEN + x] = 0)));
-  for (let y = 1; y <= 3; y++) map.blocks[y * MLEN + 7] = WALL;
+  // Leave a short walk from the entry to the wall so the bot can record a partial route.
+  for (let y = 1; y <= 3; y++) map.blocks[y * MLEN + 4] = WALL;
   t.files.set('test.gam', serializeGame(t.game));
   t.files.set('walled.map', serializeMap(map));
   return t;
@@ -73,6 +74,7 @@ describe('a walkthrough the bot makes only partway', () => {
     // the furthest try in the scene it couldn't leave is kept too, marked incomplete
     expect(r.walk!.segments).toHaveLength(2);
     expect(r.walk!.segments[0].incomplete).toBeUndefined();
+    expect(r.walk!.segments[1].keys.length).toBeGreaterThan(0);
     expect(r.walk!.segments[1].incomplete).toBe('It found no way through Walled.');
     const v = await verifyWalk(new GameFiles(t.files), 'test.gam', r.walk!, { maxMinutes: 2 });
     expect(v.frames).toBeGreaterThan(0);
@@ -84,7 +86,7 @@ describe('a walkthrough the bot makes only partway', () => {
     // made again: the first scene is played with the same keys, without searching
     const reuse = reuseFrom(saved)!;
     expect(reuse).toEqual([{ scene: 2, keys: r.walk!.segments[0].keys, strategy: r.scenes[0].strategy, paths: undefined }]);
-    const again = await autoWalk(t.game, t, 'test', { budgetMs: 4000, reuse });
+    const again = await autoWalk(t.game, t, 'test', { budgetMs: 4000, reuse, maxScenes: 1 });
     expect(again.scenes[0].tried).toEqual([r.scenes[0].strategy]);
     expect(again.walk!.segments[0].keys).toBe(r.walk!.segments[0].keys);
   }, 60_000);
