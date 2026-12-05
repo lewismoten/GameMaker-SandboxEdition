@@ -131,6 +131,8 @@ export async function openOfflineDialog(): Promise<void> {
     const check = (tiers?: OfflineTier[], previous?: OfflineStatus) => {
       const request = ++generation;
       status.textContent = 'Checking offline play…';
+      // The choices and Retry are replaced while checking: keep focus on the modal's persistent Close.
+      if (content.contains(document.activeElement)) body.closest('dialog')?.querySelector<HTMLButtonElement>('.modal-close')?.focus();
       clear(content, closeButton());
       void offlineStatus(tiers, (s) => {
         if (request === generation) show(s, 'Checking saved files…', true);

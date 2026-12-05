@@ -77,6 +77,11 @@ it('keeps a verified download retryable until the site worker activates and serv
     await status.filter({ hasText: 'Offline play could not start' }).waitFor();
     expect(workerFailures).toBe(1);
     expect(await page.evaluate(() => navigator.serviceWorker.getRegistration())).toBeUndefined();
+    const tier = dialog.locator('.offline-tiers input:not(:disabled)').first();
+    await tier.focus();
+    await page.keyboard.press('Space');
+    expect(await dialog.locator('.modal-close').evaluate((el) => el === document.activeElement)).toBe(true);
+    await dialog.getByRole('button', { name: 'Retry offline play' }).waitFor();
     // Capture even a short-lived success announcement between download completion and the status refresh.
     await status.evaluate((el) => {
       new MutationObserver((records) => {
@@ -108,6 +113,7 @@ it('keeps a verified download retryable until the site worker activates and serv
     await retry.waitFor();
     serveWorker = true;
     await retry.click();
+    expect(await dialog.locator('.modal-close').evaluate((el) => el === document.activeElement)).toBe(true);
     await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.installing?.state)).toBe('installing');
     expect(await status.textContent()).not.toContain('Ready offline');
     releaseInstall();
