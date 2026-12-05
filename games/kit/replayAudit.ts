@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Walkthrough } from '../../web/src/walkthrough/format';
 import type { Session } from '@lewismoten/gamemaker-sandbox-engine/engine/scene';
+import { BLEN } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { parseGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { parseRecording } from '@lewismoten/gamemaker-sandbox-engine/formats/recording';
 import { runHeadless } from './cdDemos/headless';
@@ -60,6 +61,12 @@ const demoScenes: Record<string, string> = {
   'watch-your-step': '2 3 3 4',
 };
 
+// Both native recordings exit in scene 2. World columns include the Starter map's 10-column margin.
+const demoLandmarks: Partial<Record<string, { name: string; column: number }>> = {
+  flicker: { name: 'last flag', column: 61 },
+  twinkle: { name: 'second sky viewing spot', column: 48 },
+};
+
 async function demo(id: string) {
   const files = diskFiles(id);
   const gam = [...files.names()].find((name) => name.endsWith('.gam'))!;
@@ -73,6 +80,11 @@ async function demo(id: string) {
   const escape = keys.map((k) => k.key).lastIndexOf(1);
   const escapeTick = escape < 0 ? -1 : keys.slice(0, escape + 1).reduce((ticks, k) => ticks + k.delta, 0);
   const scenes: number[] = [];
+  const landmark = demoLandmarks[id];
+  let furthestColumn = -1;
+  let previousX: number | undefined;
+  let previousY: number | undefined;
+  let moved = false;
   let tick = 0;
   let expired = false;
   let start = -1;
@@ -83,7 +95,10 @@ async function demo(id: string) {
   let winAt: number | undefined;
   await runHeadless(files, gam, {
     playback: rec,
-    onScene: (scene) => scenes.push(scene),
+    onScene: (scene) => {
+      scenes.push(scene);
+      previousX = previousY = undefined;
+    },
     onSession: (s) => {
       session = s;
       s.m.onItem = (_kind, name) => {
@@ -93,6 +108,15 @@ async function demo(id: string) {
     },
     onFrame: (world) => {
       escapeDown = !!world.keydn[1];
+      if (escapeDown) return;
+      const { x, y } = world.chr;
+      const px = x[0] * BLEN + x[1];
+      const py = y[0] * BLEN + y[1];
+      // curkey is the scan code the engine accepted for the character's running sequence.
+      if (previousX !== undefined && world.curkey > 1 && world.curkey < 0x80 && (px !== previousX || py !== previousY)) moved = true;
+      previousX = px;
+      previousY = py;
+      if (landmark && scenes.at(-1) === 2) furthestColumn = Math.max(furthestColumn, x[0]);
     },
     onPresent: (m, time) => {
       if (session?.rec.playing) tick = session.rec.tick;
@@ -111,7 +135,10 @@ async function demo(id: string) {
   const won = scenes.at(-1) === 1 && (!ending || winScreen);
   const status = expired ? 'TIMEOUT' : won ? 'WIN' : escapeDown && escapeTick >= 0 && tick >= escapeTick ? 'ESC' : 'EARLY EXIT';
   const expected = demoScenes[id];
-  const pass = (status === 'WIN' || status === 'ESC') && (!expected || scenes.join(' ') === expected);
+  let progressIssue = '';
+  if (!moved) progressIssue = 'no movement under a recorded character control';
+  else if (landmark && furthestColumn < landmark.column) progressIssue = `missed landmark "${landmark.name}" (column ${furthestColumn}/${landmark.column})`;
+  const pass = (status === 'WIN' || status === 'ESC') && (!expected || scenes.join(' ') === expected) && !progressIssue;
   console.log(
     id,
     'demo',
@@ -121,7 +148,7 @@ async function demo(id: string) {
     tick,
     escapeTick,
     end,
-    pass ? '' : `screen=${screen} expected=${expected ?? 'recorded exit'}`,
+    pass ? '' : [`screen=${screen} expected=${expected ?? 'recorded exit'}`, progressIssue].filter(Boolean).join(' '),
   );
   return pass;
 }
