@@ -67,6 +67,7 @@ game folder opens in the browser unchanged.
 
 - OpenAI Codex (gpt-6.1-sol) fixed legacy stream scheduling slots retained by stalled loose requests after a pack supplies their files and wrote the slot-accounting regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed OFFLINE.EXE's waiting-worker Retry loop with an explicit activation/reload key and wrote the real-worker and ordinary Retry regression tests.
+- OpenAI Codex (gpt-6.1-terra) fixed stale waiting-worker Reload actions in the offline dialog and OFFLINE.EXE and wrote the browser regression test.
 - OpenAI Codex (gpt-6.1-sol) fixed Escape during offline checks, lean legacy previews, empty-pack cache eviction, and policy-blocked worker messages, and wrote the regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed the offline Retry loop for an installed replacement worker, added an explicit activation/reload action, and wrote the browser regression tests.
 - OpenAI Codex (gpt-6.1-sol) bounded legacy file demands behind pending game packs while preserving shared archive readers and wrote the fallback and build-progress regression tests.

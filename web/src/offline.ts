@@ -97,6 +97,19 @@ export function requestReload(worker: ServiceWorker | undefined): void {
   else reloadForNewest(worker, () => location.reload());
 }
 
+/** Resolve an offline dialog's waiting worker again: another deployment may have replaced it. */
+export async function requestOfflineReload(): Promise<void> {
+  const base = new URL('./', location.href).href;
+  const script = new URL('sw.js', base).href;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(location.href);
+    const worker = reg?.scope === base && reg.waiting?.scriptURL === script ? reg.waiting : undefined;
+    requestReload(worker);
+  } catch {
+    requestReload(undefined);
+  }
+}
+
 /**
  * "A new version is ready": Reload now, or Later (it is used the next time the site opens).
  * Without a worker, another tab has already switched to it: Reload just reloads. Exported so a headless
