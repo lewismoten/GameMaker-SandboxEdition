@@ -122,6 +122,11 @@ optional Game-Maker help text. `onLifeLost` includes the final life;
 `onPlayEnd(score, how, gained)` reports `won`, `lost` or `quit`. These observers do not
 run during demo or walkthrough playback.
 
+Replay tools can set `session.onCharacterStep` in `RunOptions.onSession`. Each game
+tick reports the scene number, the active character scan code, and the character's
+world pixel coordinates before movement and after collisions, before a scene link
+moves the character to the next entrance.
+
 `machine.audio.setSoundCard(enabled)` changes sound-card output during play while
 retaining PC speaker output. Set it before `runGame` for initial host control;
 `RunOptions.noSoundCard` retains DOS's startup-only detection.
