@@ -15,7 +15,7 @@ export const editSoundsChapter: Chapter = {
   title: 'Sounds and music',
   place: 'Editor',
   page: 'editor',
-  hash: '#/p/look:logic/watt.snd',
+  hash: '#/p/look:logic/watt.snd?sound=1', // the switch click has both a speaker sound and a recording
   ready: '.snd-list .snd-item',
   always: true,
   actor: 'gwinn',

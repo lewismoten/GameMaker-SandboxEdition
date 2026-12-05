@@ -47,7 +47,7 @@ game, that game's music and its sound effects:
 | `edit-blocks`: background and character blocks | `#/p/look:logic/kitchen.bbl`, then `watt.cbl`  | Joe, KEEP IT BRIEF!'s night librarian (olden-mon)                                      | KEEP IT BRIEF!'s library  |
 | `edit-monsters`: monsters and the hero         | `#/p/look:logic/garage.mon`, then `watt.chr`   | Courier Max, Maximus (Kokoro Michael, a little faster)                                 | Maximus's station         |
 | `edit-palette`: the palette editor             | `#/p/look:logic/watt.pal`                      | Watt, Ohm Sweet Ohm (Lewis +7), the BLASTER ship flying by                             | Ohm Sweet Ohm's garage    |
-| `edit-sounds`: sounds and music                | `#/p/look:logic/watt.snd`, then `kitchen.cmf`  | Gwinn (Kokoro Sky +4)                                                                  | Teddy's park              |
+| `edit-sounds`: sounds and music                | `watt.snd?sound=1`, then `kitchen.cmf`         | Gwinn (Kokoro Sky +4)                                                                  | Teddy's park              |
 | `edit-animation`: animations and slide shows   | `intro.fli`, then `blender.gif`, `blender.lst` | teenage Lewie, Snowbound (Lewis +5)                                                    | Snowbound's title         |
 | `edit-integrator`: the Integrator              | `#/p/look:logic/ohmsweet.gam?scene=2`          | Inspector Ada Penn, Final Curtain (Kokoro Emma)                                        | Final Curtain's parlor    |
 | `edit-player`: the DOS player                  | `#/p/look:logic`, then `?tab=player`           | Professor Fiddlesticks, Quest for the Round Tuit (snooty-wiz)                          | Round Tuit's menu         |
@@ -62,7 +62,7 @@ game, that game's music and its sound effects:
 
 Home presses each collection's tab in turn (Imported's ratings, notes, Show, Tag and Sort by when it
 has games, then its Import history and Recently deleted buttons when they show; the import tile when it has none;
-the Starters tab, its How do I…? button and its Transcript button (pointed at, not opened); what shareware was), and puts the visitor's own
+the Starters tab, its How do I…? and Transcript buttons, then a Gameware game and a Shareware game on the CD), and puts the visitor's own
 tab, and the collection it remembered, back at the end (the chapter's `keep`). The Guide chapter
 opens the Owner's Guide (a page turned) and The Ultimate Owner's Guide and shuts them again. The
 Settings chapter opens the menu to show each item and shuts it again, and starts nothing
@@ -89,7 +89,7 @@ while a tour plays (`achievements/store.ts`).
 
 The editor's thirteen sub-chapters follow the overview and look inside Ohm Sweet Ohm the same way (read-only,
 in memory, each `always` at its own address, with `go` to its next file): getting around (the
-file list and its filter, Game assets with its group headings and each card's used-by line, Used by, Undo, the map's zoom, the Play Level menu, the
+file list and its filter, Overview with its group headings and each card's used-by line, Used by, Undo, the map's zoom, the Play Level menu, the
 shortcuts and where help is), the map editor (side tabs, the paint, Select, Terrain and Stamp
 tools, grid, wrap, exit and way-in markers, Find and Replace), the block editors (picker, name,
 paint tools, mirror, palette and its preview, behavior tabs, groups, then the character
@@ -107,8 +107,8 @@ scores, Colors and Files tabs, all look-only on this game), the Level check (the
 Run check pressed: the bot really plays a Sandbox game's first act for its Quick 15 seconds while the
 heat map fills in live, then the colors, marks, findings, report and the Watch and Play buttons), the
 Download chooser (opened and shut with Cancel, nothing built), the Assistant (its chat panel opened:
-no message sent, the AI setup box stays shut) and Make a walkthrough (the dialog opened from the
-Integrator's start scene and shut; the bot is never started). They only
+no message sent, the AI setup box stays shut) and Make a walkthrough (the start scene’s Record a walkthrough button opens the maker
+or, for a kept walkthrough, the player). They only
 press what changes nothing in the game: the Select tool, a monster in the list, the hero's
 Sequences tab, the palette's tabs, the music editor's tabs, the Integrator's Screens and Music
 tabs (remembered choices are put back through `keep`) and Run check (its result is kept only in the open game's companion, in memory; the marks, counts and findings steps are `optional`, so `tour:check`, which steps quickly, skips them while the run is still going). The whole tour plays all of them after the overview. Show me around on the editor page plays the

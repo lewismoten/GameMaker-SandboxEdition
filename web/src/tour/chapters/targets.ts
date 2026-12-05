@@ -1,8 +1,12 @@
 // Shared tour targets for controls that move into a menu on narrow screens.
 import type { Target } from '../steps';
 
-/** A header link, or the ⋯ menu that holds it on a narrow window. */
-export const headerLink = (label: string, href: string): Target => ({ label, css: [`.topbar-nav a[href="${href}"]`, '.topbar-more > summary'] });
+/** A header link, with its menu open when the narrow header puts the link there. */
+export const headerLink = (label: string, href: string): Target => ({
+  label,
+  css: [`.topbar-nav a[href="${href}"]`, `.topbar-menu a[href="${href}"]`],
+  reveal: '.topbar-more > summary',
+});
 
 /** An item of the ⚙ Settings menu, or of the ⋯ menu on a narrow window, opened to show it. */
 export const setting = (text: string): Target => ({

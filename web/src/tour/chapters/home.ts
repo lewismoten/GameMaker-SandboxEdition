@@ -12,6 +12,13 @@ const action = (text: string) => ({ label: `the ${text} button`, css: '.showcase
 /** A collection's tab, pressed to show its games (the tour puts the visitor's own tab back at the end). */
 const tab = (id: string, name: string) => ({ label: `the ${name} tab`, css: `.lib-cats .lib-cat[id="lib-tab-${id}"]` });
 
+/** The first game under that kind of CD heading. The chapter restores the original collection. */
+const cdGame = (kind: 'Gameware' | 'Shareware') => ({
+  label: `a ${kind} game on the CD`,
+  css: `.lib-sub[data-kind="${kind}"] + .game-tile .tile-select`,
+  reveal: '.lib-cat[id="lib-tab-cd"][aria-selected="false"]',
+});
+
 /** Shown only while Imported has games (the rating picker shows with them). */
 const withImports = '.home:has(.lib-about .lib-rating:not([hidden]))';
 
@@ -64,7 +71,8 @@ export const homeChapter: Chapter = {
     {
       id: 'home-play',
       action: 'press',
-      target: { label: 'the Play button', css: '.showcase .sc-actions a.button.primary' },
+      target: { label: 'the Play button', css: '.showcase .sc-actions .sc-play:not([target="_blank"])' },
+      optional: true,
       say: 'Play starts it right here in your browser, with the keyboard or a gamepad.',
       sound: 'boing',
     },
@@ -263,7 +271,8 @@ export const homeChapter: Chapter = {
     {
       id: 'home-tab-gameware',
       action: 'press',
-      target: tab('cd', 'CD'),
+      target: cdGame('Gameware'),
+      optional: true,
       click: true,
       say: 'Gameware: the free games that came with Game-Maker. Play one, or edit a copy to see how it works.',
       sound: 'boing',
@@ -271,7 +280,8 @@ export const homeChapter: Chapter = {
     {
       id: 'home-tab-shareware',
       action: 'press',
-      target: tab('cd', 'CD'),
+      target: cdGame('Shareware'),
+      optional: true,
       click: true,
       say: 'Shareware: games other people made with Game-Maker, from the CD and the BBSes.',
       sound: 'boing',
@@ -279,14 +289,16 @@ export const homeChapter: Chapter = {
     {
       id: 'home-shareware-what',
       action: 'point',
-      target: { label: 'the shareware games', css: '.lib-tiles' },
+      target: { label: 'a Shareware heading', css: '.lib-sub[data-kind="Shareware"]' },
+      optional: true,
       say: 'Shareware meant try it free. If you kept playing, you sent the author a fee. Games got around on floppy disks and BBSes.',
       sound: 'coin',
     },
     {
       id: 'home-shareware-notice',
       action: 'point',
-      target: { label: 'the shareware games', css: '.lib-tiles' },
+      target: action('Notice'),
+      optional: true,
       say: 'They’re other people’s games, so most just play here, exactly as released. Each keeps its author’s notice.',
     },
     {

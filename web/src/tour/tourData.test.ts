@@ -24,7 +24,7 @@ const SOURCES: Record<string, string[]> = {
   cast: ['cast'],
   guide: ['manual/webManual.ts', 'manual/guideSections.ts', 'manual/printables/viewer.ts'],
   credits: ['main.ts', 'settingsMenu.ts', 'theme.ts', 'tour/tourButton.ts', 'credits', 'pageToc.ts'],
-  editor: ['main.ts', 'editor', 'assistant/chat/panel.ts'],
+  editor: ['main.ts', 'editor', 'assistant/chat/panel.ts', 'walkthrough/player.ts'],
   desk: [
     'desk',
     'desk/pc',

@@ -494,6 +494,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex re-ran the tour's narration script for lines whose captions changed (four clips on November 24, 2026, and the editor's group headings on November 26, 2026), in the same local voices credited below.
 - OpenAI Codex fixed and tested tour narration when a BBS prompt fails to appear.
 - OpenAI Codex fixed and tested backward navigation in the guided tour.
+- OpenAI Codex (GPT-6) audited the guided tours and corrected the controls they demonstrate on the game list and in the editor.
 - OpenAI Codex fixed and tested the magazine toolbar layout on phones.
 - OpenAI Codex fixed and tested keyboard save retries after project snapshot failures.
 - OpenAI Codex fixed the hosted player’s save export status and added browser regression tests.
