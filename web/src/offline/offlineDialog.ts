@@ -13,6 +13,7 @@ export async function openOfflineDialog(): Promise<void> {
   if (inArchiveReplay()) return;
   let stop = new AbortController();
   let generation = 0;
+  let reloadStop: AbortController | undefined;
   await modal<void>('Play offline', (close) => {
     const body = h('div', { class: 'offline-copy' });
     const status = h('p', { role: 'status', 'aria-live': 'polite' }, 'Checking what is here already…');
@@ -51,7 +52,20 @@ export async function openOfflineDialog(): Promise<void> {
         {
           type: 'button',
           onclick: () => {
-            if (s.waitingWorker) return void requestOfflineReload();
+            if (s.waitingWorker) {
+              reloadStop = new AbortController();
+              const controller = reloadStop;
+              status.textContent = 'Checking for the offline update…';
+              body.closest('dialog')?.querySelector<HTMLButtonElement>('.modal-close')?.focus();
+              clear(content, h('button', { type: 'button', onclick: () => controller.abort() }, 'Cancel'));
+              void requestOfflineReload(controller.signal).then((started) => {
+                if (!started && reloadStop === controller) {
+                  reloadStop = undefined;
+                  show(s, controller.signal.aborted ? 'Reload canceled.' : 'The offline update is taking too long. Try again.');
+                }
+              });
+              return;
+            }
             startOfflineWorker();
             check(s.tiers, s);
           },
@@ -154,5 +168,7 @@ export async function openOfflineDialog(): Promise<void> {
     return body;
   });
   ++generation;
+  reloadStop?.abort();
+  reloadStop = undefined;
   stop.abort();
 }

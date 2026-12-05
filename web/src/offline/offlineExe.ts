@@ -111,8 +111,21 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
         continue;
       }
       if (k === 'L' && st.waitingWorker) {
-        void requestOfflineReload();
-        return;
+        frame('RELOAD OFFLINE PLAY', ' Esc Cancel');
+        lines([['Checking for the offline update...']]);
+        const stop = new AbortController();
+        const timer = setInterval(() => {
+          for (let pressed = ui.keys.poll(); pressed; pressed = ui.keys.poll()) if (pressed.key === 'Escape') stop.abort();
+        }, 50);
+        let started: boolean;
+        try {
+          started = await requestOfflineReload(stop.signal);
+        } finally {
+          clearInterval(timer);
+        }
+        if (started) return;
+        note = stop.signal.aborted ? 'Reload canceled.' : 'The offline update is taking too long. Try again.';
+        continue;
       }
       if (k === 'T' && st.workerProblem && !st.workerBlocked && !st.waitingWorker) {
         startOfflineWorker();

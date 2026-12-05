@@ -97,16 +97,32 @@ export function requestReload(worker: ServiceWorker | undefined): void {
   else reloadForNewest(worker, () => location.reload());
 }
 
-/** Resolve an offline dialog's waiting worker again: another deployment may have replaced it. */
-export async function requestOfflineReload(): Promise<void> {
+/** Resolve the current waiting worker, unless the visitor cancels or the lookup takes too long. */
+export async function requestOfflineReload(signal: AbortSignal): Promise<boolean> {
   const base = new URL('./', location.href).href;
   const script = new URL('sw.js', base).href;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancel!: () => void;
+  const cancelled = new Promise<false>((resolve) => {
+    cancel = () => resolve(false);
+    signal.addEventListener('abort', cancel, { once: true });
+    timer = setTimeout(() => resolve(false), 10000);
+  });
   try {
-    const reg = await navigator.serviceWorker.getRegistration(location.href);
+    if (signal.aborted) return false;
+    const lookup = navigator.serviceWorker.getRegistration(location.href).then(
+      (reg) => ({ reg }),
+      () => ({ reg: undefined }),
+    );
+    const result = await Promise.race([lookup, cancelled]);
+    if (result === false || signal.aborted) return false;
+    const reg = result.reg;
     const worker = reg?.scope === base && reg.waiting?.scriptURL === script ? reg.waiting : undefined;
     requestReload(worker);
-  } catch {
-    requestReload(undefined);
+    return true;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', cancel);
   }
 }
 
