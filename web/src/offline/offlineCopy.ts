@@ -145,7 +145,8 @@ export async function offlineStatus(selection?: OfflineTier[], onSelection?: (st
     return empty(navigator.onLine === false ? 'You are offline: connect to update the offline inventory.' : 'Offline copies are made on the published site.');
   const base = siteBase().href;
   const copy = await readOfflineCopy(base);
-  const tiers = selection ? migrateTiers(selection, 2) : (savedTiers() ?? migrateTiers(copy?.tiers ?? ['core'], copy?.tierVersion));
+  const saved = savedTiers();
+  const tiers = selection ? migrateTiers(selection, 2) : (saved ?? migrateTiers(copy?.tiers ?? ['core'], copy?.tierVersion));
   const selectionFiles = selectedFiles(m.files, tiers);
   const sum = (list: OfflineFile[], k: 'wire' | 'stored') => list.reduce((n, f) => n + f[k], 0);
   // Selection metadata is enough to render choices, but never establishes readiness.
@@ -185,6 +186,10 @@ export async function offlineStatus(selection?: OfflineTier[], onSelection?: (st
   const sameSelection = copy?.tiers && tiers.length === copy.tiers.length && tiers.every((t) => copy.tiers!.includes(t));
   const complete = copy?.version === m.version && committed.size === files.length && !!sameSelection;
   const workerProblem = await offlineWorkerProblem();
+  // Another tab may remove or replace the copy while the worker installs. Discard its
+  // body snapshot too: deleted responses can remain readable through these handles.
+  if (JSON.stringify(await readOfflineCopy(base)) !== JSON.stringify(copy) || JSON.stringify(savedTiers()) !== JSON.stringify(saved))
+    return offlineStatus(selection, onSelection);
   const ready = complete && !workerProblem;
   if (ready) unlockAchievement('offline-copy');
   return {
