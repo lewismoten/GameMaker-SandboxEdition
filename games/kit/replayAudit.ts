@@ -81,9 +81,8 @@ async function demo(id: string) {
   const escapeTick = escape < 0 ? -1 : keys.slice(0, escape + 1).reduce((ticks, k) => ticks + k.delta, 0);
   const scenes: number[] = [];
   const landmark = demoLandmarks[id];
-  let furthestColumn = -1;
-  let previousX: number | undefined;
-  let previousY: number | undefined;
+  let furthestApproach: number | undefined;
+  let reachedLandmark = false;
   let moved = false;
   let tick = 0;
   let expired = false;
@@ -95,12 +94,18 @@ async function demo(id: string) {
   let winAt: number | undefined;
   await runHeadless(files, gam, {
     playback: rec,
-    onScene: (scene) => {
-      scenes.push(scene);
-      previousX = previousY = undefined;
-    },
+    onScene: (scene) => scenes.push(scene),
     onSession: (s) => {
       session = s;
+      s.onCharacterStep = ({ scene, fromX, fromY, x, y, curkey }) => {
+        // curkey is the scan code accepted for the character's running sequence.
+        if (curkey > 1 && curkey < 0x80 && (x !== fromX || y !== fromY)) moved = true;
+        if (landmark && scene === 2) {
+          const column = Math.floor(x / BLEN);
+          if (fromX < landmark.column * BLEN && column === landmark.column) reachedLandmark = true;
+          if (column < landmark.column) furthestApproach = Math.max(furthestApproach ?? column, column);
+        }
+      };
       s.m.onItem = (_kind, name) => {
         screen = name;
         if (scenes.at(-1) === 1 && name.toLowerCase() === ending && files.has(name)) winScreen = true;
@@ -108,15 +113,6 @@ async function demo(id: string) {
     },
     onFrame: (world) => {
       escapeDown = !!world.keydn[1];
-      if (escapeDown) return;
-      const { x, y } = world.chr;
-      const px = x[0] * BLEN + x[1];
-      const py = y[0] * BLEN + y[1];
-      // curkey is the scan code the engine accepted for the character's running sequence.
-      if (previousX !== undefined && world.curkey > 1 && world.curkey < 0x80 && (px !== previousX || py !== previousY)) moved = true;
-      previousX = px;
-      previousY = py;
-      if (landmark && scenes.at(-1) === 2) furthestColumn = Math.max(furthestColumn, x[0]);
     },
     onPresent: (m, time) => {
       if (session?.rec.playing) tick = session.rec.tick;
@@ -137,7 +133,11 @@ async function demo(id: string) {
   const expected = demoScenes[id];
   let progressIssue = '';
   if (!moved) progressIssue = 'no movement under a recorded character control';
-  else if (landmark && furthestColumn < landmark.column) progressIssue = `missed landmark "${landmark.name}" (column ${furthestColumn}/${landmark.column})`;
+  else if (landmark && !reachedLandmark) {
+    const approach =
+      furthestApproach === undefined ? `never approached column ${landmark.column} from the entrance side` : `column ${furthestApproach}/${landmark.column}`;
+    progressIssue = `missed landmark "${landmark.name}" (${approach})`;
+  }
   const pass = (status === 'WIN' || status === 'ESC') && (!expected || scenes.join(' ') === expected) && !progressIssue;
   console.log(
     id,

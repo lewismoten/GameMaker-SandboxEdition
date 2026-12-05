@@ -15,6 +15,7 @@ import { playTuning, STOCK_LOOK, type PlayerLook } from './playerLook';
 import { getTouchBlocks } from './touch';
 import {
   BACKBL,
+  BLEN,
   CHARBL,
   LASTMM,
   LASTMON,
@@ -70,6 +71,8 @@ export interface Session {
   joystick?: () => { pos: number; buttons: number } | null;
   /** Called every rendered frame with the live world (for HUD overlays, touch controls…). */
   onFrame?: (w: World) => void;
+  /** World pixel positions at the start of a game tick and after collisions, before a scene link sets the next entrance. */
+  onCharacterStep?: (step: { scene: number; fromX: number; fromY: number; x: number; y: number; curkey: number }) => void;
   /** Emulated PC speed; read every tick so it can change while playing. */
   speed: SpeedSetting;
   /** Milliseconds a voice read still owes the emulated PC (SpeedSetting.slowPc); playscene charges it. */
@@ -545,6 +548,9 @@ export async function playScene(s: Session, dosc: number, prev: number, linkIn: 
 
   // The body of playscene's `if (OldClock<TimerCounter)` block: one 18.2 Hz game tick.
   const tick = async () => {
+    const { x, y } = w.chr;
+    const fromX = x[0] * BLEN + x[1];
+    const fromY = y[0] * BLEN + y[1];
     w.clock = oldClock = s.timerCounter;
     if (!w.noMons) {
       blockBirthMonsters(w);
@@ -587,6 +593,7 @@ export async function playScene(s: Session, dosc: number, prev: number, linkIn: 
     doScroll = changeScroll(w) !== 0;
     w.monsolid = 0;
     w.mmSolid = LASTMM;
+    s.onCharacterStep?.({ scene: doscene, fromX, fromY, x: x[0] * BLEN + x[1], y: y[0] * BLEN + y[1], curkey: w.curkey });
     newlink = checkLinks(s, w, doscene);
   };
 
