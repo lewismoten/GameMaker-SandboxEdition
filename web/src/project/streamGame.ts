@@ -188,6 +188,7 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
 
   // the pack, while it is being read: it brings every file, so none is fetched on its own meanwhile
   let pack: PackHandle | undefined;
+  let openingPack = true; // openPack replays cached members before returning its handle
   const fromPack = (name: string, bytes: Uint8Array) => {
     if (started.has(name) || !waiting.has(name)) return;
     started.add(name);
@@ -204,9 +205,7 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
     }
   };
   let checking = false;
-  let quit = false;
   const quitPack = () => {
-    quit = true;
     const p = pack;
     pack = undefined;
     p?.stop();
@@ -214,7 +213,7 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
   };
 
   const pump = () => {
-    if (pack) return;
+    if (openingPack || pack) return;
     while (active < concurrency) {
       const name = next();
       if (!name) return;
@@ -242,7 +241,7 @@ export function streamHostedGame(entry: CatalogEntry, base = './', concurrency =
   if (names.length) files.stream = stream;
   else resolveDone();
   pack = names.length ? openPack(entry, base, fromPack) : undefined;
-  if (quit) quitPack(); // all there already
+  openingPack = false;
   // a pack that fails (or ends without a file) leaves the rest to be fetched one by one
   void pack?.done.then(() => pack && quitPack());
   pump();
