@@ -6,7 +6,9 @@ import type { Session } from '@lewismoten/gamemaker-sandbox-engine/engine/scene'
 import { BLEN } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { parseGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { parseRecording } from '@lewismoten/gamemaker-sandbox-engine/formats/recording';
+import { SIGNS_ONE as titleDemoSigns } from '../title-demo/src/levels';
 import { runHeadless } from './cdDemos/headless';
+import { ORIGIN } from './starter/map';
 import { diskFiles, replay } from './walkthrough';
 
 const root = join(import.meta.dirname, '..');
@@ -54,6 +56,7 @@ const demoScenes: Record<string, string> = {
   'sounds-and-music': '2 3 4 1',
   swim: '2 3 4',
   switches: '2 3 3',
+  'title-demo': '2',
   'town-links': '2 3 2 3 4 3 4 1',
   twinkle: '2',
   voice: '2 3',
@@ -61,9 +64,10 @@ const demoScenes: Record<string, string> = {
   'watch-your-step': '2 3 3 4',
 };
 
-// Both native recordings exit in scene 2. World columns include the Starter map's 10-column margin.
+// These native recordings exit in scene 2. World columns include the Starter map's margin.
 const demoLandmarks: Partial<Record<string, { name: string; column: number }>> = {
   flicker: { name: 'last flag', column: 61 },
+  'title-demo': { name: 'third sign', column: ORIGIN + titleDemoSigns[2] },
   twinkle: { name: 'second sky viewing spot', column: 48 },
 };
 
