@@ -2,7 +2,7 @@
 import { loadCatalogList } from '../project/files';
 import { unlockAchievement } from '../achievements';
 import { installFiles, offlineLock, offlineNames, readOfflineCopy, verificationStores, fourWorkers, stageName, contentHash } from './archiveStore';
-import { offlineWorkerProblem } from './workerStatus';
+import { offlineWorkerStatus } from './workerStatus';
 import { gameTier, migrateTiers, selectedFiles, type OfflineFile, type OfflineManifest, type OfflineTier } from './tiers';
 
 /** localStorage: the copy was asked for: "started", or the version (offline.json) it was finished for. */
@@ -42,6 +42,8 @@ export interface OfflineStatus {
   /** The selected files are committed and the active site worker can serve this page. */
   ready: boolean;
   workerProblem?: string;
+  /** A matching installed worker that needs the visitor's explicit activation/reload. */
+  waitingWorker?: ServiceWorker;
   /** All selected files are committed, even if the worker failed. */
   complete: boolean;
   /** A copy was asked for here: 'unfinished' (stopped partway), or 'outdated' (finished for an older version of the site), else 'none'. */
@@ -185,7 +187,7 @@ export async function offlineStatus(selection?: OfflineTier[], onSelection?: (st
   const missing = files.filter((f) => !have.has(f.path));
   const sameSelection = copy?.tiers && tiers.length === copy.tiers.length && tiers.every((t) => copy.tiers!.includes(t));
   const complete = copy?.version === m.version && committed.size === files.length && !!sameSelection;
-  const workerProblem = await offlineWorkerProblem();
+  const { workerProblem, waitingWorker } = await offlineWorkerStatus();
   // Another tab may remove or replace the copy while the worker installs. Discard its
   // body snapshot too: deleted responses can remain readable through these handles.
   if (JSON.stringify(await readOfflineCopy(base)) !== JSON.stringify(copy) || JSON.stringify(savedTiers()) !== JSON.stringify(saved))
@@ -211,6 +213,7 @@ export async function offlineStatus(selection?: OfflineTier[], onSelection?: (st
         ),
     complete,
     workerProblem,
+    waitingWorker,
     ready,
     version: m.version,
     copy: copyBefore(m.version),

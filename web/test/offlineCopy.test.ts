@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gameCount, hasRoom, sizeText } from '../src/offline/offlineCopy';
 
-import { offlineWorkerProblem } from '../src/offline/workerStatus';
+import { offlineWorkerStatus } from '../src/offline/workerStatus';
 
 describe('offline worker', () => {
   const base = 'https://example.test/site/';
@@ -17,7 +17,7 @@ describe('offline worker', () => {
   ])('rejects an active worker for scope %s and script %s', async (scope, scriptURL) => {
     vi.stubGlobal('location', { href: base });
     vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ scope, active: { state: 'activated', scriptURL } }) } });
-    expect(await offlineWorkerProblem()).toContain('Retry');
+    expect((await offlineWorkerStatus()).workerProblem).toContain('Retry');
   });
 
   it('returns a retry state if installation stays pending', async () => {
@@ -25,9 +25,39 @@ describe('offline worker', () => {
     const installing = Object.assign(new EventTarget(), { state: 'installing', scriptURL: base + 'sw.js' });
     vi.stubGlobal('location', { href: base });
     vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ scope: base, installing }) } });
-    const problem = offlineWorkerProblem();
+    const problem = offlineWorkerStatus();
     await vi.advanceTimersByTimeAsync(10000);
-    expect(await problem).toContain('still starting');
+    expect((await problem).workerProblem).toContain('still starting');
+  });
+
+  it('lets a first install pass through installed and activate without asking for Reload', async () => {
+    vi.useFakeTimers();
+    const worker = Object.assign(new EventTarget(), { state: 'installing', scriptURL: base + 'sw.js' });
+    const reg = {
+      scope: base,
+      installing: worker as typeof worker | null,
+      waiting: null as typeof worker | null,
+      active: null as typeof worker | null,
+    };
+    vi.stubGlobal('location', { href: base });
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => reg } });
+    const status = offlineWorkerStatus();
+    let settled = false;
+    void status.then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(0);
+    reg.installing = null;
+    reg.waiting = worker;
+    worker.state = 'installed';
+    worker.dispatchEvent(new Event('statechange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+    // With no older active worker, siteWorker.ts calls skipWaiting during install.
+    reg.waiting = null;
+    reg.active = worker;
+    worker.state = 'activated';
+    worker.dispatchEvent(new Event('statechange'));
+    expect(await status).toEqual({ workerProblem: undefined, waitingWorker: undefined });
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

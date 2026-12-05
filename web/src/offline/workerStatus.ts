@@ -13,17 +13,22 @@ export function registerSiteWorker(): Promise<ServiceWorkerRegistration> {
 
 const unavailable = 'Offline play could not start. Retry while connected.';
 
+interface OfflineWorkerStatus {
+  workerProblem?: string;
+  waitingWorker?: ServiceWorker;
+}
+
 /** Check the registration matching this page, including a first install still in flight. */
-export function offlineWorkerProblem(): Promise<string | undefined> {
+export function offlineWorkerStatus(): Promise<OfflineWorkerStatus> {
   const base = new URL('./', location.href).href;
   const script = new URL('sw.js', base).href;
   const sw = navigator.serviceWorker;
   return new Promise((resolve) => {
     const listeners = new AbortController();
-    const finish = (problem?: string) => {
+    const finish = (workerProblem?: string, waitingWorker?: ServiceWorker) => {
       clearTimeout(timer);
       listeners.abort();
-      resolve(problem);
+      resolve({ workerProblem, waitingWorker });
     };
     const timer = setTimeout(() => finish('The offline worker is still starting. Try again in a moment.'), 10000);
     const active = (reg?: ServiceWorkerRegistration) => reg?.scope === base && reg.active?.scriptURL === script && reg.active.state === 'activated';
@@ -43,6 +48,10 @@ export function offlineWorkerProblem(): Promise<string | undefined> {
       if (!worker) return finish(unavailable);
       const changed = () => {
         if (active(reg)) finish();
+        // Replacement installs deliberately wait for the visitor's Reload; waiting longer
+        // or registering again cannot activate them and must not interrupt a running game.
+        else if (reg?.active && worker.state === 'installed' && reg.waiting === worker)
+          finish('The offline worker is ready. Reload to start offline play. This ends any game running on this page.', worker);
         else if (worker.state === 'redundant') finish(unavailable);
       };
       worker.addEventListener('statechange', changed, { signal: listeners.signal });

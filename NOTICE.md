@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) fixed the offline Retry loop for an installed replacement worker, added an explicit activation/reload action, and wrote the browser regression tests.
 - OpenAI Codex (gpt-6.1-sol) preserved stored legacy game packs for delayed offline preview requests and wrote the budget regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed offline reopening of ZIP games already decoded in memory and wrote regression tests for cached and missing ZIPs.
 - OpenAI Codex (gpt-6.1-sol) fixed update timers and duplicate resource caching after failed offline worker installations and wrote the retry regression tests.
