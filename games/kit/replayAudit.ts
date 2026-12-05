@@ -8,6 +8,7 @@ import { parseGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { parseRecording } from '@lewismoten/gamemaker-sandbox-engine/formats/recording';
 import { SIGNS_ONE as titleDemoSigns } from '../title-demo/src/levels';
 import { runHeadless } from './cdDemos/headless';
+import { trackDemoRockets } from '../fireworks/tools/demoRockets';
 import { ORIGIN } from './starter/map';
 import { diskFiles, replay } from './walkthrough';
 
@@ -82,6 +83,7 @@ async function demo(id: string) {
   const keys = parseRecording(rec);
   const end = keys.reduce((ticks, k) => ticks + k.delta, 0);
   const escape = keys.map((k) => k.key).lastIndexOf(1);
+  const rockets = id === 'fireworks' ? trackDemoRockets(keys.slice(0, escape < 0 ? keys.length : escape)) : undefined;
   const escapeTick = escape < 0 ? -1 : keys.slice(0, escape + 1).reduce((ticks, k) => ticks + k.delta, 0);
   const scenes: number[] = [];
   const landmark = demoLandmarks[id];
@@ -97,6 +99,9 @@ async function demo(id: string) {
   let winScreen = false;
   let winAt: number | undefined;
   await runHeadless(files, gam, {
+    onTick: (world) => {
+      if (!world.keydn[1]) rockets?.observe(world, scenes.at(-1));
+    },
     playback: rec,
     onScene: (scene) => scenes.push(scene),
     onSession: (s) => {
@@ -136,7 +141,8 @@ async function demo(id: string) {
   const status = expired ? 'TIMEOUT' : won ? 'WIN' : escapeDown && escapeTick >= 0 && tick >= escapeTick ? 'ESC' : 'EARLY EXIT';
   const expected = demoScenes[id];
   let progressIssue = '';
-  if (!moved) progressIssue = 'no movement under a recorded character control';
+  if (rockets) progressIssue = rockets.problem();
+  else if (!moved) progressIssue = 'no movement under a recorded character control';
   else if (landmark && !reachedLandmark) {
     const approach =
       furthestApproach === undefined ? `never approached column ${landmark.column} from the entrance side` : `column ${furthestApproach}/${landmark.column}`;
