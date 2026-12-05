@@ -1,7 +1,7 @@
 // Home game models and adapters for catalog entries and browser projects.
 import { renderShot, renderTitle } from '../../gfx/gameShots';
 import { paintIndexed } from '../core/draw';
-import { GameFiles, creditLine, loadHostedGame, type CatalogEntry } from '../../project/files';
+import { GameFiles, creditLine, loadHostedGame, withFiles, type CatalogEntry } from '../../project/files';
 import { demoNeeds, streamHostedGame } from '../../project/streamGame';
 import { listProjects, loadProject } from '../../project/storage';
 import { ADVTYPE, NOSCENE, parseGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
@@ -93,7 +93,7 @@ export function catalogGame(g: CatalogEntry, kind: GameKind): HomeGame {
     files: once(() => loadHostedGame(g)),
     previewFiles: once(async () => {
       // the demo's files as it asks for them, and a little ahead (not the whole game)
-      const s = streamHostedGame(g, './', 4, PREVIEW_AHEAD);
+      const s = streamHostedGame(await withFiles(g), './', 4, PREVIEW_AHEAD);
       await s.started;
       await s.files.stream?.need(demoNeeds(s.files.get(g.gam ?? '')));
       return s.files;

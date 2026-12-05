@@ -95,12 +95,14 @@ interface Pack {
 
 // Packs read this session, shared like fileCache: the oldest whole ones are dropped past the budget.
 const packs = new Map<string, Pack>();
+// Empty archives still retain maps and decoder state. Bound entries as well as payload bytes.
+const PACK_CACHE_ENTRIES = 128;
 
 function trimPacks(): void {
   let total = [...packs.values()].reduce((a, p) => a + p.size, 0);
   for (const [url, p] of packs) {
-    if (total <= FILE_CACHE_BYTES) return;
-    if (!p.complete) continue;
+    if (total <= FILE_CACHE_BYTES && packs.size <= PACK_CACHE_ENTRIES) return;
+    if (!p.complete || p.holders > 0) continue;
     packs.delete(url);
     total -= p.size;
   }
@@ -228,7 +230,7 @@ export function openPack(
       if (--p.holders <= 0 && !p.complete) {
         p.abort.abort();
         if (packs.get(url) === p) packs.delete(url);
-      }
+      } else trimPacks();
     },
   };
 }
@@ -238,7 +240,8 @@ export function openPack(
  * be read one by one (a box's paper, a manual's pictures) come in one request instead.
  */
 export function warmPack(entry: Pick<CatalogEntry, 'path' | 'pack'>, base = './'): void {
-  openPack(entry, base);
+  const pack = openPack(entry, base);
+  void pack?.done.then(() => pack.stop());
 }
 
 /** One file from a pack being read: once it arrives, or undefined if the pack ends (or fails) without it. */
