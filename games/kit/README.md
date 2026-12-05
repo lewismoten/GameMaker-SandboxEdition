@@ -242,6 +242,7 @@ Checking the games:
 - `saveSignCheck.ts` — `npx vite-node ../games/kit/saveSignCheck.ts [<id>...]`: every felt-egg game has exactly one save
   sign, where its about.json says, on the egg's map or one it links to; no other game has one.
 - `replayAudit.ts` — from `web/`, run `npm run heavy -- npx vite-node ../games/kit/replayAudit.ts [all|demo|walkthrough] [id ...]` to replay built title demos and saved walkthroughs headlessly. Demo rows give the visited scenes, exit tick, recorded Esc tick and last input tick. Walkthrough rows give the scenes, actual and saved frame counts, and unused keys.
+  The native demo check keeps Escape intact. Its exact scene expectations exclude transitions verified to occur at or after that exit; individual `demoCheck.ts` tools may remove Escape and continue farther. A timeout on a text page remains a failure: this audit does not supply extra page-dismissal input.
 - `walkCheck.ts` — replays a committed `walkthrough.json` on the real engine: it must reach the ending with the frames and
   chapter marks it was recorded with, and cut off no clip.
 - `integrator.json` (optional, per game) — how the web editor's Game Integrator arranges a big game's scenes into named boards
