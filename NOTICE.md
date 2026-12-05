@@ -2037,3 +2037,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - **Lightning manual (December 2, 2026)**: OpenAI Codex corrected where the bolt ends, beside the hill, and wrote the test that keeps the sign clear of the hill.
 
 - OpenAI Codex (gpt-6.1-terra) fixed cancellation of delayed offline reload checks and wrote browser regression tests.
+- OpenAI Codex (gpt-6.1-sol) found that stopping OFFLINE.EXE could still reload the page. OpenAI Codex (gpt-6.2-astra) fixed it and wrote the regression test.
