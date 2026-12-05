@@ -432,6 +432,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex corrected and tested the Programmer’s Guide explanation of one-block plank landings.
 - OpenAI Codex fixed and tested validation before writing Level Maps metadata.
 - OpenAI Codex (GPT-6) added the filename length check and boundary tests for Level Maps metadata.
+- OpenAI Codex (gpt-6.2-astra) fixed the game sync check's advice for missing disks and wrote its regression tests.
 - OpenAI Codex fixed and tested the Sound Board walkthrough’s sound-cutoff check.
 - OpenAI Codex corrected and tested the game version and Frost Lot crossing deadline for the fifteen-level edition of The Thank-You Parade.
 - OpenAI Codex corrected and tested the Science Fair recovery check’s description.
