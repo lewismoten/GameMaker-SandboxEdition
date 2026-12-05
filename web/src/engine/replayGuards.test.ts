@@ -9,6 +9,14 @@ import { headlessCanvas, WalkAudio } from '../walkthrough/runtime';
 import { Machine } from '@lewismoten/gamemaker-sandbox-engine/engine/machine';
 import { simKeyPress } from '@lewismoten/gamemaker-sandbox-engine/engine/keys';
 import { runGame, type RunOptions } from '@lewismoten/gamemaker-sandbox-engine/engine/game';
+import { playAchievements } from '../achievements';
+import { achievementsWritten, forgetForTests, loadAchievements } from '../achievements/store';
+
+vi.mock('../project/storage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../project/storage')>()),
+  loadSaveData: async () => ({}),
+  writeSaveFile: async () => {},
+}));
 
 // prettier-ignore
 const ROWS = [
@@ -43,6 +51,7 @@ async function play(opts: RunOptions, live = false, total = 900) {
   const touched: unknown[][] = [];
   const ends: unknown[][] = [];
   let playing: boolean | undefined;
+  const scenes: number[] = [];
   const ended = runGame(m, 'test.gam', {
     ...opts,
     onFrame: (w) => {
@@ -58,8 +67,10 @@ async function play(opts: RunOptions, live = false, total = 900) {
       const was = s.onScene;
       s.onScene = (n) => {
         playing ??= s.rec.playing;
+        scenes.push(n);
         was?.(n);
       };
+      opts.onSession?.(s);
     },
   }).catch(() => undefined);
   for (let frame = 0; frame < total; frame++) {
@@ -69,7 +80,7 @@ async function play(opts: RunOptions, live = false, total = 900) {
   }
   m.destroy();
   await ended;
-  return { touched, ends, playing };
+  return { touched, ends, playing, scenes };
 }
 
 describe('replay guards in runGame', () => {
@@ -90,5 +101,21 @@ describe('replay guards in runGame', () => {
     const r = await play({ playback: DEMO });
     expect(r.playing).toBe(true);
     expect(r.ends).toEqual([]);
+  });
+
+  it('awards play-first for a live level, but not for the same recorded level', async () => {
+    forgetForTests();
+    await loadAchievements();
+    const demo = await play({ playback: DEMO, ...playAchievements('project:test', 'web') });
+    expect(demo.playing).toBe(true);
+    expect(demo.scenes).toContain(2);
+    expect((await loadAchievements()).unlocked['play-first']).toBeUndefined();
+
+    const live = await play({ record: true, ...playAchievements('project:test', 'web') }, true);
+    expect(live.playing).toBe(false);
+    expect(live.scenes).toContain(2);
+    expect((await loadAchievements()).unlocked['play-first']).toBeDefined();
+    await achievementsWritten();
+    forgetForTests();
   });
 });
