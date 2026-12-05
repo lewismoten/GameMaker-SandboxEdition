@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { afterEach, expect, it, vi } from 'vitest';
 import { requestOfflineReload, startOfflineWorker } from '../offline';
-import { TextKeys, key } from '../retro/text/textInput';
+import { ProgramAborted, TextKeys, key } from '../retro/text/textInput';
 import type { Ui } from '../retro/text/textUi';
 import { siteWorkerSource } from '../siteWorker';
 import { offlineStatus, type OfflineStatus } from './offlineCopy';
@@ -15,6 +15,7 @@ vi.mock('../offline', () => ({ requestOfflineReload: vi.fn(), startOfflineWorker
 vi.mock('./offlineCopy', () => ({ offlineStatus: vi.fn(), hasRoom: () => true, sizeText: () => '1 KB' }));
 afterEach(() => {
   vi.resetAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -31,6 +32,46 @@ it('keeps plain Retry as a re-check without a waiting worker and ignores Reload'
   const text = screen.write.mock.calls.map((call) => call[3] as string).join('\n');
   expect(text).toContain('T Retry offline play');
   expect(text).not.toContain('L Reload offline play');
+});
+
+it('stops a pending reload when the program is aborted and ignores the late registration', async () => {
+  vi.useFakeTimers();
+  const offline = await vi.importActual<typeof import('../offline')>('../offline');
+  vi.mocked(requestOfflineReload).mockImplementation(offline.requestOfflineReload);
+  const postMessage = vi.fn();
+  const reload = vi.fn();
+  const waiting: Pick<ServiceWorker, 'scriptURL' | 'postMessage'> = { scriptURL: 'https://example.com/site/sw.js', postMessage };
+  const registration = { scope: 'https://example.com/site/', waiting };
+  vi.mocked(offlineStatus).mockResolvedValue({
+    supported: true,
+    tiers: ['core'],
+    workerProblem: 'Reload',
+    waitingWorker: waiting as ServiceWorker,
+  } as OfflineStatus);
+  let releaseLookup!: () => void;
+  const getRegistration = vi.fn(() => new Promise((resolve) => (releaseLookup = () => resolve(registration))));
+  vi.stubGlobal('location', { href: 'https://example.com/site/play.html', reload });
+  vi.stubGlobal('navigator', { serviceWorker: { getRegistration } });
+
+  const screen = { gameMakerColors: vi.fn(), fill: vi.fn(), write: vi.fn(), window: vi.fn(), resetPalette: vi.fn(), clear: vi.fn() };
+  const keys = new TextKeys();
+  keys.push(key('l'));
+  const stopped = vi.fn();
+  const run = runOfflineExe({ screen, keys } as unknown as Ui).catch(stopped);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(getRegistration).toHaveBeenCalledOnce();
+  const frames = screen.window.mock.calls.length;
+  keys.abort();
+  await vi.advanceTimersByTimeAsync(50);
+  expect(stopped).toHaveBeenCalledWith(expect.any(ProgramAborted));
+  expect(screen.window).toHaveBeenCalledTimes(frames);
+  expect(vi.getTimerCount()).toBe(0);
+  await run;
+
+  releaseLookup();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(postMessage).not.toHaveBeenCalled();
+  expect(reload).not.toHaveBeenCalled();
 });
 
 it('activates an installed replacement and reloads once only after the EXE Reload key', async () => {

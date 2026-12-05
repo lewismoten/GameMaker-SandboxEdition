@@ -114,12 +114,20 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
         frame('RELOAD OFFLINE PLAY', ' Esc Cancel');
         lines([['Checking for the offline update...']]);
         const stop = new AbortController();
-        const timer = setInterval(() => {
-          for (let pressed = ui.keys.poll(); pressed; pressed = ui.keys.poll()) if (pressed.key === 'Escape') stop.abort();
-        }, 50);
+        let timer: ReturnType<typeof setInterval> | undefined;
         let started: boolean;
         try {
-          started = await requestOfflineReload(stop.signal);
+          started = await new Promise<boolean>((resolve, reject) => {
+            void requestOfflineReload(stop.signal).then(resolve, reject);
+            timer = setInterval(() => {
+              try {
+                for (let pressed = ui.keys.poll(); pressed; pressed = ui.keys.poll()) if (pressed.key === 'Escape') return stop.abort();
+              } catch (error) {
+                stop.abort();
+                reject(error);
+              }
+            }, 50);
+          });
         } finally {
           clearInterval(timer);
         }
