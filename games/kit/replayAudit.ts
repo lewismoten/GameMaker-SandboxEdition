@@ -9,19 +9,21 @@ import { runHeadless } from './cdDemos/headless';
 import { diskFiles, replay } from './walkthrough';
 
 const root = join(import.meta.dirname, '..');
-// Scene sequences specified by the games' tools/demoCheck.ts, applied to the unmodified REC.
+// Scene sequences from tools/demoCheck.ts, adjusted only for verified native REC exits.
+// Those checks remove Escape and keep playing: colors/twinkle reach their final link on
+// the Escape tick; flicker/overhead/slippery-and-bouncy reach it later. Keep Escape here.
 const demoScenes: Record<string, string> = {
   'around-the-room': '2 3 4 5',
   beams: '2 3 4 1',
   'breakable-walls': '2 3',
   'choose-hero': '2 4 5',
   'color-doors': '2 3 8 4 8 5 8 6 8 7 8 1',
-  colors: '2 3 1',
+  colors: '2 3',
   'corner-view': '2 3 4 1',
   'diagonal-wrap': '2 3',
   duck: '2 3',
   fireworks: '2',
-  flicker: '2 3',
+  flicker: '2',
   'gravity-on-gravity-off': '2 3 1',
   'health-and-hearts': '2 3 4 4 1',
   'heat-waves': '2 3 4 1',
@@ -36,7 +38,7 @@ const demoScenes: Record<string, string> = {
   'many-weapons': '2 3',
   momentum: '2 3',
   'one-more-try': '2 2',
-  overhead: '2 3 4 3 6 5 7 5 7 1',
+  overhead: '2 3 4 3 6 5 7 5 7',
   'power-up': '2 3 1',
   'puzzle-room': '2 2 3 3',
   rain: '2 3 4',
@@ -45,14 +47,14 @@ const demoScenes: Record<string, string> = {
   'secret-doors': '2 3',
   shadows: '2 3 4 5 1',
   shore: '2 3',
-  'slippery-and-bouncy': '2 3 4 1',
+  'slippery-and-bouncy': '2 3 4',
   snow: '2 3 4 1',
   'sound-board': '2 2 3 1',
   'sounds-and-music': '2 3 4 1',
   swim: '2 3 4',
   switches: '2 3 3',
   'town-links': '2 3 2 3 4 3 4 1',
-  twinkle: '2 3',
+  twinkle: '2',
   voice: '2 3',
   'walk-the-ground': '2 3',
   'watch-your-step': '2 3 3 4',
