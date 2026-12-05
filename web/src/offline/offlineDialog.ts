@@ -92,7 +92,7 @@ export async function openOfflineDialog(): Promise<void> {
             : `${sizeText(s.wireMissing)} still needed; about ${sizeText(s.storedMissing)} free space needed for a safe replacement.${room ? '' : ' There is not enough room.'}`,
         ),
         h('p', { class: 'meta' }, 'Video playback needs the internet. You can change tiers later.'),
-        h('div', { class: 'buttons' }, closeButton(), !s.complete && go, s.workerProblem && retry, s.removable && remove),
+        h('div', { class: 'buttons' }, closeButton(), !s.complete && go, s.workerProblem && !s.workerBlocked && retry, s.removable && remove),
       );
     };
     const download = async (s: OfflineStatus) => {

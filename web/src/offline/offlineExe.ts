@@ -49,10 +49,30 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
   const space = (st: OfflineStatus) =>
     st.quota !== undefined && st.usage !== undefined ? `Room for the site here: about ${sizeText(Math.max(0, st.quota - st.usage))} free.` : '';
 
+  // Poll rather than leaving a pending keys.next() that could steal the shell's next key.
+  const checkStatus = async (tiers?: OfflineTier[]): Promise<OfflineStatus | undefined> => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    try {
+      return await new Promise<OfflineStatus | undefined>((resolve, reject) => {
+        void offlineStatus(tiers).then(resolve, reject);
+        timer = setInterval(() => {
+          try {
+            for (let k = ui.keys.poll(); k; k = ui.keys.poll()) if (k.key === 'Escape') return resolve(undefined);
+          } catch (error) {
+            reject(error);
+          }
+        }, 50);
+      });
+    } finally {
+      clearInterval(timer);
+    }
+  };
+
   try {
-    frame('TAKE IT ALONG', ' Please wait...');
+    frame('TAKE IT ALONG', ' Esc Quit');
     lines([['Checking what is on this computer already...']]);
-    let st = await offlineStatus();
+    let st = await checkStatus();
+    if (!st) return;
     let note = '';
     for (;;) {
       if (!st.supported) {
@@ -64,13 +84,16 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
       }
       const tiers = Object.entries(offlineTiers) as [OfflineTier, string][];
       const room = hasRoom(st, st.storedMissing);
+      const selectedTiers = st.tiers;
       frame(
         st.ready ? 'READY OFFLINE' : 'TAKE IT ALONG',
-        st.workerProblem ? ' 1-8 Tiers   Y Save   T Retry offline play   R Remove   Esc Quit' : ' 1-8 Toggle tier   Y Save selection   R Remove   Esc Quit',
+        st.workerProblem && !st.workerBlocked
+          ? ' 1-8 Tiers   Y Save   T Retry offline play   R Remove   Esc Quit'
+          : ' 1-8 Toggle tier   Y Save selection   R Remove   Esc Quit',
       );
       lines([
         ['Core is always included. Video needs the internet.'],
-        ...tiers.slice(1).map(([id, label], i): [string] => [`${i + 1} [${st.tiers.includes(id) ? 'X' : ' '}] ${label}`]),
+        ...tiers.slice(1).map(([id, label], i): [string] => [`${i + 1} [${selectedTiers.includes(id) ? 'X' : ' '}] ${label}`]),
         [`Download: ${sizeText(st.wireMissing)}   Free space needed: ${sizeText(st.storedMissing)}`],
         [space(st), DIM],
         [st.workerProblem ?? (st.ready ? 'Ready offline. Selected tiers are kept here.' : 'Verified files resume. The old copy stays until ready.')],
@@ -81,17 +104,20 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
       if (k === 'ESCAPE' || k === 'N' || k === 'Q') return;
       if (/^[1-8]$/.test(k)) {
         const id = tiers[Number(k)][0];
-        st = await offlineStatus(st.tiers.includes(id) ? st.tiers.filter((t) => t !== id) : [...st.tiers, id]);
+        st = await checkStatus(st.tiers.includes(id) ? st.tiers.filter((t) => t !== id) : [...st.tiers, id]);
+        if (!st) return;
         continue;
       }
-      if (k === 'T' && st.workerProblem) {
+      if (k === 'T' && st.workerProblem && !st.workerBlocked) {
         startOfflineWorker();
-        st = await offlineStatus(st.tiers);
+        st = await checkStatus(st.tiers);
+        if (!st) return;
         continue;
       }
       if (k === 'R') {
         await removeOffline(st);
-        st = await offlineStatus();
+        st = await checkStatus();
+        if (!st) return;
         continue;
       }
       if (k !== 'Y' || !room || st.complete) continue;
@@ -118,7 +144,8 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
       }
       const result = await run;
       if (!result.ok) note = result.message;
-      st = await offlineStatus(st.tiers);
+      st = await checkStatus(st.tiers);
+      if (!st) return;
     }
   } finally {
     s.resetPalette();

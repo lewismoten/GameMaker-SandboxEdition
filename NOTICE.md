@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) fixed Escape during offline checks, lean legacy previews, empty-pack cache eviction, and policy-blocked worker messages, and wrote the regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed the offline Retry loop for an installed replacement worker, added an explicit activation/reload action, and wrote the browser regression tests.
 - OpenAI Codex (gpt-6.1-sol) bounded legacy file demands behind pending game packs while preserving shared archive readers and wrote the fallback and build-progress regression tests.
 - OpenAI Codex (gpt-6.1-sol) preserved stored legacy game packs for delayed offline preview requests and wrote the budget regression tests.

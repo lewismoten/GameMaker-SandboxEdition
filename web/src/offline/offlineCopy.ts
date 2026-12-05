@@ -42,6 +42,8 @@ export interface OfflineStatus {
   /** The selected files are committed and the active site worker can serve this page. */
   ready: boolean;
   workerProblem?: string;
+  /** Registration was denied by browser or site policy; connection retries cannot help. */
+  workerBlocked?: boolean;
   /** A matching installed worker that needs the visitor's explicit activation/reload. */
   waitingWorker?: ServiceWorker;
   /** All selected files are committed, even if the worker failed. */
@@ -187,7 +189,7 @@ export async function offlineStatus(selection?: OfflineTier[], onSelection?: (st
   const missing = files.filter((f) => !have.has(f.path));
   const sameSelection = copy?.tiers && tiers.length === copy.tiers.length && tiers.every((t) => copy.tiers!.includes(t));
   const complete = copy?.version === m.version && committed.size === files.length && !!sameSelection;
-  const { workerProblem, waitingWorker } = await offlineWorkerStatus();
+  const { workerProblem, waitingWorker, workerBlocked } = await offlineWorkerStatus();
   // Another tab may remove or replace the copy while the worker installs. Discard its
   // body snapshot too: deleted responses can remain readable through these handles.
   if (JSON.stringify(await readOfflineCopy(base)) !== JSON.stringify(copy) || JSON.stringify(savedTiers()) !== JSON.stringify(saved))
@@ -214,6 +216,7 @@ export async function offlineStatus(selection?: OfflineTier[], onSelection?: (st
     complete,
     workerProblem,
     waitingWorker,
+    workerBlocked,
     ready,
     version: m.version,
     copy: copyBefore(m.version),

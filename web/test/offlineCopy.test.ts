@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gameCount, hasRoom, sizeText } from '../src/offline/offlineCopy';
 
-import { offlineWorkerStatus } from '../src/offline/workerStatus';
+import { offlineWorkerStatus, registerSiteWorker } from '../src/offline/workerStatus';
 
 describe('offline worker', () => {
   const base = 'https://example.test/site/';
@@ -18,6 +18,21 @@ describe('offline worker', () => {
     vi.stubGlobal('location', { href: base });
     vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ scope, active: { state: 'activated', scriptURL } }) } });
     expect((await offlineWorkerStatus()).workerProblem).toContain('Retry');
+  });
+
+  it('remembers a policy-blocked registration after its rejection settles and clears it on retry', async () => {
+    vi.stubGlobal('location', { href: base });
+    const register = vi.fn().mockRejectedValueOnce(new DOMException('The provided scriptURL violates the Content Security Policy.', 'SecurityError'));
+    vi.stubGlobal('navigator', { serviceWorker: { register, getRegistration: async () => undefined } });
+    await expect(registerSiteWorker()).rejects.toThrow('Content Security Policy');
+    const blocked = await offlineWorkerStatus();
+    expect(blocked.workerProblem).toMatch(/blocked.*(browser|site)/i);
+    expect(blocked.workerProblem).not.toContain('Retry');
+    expect(blocked).toHaveProperty('workerBlocked', true);
+    register.mockRejectedValueOnce(new TypeError('Network error'));
+    await expect(registerSiteWorker()).rejects.toThrow('Network error');
+    expect((await offlineWorkerStatus()).workerProblem).toContain('Retry while connected');
+    expect(await offlineWorkerStatus()).not.toHaveProperty('workerBlocked', true);
   });
 
   it('returns a retry state if installation stays pending', async () => {

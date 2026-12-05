@@ -99,6 +99,17 @@ it.each(['during', 'before'] as const)(
       await dialog.getByRole('button', { name: 'Retry offline play' }).press('Enter');
       if (installed === 'during') {
         await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.installing?.state)).toBe('installing');
+        // Keyboard Retry keeps Escape inside the modal even while installation is held.
+        expect(await dialog.locator('.modal-close').evaluate((el) => el === document.activeElement)).toBe(true);
+        await page.evaluate(() => {
+          document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') document.documentElement.dataset.escaped = 'true';
+          });
+        });
+        await page.keyboard.press('Escape');
+        expect(await dialog.count()).toBe(0);
+        expect(await page.evaluate(() => document.documentElement.dataset.escaped)).toBeUndefined();
+        await page.getByRole('button', { name: 'Play offline' }).click();
         releaseInstall();
       }
       const reload = dialog.getByRole('button', { name: 'Reload for offline play' });
@@ -322,3 +333,59 @@ it.each(['kept', 'removed', 'replaced'] as const)(
   },
   30000,
 );
+
+it('explains a CSP-blocked worker without offering an ineffective Retry', async () => {
+  const { outputFiles } = await build({
+    stdin: {
+      resolveDir: process.cwd(),
+      contents: `
+        import { registerServiceWorker } from './src/offline';
+        import { openOfflineDialog } from './src/offline/offlineDialog';
+        registerServiceWorker();
+        document.querySelector('button').onclick = openOfflineDialog;`,
+    },
+    bundle: true,
+    write: false,
+    format: 'esm',
+    define: { 'import.meta.env.PROD': 'true' },
+    loader: { '.css': 'empty' },
+    outfile: 'app.js',
+  });
+  let workerRequests = 0;
+  const server = createServer((req, res) => {
+    const path = req.url;
+    if (path === '/sw.js') workerRequests++;
+    const body =
+      path === '/app.js'
+        ? outputFiles[0].text
+        : path === '/offline.json'
+          ? JSON.stringify({ version: 'blocked', shell: [], files: [] })
+          : '<!doctype html><title>Policy fixture</title><button>Play offline</button><script type="module" src="./app.js"></script>';
+    res
+      .writeHead(200, {
+        'Content-Type': path?.endsWith('.js') ? 'text/javascript' : path?.endsWith('.json') ? 'application/json' : 'text/html',
+        'Content-Security-Policy': "worker-src 'none'",
+      })
+      .end(body);
+  });
+  const browser = await chromium.launch();
+  try {
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const page = await browser.newPage();
+    await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    for (let visit = 0; visit < 2; visit++) {
+      await page.getByRole('button', { name: 'Play offline' }).click();
+      const dialog = page.getByRole('dialog');
+      await expect.poll(() => dialog.getByRole('status').textContent()).toMatch(/blocked.*(browser|site)/i);
+      expect(await dialog.getByRole('button', { name: /Retry/ }).count()).toBe(0);
+      await page.keyboard.press('Escape');
+    }
+    expect(workerRequests).toBe(0);
+  } finally {
+    try {
+      await browser.close();
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  }
+}, 30000);
