@@ -18,7 +18,8 @@
 //   controls kit/controlsCheck.ts (games/<id>/controls.json describes exactly the keys, joystick buttons and counters the game uses)
 // then once: kit/tinHearts.ts check, kit/saveSignCheck.ts (one save sign per felt-egg game, none
 // elsewhere), kit/syncCheck.ts (levelSecrets.json and box hours) and kit/versionCheck.ts (a game
-// whose disk/ changed since the last push to master has a higher about.json version than it had there).
+// whose disk/ changed since the last push to master has a higher about.json version than it had there),
+// then advisory count lines that never fail (color cues, voc stutter, view edge, text ink, level names, accepted reasons).
 // With --play, each game is also played by the Level check's bot (kit/levelCheck.ts --play: one-way
 // spots, things left behind, steady hands, its walkthrough's pace), which only reports.
 //
@@ -46,6 +47,7 @@ import { hiddenMonstersOfGame } from './viewCheck';
 import { entriesWithoutReason, type AcceptedEntry } from '../../web/src/editor/check/accepted';
 import { inkFlagged, textPurpleOfGame } from './textPurple';
 import { scanGames, summarizeScan } from './advisoryScan';
+import { cutLevelNamesOfGame } from './levelNames';
 
 const gamesDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const webDir = join(gamesDir, '../web');
@@ -317,6 +319,9 @@ console.log(`view edge (advisory): ${hidden.length ? `monsters hidden at the scr
 // Advisory, never a failure: text pages whose ink isn't PLAYGAME's purple because the palette lacks it, or, when the game's player.json chooses the color, reads under 4.5:1 (kit/textPurple.ts; `textPurpleCheck.ts <id>` lists them).
 const offPurple = scanGames(games, (id) => textPurpleOfGame(id, gamesDir).filter(inkFlagged).length);
 console.log(`text ink (advisory): ${summarizeScan(offPurple, (l) => `text pages to look at in ${l}`)}`);
+// Advisory, never a failure: level names cut at 19 characters where the game's own text gives a longer title (kit/levelNames.ts; `levelNamesCli.ts <id>` lists them). It renames nothing.
+const cutNames = scanGames(games, (id) => cutLevelNamesOfGame(id, gamesDir).length);
+console.log(`level names (advisory): ${summarizeScan(cutNames, (l) => `levels whose name is cut to 19 characters in menus and maps in ${l}`)}`);
 // Advisory, never a failure: accepted findings in about.json with no reason ({ "finding": ..., "why": ... }); authors can add one over time.
 const noWhy = games.flatMap((id) => {
   try {
