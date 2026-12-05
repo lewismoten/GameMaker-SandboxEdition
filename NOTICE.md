@@ -66,6 +66,7 @@ game folder opens in the browser unchanged.
 ## Credits
 
 - OpenAI Codex (GPT-6) investigated replay audit mismatches, corrected five native demo scene expectations, and wrote the regression test using the unchanged recordings.
+- OpenAI Codex (GPT-6.2 Astra) added the native demo movement and landmark checks and their regression tests. OpenAI Codex (GPT-6) corrected the sampling on scene links and Escape, required arrival from the entrance side, and tested all three cases.
 - OpenAI Codex (gpt-6.2-astra) fixed trinket cleanup for obsolete hard links and wrote the filesystem regression test.
 - Claude (Sonnet 5.5) fixed the Quick open text excerpt so it is cropped and shown at 44x30 pixels and wrote the browser regression test.
 - OpenAI Codex (GPT-6) reproduced the dialog audit failure during a page reload, fixed its retry and wrote the browser regression test.

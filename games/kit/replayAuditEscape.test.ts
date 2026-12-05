@@ -2,6 +2,8 @@
 import { expect, it, vi } from 'vitest';
 import { recordedDemo } from '@lewismoten/gamemaker-sandbox-tools/kit/recordedDemo';
 import { parseCharacter, serializeCharacter } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
+import { parseGame, serializeGame, type Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+import { parseRecording, serializeRecording } from '@lewismoten/gamemaker-sandbox-engine/formats/recording';
 import type { GameFiles } from '../../web/src/project/files';
 
 async function audit(ids: string[], edit?: (files: GameFiles, id: string) => void) {
@@ -64,3 +66,96 @@ it.each(['Escape only', 'Right walks in place', 'one short walk'])(
   },
   120000,
 );
+
+// Patch the built Integrator file in this replay's private disk.
+function editLinks(files: GameFiles, edit: (game: Game) => void) {
+  const name = [...files.names()].find((file) => file.endsWith('.gam'))!;
+  const game = parseGame(files.get(name)!);
+  edit(game);
+  files.set(name, serializeGame(game));
+}
+
+it.each([
+  { walks: false, destination: 13 },
+  { walks: false, destination: 17 },
+  { walks: true, destination: 13 },
+])('checks Colors movement on the link tick (walks=$walks, destination=$destination)', async ({ walks, destination }) => {
+  const result = await audit(['colors'], (files) => {
+    if (!walks) {
+      const hero = parseCharacter(files.get('hero.chr')!);
+      const right = hero.sequences.find((seq) => seq.key >> 8 === 77)!;
+      for (const frame of right.frames) frame.x = 0;
+      files.set('hero.chr', serializeCharacter(hero));
+    }
+    editLinks(files, (game) => {
+      const exit = game.scenes[2].links.find((link) => link.toScene === 3)!;
+      exit.from = { x: 13, y: 19 };
+      exit.to = { x: destination, y: 19 };
+    });
+    files.set('demo.rec', recordedDemo([1, 77, 1, 205], 479, 2));
+  });
+  expect(result.rows).toEqual([['colors', 'demo', walks ? 'PASS' : 'FAIL', 'ESC', '2,3', 481, 481, 483, walks ? '' : expect.stringMatching(/no movement/)]]);
+  expect(result.code).toBe(walks ? 0 : 1);
+});
+
+it.each([
+  { id: 'flicker', arrival: 889, column: 61 },
+  { id: 'twinkle', arrival: 369, column: 48 },
+])(
+  'checks $id on the tick before arrival and on arrival',
+  async ({ id, arrival, column }) => {
+    for (const escape of [arrival - 1, arrival]) {
+      const result = await audit([id], (files) => {
+        const prefix = [];
+        let tick = 0;
+        for (const key of parseRecording(files.get('demo.rec')!)) {
+          if (tick + key.delta >= escape) break;
+          tick += key.delta;
+          prefix.push(key);
+        }
+        files.set('demo.rec', serializeRecording([...prefix, { delta: escape - tick, key: 1 }, { delta: 2, key: 129 }]));
+      });
+      const reached = escape === arrival;
+      expect(result.rows).toEqual([
+        [
+          id,
+          'demo',
+          reached ? 'PASS' : 'FAIL',
+          'ESC',
+          '2',
+          escape,
+          escape,
+          escape + 2,
+          reached ? '' : expect.stringContaining(`column ${column - 1}/${column}`),
+        ],
+      ]);
+      expect(result.code).toBe(reached ? 0 : 1);
+    }
+  },
+  120000,
+);
+
+it('accepts Flicker arriving at the last flag on its original Escape tick', async () => {
+  const result = await audit(['flicker'], (files) => {
+    const keys = parseRecording(files.get('demo.rec')!);
+    keys.at(-3)!.delta += 3; // Delay the final Right press from a delta of 103 to 106.
+    keys.at(-2)!.delta -= 3; // Keep Escape at 892.
+    files.set('demo.rec', serializeRecording(keys));
+  });
+  expect(result.rows).toEqual([['flicker', 'demo', 'PASS', 'ESC', '2', 892, 892, 894, '']]);
+  expect(result.code).toBe(0);
+});
+
+it.each([
+  { id: 'flicker', start: 62, escape: 892 },
+  { id: 'twinkle', start: 52, escape: 681 },
+])('rejects a $id start beyond its landmark', async ({ id, start, escape }) => {
+  const result = await audit([id], (files) => {
+    editLinks(files, (game) => {
+      game.scenes[0].links.find((link) => link.toScene === 2)!.to = { x: start, y: 20 };
+    });
+    files.set('demo.rec', recordedDemo([2, 77, 2, 205], escape - 4, 2));
+  });
+  expect(result.rows).toEqual([[id, 'demo', 'FAIL', 'ESC', '2', escape, escape, escape + 2, expect.stringMatching(/missed landmark/)]]);
+  expect(result.code).toBe(1);
+});
