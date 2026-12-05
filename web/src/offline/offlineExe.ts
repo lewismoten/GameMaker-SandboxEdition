@@ -2,7 +2,7 @@
 // text-mode program in Game-Maker's colors. It says what a copy of the whole site costs,
 // downloads selected files (Esc stops; the previous complete copy stays), and once it is all in
 // says so, with R to remove it again.
-import { requestReload, startOfflineWorker } from '../offline';
+import { requestOfflineReload, startOfflineWorker } from '../offline';
 import { attr } from '../retro/text/textScreen';
 import { MENUATTR, SHADATTR, TITLEATTR, BARATTR, type Ui } from '../retro/text/textUi';
 import { toCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
@@ -111,7 +111,7 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
         continue;
       }
       if (k === 'L' && st.waitingWorker) {
-        requestReload(st.waitingWorker);
+        void requestOfflineReload();
         return;
       }
       if (k === 'T' && st.workerProblem && !st.workerBlocked && !st.waitingWorker) {

@@ -4,14 +4,14 @@ import type { AddressInfo } from 'node:net';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { afterEach, expect, it, vi } from 'vitest';
-import { requestReload, startOfflineWorker } from '../offline';
+import { requestOfflineReload, startOfflineWorker } from '../offline';
 import { TextKeys, key } from '../retro/text/textInput';
 import type { Ui } from '../retro/text/textUi';
 import { siteWorkerSource } from '../siteWorker';
 import { offlineStatus, type OfflineStatus } from './offlineCopy';
 import { runOfflineExe } from './offlineExe';
 
-vi.mock('../offline', () => ({ requestReload: vi.fn(), startOfflineWorker: vi.fn() }));
+vi.mock('../offline', () => ({ requestOfflineReload: vi.fn(), startOfflineWorker: vi.fn() }));
 vi.mock('./offlineCopy', () => ({ offlineStatus: vi.fn(), hasRoom: () => true, sizeText: () => '1 KB' }));
 afterEach(() => {
   vi.resetAllMocks();
@@ -27,7 +27,7 @@ it('keeps plain Retry as a re-check without a waiting worker and ignores Reload'
   expect(startOfflineWorker).toHaveBeenCalledOnce();
   expect(offlineStatus).toHaveBeenCalledTimes(2);
   expect(offlineStatus).toHaveBeenLastCalledWith(['core']);
-  expect(requestReload).not.toHaveBeenCalled();
+  expect(requestOfflineReload).not.toHaveBeenCalled();
   const text = screen.write.mock.calls.map((call) => call[3] as string).join('\n');
   expect(text).toContain('T Retry offline play');
   expect(text).not.toContain('L Reload offline play');

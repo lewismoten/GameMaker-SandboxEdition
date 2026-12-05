@@ -18,7 +18,7 @@ interface OfflineFixture {
   loadAchievements: typeof import('../src/achievements/store').loadAchievements;
 }
 
-it.each(['during', 'before'] as const)(
+it.each(['during', 'before', 'superseded'] as const)(
   'offers an explicit reload when a replacement worker finishes installing %s Retry',
   async (installed) => {
     const { outputFiles } = await build({
@@ -38,7 +38,7 @@ it.each(['during', 'before'] as const)(
       outfile: 'app.js',
     });
     const html = '<!doctype html><title>Replacement worker fixture</title><button>Play offline</button><script type="module" src="./app.js"></script>';
-    const worker = siteWorkerSource({ version: 'replacement', precache: ['install.txt'], groups: {}, assets: [] });
+    let worker = siteWorkerSource({ version: 'replacement', precache: ['install.txt'], groups: {}, assets: [] });
     const payload = 'saved file';
     const inventory = JSON.stringify({
       version: 'replacement',
@@ -91,7 +91,7 @@ it.each(['during', 'before'] as const)(
       await dialog.getByRole('button', { name: 'Retry offline play' }).waitFor();
       await dialog.getByRole('button', { name: 'Remove offline copies' }).waitFor();
       serveWorker = true;
-      if (installed === 'before') {
+      if (installed !== 'during') {
         releaseInstall();
         await page.evaluate(() => navigator.serviceWorker.register('./sw.js'));
         await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe('installed');
@@ -121,8 +121,27 @@ it.each(['during', 'before'] as const)(
       expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(base + 'old.js');
       expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe('installed');
       expect(navigations).toBe(0);
-      await Promise.all([page.waitForEvent('load'), reload.press('Enter')]);
+      if (installed === 'superseded') {
+        await page.evaluate(async () => {
+          (window as unknown as { firstWorker: ServiceWorker | null }).firstWorker = (await navigator.serviceWorker.getRegistration())!.waiting;
+        });
+        worker = siteWorkerSource({ version: 'replacement-two', precache: [], groups: {}, assets: [] });
+        await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.update());
+        await expect.poll(() => page.evaluate(() => (window as unknown as { firstWorker: ServiceWorker }).firstWorker.state)).toBe('redundant');
+        await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe('installed');
+        await page.evaluate(async () => {
+          const second = (await navigator.serviceWorker.getRegistration())!.waiting;
+          // eslint-disable-next-line @typescript-eslint/unbound-method -- forward the original receiver below.
+          const post = ServiceWorker.prototype.postMessage;
+          ServiceWorker.prototype.postMessage = function (message: unknown) {
+            if ((message as { type?: string })?.type === 'skip-waiting') sessionStorage.setItem('reloadTarget', this === second ? 'second' : 'first');
+            post.call(this, message);
+          };
+        });
+      }
+      await Promise.all([page.waitForEvent('load', { timeout: 5000 }), reload.press('Enter')]);
       expect(navigations).toBe(1);
+      if (installed === 'superseded') expect(await page.evaluate(() => sessionStorage.getItem('reloadTarget'))).toBe('second');
       expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(base + 'sw.js');
       await page.getByRole('button', { name: 'Play offline' }).click();
       await status.filter({ hasText: 'Ready offline' }).waitFor();
