@@ -2035,3 +2035,5 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - **Fireworks Night manual (December 2, 2026)**: OpenAI Codex, with Claude Sonnet 5.5 (Anthropic), clarified that the three big fireworks share a cycle but not their moves or timing, and wrote the manual text test.
 - **Out Loud level 3 notes (December 2, 2026)**: OpenAI Codex, with Claude Opus 5.5 (Anthropic), explained the farewell speaker and its sound set in the level notes.
 - **Lightning manual (December 2, 2026)**: OpenAI Codex corrected where the bolt ends, beside the hill, and wrote the test that keeps the sign clear of the hill.
+
+- OpenAI Codex (gpt-6.1-terra) fixed cancellation of delayed offline reload checks and wrote browser regression tests.

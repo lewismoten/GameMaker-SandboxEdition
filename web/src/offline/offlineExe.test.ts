@@ -50,7 +50,7 @@ it('activates an installed replacement and reloads once only after the EXE Reloa
             window() {}, resetPalette() {}, clear() {}
           };
           await runOfflineExe({ screen, keys: {
-            poll() {},
+            poll() { return window.escapeReload ? (window.escapeReload = false, { key: 'Escape' }) : undefined; },
             async next() { window.screens.push(rows.join('\\n')); return { key: keys.shift() || 'Escape' }; }
           } });
         };`,
@@ -117,6 +117,31 @@ it('activates an installed replacement and reloads once only after the EXE Reloa
     expect(navigations).toBe(0);
     expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(base + 'old.js');
     expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe('installed');
+    await page.evaluate(() => {
+      const sw = navigator.serviceWorker;
+      const original = sw.getRegistration.bind(sw);
+      let calls = 0;
+      const fixture = window as unknown as { releaseLookup?: () => void; restoreLookup: () => void };
+      fixture.restoreLookup = () => (sw.getRegistration = original);
+      sw.getRegistration = (...args) => {
+        if (++calls === 1) return original(...args);
+        return new Promise((resolve, reject) => {
+          fixture.releaseLookup = () => void original(...args).then(resolve, reject);
+        });
+      };
+      void (window as unknown as ExeFixture).runExe(['l', 'Escape']).then(() => (document.documentElement.dataset.exeExited = 'yes'));
+    });
+    await expect.poll(() => page.evaluate(() => typeof (window as unknown as { releaseLookup?: unknown }).releaseLookup)).toBe('function');
+    await page.evaluate(() => ((window as unknown as { escapeReload: boolean }).escapeReload = true));
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.exeExited)).toBe('yes');
+    await page.evaluate(() => {
+      const fixture = window as unknown as { releaseLookup: () => void; restoreLookup: () => void };
+      fixture.releaseLookup();
+      fixture.restoreLookup();
+    });
+    await page.waitForTimeout(250);
+    expect(await page.evaluate(() => sessionStorage.getItem('activations'))).toBe('0');
+    expect(navigations).toBe(0);
     await Promise.all([page.waitForEvent('load'), page.evaluate(() => void (window as unknown as ExeFixture).runExe(['l']))]);
     expect(navigations).toBe(1);
     expect(await page.evaluate(() => sessionStorage.getItem('activations'))).toBe('1');

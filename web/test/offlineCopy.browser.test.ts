@@ -139,6 +139,31 @@ it.each(['during', 'before', 'superseded'] as const)(
           };
         });
       }
+      if (installed === 'before') {
+        await page.evaluate(() => {
+          const sw = navigator.serviceWorker;
+          const original = sw.getRegistration.bind(sw);
+          (window as unknown as { releaseLookup: () => void }).releaseLookup = () => {};
+          sw.getRegistration = (...args) =>
+            new Promise((resolve, reject) => {
+              (window as unknown as { releaseLookup: () => void }).releaseLookup = () => void original(...args).then(resolve, reject);
+            });
+          // eslint-disable-next-line @typescript-eslint/unbound-method -- forwarded with the original receiver.
+          const post = ServiceWorker.prototype.postMessage;
+          ServiceWorker.prototype.postMessage = function (message: unknown) {
+            if ((message as { type?: string })?.type === 'skip-waiting') document.documentElement.dataset.lateActivation = 'yes';
+            post.call(this, message);
+          };
+        });
+        await reload.click();
+        await page.keyboard.press('Escape');
+        expect(await dialog.count()).toBe(0);
+        await page.evaluate(() => (window as unknown as { releaseLookup: () => void }).releaseLookup());
+        await page.waitForTimeout(250);
+        expect(await page.evaluate(() => document.documentElement.dataset.lateActivation)).toBeUndefined();
+        expect(navigations).toBe(0);
+        return;
+      }
       await Promise.all([page.waitForEvent('load', { timeout: 5000 }), reload.press('Enter')]);
       expect(navigations).toBe(1);
       if (installed === 'superseded') expect(await page.evaluate(() => sessionStorage.getItem('reloadTarget'))).toBe('second');
