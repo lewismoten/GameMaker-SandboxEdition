@@ -56,6 +56,11 @@
   max-height: 96px;
   overflow: auto;
 }
+.mt-needs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
 .mt-needs summary {
   cursor: pointer;
   min-height: 24px;
@@ -143,6 +148,7 @@
 @media (hover: none) and (pointer: coarse) {
   .gen-row > button,
   .gen-dialog .toolbar > button,
+  .mt-needs a,
   .mt-needs summary {
     min-height: 44px;
   }

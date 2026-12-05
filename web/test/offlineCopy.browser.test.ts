@@ -96,6 +96,11 @@ it.each(['kept', 'removed', 'replaced'] as const)(
       await status.filter({ hasText: 'Offline play could not start' }).waitFor();
       expect(workerFailures).toBe(1);
       expect(await page.evaluate(() => navigator.serviceWorker.getRegistration())).toBeUndefined();
+      const tier = dialog.locator('.offline-tiers input:not(:disabled)').first();
+      await tier.focus();
+      await page.keyboard.press('Space');
+      expect(await dialog.locator('.modal-close').evaluate((el) => el === document.activeElement)).toBe(true);
+      await dialog.getByRole('button', { name: 'Retry offline play' }).waitFor();
       // Capture even a short-lived success announcement between download completion and the status refresh.
       await status.evaluate((el) => {
         new MutationObserver((records) => {
@@ -147,6 +152,7 @@ it.each(['kept', 'removed', 'replaced'] as const)(
       const replacement = await other.evaluate(() => (window as unknown as OfflineFixture).offlineStatus(['core', 'speech']));
       serveWorker = true;
       await retry.click();
+      expect(await dialog.locator('.modal-close').evaluate((el) => el === document.activeElement)).toBe(true);
       await expect.poll(() => page.evaluate(() => document.documentElement.dataset.workerCheck)).toBe('started');
       expect(await status.textContent()).not.toContain('Ready offline');
       if (change === 'removed') {
