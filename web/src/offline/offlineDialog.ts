@@ -1,6 +1,6 @@
 // Today's web: choose offline tiers, download or resume, and remove a prepared copy.
 import './offline.css';
-import { startOfflineWorker } from '../offline';
+import { requestReload, startOfflineWorker } from '../offline';
 import { inArchiveReplay } from './replay';
 import { h, clear, modal } from '../editor/core/ui';
 import { progressAnnouncements } from '../editor/core/progressAnnouncements';
@@ -51,11 +51,12 @@ export async function openOfflineDialog(): Promise<void> {
         {
           type: 'button',
           onclick: () => {
+            if (s.waitingWorker) return requestReload(s.waitingWorker);
             startOfflineWorker();
             check(s.tiers, s);
           },
         },
-        'Retry offline play',
+        s.waitingWorker ? 'Reload for offline play' : 'Retry offline play',
       );
       const room = hasRoom(s, s.storedMissing);
       const go = h(

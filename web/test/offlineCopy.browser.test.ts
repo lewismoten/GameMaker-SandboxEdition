@@ -18,6 +18,116 @@ interface OfflineFixture {
   loadAchievements: typeof import('../src/achievements/store').loadAchievements;
 }
 
+it.each(['during', 'before'] as const)(
+  'offers an explicit reload when a replacement worker finishes installing %s Retry',
+  async (installed) => {
+    const { outputFiles } = await build({
+      stdin: {
+        resolveDir: process.cwd(),
+        contents: `
+        import { registerServiceWorker } from './src/offline';
+        import { openOfflineDialog } from './src/offline/offlineDialog';
+        registerServiceWorker();
+        document.querySelector('button').onclick = openOfflineDialog;`,
+      },
+      bundle: true,
+      write: false,
+      format: 'esm',
+      define: { 'import.meta.env.PROD': 'true' },
+      loader: { '.css': 'empty' },
+      outfile: 'app.js',
+    });
+    const html = '<!doctype html><title>Replacement worker fixture</title><button>Play offline</button><script type="module" src="./app.js"></script>';
+    const worker = siteWorkerSource({ version: 'replacement', precache: ['install.txt'], groups: {}, assets: [] });
+    const payload = 'saved file';
+    const inventory = JSON.stringify({
+      version: 'replacement',
+      shell: [],
+      files: [{ path: 'file.txt', tier: 'core', wire: payload.length, stored: payload.length, sha256: createHash('sha256').update(payload).digest('hex') }],
+    });
+    let serveWorker = false;
+    let releaseInstall!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      releaseInstall = resolve;
+    });
+    const server = createServer(async (req, res) => {
+      const path = req.url?.slice('/site/'.length);
+      let body: string | undefined;
+      if (path === 'bootstrap.html') body = '<!doctype html><title>Old worker setup</title>';
+      if (path === 'play.html') body = html;
+      if (path === 'app.js') body = outputFiles[0].text;
+      if (path === 'offline.json') body = inventory;
+      if (path === 'file.txt') body = payload;
+      if (path === 'old.js')
+        body = "self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));";
+      if (path === 'sw.js' && serveWorker) body = worker;
+      if (path === 'install.txt') {
+        await gate;
+        body = 'installed';
+      }
+      const type = path?.endsWith('.js') ? 'text/javascript' : path?.endsWith('.json') ? 'application/json' : 'text/html';
+      res.writeHead(body === undefined ? 404 : 200, { 'Content-Type': type, 'Cache-Control': 'no-store' }).end(body);
+    });
+    const browser = await chromium.launch();
+    try {
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/site/`;
+      const page = await browser.newPage();
+      await page.goto(base + 'bootstrap.html');
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.register('./old.js');
+        await navigator.serviceWorker.ready;
+      });
+      await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(base + 'old.js');
+      // A play page suppresses the background update notice: the modal must offer its own action.
+      await page.goto(base + 'play.html');
+      let navigations = 0;
+      page.on('framenavigated', () => navigations++);
+      await page.getByRole('button', { name: 'Play offline' }).click();
+      const dialog = page.getByRole('dialog');
+      const status = dialog.getByRole('status');
+      await status.filter({ hasText: 'Offline play could not start' }).waitFor();
+      await dialog.getByRole('button', { name: /^Download / }).click();
+      await dialog.getByRole('button', { name: 'Retry offline play' }).waitFor();
+      await dialog.getByRole('button', { name: 'Remove offline copies' }).waitFor();
+      serveWorker = true;
+      if (installed === 'before') {
+        releaseInstall();
+        await page.evaluate(() => navigator.serviceWorker.register('./sw.js'));
+        await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe('installed');
+      }
+      await dialog.getByRole('button', { name: 'Retry offline play' }).press('Enter');
+      if (installed === 'during') {
+        await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.installing?.state)).toBe('installing');
+        releaseInstall();
+      }
+      const reload = dialog.getByRole('button', { name: 'Reload for offline play' });
+      await reload.waitFor({ timeout: 5000 });
+      expect(await status.textContent()).toContain('Reload');
+      expect(await status.textContent()).not.toContain('Ready offline');
+      expect(await dialog.getByRole('button', { name: 'Retry offline play' }).count()).toBe(0);
+      expect(await page.locator('.gm-update').count()).toBe(0);
+      expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(base + 'old.js');
+      expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe('installed');
+      expect(navigations).toBe(0);
+      await Promise.all([page.waitForEvent('load'), reload.press('Enter')]);
+      expect(navigations).toBe(1);
+      expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(base + 'sw.js');
+      await page.getByRole('button', { name: 'Play offline' }).click();
+      await status.filter({ hasText: 'Ready offline' }).waitFor();
+      expect(await dialog.getByRole('button', { name: /Retry offline play|Reload for offline play/ }).count()).toBe(0);
+    } finally {
+      releaseInstall();
+      try {
+        await browser.close();
+      } finally {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    }
+  },
+  30000,
+);
+
 it.each(['kept', 'removed', 'replaced'] as const)(
   'rechecks a copy %s during activation',
   async (change) => {

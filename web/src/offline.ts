@@ -90,7 +90,8 @@ let asked = false;
 let waiting: ServiceWorker | undefined;
 let notice: HTMLElement | undefined;
 
-function requestReload(worker: ServiceWorker | undefined): void {
+/** Activate a waiting update and reload only after the visitor requests it. */
+export function requestReload(worker: ServiceWorker | undefined): void {
   asked = true;
   if (worker && navigator.serviceWorker.controller === worker) location.reload();
   else reloadForNewest(worker, () => location.reload());
