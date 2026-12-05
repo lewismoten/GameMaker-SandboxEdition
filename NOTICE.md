@@ -460,6 +460,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed and tested rocket detection in the Fireworks title demo checker.
 - OpenAI Codex fixed and tested the final dash crossing in the Kit’s Moves title demo.
 - OpenAI Codex wrote the headless audit for built title demos and saved walkthroughs and tested its handling of missing required title recordings.
+- OpenAI Codex (GPT-6.2 Astra) identified the stationary Fireworks demo failure, shared the rocket checks between the two replay tools, and wrote the regression tests.
 - OpenAI Codex fixed and tested the Around the Room title demo checker.
 - OpenAI Codex fixed and tested the Say Something title demo checker.
 - OpenAI Codex fixed and tested replay error handling in the Health and Hearts title demo checker.
