@@ -352,7 +352,9 @@ export async function peekGameFile(entry: FiledEntry, name: string, base = './')
  * has one. ZIP failures are reported; only legacy catalogs fall back to loose files.
  */
 export async function loadHostedGame(entry: CatalogEntry, base = './', onProgress?: (done: number, total: number) => void): Promise<GameFiles> {
-  if (entry.pack) await requireOfflineFile(`${base}${entry.path}${entry.parts ?? entry.pack}`);
+  // A fully decoded session copy can reopen offline without a persistent copy.
+  const url = packUrl(entry, base);
+  if (entry.pack && !(url && packs.get(url)?.complete)) await requireOfflineFile(`${base}${entry.path}${entry.parts ?? entry.pack}`);
   const files = new GameFiles();
   const names = (await withFiles(entry, `${base}games/`)).files;
   const total = names.length;
