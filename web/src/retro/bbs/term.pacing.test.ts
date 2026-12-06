@@ -1,11 +1,15 @@
 // The terminal on a paced line: text arrives at the line speed, in order, keys wait for the screen,
 // and a speed change takes effect at once.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NoCarrier, Term } from './term';
+import { dial, NoCarrier, Term } from './term';
 import { TextKeys, key, readLine } from '../text/textInput';
 import { DEFAULT_SPEED, setLineSpeed } from './lineSpeed';
 import type { TextScreen } from '../text/textScreen';
 import { PacedQueue } from './pacedQueue';
+import { progress } from './transfer';
+import { tally, unlockAchievement } from '../../achievements';
+
+vi.mock('../../achievements', () => ({ tally: vi.fn(), unlockAchievement: vi.fn() }));
 
 /** A text screen without a canvas: just the cells and the cursor. */
 function fakeScreen() {
@@ -31,11 +35,11 @@ function fakeScreen() {
   return s;
 }
 
-function setup() {
+function setup(fromTour = false) {
   const screen = fakeScreen();
   const keys = new TextKeys();
-  const t = new Term({ screen: screen as unknown as TextScreen, keys, audio: () => undefined });
-  return { screen, keys, t };
+  const host = { screen: screen as unknown as TextScreen, keys, audio: () => undefined };
+  return { screen, keys, t: new Term(host, fromTour), host };
 }
 
 describe('the paced line', () => {
@@ -43,6 +47,38 @@ describe('the paced line', () => {
   afterEach(() => {
     vi.useRealTimers();
     setLineSpeed(DEFAULT_SPEED);
+  });
+
+  it.each([true, false])('credits only visitor calls after the tour closes (tour call %s)', async (fromTour) => {
+    vi.clearAllMocks();
+    const events = new EventTarget();
+    vi.stubGlobal('window', events);
+    vi.stubGlobal('addEventListener', events.addEventListener.bind(events));
+    vi.stubGlobal('removeEventListener', events.removeEventListener.bind(events));
+    const { t, host } = setup(fromTour);
+    try {
+      setLineSpeed(14400);
+      const call = dial(t, host, '555-0100');
+      await vi.runAllTimersAsync();
+      expect(await call).toBe('connect');
+      t.connected = true;
+      const download = progress(t, host, 'FILE.ZIP', 100);
+      await vi.runAllTimersAsync();
+      expect(await download).toEqual({ bytes: 100, aborted: false });
+      setLineSpeed(300);
+      expect(vi.mocked(tally).mock.calls).toEqual(
+        fromTour
+          ? []
+          : [
+              ['bbs-every-speed', '14400'],
+              ['bbs-download-every-speed', '14400'],
+            ],
+      );
+      expect(vi.mocked(unlockAchievement).mock.calls).toEqual(fromTour ? [] : [['bbs-got-time']]);
+    } finally {
+      t.close();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('holds a graphic transfer through carrier-loss noise without clearing the lost call', async () => {

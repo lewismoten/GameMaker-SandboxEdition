@@ -4,6 +4,8 @@ import type { TextScreen } from './textScreen';
 
 export interface Key {
   key: string;
+  /** The guided tour submitted this command at the DOS prompt. */
+  fromTour?: boolean;
   code: string;
   ctrl: boolean;
   shift: boolean;
@@ -70,8 +72,8 @@ export class TextKeys {
     else this.queue.push(k);
   }
 
-  type(text: string): void {
-    for (const ch of text) this.push(ch === '\n' ? key('Enter') : key(ch));
+  type(text: string, fromTour = false): void {
+    for (const ch of text) this.push(ch === '\n' ? { ...key('Enter'), fromTour } : key(ch));
   }
 
   next(): Promise<Key> {
@@ -173,6 +175,11 @@ export function key(k: string): Key {
 
 /** Reads a line at the cursor, echoing to the screen. Returns null for Ctrl+C. */
 export async function readLine(screen: TextScreen, keys: TextKeys, history: string[] = [], maxLen = 120, a = 7): Promise<string | null> {
+  return (await readSubmittedLine(screen, keys, history, maxLen, a))?.text ?? null;
+}
+
+/** The shell also needs to know who submitted the command when it dispatches it later. */
+export async function readSubmittedLine(screen: TextScreen, keys: TextKeys, history: string[], maxLen = 120, a = 7) {
   // the prompt before it may still be arriving (the BBS on a slow line): start where it ends
   if (keys.gate) await keys.settled();
   let line = '';
@@ -201,7 +208,7 @@ export async function readLine(screen: TextScreen, keys: TextKeys, history: stri
       if (line.trim()) {
         if (history[history.length - 1] !== line) history.push(line);
       }
-      return line;
+      return { text: line, fromTour: !!k.fromTour };
     }
     if (k.key === 'Escape') {
       line = '';

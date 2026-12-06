@@ -4,11 +4,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameFiles } from '../project/files';
 import { testGame } from '../editor/check/testGame';
+import { serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { serializeRecording } from '@lewismoten/gamemaker-sandbox-engine/formats/recording';
 import { headlessCanvas, WalkAudio } from '../walkthrough/runtime';
 import { GameAborted, Machine } from '@lewismoten/gamemaker-sandbox-engine/engine/machine';
 import { simKeyPress } from '@lewismoten/gamemaker-sandbox-engine/engine/keys';
 import { runGame, type RunOptions } from '@lewismoten/gamemaker-sandbox-engine/engine/game';
+import type { Session } from '@lewismoten/gamemaker-sandbox-engine/engine/scene';
 import { playAchievements } from '../achievements';
 import { achievementsWritten, forgetForTests, loadAchievements } from '../achievements/store';
 
@@ -57,11 +59,15 @@ const DEMO = serializeRecording([
 
 async function play(opts: RunOptions, live = false, total = 900) {
   const t = testGame(ROWS);
+  t.game.scenes[0].files[11] = 'demo.rec';
+  t.files.set('test.gam', serializeGame(t.game));
+  t.files.set('demo.rec', DEMO);
   const m = new TestMachine(headlessCanvas(), new GameFiles(t.files), new WalkAudio(), { frames: 'manual', input: false });
   let frames = 0;
   const touched: unknown[][] = [];
   const ends: unknown[][] = [];
   let playing: boolean | undefined;
+  let session: Session | undefined;
   const scenes: number[] = [];
   const ended = runGame(m, 'test.gam', {
     ...opts,
@@ -72,9 +78,16 @@ async function play(opts: RunOptions, live = false, total = 900) {
       if (frames === 20) simKeyPress(w, 0xcd);
       if (frames === 60) simKeyPress(w, 0x01); // Esc
     },
-    onTouched: (...a) => touched.push(a),
-    onPlayEnd: (...a) => ends.push(a),
+    onTouched: (...a) => {
+      touched.push(a);
+      opts.onTouched?.(...a);
+    },
+    onPlayEnd: (...a) => {
+      ends.push(a);
+      opts.onPlayEnd?.(...a);
+    },
     onSession: (s) => {
+      session = s;
       const was = s.onScene;
       s.onScene = (n) => {
         playing ??= s.rec.playing;
@@ -95,7 +108,7 @@ async function play(opts: RunOptions, live = false, total = 900) {
   m.destroy();
   const failure = await ended;
   if (failure) throw failure.error;
-  return { touched, ends, playing, scenes };
+  return { touched, ends, playing, scenes, session };
 }
 
 describe('replay guards in runGame', () => {
@@ -116,6 +129,19 @@ describe('replay guards in runGame', () => {
     const r = await play({ playback: DEMO });
     expect(r.playing).toBe(true);
     expect(r.ends).toEqual([]);
+  });
+
+  it('plays the idle menu demo across the coin without crediting the visitor', async () => {
+    const r = await play({
+      ...playAchievements('project:test', 'web'),
+      player: { 'timing.menu.idleSeconds': 1 },
+    });
+    expect(r.session?.ci.score).toBe(10);
+    expect(r.session?.rec.halted).toBe(true); // reached the high-score screen
+    expect(r.playing).toBe(true);
+    expect(r.touched).toEqual([]);
+    expect(r.ends).toEqual([]);
+    expect((await loadAchievements()).unlocked).toEqual({});
   });
 
   it('awards play-first for a live level, but not for the same recorded level', async () => {

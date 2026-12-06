@@ -32,6 +32,7 @@ import { diskMenu } from './diskMenu';
 import { keypad } from './keypad';
 import { viewSwitch } from '../viewSwitch';
 import { tourButton } from '../tour/tourButton';
+import { tourRequest } from '../tour/tourPages';
 import { placeNotes } from '../achievements/notesPlacer';
 import { footer } from './footer';
 import { moreMenu } from './moreMenu';
@@ -116,7 +117,7 @@ function makePc(): Computer {
   });
 }
 
-async function powerOn(): Promise<void> {
+async function powerOn(fromTour = false): Promise<void> {
   if (booting) return booting;
   if (pc?.powered) return;
   pc ??= makePc();
@@ -124,7 +125,7 @@ async function powerOn(): Promise<void> {
   powerBtn.setAttribute('aria-pressed', 'true');
   crt.dataset.power = 'on';
   say('Booting…');
-  booting = on.powerOn().finally(() => (booting = undefined));
+  booting = on.powerOn(fromTour).finally(() => (booting = undefined));
   await booting;
   if (on.powered) say('');
 }
@@ -143,15 +144,15 @@ function powerOff(): void {
   say('Switched off.');
 }
 
-async function reset(): Promise<void> {
+async function reset(fromTour = false): Promise<void> {
   powerOff();
   await new Promise((r) => setTimeout(r, 300));
-  await powerOn();
+  await powerOn(fromTour);
 }
 
 /** The PC, switched on and at its DOS prompt (a game playing quits first). */
-async function atPrompt(): Promise<Computer | undefined> {
-  await powerOn();
+async function atPrompt(fromTour = false): Promise<Computer | undefined> {
+  await powerOn(fromTour);
   const on = pc;
   if (!on) return undefined;
   // as on the desk (retro/leaveProgram.ts); the BBS or a utility is stopped once you say so
@@ -189,9 +190,9 @@ function confirmStop(): Promise<boolean> {
 }
 
 /** Types commands at the prompt, one line each. */
-async function command(cmd: string): Promise<void> {
-  const on = await atPrompt();
-  if (on && !on.typeCommand(cmd)) say('Quit the program that is running first (Esc usually does it).');
+async function command(cmd: string, fromTour = false): Promise<void> {
+  const on = await atPrompt(fromTour);
+  if (on && !on.typeCommand(cmd, true, fromTour)) say('Quit the program that is running first (Esc usually does it).');
 }
 
 // ---- disks, the CD, Game-Maker ------------------------------------------------------------
@@ -206,8 +207,8 @@ const disks = diskMenu({
 
 const cdBtn = toggle('💿', 'Game-Maker CD', 'Put the Game-Maker CD in drive D:, or take it out', () => void setCd(!pc?.cdInserted));
 
-async function setCd(on: boolean): Promise<void> {
-  await powerOn();
+async function setCd(on: boolean, fromTour = false): Promise<void> {
+  await powerOn(fromTour);
   if (!pc) return;
   // in or out whenever you like, as on a real PC: a program finds D: empty the next time it looks
   if (on) pc.insertCd();
@@ -216,10 +217,10 @@ async function setCd(on: boolean): Promise<void> {
   say(on ? 'The Game-Maker CD is in drive D:.' : 'The CD is out of drive D:.');
 }
 
-async function startGameMaker(): Promise<void> {
-  if (!(await atPrompt())) return;
-  if (!pc?.cdInserted) await setCd(true);
-  await command('GM');
+async function startGameMaker(fromTour = false): Promise<void> {
+  if (!(await atPrompt(fromTour))) return;
+  if (!pc?.cdInserted) await setCd(true, fromTour);
+  await command('GM', fromTour);
 }
 
 const gmBtn = h('button', { type: 'button', class: 'dos-btn dos-primary', onclick: () => void startGameMaker() }, ...face('▶', 'Game-Maker'));
@@ -334,31 +335,40 @@ const project = params.get('project');
 const run = params.get('run');
 // a game sent by another site: once a session, say plainly this is not a real DOS PC
 if (params.has('linked')) void import('../linkIn/notice').then((m) => m.notTrueDosNotice());
-void powerOn().then(async () => {
+const tourBoot = !!tourRequest(location.hash, location.search);
+void powerOn(tourBoot).then(async () => {
   if (!pc?.powered) return; // switched off while it booted
   if (run === 'dos') return;
   // dial=sandbox or dial=sofa: TERMINAL dials that board (the magazine's BBS listings)
   const dial = /^[a-z]+$/.test(params.get('dial') ?? '') ? ` ${params.get('dial')!.toUpperCase()}` : '';
-  if (run === 'bbs') return command(`C:\nTERMINAL${dial}`);
+  if (run === 'bbs') return command(`C:\nTERMINAL${dial}`, tourBoot);
   const action = run === 'play' ? 'play' : 'design';
   if (project && (await disks.openDisk(`project:${project}`, action))) return;
   if (game && (await disks.openDisk(`cd:${game}`, action))) return;
-  return startGameMaker();
+  return startGameMaker(tourBoot);
 });
 void disks.refresh();
 
 // the guided tour: the PC pretends it is not registered while it plays (so the copy check shows),
 // and 'copy-check' starts Game-Maker over to ask it (tour/chapters/dos.ts)
+async function restartForTour(): Promise<void> {
+  await reset(true);
+  await startGameMaker(true);
+}
+
 let tourAsked = false;
 window.addEventListener('gm-tour', (e) => {
   const start = (e as CustomEvent<string>).detail === 'start';
   setPretendUnregistered(start);
   // registered again as it ends: Game-Maker starts over without the question
-  if (!start && tourAsked) void reset().then(startGameMaker);
+  if (!start && tourAsked) void restartForTour();
   if (!start) tourAsked = false;
 });
 window.addEventListener('gm-tour-act', (e) => {
-  if ((e as CustomEvent<{ do: string }>).detail.do === 'copy-check') ((tourAsked = true), void reset().then(startGameMaker));
+  if ((e as CustomEvent<{ do: string }>).detail.do === 'copy-check') {
+    tourAsked = true;
+    void restartForTour();
+  }
 });
 
 registerServiceWorker();

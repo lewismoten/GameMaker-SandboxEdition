@@ -7,6 +7,7 @@ import type { LiveProgress } from '../../../check/live';
 import { sameEverySide } from '../../../check/sameEverySide';
 import { companionPatches } from '../../../../dosPlayer/playerRecord';
 import { paletteReservations } from '../../palette/paletteReservations';
+import { touring } from '../../../../tour/tourPages';
 import { unlockAchievement } from '../../../../achievements';
 import { MLEN, MWID } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { HEAT_COLORS } from '../tools/overlay';
@@ -119,6 +120,7 @@ export function checkRun(host: RunHost, ui: RunUi) {
     live: undefined as { heat: Uint32Array; first: Int32Array; deaths: Map<number, number> } | undefined,
   };
   async function run(): Promise<void> {
+    const startedByTour = touring();
     let terminal = '';
     ui.runBtn.textContent = '■ Stop';
     ui.bar.hidden = false;
@@ -173,7 +175,7 @@ export function checkRun(host: RunHost, ui: RunUi) {
     try {
       const report = await state.running.done;
       keep(report);
-      unlockAchievement('check-run');
+      if (!startedByTour) unlockAchievement('check-run');
     } catch (e) {
       terminal = (e as Error).name === 'AbortError' ? 'Stopped.' : `The level check failed: ${(e as Error).message}`;
       if (state.saved) terminal += ' Showing the previous result.';

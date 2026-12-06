@@ -109,7 +109,7 @@ export function deskTour(desk: HTMLElement, pc: DeskPc): () => void {
     if (lineSpeed() !== CALL_SPEED) setLineSpeed(CALL_SPEED);
     // the PC takes the keyboard when it is typed on: it stays with the tour
     const had = document.activeElement as HTMLElement | null;
-    await pc.command('C:\nTERMINAL SANDBOX');
+    await pc.command('C:\nTERMINAL SANDBOX', true);
     keepFocus(had);
     // switched on just now: what C: had before the call
     if (!computer) found.downloads = new Set((await pc.load()).downloads.list());

@@ -52,8 +52,8 @@ const DIRECTORY = [
 const visible = (s: string) => s.replace(/\|\d\d/g, '');
 
 /** TERMINAL, or TERMINAL SANDBOX / TERMINAL SOFA (or an entry's number) to dial that board at once. */
-export async function runTerminal(h: RetroHost, args: string[] = []): Promise<void> {
-  const t = new Term(h);
+export async function runTerminal(h: RetroHost, args: string[] = [], fromTour = false): Promise<void> {
+  const t = new Term(h, fromTour);
   const want = (args[0] ?? '').toUpperCase();
   const at = DIRECTORY.findIndex((d, i) => d.id === want || String(i + 1) === want);
   try {

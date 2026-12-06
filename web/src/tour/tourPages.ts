@@ -5,6 +5,9 @@
 import { parseHash } from '../urlState';
 import type { PageKey } from './steps';
 
+/** Whether an action is being taken during a guided tour. Asynchronous jobs can check when they start. */
+export const touring = (): boolean => typeof document !== 'undefined' && document.documentElement.classList.contains('tour-on');
+
 /** The pages with a chapter (tourData.test.ts keeps it in step with chapters/index.ts). */
 export const CHAPTER_PAGES: readonly PageKey[] = ['home', 'library', 'achievements', 'cast', 'guide', 'credits', 'editor', 'desk', 'dos'];
 

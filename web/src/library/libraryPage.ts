@@ -214,8 +214,8 @@ function groupSection(g: ShelfGroup, shelf: Shelf, order: ShelfOrder, of: number
 }
 
 /** The Library page into `el`. */
-export function renderLibrary(el: HTMLElement): void {
-  unlockAchievement('library-visit');
+export function renderLibrary(el: HTMLElement, tourVisit = false): void {
+  if (!tourVisit) unlockAchievement('library-visit');
   const state = viewState(['library']);
   // the address only moved within the Game-Maker box (a chapter, Back, closing it): the shelves stay
   const shelfKey = () => ['by', 'only', 'game', 'series'].map((k) => state.get(k) ?? '').join('|');

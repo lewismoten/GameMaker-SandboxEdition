@@ -2,7 +2,7 @@
 // programs found in the current folder or on the PATH. This is the port's own stand-in
 // for MS-DOS, not a port of Game-Maker code; it imitates DOS 6.22 messages.
 import type { TextScreen } from '../text/textScreen';
-import { readLine, type TextKeys } from '../text/textInput';
+import { readLine, readSubmittedLine, type TextKeys } from '../text/textInput';
 import { commas, deskDate, dirLine, dirWide, dosMatch, resolvePath, splitName, type DosNode, type FileSystem, type ProgramRef } from './vfs';
 import { toCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { deskNow, dosDate, dosTime, parseDosDate, parseDosTime, resetDeskClock, setDeskClock } from './deskClock';
@@ -22,7 +22,7 @@ interface ShellHost {
   keys: TextKeys;
   fs: FileSystem;
   /** Runs a program; the shell waits until it returns. */
-  run(ref: ProgramRef, args: string[], at: ProgramLocation): Promise<void>;
+  run(ref: ProgramRef, args: string[], at: ProgramLocation, fromTour?: boolean): Promise<void>;
   /** MD: returns an error message, or undefined when the folder was made. */
   makeDir?(drive: string, parts: string[]): Promise<string | undefined>;
 }
@@ -72,16 +72,16 @@ export class Shell {
     while (!this.stopped) {
       this.screen.cursorVisible = true;
       this.screen.print(this.prompt);
-      const line = await readLine(this.screen, this.host.keys, this.history);
+      const line = await readSubmittedLine(this.screen, this.host.keys, this.history);
       this.screen.print('\n');
       if (this.stopped) break;
-      if (line) await this.execute(line);
+      if (line?.text) await this.execute(line.text, line.fromTour);
       if (this.screen.cursorX !== 0) this.screen.print('\n');
       this.out();
     }
   }
 
-  async execute(line: string): Promise<void> {
+  async execute(line: string, fromTour = false): Promise<void> {
     const trimmed = line.trim();
     if (!trimmed) return;
     // "A:" alone switches drives.
@@ -142,7 +142,7 @@ export class Shell {
     // EGG.EXE answers from anywhere, though no folder lists it and HELP never mentions it
     if (/^(?:[a-z]:)?\\?egg(?:\.exe)?$/i.test(trimmed.split(/\s+/)[0])) {
       this.screen.cursorVisible = false;
-      await this.host.run({ kind: 'egg' }, args, { drive: this.drive, parts: this.cwdOf(this.drive), name: 'EGG.EXE' });
+      await this.host.run({ kind: 'egg' }, args, { drive: this.drive, parts: this.cwdOf(this.drive), name: 'EGG.EXE' }, fromTour);
       this.screen.cursorVisible = true;
       return;
     }
@@ -157,9 +157,9 @@ export class Shell {
       this.out('Bad command or file name');
       return;
     }
-    if (prog.node.run?.kind === 'batch') return this.runBat(prog.node, trimmed.split(/\s+/)[0], args);
+    if (prog.node.run?.kind === 'batch') return this.runBat(prog.node, trimmed.split(/\s+/)[0], args, fromTour);
     this.screen.cursorVisible = false;
-    await this.host.run(prog.node.run!, args, { ...prog.at, name: prog.node.name });
+    await this.host.run(prog.node.run!, args, { ...prog.at, name: prog.node.name }, fromTour);
     this.screen.cursorVisible = true;
   }
 
@@ -169,13 +169,13 @@ export class Shell {
   }
 
   /** Runs a .BAT with the batch interpreter; its commands go back through execute. */
-  private async runBat(node: DosNode, word: string, args: string[]): Promise<void> {
+  private async runBat(node: DosNode, word: string, args: string[], fromTour: boolean): Promise<void> {
     const host: BatchHost = {
       out: (t) => this.out(t),
       print: (t) => this.screen.print(toCp437(t)),
       prompt: () => this.prompt,
       clear: () => this.screen.clear(),
-      execute: (l) => this.execute(l),
+      execute: (l) => this.execute(l, fromTour),
       exists: async (p) => {
         const { drive, parts } = resolvePath(p, this.drive, this.cwdOf);
         const name = parts.pop() ?? '';

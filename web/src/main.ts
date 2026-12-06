@@ -15,6 +15,7 @@ import './edition.css';
 import { settingsItems, settingsMenu } from './settingsMenu';
 import { viewSwitch } from './viewSwitch';
 import { tourButton } from './tour/tourButton';
+import { touring } from './tour/tourPages';
 import { parseHash } from './urlState';
 import { focusNewView, takeFilenameFocus, takeNavigationFocus, trackPersonInput } from './routeFocus';
 import { noteLibraryContext } from './libraryStart';
@@ -204,7 +205,9 @@ async function route(): Promise<void> {
   // #/p/<project>/<file>?<the part being edited>, #/game/<key>?…, #/help/<section>, #/?tab=…
   const {
     path: [kind, id, file],
+    params: routeParams,
   } = parseHash(location.hash);
+  const tourVisit = routeParams.tour !== undefined || touring();
   // a game's page, a look inside one or a project: the Library may start on that game (libraryStart.ts)
   noteLibraryContext(kind, id);
   // and its Library links open By game on that game's shelf (the Library shows everything if it has none)
@@ -265,14 +268,14 @@ async function route(): Promise<void> {
     const { renderLibrary } = await import('./library/libraryPage');
     if (ui !== 'modern') return;
     document.title = `Library · ${PRODUCT}`;
-    renderLibrary(content);
+    renderLibrary(content, tourVisit);
     return;
   }
   if (kind === 'cast') {
     const { renderCast } = await import('./cast/castPage');
     if (ui !== 'modern') return;
     document.title = `The cast · ${PRODUCT}`;
-    renderCast(content);
+    renderCast(content, tourVisit);
     return;
   }
   if (kind === 'credits') {
