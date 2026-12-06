@@ -153,7 +153,7 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
         s.write(X + 2, TOP + 5, TEXT, toCp437(`${sizeText(p.bytes)} of ${sizeText(p.totalBytes)}   ${p.done} of ${p.total} files`.padEnd(W - 4)));
       };
       draw();
-      const unwatch = ui.keys.onInterrupt(() => stop.abort());
+      const unwatch = ui.keys.onInterrupt(() => stop.abort(), { discardKeys: true });
       const run = makeOffline(st, (q) => (p = q), stop.signal);
       let finished = false;
       const finish = () => (finished = true);

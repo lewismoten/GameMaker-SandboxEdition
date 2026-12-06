@@ -8,12 +8,14 @@ Entry points: every text-mode program on the PC (the shell, the designers, the B
 - `textInput.ts`: the queue of key presses and what text programs read from it.
   `onInterrupt` watches Stop/Escape during asynchronous operations without a pending
   key read that could consume the shell's next key; callers unsubscribe when finished.
+  Operations that own input can use `discardKeys` to ignore ordinary keys until they
+  unsubscribe. Keys queued after an already queued Escape stay for the next prompt.
 - `textUi.ts`: menu bars, windows and dialogs as Game-Maker drew them.
 
 This folder imports only the engine package (CP437 text and glyphs, `@lewismoten/gamemaker-sandbox-engine/text/cp437`, `gfx/cp437Glyphs`), so every other part of `retro/` can use it.
 
 Must not: import `desk/`, `dosPage/` or any editor code.
 
-Tests: `cp437.test.ts`, `textScreenRender.test.ts`.
+Tests: `cp437.test.ts`, `textScreenRender.test.ts`, `textInput.test.ts`.
 
 Check: `cd web && npx vitest run src/retro/text`.
