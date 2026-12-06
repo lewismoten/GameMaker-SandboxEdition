@@ -5,7 +5,13 @@ import { FakeDoc, type FakeEl } from '../../test/fakeDom';
 import { openOfflineDialog } from './offlineDialog';
 import { hasRoom, makeOffline, offlineStatus, removeOffline, type OfflineStatus } from './offlineCopy';
 vi.mock('./replay', () => ({ inArchiveReplay: () => false }));
-vi.mock('./offlineCopy', () => ({ offlineStatus: vi.fn(), removeOffline: vi.fn(), makeOffline: vi.fn(), hasRoom: vi.fn(() => false), sizeText: () => '1 KB' }));
+vi.mock('./offlineCopy', () => ({
+  offlineStatus: vi.fn(),
+  removeOffline: vi.fn().mockResolvedValue(undefined),
+  makeOffline: vi.fn(),
+  hasRoom: vi.fn(() => false),
+  sizeText: () => '1 KB',
+}));
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -24,7 +30,7 @@ function captureDialogElements() {
 }
 async function openTestDialog() {
   const dialog = openOfflineDialog();
-  const modal = (document as unknown as FakeDoc).body.children[0];
+  const modal = (document as unknown as FakeDoc).body.children.at(-1)!;
   onTestFinished(async () => {
     modal.fire('cancel');
     await dialog;
@@ -99,7 +105,7 @@ it.each(['remove', 'refresh'])('ignores completion of a dismissed dialog during 
   elements.find((el) => el.tag === 'button' && el.children.some((c) => c.textContent === 'Remove offline copies'))!.fire('click');
   if (phase === 'refresh') {
     finishRemove();
-    await Promise.resolve();
+    await vi.dynamicImportSettled();
     expect(finishRefresh).toBeTypeOf('function');
   }
   (document as unknown as FakeDoc).body.children[0].fire('cancel');
@@ -110,6 +116,84 @@ it.each(['remove', 'refresh'])('ignores completion of a dismissed dialog during 
   await vi.dynamicImportSettled();
   expect(status.textContent).toBe(message);
   expect(offlineStatus).toHaveBeenCalledTimes(phase === 'remove' ? 1 : 2);
+});
+
+it.each(['success', 'failure'] as const)('follows a pending removal across close and reopen through %s', async (outcome) => {
+  const elements = captureDialogElements();
+  const selection = { supported: true, tiers: ['core'], tierFiles: [], ready: true, complete: true, removable: true } as unknown as OfflineStatus;
+  const removed = { ...selection, ready: false, complete: false, removable: false };
+  vi.mocked(offlineStatus)
+    .mockResolvedValueOnce(selection)
+    .mockResolvedValueOnce(outcome === 'success' ? removed : selection);
+  let finish!: () => void;
+  vi.mocked(removeOffline).mockImplementationOnce(
+    () =>
+      new Promise((resolve, reject) => {
+        finish = () => (outcome === 'success' ? resolve() : reject(new Error('Removal unavailable')));
+      }),
+  );
+  const first = openOfflineDialog();
+  await Promise.resolve();
+  elements.find((el) => el.tag === 'button' && el.children.some((c) => c.textContent === 'Remove offline copies'))!.fire('click');
+  const firstStatus = elements.find((el) => el.attrs.role === 'status')!;
+  (document as unknown as FakeDoc).body.children[0].fire('cancel');
+  await first;
+  await openTestDialog();
+  const status = elements.filter((el) => el.attrs.role === 'status').at(-1)!;
+  expect(status.textContent).toBe('Removing offline copies…');
+  expect(offlineStatus).toHaveBeenCalledOnce();
+  finish();
+  await vi.dynamicImportSettled();
+  expect(status.textContent).toBe(outcome === 'success' ? 'Removed the prepared copy.' : 'Could not remove the offline copy: Error: Removal unavailable');
+  expect(firstStatus.textContent).toBe('Removing offline copies…');
+  expect(offlineStatus).toHaveBeenCalledTimes(2);
+  expect(removeOffline).toHaveBeenCalledOnce();
+});
+
+it('keeps deletion success while refresh is pending or fails, then offers an inventory recheck', async () => {
+  const elements = captureDialogElements();
+  const selection = { supported: true, tiers: ['core'], tierFiles: [], ready: true, complete: true, removable: true } as unknown as OfflineStatus;
+  let failRefresh!: (error: Error) => void;
+  vi.mocked(offlineStatus)
+    .mockResolvedValueOnce(selection)
+    .mockImplementationOnce(() => new Promise((_resolve, reject) => (failRefresh = reject)))
+    .mockResolvedValueOnce({ ...selection, ready: false, complete: false, removable: false });
+  await openTestDialog();
+  const status = elements.find((el) => el.attrs.role === 'status')!;
+  elements.find((el) => el.tag === 'button' && el.children.some((c) => c.textContent === 'Remove offline copies'))!.fire('click');
+  await vi.dynamicImportSettled();
+  expect(status.textContent).toBe('Removed the prepared copy. Checking offline play…');
+  failRefresh(new Error('Inventory unavailable'));
+  await vi.dynamicImportSettled();
+  expect(status.textContent).toBe('Removed the prepared copy. Could not check the offline inventory: Error: Inventory unavailable');
+  const retry = elements.find((el) => el.tag === 'button' && el.children.some((c) => c.textContent === 'Check again'))!;
+  const content = elements.find((el) => el.children.includes(retry))!;
+  expect(content.children.filter((el) => el.tag === 'button')).toHaveLength(2);
+  retry.fire('click');
+  await vi.dynamicImportSettled();
+  expect(status.textContent).toBe('Removed the prepared copy.');
+  expect(removeOffline).toHaveBeenCalledOnce();
+  expect(offlineStatus).toHaveBeenCalledTimes(3);
+});
+
+it('restores removal controls only when removal itself fails', async () => {
+  const elements = captureDialogElements();
+  vi.mocked(offlineStatus).mockResolvedValueOnce({
+    supported: true,
+    tiers: ['core'],
+    tierFiles: [],
+    ready: true,
+    complete: true,
+    removable: true,
+  } as unknown as OfflineStatus);
+  vi.mocked(removeOffline).mockRejectedValueOnce(new Error('Removal unavailable'));
+  await openTestDialog();
+  const status = elements.find((el) => el.attrs.role === 'status')!;
+  elements.find((el) => el.tag === 'button' && el.children.some((c) => c.textContent === 'Remove offline copies'))!.fire('click');
+  await vi.dynamicImportSettled();
+  expect(status.textContent).toBe('Could not remove the offline copy: Error: Removal unavailable');
+  expect(elements.filter((el) => el.tag === 'button' && el.children.some((c) => c.textContent === 'Remove offline copies'))).toHaveLength(2);
+  expect(offlineStatus).toHaveBeenCalledOnce();
 });
 
 it('samples verified counts during a long download and announces the terminal outcome immediately', async () => {

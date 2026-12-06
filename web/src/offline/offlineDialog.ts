@@ -8,6 +8,10 @@ import { hasRoom, makeOffline, offlineStatus, removeOffline, sizeText, type Offl
 import { offlineTiers, type OfflineTier } from './tiers';
 
 const readyMessage = '✓ Ready offline. Your selected tiers are kept in this browser.';
+const removedMessage = 'Removed the prepared copy.';
+type RemovalResult = { ok: true } | { ok: false; error: unknown };
+// Removal survives dismissal; a reopened dialog must observe the same operation.
+let pendingRemoval: Promise<RemovalResult> | undefined;
 
 export async function openOfflineDialog(): Promise<void> {
   if (inArchiveReplay()) return;
@@ -94,20 +98,18 @@ export async function openOfflineDialog(): Promise<void> {
         {
           type: 'button',
           disabled: checking,
-          onclick: async () => {
-            const request = ++generation;
-            reloadStop?.abort();
-            reloadStop = undefined;
-            status.textContent = 'Removing offline copies…';
-            replaceContent(closeButton());
-            try {
-              await removeOffline(s);
-              if (request !== generation) return;
-              const next = await offlineStatus();
-              if (request === generation) show(next, 'Removed the prepared copy.');
-            } catch (e) {
-              if (request === generation) show(s, `Could not remove the offline copy: ${String(e)}`);
-            }
+          onclick: () => {
+            const removal =
+              pendingRemoval ??
+              removeOffline(s).then<RemovalResult, RemovalResult>(
+                () => ({ ok: true }),
+                (error: unknown) => ({ ok: false, error }),
+              );
+            pendingRemoval = removal;
+            void removal.then(() => {
+              if (pendingRemoval === removal) pendingRemoval = undefined;
+            });
+            void followRemoval(removal, s);
           },
         },
         'Remove offline copies',
@@ -124,6 +126,22 @@ export async function openOfflineDialog(): Promise<void> {
         h('p', { class: 'meta' }, 'Video playback needs the internet. You can change tiers later.'),
         h('div', { class: 'buttons' }, closeButton(), !s.complete && go, s.workerProblem && !s.workerBlocked && retry, s.removable && remove),
       );
+    };
+    const followRemoval = async (removal: Promise<RemovalResult>, previous?: OfflineStatus) => {
+      const request = ++generation;
+      reloadStop?.abort();
+      reloadStop = undefined;
+      status.className = '';
+      status.textContent = 'Removing offline copies…';
+      replaceContent(closeButton());
+      const result = await removal;
+      if (request !== generation) return;
+      if (!result.ok && previous) {
+        show(previous, `Could not remove the offline copy: ${String(result.error)}`);
+        return;
+      }
+      // Record deletion separately from the inventory read, which can fail independently.
+      check(undefined, undefined, result.ok ? removedMessage : `Could not remove the offline copy: ${String(result.error)}`);
     };
     const download = async (s: OfflineStatus) => {
       const request = ++generation;
@@ -162,22 +180,27 @@ export async function openOfflineDialog(): Promise<void> {
         if (request === generation) show(s, `The offline copy could not finish: ${(e as Error).message}`);
       }
     };
-    const check = (tiers?: OfflineTier[], previous?: OfflineStatus) => {
+    const check = (tiers?: OfflineTier[], previous?: OfflineStatus, note = '') => {
+      if (pendingRemoval) {
+        void followRemoval(pendingRemoval, previous);
+        return;
+      }
       const request = ++generation;
-      status.textContent = 'Checking offline play…';
+      status.textContent = `${note ? `${note} ` : ''}Checking offline play…`;
       replaceContent(closeButton());
       void offlineStatus(tiers, (s) => {
-        if (request === generation) show(s, 'Checking saved files…', true);
+        if (request === generation) show(s, `${note ? `${note} ` : ''}Checking saved files…`, true);
       })
         .then((s) => {
-          if (request === generation) show(s);
+          if (request === generation) show(s, note);
         })
         .catch((e: unknown) => {
           if (request !== generation) return;
           if (previous) show(previous, `Could not check the selection: ${String(e)}`);
           else {
-            status.textContent = String(e);
-            replaceContent(closeButton());
+            status.className = '';
+            status.textContent = `${note ? `${note} ` : ''}Could not check the offline inventory: ${String(e)}`;
+            replaceContent(closeButton(), h('button', { type: 'button', onclick: () => check(undefined, undefined, note) }, 'Check again'));
           }
         });
     };

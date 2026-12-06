@@ -14,12 +14,15 @@ interface CancellationFixture {
   start: () => void;
   release: () => void;
   holdPublication: () => void;
+  holdPersistence: () => void;
 }
 
 it.each([
   ['lock', 'Escape'],
   ['control-cache', 'Escape'],
   ['control-cache', 'Stop'],
+  ['persistence', 'Stop'],
+  ['persistence', 'Escape'],
 ] as const)(
   'keeps the OLD copy after %s cancellation with %s and accepts the next prompt input',
   async (boundary, action) => {
@@ -57,6 +60,12 @@ it.each([
           };
           Object.assign(window, {
             keys, readOfflineCopy,
+            holdPersistence() {
+              navigator.storage.persist = () => new Promise(resolve => {
+                state.held = 'yes';
+                window.release = () => { resolve(false); state.persistenceDelivered = 'yes'; };
+              });
+            },
             holdPublication() {
               const open = caches.open.bind(caches);
               let controlOpens = 0;
@@ -131,7 +140,8 @@ it.each([
           void navigator.locks.request(lock, () => new Promise<void>((resolve) => ((window as unknown as CancellationFixture).release = resolve)));
         }, lock);
         await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.map((l) => l.name))).toContain(lock);
-      } else await page.evaluate(() => (window as unknown as CancellationFixture).holdPublication());
+      } else if (boundary === 'control-cache') await page.evaluate(() => (window as unknown as CancellationFixture).holdPublication());
+      else await page.evaluate(() => (window as unknown as CancellationFixture).holdPersistence());
       await page.keyboard.press('y');
       await page.waitForFunction(() => document.body.dataset.phase === 'download');
       if (boundary === 'lock') {
@@ -144,18 +154,24 @@ it.each([
       else await page.keyboard.press('Escape');
       if (boundary === 'control-cache') await page.evaluate(() => (window as unknown as CancellationFixture).release());
       if (action === 'Escape') {
-        await page.waitForFunction(() => Number(document.body.dataset.menus) >= 2);
+        await page.waitForFunction(() => Number(document.body.dataset.menus) >= 2, undefined, { timeout: 1500 });
         // No stale R may have queued a removal behind the held lock.
         expect(await page.evaluate(async () => (await navigator.locks.query()).pending?.map((l) => l.name))).not.toContain(lock);
         await page.keyboard.press('q');
       }
-      await page.waitForFunction(() => document.body.dataset.prompt === 'yes');
+      await page.waitForFunction(() => document.body.dataset.prompt === 'yes', undefined, { timeout: 1500 });
+      if (boundary === 'persistence') {
+        expect(await page.evaluate(() => [localStorage.getItem('gm-offline'), localStorage.getItem('gm-offline-tiers')])).toEqual([null, null]);
+        await page.evaluate(() => (window as unknown as CancellationFixture).release());
+        await page.waitForFunction(() => document.body.dataset.persistenceDelivered === 'yes');
+        expect(await page.evaluate(() => [localStorage.getItem('gm-offline'), localStorage.getItem('gm-offline-tiers')])).toEqual([null, null]);
+      }
       expect(await page.evaluate(() => document.body.dataset.exited)).toBe(action === 'Stop' ? 'stopped' : 'normally');
       if (boundary === 'lock') await page.evaluate(() => (window as unknown as CancellationFixture).release());
       await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.map((l) => l.name))).not.toContain(lock);
       expect(await page.evaluate((base) => (window as unknown as CancellationFixture).readOfflineCopy(base), base)).toEqual(before);
       expect(await page.evaluate(async (cache) => (await (await caches.open(cache!)).match('./old.txt'))?.text(), before?.cache)).toBe('old');
-      expect(replacementFetches).toBe(boundary === 'lock' ? 0 : 1);
+      expect(replacementFetches).toBe(boundary === 'control-cache' ? 1 : 0);
       await page.keyboard.type('dir');
       await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.body.dataset.command === 'dir');
