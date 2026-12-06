@@ -81,6 +81,8 @@ export class Tour {
   /** Where the keyboard goes back once a menu that kept it for a press is done with (focusBack). */
   private focusLater?: HTMLElement;
   private releaseFocusHold?: () => void;
+  /** Enter held on Back, including while Next has focus because Back became disabled. */
+  private backEnter?: 'held' | 'transferred';
   /** Steps whose page act was asked for (once a tour), and the chapters they were in. */
   private acted = new Map<string, Promise<ActOutcome>>();
   private actedIn = new Set<Chapter>();
@@ -163,6 +165,7 @@ export class Tour {
     this.showSound();
     // on the window, ahead of the overlays the tour opens (they take every key once they are up)
     window.addEventListener('keydown', this.onKey, true);
+    window.addEventListener('keyup', this.onKeyUp, true);
     for (const el of [this.stage.layer, this.bar]) this.uninert.observe(el, { attributes: true, attributeFilter: ['inert'] });
     window.addEventListener('hashchange', this.onHash);
     window.addEventListener('resize', this.onResize);
@@ -317,7 +320,10 @@ export class Tour {
     }
     this.skipped.delete(this.i);
     const atFirstStep = this.previousIndex() < 0;
-    if (atFirstStep && document.activeElement === this.backBtn) this.nextBtn.focus({ preventScroll: true });
+    if (atFirstStep && document.activeElement === this.backBtn) {
+      if (this.backEnter === 'held') this.backEnter = 'transferred';
+      this.nextBtn.focus({ preventScroll: true });
+    }
     this.backBtn.disabled = atFirstStep;
     if (target) await this.stage.bringIntoView(target);
     if (!this.live(token)) return;
@@ -579,7 +585,17 @@ export class Tour {
     this.soundBtn.setAttribute('aria-label', this.sound.on ? 'Sound on (press to mute)' : 'Sound off (press to turn on)');
   }
 
+  private onKeyUp = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') this.backEnter = undefined;
+  };
+
   private onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      if (e.target === this.backBtn) this.backEnter = 'held';
+      else if (!e.repeat) this.backEnter = undefined;
+      else if (this.backEnter === 'transferred' && e.target === this.nextBtn) e.preventDefault();
+      return;
+    }
     // a dialog of the page's own takes its own keys (not one the tour opened to show it)
     if (this.card?.querySelector('button') || this.pageDialog()) return;
     if (e.key === 'Escape') {
@@ -699,6 +715,7 @@ export class Tour {
     document.documentElement.classList.remove('tour-recording');
     announce('end');
     window.removeEventListener('keydown', this.onKey, true);
+    window.removeEventListener('keyup', this.onKeyUp, true);
     this.uninert.disconnect();
     window.removeEventListener('hashchange', this.onHash);
     window.removeEventListener('resize', this.onResize);
