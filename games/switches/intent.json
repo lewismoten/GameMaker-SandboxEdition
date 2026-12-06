@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Walk right into the lever, then across the six dotted planks as they turn solid underfoot.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 2 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Climb the ladder with Up to pull the red lever. The blue lever on the path only pays for blue planks.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 1 }]
+    }
+  ]
+}

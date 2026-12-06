@@ -1,0 +1,9 @@
+{
+  "levels": [
+    {
+      "scene": 3,
+      "teaches": "Walk right over the nest on the path to stop it from hatching blue birds.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 1 }]
+    }
+  ]
+}

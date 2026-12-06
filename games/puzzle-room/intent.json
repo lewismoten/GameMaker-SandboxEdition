@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Walk left from the pool to pull both red levers. Each one pays for three of the six planks.",
+      "rules": [{ "rule": "uses", "move": "Left", "min": 2 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Climb with Up to reach the second blue lever. Stop there to build the bridge without opening the red hatch.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 2 }]
+    }
+  ]
+}
