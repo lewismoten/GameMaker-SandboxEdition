@@ -35,10 +35,12 @@ function cellPixel(w: World, x: number, y: number): [number, number] {
   return [((x - w.mx + MLEN) % MLEN) * BLEN - w.scroll.nx - w.scroll.littleShiftx, ((y - w.my + MWID) % MWID) * BLEN - w.scroll.ny - w.scroll.littleShifty];
 }
 
-/** Whether a rectangle is four integers with a positive width and height; throws when it is not. */
+/** Check the starting map cell and dimensions. A rectangle may extend across a map seam. */
 function checkCellRect(r: readonly number[]): CellRect {
   if (r.length !== 4 || !r.every(Number.isInteger) || r[2] <= 0 || r[3] <= 0)
     throw new Error(`--rect needs x,y,w,h: four whole numbers, width and height above 0 (got ${r.join(',')})`);
+  if (r[0] < 0 || r[0] >= MLEN || r[1] < 0 || r[1] >= MWID)
+    throw new Error(`--rect starting cell must be in columns 0–${MLEN - 1} and rows 0–${MWID - 1} (got ${r[0]},${r[1]})`);
   return r as CellRect;
 }
 
