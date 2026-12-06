@@ -85,6 +85,33 @@ it('renders saved choices while verification is pending without claiming readine
   expect(elements.some((el) => el.textContent.includes('Ready offline'))).toBe(true);
 });
 
+it.each(['remove', 'refresh'])('ignores completion of a dismissed dialog during its %s operation', async (phase) => {
+  const elements = captureDialogElements();
+  const selection = { supported: true, tiers: ['core'], tierFiles: [], removable: true } as unknown as OfflineStatus;
+  let finishRemove!: () => void;
+  let finishRefresh!: () => void;
+  vi.mocked(offlineStatus).mockResolvedValueOnce(selection);
+  if (phase === 'refresh') vi.mocked(offlineStatus).mockImplementationOnce(() => new Promise((resolve) => (finishRefresh = () => resolve(selection))));
+  vi.mocked(removeOffline).mockImplementationOnce(() => new Promise((resolve) => (finishRemove = resolve)));
+  const opening = openOfflineDialog();
+  await Promise.resolve();
+  const status = elements.find((el) => el.attrs.role === 'status')!;
+  elements.find((el) => el.tag === 'button' && el.children.some((c) => c.textContent === 'Remove offline copies'))!.fire('click');
+  if (phase === 'refresh') {
+    finishRemove();
+    await Promise.resolve();
+    expect(finishRefresh).toBeTypeOf('function');
+  }
+  (document as unknown as FakeDoc).body.children[0].fire('cancel');
+  await opening;
+  const message = status.textContent;
+  if (phase === 'remove') finishRemove();
+  else finishRefresh();
+  await vi.dynamicImportSettled();
+  expect(status.textContent).toBe(message);
+  expect(offlineStatus).toHaveBeenCalledTimes(phase === 'remove' ? 1 : 2);
+});
+
 it('samples verified counts during a long download and announces the terminal outcome immediately', async () => {
   const elements = captureDialogElements();
   let now = 0;
@@ -170,40 +197,60 @@ it.each(['unavailable', 'rejected'])('shows Stopped before the inventory refresh
   expect(status.textContent).toBe(message);
 });
 
-it('stops a queued download while another tab still holds the offline lock', async () => {
-  const browser = await launch();
-  try {
-    const context = await browser.newContext();
-    const base = inject('appBase') + '/';
-    const key = 'gm-offline:' + base;
-    await context.route('**/lock-test', (route) => route.fulfill({ contentType: 'text/html', body: '<body></body>' }));
-    const owner = await context.newPage();
-    await owner.goto(base + 'lock-test');
-    await owner.evaluate((key) => {
-      void navigator.locks.request(key, () => new Promise<void>(() => {}));
-    }, key);
-    await expect.poll(() => owner.evaluate(async () => (await navigator.locks.query()).held?.map((l) => l.name))).toContain(key);
-    const page = await context.newPage();
-    const files = [{ path: 'file.txt', tier: 'core', sha256: '0'.repeat(64), wire: 1, stored: 1 }];
-    await page.route('**/offline.json', (route) => route.fulfill({ json: { files, shell: [], version: 'one' } }));
-    const fileRequest = vi.fn();
-    page.on('request', (request) => {
-      if (request.url() === base + 'file.txt') fileRequest();
-    });
-    await page.goto(base + 'lock-test');
-    await page.addScriptTag({ type: 'module', content: "import { openOfflineDialog } from '/src/offline/offlineDialog.ts'; void openOfflineDialog();" });
-    await page.getByRole('button', { name: /^Download / }).click();
-    const pending = () => page.evaluate(async () => (await navigator.locks.query()).pending?.map((l) => l.name));
-    await expect.poll(pending).toContain(key);
-    await page.getByRole('button', { name: 'Cancel' }).press('Enter');
-    await page
-      .getByRole('status')
-      .filter({ hasText: /Stopped.*resume/ })
-      .waitFor();
-    expect(await pending()).not.toContain(key);
-    expect(await owner.evaluate(async () => (await navigator.locks.query()).held?.map((l) => l.name))).toContain(key);
-    expect(fileRequest).not.toHaveBeenCalled();
-  } finally {
-    await browser.close();
-  }
-}, 30000);
+it.each(['start', 'cancel'])(
+  'keeps Escape in the dialog after keyboard download %s while the offline lock is held',
+  async (action) => {
+    const browser = await launch();
+    try {
+      const context = await browser.newContext();
+      const base = inject('appBase') + '/';
+      const key = 'gm-offline:' + base;
+      await context.route('**/lock-test', (route) => route.fulfill({ contentType: 'text/html', body: '<body></body>' }));
+      const owner = await context.newPage();
+      await owner.goto(base + 'lock-test');
+      await owner.evaluate((key) => {
+        void navigator.locks.request(key, () => new Promise<void>(() => {}));
+      }, key);
+      await expect.poll(() => owner.evaluate(async () => (await navigator.locks.query()).held?.map((l) => l.name))).toContain(key);
+      const page = await context.newPage();
+      const files = [{ path: 'file.txt', tier: 'core', sha256: '0'.repeat(64), wire: 1, stored: 1 }];
+      await page.route('**/offline.json', (route) => route.fulfill({ json: { files, shell: [], version: 'one' } }));
+      const fileRequest = vi.fn();
+      page.on('request', (request) => {
+        if (request.url() === base + 'file.txt') fileRequest();
+      });
+      await page.goto(base + 'lock-test');
+      await page.evaluate(() => {
+        document.documentElement.dataset.escapes = '0';
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') document.documentElement.dataset.escapes = String(Number(document.documentElement.dataset.escapes) + 1);
+        });
+      });
+      await page.addScriptTag({ type: 'module', content: "import { openOfflineDialog } from '/src/offline/offlineDialog.ts'; void openOfflineDialog();" });
+      await page.getByRole('button', { name: /^Download / }).press('Enter');
+      const dialog = page.getByRole('dialog');
+      expect(await dialog.locator('.modal-close').evaluate((el) => el === document.activeElement)).toBe(true);
+      const pending = () => page.evaluate(async () => (await navigator.locks.query()).pending?.map((l) => l.name));
+      await expect.poll(pending).toContain(key);
+      if (action === 'cancel') {
+        await page.keyboard.press('Tab');
+        expect(await dialog.getByRole('button', { name: 'Cancel' }).evaluate((el) => el === document.activeElement)).toBe(true);
+        await page.keyboard.press('Enter');
+        await page
+          .getByRole('status')
+          .filter({ hasText: /Stopped.*resume/ })
+          .waitFor();
+        expect(await dialog.locator('.modal-close').evaluate((el) => el === document.activeElement)).toBe(true);
+      }
+      await page.keyboard.press('Escape');
+      expect(await dialog.count()).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.dataset.escapes)).toBe('0');
+      await expect.poll(pending).not.toContain(key);
+      expect(await owner.evaluate(async () => (await navigator.locks.query()).held?.map((l) => l.name))).toContain(key);
+      expect(fileRequest).not.toHaveBeenCalled();
+    } finally {
+      await browser.close();
+    }
+  },
+  30000,
+);

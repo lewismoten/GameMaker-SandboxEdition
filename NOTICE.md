@@ -2039,3 +2039,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.1-terra) fixed cancellation of delayed offline reload checks and wrote browser regression tests.
 - OpenAI Codex (gpt-6.1-sol) found that stopping OFFLINE.EXE could still reload the page. OpenAI Codex (gpt-6.2-astra) fixed it and wrote the regression test.
 - OpenAI Codex (gpt-6.1-sol) found the keyboard focus loss after canceling an offline reload. OpenAI Codex (gpt-6.2-astra) fixed it and added the browser regression test.
+- OpenAI Codex (gpt-6.1-sol) found the offline reload cancellation races, stopped EXE download publication, stale reload controls and download keyboard focus loss (Q541–Q545). OpenAI Codex (gpt-6.2-astra) fixed them and wrote the regression tests.
