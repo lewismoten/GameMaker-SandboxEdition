@@ -41,7 +41,9 @@ Nothing starts a bulk download until the visitor chooses Download (Y on the desk
 - `offlineDialog.ts`, `offline.css`: today's web tier picker with bytes still needed,
   space required for safe replacement, verified-file progress, cancellation and removal.
   Saved tier choices appear before cached bodies are checked; controls stay disabled and
-  readiness and byte estimates wait for full verification.
+  readiness and byte estimates wait for full verification. Pending removal is shared across
+  dialog openings; the reopened dialog waits for it before checking inventory. A failed
+  inventory refresh after deletion keeps the removal result and offers Check again.
   Wide, short screens show the tier list in two columns without removing names or sizes.
 - `offlineExe.ts`: the same operation in the desk's text UI. Keys 1–8 toggle optional
   tiers, Y saves the selection, T retries worker startup, L activates a waiting worker and
@@ -73,7 +75,9 @@ Worker activation preserves committed snapshots, including complete legacy copie
 snapshot is a fallback before the newer partial browsing cache when the network fails.
 A new worker still waits for Reload. Cache eviction is detected by checking actual bodies;
 a saved completion flag alone never makes a copy Ready. Browser eviction can still remove
-an entire copy, so persistence is requested but cannot be guaranteed.
+an entire copy, so persistence is requested but cannot be guaranteed. The permission wait
+is interruptible; Stop returns without waiting for the browser to answer and a late result
+cannot change the saved selection or copy marker.
 
 Keep dialog and EXE imports dynamic (`settingsMenu.ts`, `retro/computer.ts`). Nothing in
 this area imports the desk: `dos.html` shares the computer but must not load desk code.
@@ -84,6 +88,10 @@ Fake Cache/fetch tests cover secret inventory exclusion, tier selection/removal,
 resume, changed-file reuse, failure preservation, eviction and concurrency. The browser check
 in `offlineExeCancellation.browser.test.ts` holds a real Web Lock or the final control-cache
 open while canceling a replacement, verifies the old pointer and body, and types at the next prompt.
+It also leaves persistence unanswered while stopping. `offlinePersistence.test.ts` checks
+permission completion races and abort subscription cleanup. `offlineRemoval.browser.test.ts`
+removes a real committed copy across dialog reopening and inventory read failures, then
+checks keyboard retry, phone layout and accessibility in both themes.
 The production browser check
 is `npm run check:offline -- --dist <scratch production build>`: Core-only cold start, then
 all tiers, a Starter, desk, recorded phone and tour voice. It also checks that no offline ZIP

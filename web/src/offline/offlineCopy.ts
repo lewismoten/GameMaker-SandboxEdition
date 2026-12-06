@@ -247,21 +247,40 @@ export function hasRoom(status: Pick<OfflineStatus, 'usage' | 'quota'>, bytes: n
 
 const isQuota = (e: unknown) => e instanceof DOMException && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED');
 
+/** The browser may leave its permission prompt unanswered after the caller stops. */
+async function requestPersistence(signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted();
+  let onAbort!: () => void;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      onAbort = () => reject(signal.reason);
+      signal.addEventListener('abort', onAbort, { once: true });
+      void Promise.resolve(navigator.storage?.persist?.()).then(
+        () => resolve(),
+        () => resolve(),
+      );
+    });
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+}
+
 /** Downloads selected files and atomically replaces the prepared copy. */
 export async function makeOffline(status: OfflineStatus, onProgress: (p: OfflineProgress) => void, signal: AbortSignal): Promise<OfflineResult> {
   if (!hasRoom(status, status.storedMissing)) return { ok: false, reason: 'space', message: 'There is not enough storage space for this browser to keep it.' };
   if (!status.manifest || !status.version) return { ok: false, reason: 'network', message: 'Reload the published site before making an offline copy.' };
-  await navigator.storage?.persist?.().catch(() => false);
-  if (status.copy !== 'outdated') rememberCopy(true);
   try {
-    localStorage.setItem(SELECTION_KEY, JSON.stringify({ version: 2, tiers: status.tiers }));
-  } catch {
-    /* storage may be disabled */
-  }
-  // A revealed game may need a public blob whose owning tier was not selected.
-  const listed = new Set(selectedFiles(status.manifest.files, status.tiers).map((f) => f.path));
-  const extras = status.files.filter((f) => !listed.has(f.path));
-  try {
+    await requestPersistence(signal);
+    signal.throwIfAborted();
+    if (status.copy !== 'outdated') rememberCopy(true);
+    try {
+      localStorage.setItem(SELECTION_KEY, JSON.stringify({ version: 2, tiers: status.tiers }));
+    } catch {
+      /* storage may be disabled */
+    }
+    // A revealed game may need a public blob whose owning tier was not selected.
+    const listed = new Set(selectedFiles(status.manifest.files, status.tiers).map((f) => f.path));
+    const extras = status.files.filter((f) => !listed.has(f.path));
     const base = siteBase().href;
     await offlineLock(base, () => installFiles(base, status.manifest!, extras, status.tiers, onProgress, signal), signal);
     rememberCopy(status.version);
