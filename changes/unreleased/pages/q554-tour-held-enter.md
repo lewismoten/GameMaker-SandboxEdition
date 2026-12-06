@@ -1,3 +1,3 @@
 ### Fixed
 
-- Holding Enter on Back in the guided tour now stops at the first available step. Release Enter and press it again to advance with Next.
+- Holding Enter on Back no longer activates Next when Back becomes disabled. Opening Guides, starting the tour, and pausing it each take a separate Enter press.

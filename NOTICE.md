@@ -2047,3 +2047,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.1-sol) fixed text input interrupt dispatch and stopped reader cleanup, strengthened the offline dialog Cancel assertions, and wrote the unit and Chromium regression tests (Q551–Q553).
 - OpenAI Codex (gpt-6.2-astra) found and fixed the tour's loss of keyboard focus when Back becomes disabled and wrote the Chromium regression test.
 - OpenAI Codex (gpt-6.2-astra) found and fixed a held Enter on the tour's disabled Back button reversing direction into Next, and wrote the Chromium regression test.
+- OpenAI Codex (gpt-6.2-astra) found the overlapping Enter and Guides menu issues. OpenAI Codex (GPT-6) fixed them, clarified the release note, and wrote the Chromium regression tests.

@@ -4,7 +4,7 @@
 // dos.html?tour=dos). The tour itself is its own download (tourStart.ts), loaded only when one
 // starts or the guides wait on the page shown.
 import './tourButton.css';
-import { h } from '../editor/core/ui';
+import { h, keepEnterOnButton } from '../editor/core/ui';
 import { currentRoute, withParams } from '../urlState';
 import { CHAPTER_PAGES, guidesOn, onDosPage, pageHere, setGuidesOn, tourRequest } from './tourPages';
 import type { PageKey } from './steps';
@@ -75,7 +75,7 @@ export function tourButton(look = 'topbar-gear'): HTMLElement {
   const notNow = h('button', { type: 'button', role: 'menuitem', tabindex: '-1', hidden: true, onclick: () => writeSeen() }, 'Not now: hide What’s new');
   const items = [here, news, notNow, wait, whole, record];
   const menu = h('div', { id: 'tour-menu', class: 'topbar-menu', role: 'menu', 'aria-label': 'Guides', hidden: true }, ...items);
-  const wrap = h('div', { class: 'tour-wrap' }, button, menu);
+  const wrap = h('div', { class: 'tour-wrap', onkeydown: keepEnterOnButton }, button, menu);
 
   const page = pageHere;
   const startHere = () => void tour().then((m) => m.startTour(undefined, { page: page() }));
