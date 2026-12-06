@@ -1,0 +1,9 @@
+{
+  "levels": [
+    {
+      "scene": 3,
+      "teaches": "Climb with Up to collect three more words on the ledge. With no refund tray, the exit lock needs a fresh payment.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 1 }]
+    }
+  ]
+}
