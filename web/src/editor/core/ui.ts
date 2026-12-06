@@ -32,6 +32,22 @@ function append(el: Node, children: Child[]): void {
   }
 }
 
+/** On keydown, keep a held Enter from clicking a different button after focus moves. */
+export function keepEnterOnButton({ key, repeat, code, location, target }: KeyboardEvent): void {
+  if (key !== 'Enter' || repeat) return;
+  const held = new AbortController();
+  const options = { capture: true, signal: held.signal };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || (code ? e.code !== code : e.location !== location)) return;
+    if (e.type === 'keyup' || !e.repeat) held.abort();
+    else if (e.target instanceof HTMLButtonElement && e.target !== target) e.preventDefault();
+  };
+  window.addEventListener('keydown', onKey, options);
+  window.addEventListener('keyup', onKey, options);
+  // The matching keyup may happen in another window.
+  window.addEventListener('blur', () => held.abort(), { signal: held.signal });
+}
+
 export function clear(el: Element, ...children: Child[]): void {
   el.replaceChildren();
   append(el, children);
