@@ -356,9 +356,19 @@ export async function gameShelf(scene: HTMLElement, games: CatalogEntry[], hooks
   };
 }
 
-/** What came in the box (gameBoxContents.ts, with the printed paper's code): loaded when a box is first opened. */
+/** Paint the viewer before loading its contents and their dependency preload links. */
 function boxContents(...args: Parameters<typeof import('./gameBoxContents').sandboxBoxContents>): HTMLElement {
   const slot = h('div', { style: 'display: contents' });
-  void import('./gameBoxContents').then(({ sandboxBoxContents }) => slot.append(sandboxBoxContents(...args)));
+  // One frame still runs before paint; the second leaves a paint for the box and its controls.
+  requestAnimationFrame(() => {
+    if (!slot.isConnected) return;
+    requestAnimationFrame(() => {
+      if (!slot.isConnected) return;
+      void import('./gameBoxContents').then(({ sandboxBoxContents }) => {
+        // The viewer may have closed or stepped to another box while the import was pending.
+        if (slot.isConnected) slot.append(sandboxBoxContents(...args));
+      });
+    });
+  });
   return slot;
 }

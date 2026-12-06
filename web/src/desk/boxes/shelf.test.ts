@@ -23,7 +23,12 @@ vi.mock('./boxUv', () => ({
   }),
 }));
 vi.mock('./boxViewer', () => ({ boxModel: vi.fn(() => ({})), openBoxViewer: vi.fn() }));
-vi.mock('./gameBoxContents', () => ({ sandboxBoxContents: () => ({}) }));
+const contents = vi.hoisted(() => ({ build: vi.fn((..._args: unknown[]) => ({})), started: vi.fn(), finish: () => {} }));
+vi.mock('./gameBoxContents', async () => {
+  contents.started();
+  await new Promise<void>((resolve) => (contents.finish = resolve));
+  return { sandboxBoxContents: contents.build };
+});
 vi.mock('../room/wallPoster', () => ({ setPosterWall: vi.fn(), hideWallPoster: vi.fn(), showWallPoster: vi.fn() }));
 vi.mock('./boxAddress', () => ({
   boxIdFromOpen: (id: string) => id,
@@ -79,10 +84,18 @@ const games = [
 const { drawBox, releaseFaces } = await import('./gameBox');
 const { dressUv, uvGame } = await import('./boxUv');
 const { openBoxViewer, boxModel } = await import('./boxViewer');
+let frames: FrameRequestCallback[];
+const paint = () => {
+  const pending = frames;
+  frames = [];
+  pending.forEach((f) => f(0));
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(drawBox).mockReset();
+  frames = [];
+  vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() });
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
   vi.stubGlobal(
@@ -104,6 +117,64 @@ afterEach(() => {
   for (const url of active) release(url);
   glowing.clear();
   vi.unstubAllGlobals();
+});
+
+it('starts the contents import after a paint and skips construction if closed while loading', async () => {
+  vi.mocked(drawBox).mockResolvedValueOnce(faces()).mockResolvedValueOnce(faces());
+  const shelf = (await gameShelf(new ShelfElement() as unknown as HTMLElement, games, { insert: vi.fn(), restore: 'one' }))!;
+  await settle();
+  const slot = vi.mocked(openBoxViewer).mock.calls[0][2].extras! as unknown as ShelfElement;
+  expect(contents.started).not.toHaveBeenCalled();
+  paint(); // callbacks before the viewer's first paint must not start Vite's preloads
+  await settle();
+  expect(contents.started).not.toHaveBeenCalled();
+  paint();
+  await settle();
+  expect(contents.started).toHaveBeenCalledOnce();
+  slot.isConnected = false;
+  contents.finish();
+  await settle();
+  expect(contents.build).not.toHaveBeenCalled();
+  expect(slot.children).toHaveLength(0);
+  shelf.dispose();
+});
+
+it.each(['click', 'restore'] as const)('fills a %s viewer after painting', async (kind) => {
+  vi.mocked(drawBox).mockResolvedValueOnce(faces()).mockResolvedValueOnce(faces());
+  const insert = vi.fn();
+  const shelf = (await gameShelf(new ShelfElement() as unknown as HTMLElement, games, { insert, restore: kind === 'restore' ? 'one' : undefined }))!;
+  if (kind === 'click') {
+    const button = (shelf.element as unknown as ShelfElement).children[0].children[0];
+    (button.attrs.onclick as () => void)();
+  }
+  await settle();
+  const slot = vi.mocked(openBoxViewer).mock.calls[0][2].extras! as unknown as ShelfElement;
+  paint();
+  expect(slot.children).toHaveLength(0);
+  paint();
+  await settle();
+  expect(contents.build).toHaveBeenCalledOnce();
+  expect(contents.build.mock.calls[0][0]).toBe(games[0]);
+  expect(slot.children).toHaveLength(1);
+  shelf.dispose();
+});
+
+it('skips detached pages before loading and fills only the current box on reopen or step', async () => {
+  vi.mocked(drawBox).mockImplementation(async () => faces());
+  const shelf = (await gameShelf(new ShelfElement() as unknown as HTMLElement, games, { insert: vi.fn(), restore: 'one' }))!;
+  await settle();
+  const actions = vi.mocked(openBoxViewer).mock.calls[0][2];
+  const old = actions.extras! as unknown as ShelfElement;
+  old.isConnected = false;
+  const next = (await actions.step!(1))!;
+  paint();
+  paint();
+  await settle();
+  expect(old.children).toHaveLength(0);
+  expect(contents.build).toHaveBeenCalledOnce();
+  expect(contents.build.mock.calls[0][0]).toBe(games[1]);
+  expect((next.actions.extras! as unknown as ShelfElement).children).toHaveLength(1);
+  shelf.dispose();
 });
 
 it.each(['full', 'cover'] as const)('releases a deferred %s draw without installing faces or allocating UV after disposal', async (kind) => {
