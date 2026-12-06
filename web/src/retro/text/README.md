@@ -6,6 +6,8 @@ Entry points: every text-mode program on the PC (the shell, the designers, the B
 
 - `textScreen.ts`: an 80 x 25 color screen (VGA mode 3) on a canvas: character plus attribute.
 - `textInput.ts`: the queue of key presses and what text programs read from it.
+  `onInterrupt` watches Stop/Escape during asynchronous operations without a pending
+  key read that could consume the shell's next key; callers unsubscribe when finished.
 - `textUi.ts`: menu bars, windows and dialogs as Game-Maker drew them.
 
 This folder imports only the engine package (CP437 text and glyphs, `@lewismoten/gamemaker-sandbox-engine/text/cp437`, `gfx/cp437Glyphs`), so every other part of `retro/` can use it.

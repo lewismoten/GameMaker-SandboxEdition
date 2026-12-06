@@ -20,11 +20,16 @@ export async function openOfflineDialog(): Promise<void> {
     const content = h('div');
     body.append(status, content);
     const closeButton = () => h('button', { type: 'button', onclick: () => close(undefined) }, 'Close');
+    const replaceContent = (...children: HTMLElement[]) => {
+      // Controls are transient; keep keyboard focus on the modal's persistent Close.
+      if (content.contains(document.activeElement)) body.closest('dialog')?.querySelector<HTMLButtonElement>('.modal-close')?.focus();
+      clear(content, ...children);
+    };
     const show = (s: OfflineStatus, note = '', checking = false) => {
       status.className = '';
       if (!s.supported) {
         status.textContent = note || (s.reason ?? 'An offline copy cannot be made here.');
-        clear(content, closeButton());
+        replaceContent(closeButton());
         return;
       }
       const message =
@@ -51,18 +56,22 @@ export async function openOfflineDialog(): Promise<void> {
         'button',
         {
           type: 'button',
+          disabled: checking,
           onclick: () => {
             if (s.waitingWorker) {
+              reloadStop?.abort();
+              const request = ++generation;
               reloadStop = new AbortController();
               const controller = reloadStop;
               status.textContent = 'Checking for the offline update…';
-              const modalClose = body.closest('dialog')?.querySelector<HTMLButtonElement>('.modal-close');
-              modalClose?.focus();
-              clear(content, h('button', { type: 'button', onclick: () => controller.abort() }, 'Cancel'));
+              replaceContent(h('button', { type: 'button', onclick: () => controller.abort() }, 'Cancel'));
               void requestOfflineReload(controller.signal).then((started) => {
-                if (!started && reloadStop === controller) {
-                  reloadStop = undefined;
-                  if (content.contains(document.activeElement)) modalClose?.focus();
+                if (request !== generation || reloadStop !== controller) return;
+                reloadStop = undefined;
+                if (started) {
+                  status.textContent = 'Updating…';
+                  replaceContent(closeButton());
+                } else {
                   show(s, controller.signal.aborted ? 'Reload canceled.' : 'The offline update is taking too long. Try again.');
                 }
               });
@@ -86,19 +95,24 @@ export async function openOfflineDialog(): Promise<void> {
           type: 'button',
           disabled: checking,
           onclick: async () => {
-            remove.disabled = true;
+            const request = ++generation;
+            reloadStop?.abort();
+            reloadStop = undefined;
+            status.textContent = 'Removing offline copies…';
+            replaceContent(closeButton());
             try {
               await removeOffline(s);
-              show(await offlineStatus(), 'Removed the prepared copy.');
+              if (request !== generation) return;
+              const next = await offlineStatus();
+              if (request === generation) show(next, 'Removed the prepared copy.');
             } catch (e) {
-              show(s, `Could not remove the offline copy: ${String(e)}`);
+              if (request === generation) show(s, `Could not remove the offline copy: ${String(e)}`);
             }
           },
         },
         'Remove offline copies',
       );
-      clear(
-        content,
+      replaceContent(
         choices,
         h(
           'p',
@@ -113,11 +127,14 @@ export async function openOfflineDialog(): Promise<void> {
     };
     const download = async (s: OfflineStatus) => {
       const request = ++generation;
+      reloadStop?.abort();
+      reloadStop = undefined;
+      stop.abort();
       stop = new AbortController();
       const bar = h('progress', { max: String(s.wireTotal || 1), value: '0', 'aria-label': 'Verified bytes' });
       const start = 'Preparing the offline copy…';
       const line = h('p', { class: 'meta' }, start);
-      clear(content, bar, line, h('button', { type: 'button', onclick: () => stop.abort() }, 'Cancel'));
+      replaceContent(bar, line, h('button', { type: 'button', onclick: () => stop.abort() }, 'Cancel'));
       status.className = 'sr-only';
       const speech = progressAnnouncements((text) => (status.textContent = text));
       speech.progress(start);
@@ -134,7 +151,7 @@ export async function openOfflineDialog(): Promise<void> {
         );
         if (request !== generation) return;
         const outcome = result.ok ? 'Files saved. Checking offline play…' : result.message;
-        clear(content, closeButton());
+        replaceContent(closeButton());
         status.className = '';
         speech.finish(outcome);
         const next = await offlineStatus(s.tiers).catch(() => undefined);
@@ -142,15 +159,13 @@ export async function openOfflineDialog(): Promise<void> {
         if (!next && result.ok) status.textContent = 'Files saved. Reopen Play offline to check the copy.';
         if (next && (next.supported || result.ok)) show(next, result.ok ? '' : outcome);
       } catch (e) {
-        show(s, `The offline copy could not finish: ${(e as Error).message}`);
+        if (request === generation) show(s, `The offline copy could not finish: ${(e as Error).message}`);
       }
     };
     const check = (tiers?: OfflineTier[], previous?: OfflineStatus) => {
       const request = ++generation;
       status.textContent = 'Checking offline play…';
-      // The choices and Retry are replaced while checking: keep focus on the modal's persistent Close.
-      if (content.contains(document.activeElement)) body.closest('dialog')?.querySelector<HTMLButtonElement>('.modal-close')?.focus();
-      clear(content, closeButton());
+      replaceContent(closeButton());
       void offlineStatus(tiers, (s) => {
         if (request === generation) show(s, 'Checking saved files…', true);
       })
@@ -162,7 +177,7 @@ export async function openOfflineDialog(): Promise<void> {
           if (previous) show(previous, `Could not check the selection: ${String(e)}`);
           else {
             status.textContent = String(e);
-            clear(content, closeButton());
+            replaceContent(closeButton());
           }
         });
     };

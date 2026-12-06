@@ -6,6 +6,7 @@ import { requestOfflineReload, startOfflineWorker } from '../offline';
 import { attr } from '../retro/text/textScreen';
 import { MENUATTR, SHADATTR, TITLEATTR, BARATTR, type Ui } from '../retro/text/textUi';
 import { toCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
+import { ProgramAborted } from '../retro/text/textInput';
 import { hasRoom, makeOffline, offlineStatus, removeOffline, sizeText, type OfflineProgress, type OfflineStatus } from './offlineCopy';
 import { offlineTiers, type OfflineTier } from './tiers';
 
@@ -114,22 +115,13 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
         frame('RELOAD OFFLINE PLAY', ' Esc Cancel');
         lines([['Checking for the offline update...']]);
         const stop = new AbortController();
-        let timer: ReturnType<typeof setInterval> | undefined;
+        const unwatch = ui.keys.onInterrupt(() => stop.abort());
         let started: boolean;
         try {
-          started = await new Promise<boolean>((resolve, reject) => {
-            void requestOfflineReload(stop.signal).then(resolve, reject);
-            timer = setInterval(() => {
-              try {
-                for (let pressed = ui.keys.poll(); pressed; pressed = ui.keys.poll()) if (pressed.key === 'Escape') return stop.abort();
-              } catch (error) {
-                stop.abort();
-                reject(error);
-              }
-            }, 50);
-          });
+          started = await requestOfflineReload(stop.signal);
+          if (ui.keys.stopping) throw new ProgramAborted();
         } finally {
-          clearInterval(timer);
+          unwatch();
         }
         if (started) return;
         note = stop.signal.aborted ? 'Reload canceled.' : 'The offline update is taking too long. Try again.';
@@ -161,15 +153,25 @@ export async function runOfflineExe(ui: Ui): Promise<void> {
         s.write(X + 2, TOP + 5, TEXT, toCp437(`${sizeText(p.bytes)} of ${sizeText(p.totalBytes)}   ${p.done} of ${p.total} files`.padEnd(W - 4)));
       };
       draw();
+      const unwatch = ui.keys.onInterrupt(() => stop.abort());
       const run = makeOffline(st, (q) => (p = q), stop.signal);
       let finished = false;
-      void run.finally(() => (finished = true));
-      while (!finished) {
-        await new Promise((r) => setTimeout(r, 120));
-        for (let k2 = ui.keys.poll(); k2; k2 = ui.keys.poll()) if (k2.key === 'Escape') stop.abort();
-        draw();
+      const finish = () => (finished = true);
+      void run.then(finish, finish);
+      let result;
+      try {
+        while (!finished) {
+          await new Promise((r) => setTimeout(r, 120));
+          if (ui.keys.stopping) throw new ProgramAborted();
+          draw();
+        }
+        result = await run;
+        if (ui.keys.stopping) throw new ProgramAborted();
+      } finally {
+        unwatch();
+        stop.abort();
+        await run;
       }
-      const result = await run;
       if (!result.ok) note = result.message;
       st = await checkStatus(st.tiers);
       if (!st) return;

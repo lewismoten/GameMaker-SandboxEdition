@@ -22,6 +22,8 @@ it.each([
   ['during', 'reload'],
   ['before', 'dismiss'],
   ['before', 'cancel'],
+  ['before', 'remove-cancel'],
+  ['before', 'updating'],
   ['superseded', 'reload'],
 ] as const)(
   'handles a worker installed %s Retry with the %s action',
@@ -54,6 +56,9 @@ it.each([
       files: [{ path: 'file.txt', tier: 'core', wire: payload.length, stored: payload.length, sha256: createHash('sha256').update(payload).digest('hex') }],
     });
     let serveWorker = false;
+    let workerHeld = false;
+    let releaseActivation!: () => void;
+    const activationGate = new Promise<void>((resolve) => (releaseActivation = resolve));
     let releaseInstall!: () => void;
     const gate = new Promise<void>((resolve) => {
       releaseInstall = resolve;
@@ -67,7 +72,13 @@ it.each([
       if (path === 'offline.json') body = inventory;
       if (path === 'file.txt') body = payload;
       if (path === 'old.js')
-        body = "self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));";
+        body =
+          "self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim())); self.addEventListener('message', e => { if (e.data === 'hold') e.waitUntil(fetch('./hold.txt')); });";
+      if (path === 'hold.txt') {
+        workerHeld = true;
+        await activationGate;
+        body = 'released';
+      }
       if (path === 'sw.js' && serveWorker) body = worker;
       if (path === 'install.txt') {
         await gate;
@@ -142,14 +153,44 @@ it.each([
           };
         });
       }
+      if (action === 'remove-cancel') {
+        // Removal owns the controls until both the lock and its status refresh finish.
+        const lock = 'gm-offline:' + base;
+        await page.evaluate((lock) => {
+          void navigator.locks.request(lock, () => new Promise<void>((resolve) => ((window as unknown as { releaseLock: () => void }).releaseLock = resolve)));
+        }, lock);
+        await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.map((l) => l.name))).toContain(lock);
+        await dialog.getByRole('button', { name: 'Remove offline copies' }).press('Enter');
+        await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.map((l) => l.name))).toContain(lock);
+        expect(await reload.count()).toBe(0);
+        expect(await dialog.getByRole('button', { name: /^Download / }).count()).toBe(0);
+        expect(await dialog.locator('input').count()).toBe(0);
+        expect(await status.textContent()).toBe('Removing offline copies…');
+        await page.evaluate(() => (window as unknown as { releaseLock: () => void }).releaseLock());
+        await status.filter({ hasText: 'Removed the prepared copy.' }).waitFor();
+        await reload.waitFor();
+      }
+      if (action === 'updating') {
+        await page.evaluate(() => navigator.serviceWorker.controller!.postMessage('hold'));
+        await expect.poll(() => workerHeld).toBe(true);
+        await reload.press('Enter');
+        await status.filter({ hasText: 'Updating…' }).waitFor();
+        expect(await dialog.getByRole('button', { name: 'Cancel' }).count()).toBe(0);
+        expect(await dialog.locator('.modal-close').evaluate((el) => el === document.activeElement)).toBe(true);
+        expect(navigations).toBe(0);
+        await Promise.all([page.waitForEvent('load', { timeout: 5000 }), Promise.resolve().then(releaseActivation)]);
+        expect(navigations).toBe(1);
+        return;
+      }
       if (action !== 'reload') {
         await page.evaluate(() => {
           const sw = navigator.serviceWorker;
           const original = sw.getRegistration.bind(sw);
-          (window as unknown as { releaseLookup: () => void }).releaseLookup = () => {};
+          const lookups: (() => void)[] = [];
+          (window as unknown as { releaseLookup: () => void }).releaseLookup = () => lookups.forEach((release) => release());
           sw.getRegistration = (...args) =>
             new Promise((resolve, reject) => {
-              (window as unknown as { releaseLookup: () => void }).releaseLookup = () => void original(...args).then(resolve, reject);
+              lookups.push(() => void original(...args).then(resolve, reject));
             });
           // eslint-disable-next-line @typescript-eslint/unbound-method -- forwarded with the original receiver.
           const post = ServiceWorker.prototype.postMessage;
@@ -159,7 +200,12 @@ it.each([
           };
         });
         await reload.press('Enter');
-        if (action === 'cancel') {
+        if (action === 'remove-cancel') {
+          await dialog.getByRole('button', { name: 'Cancel' }).press('Enter');
+          await status.filter({ hasText: 'Reload canceled.' }).waitFor();
+          await reload.press('Enter');
+        }
+        if (action === 'cancel' || action === 'remove-cancel') {
           await page.keyboard.press('Tab');
           expect(await dialog.getByRole('button', { name: 'Cancel' }).evaluate((el) => el === document.activeElement)).toBe(true);
           await page.keyboard.press('Enter');
@@ -184,6 +230,7 @@ it.each([
       expect(await dialog.getByRole('button', { name: /Retry offline play|Reload for offline play/ }).count()).toBe(0);
     } finally {
       releaseInstall();
+      releaseActivation();
       try {
         await browser.close();
       } finally {
