@@ -1,5 +1,6 @@
 // EXE retry/reload choices, real-worker activation, and Escape during status checks.
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
@@ -34,7 +35,12 @@ it('keeps plain Retry as a re-check without a waiting worker and ignores Reload'
   expect(text).not.toContain('L Reload offline play');
 });
 
-it('stops a pending reload when the program is aborted and ignores the late registration', async () => {
+it.each([
+  ['abort', 'before'],
+  ['abort', 'enqueued'],
+  ['Escape', 'before'],
+  ['Escape', 'enqueued'],
+] as const)('cancels a pending reload with %s when registration is %s resolution', async (action, ordering) => {
   vi.useFakeTimers();
   const offline = await vi.importActual<typeof import('../offline')>('../offline');
   vi.mocked(requestOfflineReload).mockImplementation(offline.requestOfflineReload);
@@ -61,10 +67,19 @@ it('stops a pending reload when the program is aborted and ignores the late regi
   await vi.advanceTimersByTimeAsync(0);
   expect(getRegistration).toHaveBeenCalledOnce();
   const frames = screen.window.mock.calls.length;
-  keys.abort();
-  await vi.advanceTimersByTimeAsync(50);
-  expect(stopped).toHaveBeenCalledWith(expect.any(ProgramAborted));
-  expect(screen.window).toHaveBeenCalledTimes(frames);
+  if (ordering === 'enqueued') releaseLookup();
+  if (action === 'abort') keys.abort();
+  else keys.push(key('Escape'));
+  if (ordering === 'before') releaseLookup();
+  // No poll interval passes between cancellation and lookup delivery.
+  await vi.advanceTimersByTimeAsync(0);
+  if (action === 'abort') {
+    expect(stopped).toHaveBeenCalledWith(expect.any(ProgramAborted));
+    expect(screen.window).toHaveBeenCalledTimes(frames);
+  } else {
+    expect(screen.write.mock.calls.some((call) => String(call[3]).includes('Reload canceled.'))).toBe(true);
+    keys.push(key('q'));
+  }
   expect(vi.getTimerCount()).toBe(0);
   await run;
 
@@ -72,6 +87,40 @@ it('stops a pending reload when the program is aborted and ignores the late regi
   await vi.advanceTimersByTimeAsync(0);
   expect(postMessage).not.toHaveBeenCalled();
   expect(reload).not.toHaveBeenCalled();
+  keys.resume();
+  keys.push(key('x'));
+  expect(keys.poll()?.key).toBe('x');
+  keys.push(key('Escape'));
+  expect(keys.poll()?.key).toBe('Escape');
+});
+
+it.each(['abort', 'Escape'])('observes %s already present when the reload interruption watcher is installed', async (action) => {
+  vi.mocked(offlineStatus).mockResolvedValue({ supported: true, tiers: ['core'], waitingWorker: {}, workerProblem: 'Reload' } as OfflineStatus);
+  vi.mocked(requestOfflineReload).mockImplementation(async (signal) => {
+    expect(signal.aborted).toBe(true);
+    return false;
+  });
+  const keys = new TextKeys();
+  keys.push(key('l'));
+  const screen = {
+    gameMakerColors() {},
+    fill() {},
+    window() {},
+    resetPalette() {},
+    clear() {},
+    write(_x: number, _y: number, _attr: number, text: string) {
+      if (!text.includes('Checking for the offline update...')) return;
+      if (action === 'abort') keys.abort();
+      else {
+        keys.push(key('Escape'));
+        keys.push(key('q'));
+      }
+    },
+  };
+  const run = runOfflineExe({ screen, keys } as unknown as Ui);
+  if (action === 'abort') await expect(run).rejects.toBeInstanceOf(ProgramAborted);
+  else await run;
+  expect(requestOfflineReload).toHaveBeenCalledOnce();
 });
 
 it('activates an installed replacement and reloads once only after the EXE Reload key', async () => {
@@ -82,6 +131,7 @@ it('activates an installed replacement and reloads once only after the EXE Reloa
       contents: `
         import { registerServiceWorker } from './src/offline';
         import { runOfflineExe } from './src/offline/offlineExe';
+        import { TextKeys } from './src/retro/text/textInput';
         registerServiceWorker();
         window.runExe = async (keys) => {
           window.screens = [];
@@ -90,10 +140,11 @@ it('activates an installed replacement and reloads once only after the EXE Reloa
             gameMakerColors() {}, fill() { rows = []; }, write(x, y, a, text) { rows.push(text); },
             window() {}, resetPalette() {}, clear() {}
           };
-          await runOfflineExe({ screen, keys: {
-            poll() { return window.escapeReload ? (window.escapeReload = false, { key: 'Escape' }) : undefined; },
-            async next() { window.screens.push(rows.join('\\n')); return { key: keys.shift() || 'Escape' }; }
-          } });
+          const input = window.exeKeys = new TextKeys();
+          input.next = async () => { window.screens.push(rows.join('\\n')); return { key: keys.shift() || 'Escape' }; };
+          input.attach(document);
+          try { await runOfflineExe({ screen, keys: input }); }
+          finally { input.detach(); }
         };`,
     },
     bundle: true,
@@ -173,7 +224,7 @@ it('activates an installed replacement and reloads once only after the EXE Reloa
       void (window as unknown as ExeFixture).runExe(['l', 'Escape']).then(() => (document.documentElement.dataset.exeExited = 'yes'));
     });
     await expect.poll(() => page.evaluate(() => typeof (window as unknown as { releaseLookup?: unknown }).releaseLookup)).toBe('function');
-    await page.evaluate(() => ((window as unknown as { escapeReload: boolean }).escapeReload = true));
+    await page.keyboard.press('Escape');
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.exeExited)).toBe('yes');
     await page.evaluate(() => {
       const fixture = window as unknown as { releaseLookup: () => void; restoreLookup: () => void };
@@ -188,6 +239,89 @@ it('activates an installed replacement and reloads once only after the EXE Reloa
     expect(await page.evaluate(() => sessionStorage.getItem('activations'))).toBe('1');
     expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(base + 'sw.js');
     expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.scriptURL)).toBe(base + 'sw.js');
+  } finally {
+    try {
+      await browser.close();
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  }
+}, 30000);
+
+it('aborts and settles a queued download before leaving the EXE', async () => {
+  const { outputFiles } = await build({
+    stdin: {
+      resolveDir: process.cwd(),
+      contents: `
+        import { runOfflineExe } from './src/offline/offlineExe';
+        import { TextKeys, ProgramAborted } from './src/retro/text/textInput';
+        import { readOfflineCopy } from './src/offline/archiveStore';
+        const keys = new TextKeys();
+        keys.attach(document);
+        const screen = {
+          gameMakerColors() {}, fill() {}, window() {}, resetPalette() {}, clear() {},
+          write(x, y, a, text) { if (text.includes('Core is always included')) document.body.dataset.menu = 'yes'; }
+        };
+        Object.assign(window, { keys, readOfflineCopy });
+        void runOfflineExe({ screen, keys }).then(
+          () => document.body.dataset.exited = 'normally',
+          (error) => document.body.dataset.exited = error instanceof ProgramAborted ? 'stopped' : String(error)
+        );`,
+    },
+    bundle: true,
+    write: false,
+    format: 'esm',
+    define: { 'import.meta.env.PROD': 'true' },
+    loader: { '.css': 'empty' },
+    outfile: 'app.js',
+  });
+  const payload = 'abc';
+  let fetches = 0;
+  const inventory = {
+    version: 'stopped',
+    shell: [],
+    files: [{ path: 'file.txt', tier: 'core', wire: 3, stored: 3, sha256: createHash('sha256').update(payload).digest('hex') }],
+  };
+  const server = createServer((req, res) => {
+    if (req.url === '/file.txt') fetches++;
+    const body =
+      req.url === '/app.js'
+        ? outputFiles[0].text
+        : req.url === '/offline.json'
+          ? JSON.stringify(inventory)
+          : req.url === '/file.txt'
+            ? payload
+            : '<!doctype html><title>EXE download fixture</title><script type="module" src="/app.js"></script>';
+    res
+      .writeHead(200, { 'Content-Type': req.url?.endsWith('.js') ? 'text/javascript' : req.url?.endsWith('.json') ? 'application/json' : 'text/html' })
+      .end(body);
+  });
+  const browser = await chromium.launch();
+  try {
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    const page = await browser.newPage();
+    await page.goto(base);
+    await page.waitForFunction(() => document.body.dataset.menu === 'yes');
+    type DownloadFixture = {
+      keys: TextKeys;
+      releaseLock: () => void;
+      readOfflineCopy: typeof import('./archiveStore').readOfflineCopy;
+    };
+    const lock = 'gm-offline:' + base;
+    await page.evaluate((lock) => {
+      void navigator.locks.request(lock, () => new Promise<void>((resolve) => ((window as unknown as DownloadFixture).releaseLock = resolve)));
+    }, lock);
+    await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.map((l) => l.name))).toContain(lock);
+    await page.keyboard.press('y');
+    await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.map((l) => l.name))).toContain(lock);
+    await page.evaluate(() => (window as unknown as DownloadFixture).keys.abort());
+    await page.waitForFunction(() => document.body.dataset.exited === 'stopped');
+    expect(await page.evaluate(async () => (await navigator.locks.query()).pending?.map((l) => l.name))).not.toContain(lock);
+    await page.evaluate(() => (window as unknown as DownloadFixture).releaseLock());
+    await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.map((l) => l.name))).not.toContain(lock);
+    expect(await page.evaluate((base) => (window as unknown as DownloadFixture).readOfflineCopy(base), base)).toBeUndefined();
+    expect(fetches).toBe(0);
   } finally {
     try {
       await browser.close();
