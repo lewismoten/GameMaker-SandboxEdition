@@ -79,9 +79,9 @@ export async function inViewOfGame(id: string, rules: InViewRule[]): Promise<InV
   return results;
 }
 
-/** The map cells each scene ever shows (any part of the cell), as row and column ranges. */
-export async function rowsOfGame(id: string): Promise<Map<number, { rows: [number, number]; cols: [number, number] }>> {
-  const seen = new Map<number, { rows: [number, number]; cols: [number, number] }>();
+/** The map cells each scene ever shows (any part of the cell), as sorted, distinct canonical rows and columns. */
+export async function rowsOfGame(id: string): Promise<Map<number, { rows: number[]; cols: number[] }>> {
+  const seen = new Map<number, { rows: Set<number>; cols: Set<number> }>();
   await replay(id, readWalk(id), {
     onWorld(w, scene) {
       const [px, py] = cellPixel(w, w.mx, w.my);
@@ -89,11 +89,12 @@ export async function rowsOfGame(id: string): Promise<Map<number, { rows: [numbe
       const bottom = w.my + Math.ceil((VISIBLE_H - py) / BLEN) - 1;
       const left = w.mx + Math.floor(-px / BLEN);
       const right = w.mx + Math.ceil((VISIBLE_W - px) / BLEN) - 1;
-      const s = seen.get(scene) ?? { rows: [top, bottom], cols: [left, right] };
-      s.rows = [Math.min(s.rows[0], top), Math.max(s.rows[1], bottom)];
-      s.cols = [Math.min(s.cols[0], left), Math.max(s.cols[1], right)];
+      const s = seen.get(scene) ?? { rows: new Set<number>(), cols: new Set<number>() };
+      // OpenAI Codex (gpt-6.1-sol): wrap every visible cell before combining frames so gaps survive.
+      for (let row = top; row <= bottom; row++) s.rows.add(((row % MWID) + MWID) % MWID);
+      for (let col = left; col <= right; col++) s.cols.add(((col % MLEN) + MLEN) % MLEN);
       seen.set(scene, s);
     },
   });
-  return seen;
+  return new Map([...seen].map(([scene, s]) => [scene, { rows: [...s.rows].sort((a, b) => a - b), cols: [...s.cols].sort((a, b) => a - b) }]));
 }

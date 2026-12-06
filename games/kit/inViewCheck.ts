@@ -10,7 +10,7 @@
 // Exits 1 when a rule fails; prints the frames (walkthrough frames) where none of its rectangles showed.
 import { inViewOfGame, parseCellRect, rowsOfGame, type InViewRule } from './inView';
 
-/** Frames as short runs, "120-180, 300". */
+/** Sorted frame or cell indices as short runs, "120-180, 300". */
 const runs = (f: number[]): string => {
   const out: string[] = [];
   for (let i = 0; i < f.length;) {
@@ -25,7 +25,7 @@ const runs = (f: number[]): string => {
 const [id, ...args] = process.argv.slice(2);
 if (!id) throw new Error('usage: inViewCheck.ts <id> (--scene n --rect x,y,w,h ...)... | --rows');
 if (args.includes('--rows')) {
-  for (const [scene, s] of await rowsOfGame(id)) console.log(`${id} scene ${scene}: rows ${s.rows.join('-')}, columns ${s.cols.join('-')}`);
+  for (const [scene, s] of await rowsOfGame(id)) console.log(`${id} scene ${scene}: rows ${runs(s.rows)}, columns ${runs(s.cols)}`);
 } else {
   const rules: InViewRule[] = [];
   for (let i = 0; i < args.length; i++) {
