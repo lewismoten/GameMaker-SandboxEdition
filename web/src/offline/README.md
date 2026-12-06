@@ -46,6 +46,8 @@ Nothing starts a bulk download until the visitor chooses Download (Y on the desk
 - `offlineExe.ts`: the same operation in the desk's text UI. Keys 1–8 toggle optional
   tiers, Y saves the selection, T retries worker startup, L activates a waiting worker and
   reloads after warning that this ends a running game, R removes the prepared copy and Esc stops/quits.
+  During copying, ordinary keys are discarded so they cannot select a later menu action;
+  Stop/Escape interrupts immediately and the following prompt accepts input normally.
 - `loadFailure.ts`, `replay.ts`, `updateState.ts`: load notices, archive replay detection,
   and the explicit Reload handshake for a waiting worker.
 
@@ -59,7 +61,9 @@ name or advertise those extras. `archive.json` retains its separate capture form
 
 A scoped Web Lock serializes installations/removal across tabs. After all selected files
 are verified, the stage stores the public inventory and one Cache.put publishes its pointer
-and selection atomically. Until that write the worker can serve only the old complete
+and selection atomically. The control cache is opened before the final abort check, with
+no await between that check and issuing the pointer put (the commit point).
+Until that write the worker can serve only the old complete
 snapshot. Cleanup runs after publication; unsuccessful stages stay resumable. Replacement
 space includes duplicated unchanged responses while the previous copy remains protected.
 The root URL aliases `index.html`. Removing the explicit copy removes stages and its
@@ -78,6 +82,9 @@ Checks: `npx vitest run src/offline scripts/offlineManifest.test.ts test/offline
 test/siteWorkerArchive.test.ts test/siteWorker.test.ts src/firstLoad.test.ts` from `web/`.
 Fake Cache/fetch tests cover secret inventory exclusion, tier selection/removal, integrity,
 resume, changed-file reuse, failure preservation, eviction and concurrency. The browser check
+in `offlineExeCancellation.browser.test.ts` holds a real Web Lock or the final control-cache
+open while canceling a replacement, verifies the old pointer and body, and types at the next prompt.
+The production browser check
 is `npm run check:offline -- --dist <scratch production build>`: Core-only cold start, then
 all tiers, a Starter, desk, recorded phone and tour voice. It also checks that no offline ZIP
 is requested. Browser layout, light/dark accessibility, cancellation during transfer, worker

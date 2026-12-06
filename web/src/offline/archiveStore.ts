@@ -166,10 +166,10 @@ export async function installFiles(
   });
   // Save the complete public inventory for offline tier selection, not private game names.
   await stage.put(base + 'offline.json', new Response(JSON.stringify(m), { headers: { 'content-type': 'application/json' } }));
+  const control = await caches.open(names.control);
+  // Issuing this put is the commit point: no await may separate it from the abort check.
   signal.throwIfAborted();
-  await (
-    await caches.open(names.control)
-  ).put(names.pointer, new Response(JSON.stringify({ version: m.version, cache: name, tierVersion: 2, tiers: [...new Set(['core', ...tiers])] })));
+  await control.put(names.pointer, new Response(JSON.stringify({ version: m.version, cache: name, tierVersion: 2, tiers: [...new Set(['core', ...tiers])] })));
   // Cleanup after the commit point cannot turn a successful publication into a failed result.
   for (const key of await caches.keys().catch(() => [])) {
     if ((key.startsWith(names.prefix) || key === previous?.cache) && key !== name) await caches.delete(key).catch(() => false);

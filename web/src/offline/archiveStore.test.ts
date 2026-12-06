@@ -1,7 +1,7 @@
 // Cache/fetch boundary regressions for resumable atomic per-file copies.
 import { afterEach, expect, it, vi } from 'vitest';
 import { unlockAchievement } from '../achievements';
-import { contentHash, installFiles, readOfflineCopy, verificationStores } from './archiveStore';
+import { contentHash, installFiles, offlineNames, readOfflineCopy, verificationStores } from './archiveStore';
 import type { OfflineGame, OfflineManifest, OfflineTier } from './tiers';
 const revealed = vi.hoisted(() => ({ entries: [] as (OfflineGame & { pack: string })[] }));
 vi.mock('../project/files', () => ({ loadCatalogList: async () => revealed.entries }));
@@ -83,6 +83,50 @@ it('only fetches changed files on update', async () => {
   const { m, fetcher } = await fixture('two');
   await install(m);
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual([base + 'index.html']);
+});
+it('keeps the previous pointer when canceled during the final control-cache open', async () => {
+  setup();
+  await install((await fixture()).m);
+  const before = await readOfflineCopy(base);
+  const { m } = await fixture('two');
+  const stop = new AbortController();
+  const open = caches.open.bind(caches);
+  let release!: () => void;
+  let entered!: () => void;
+  const held = new Promise<void>((resolve) => (entered = resolve));
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let controlOpens = 0;
+  vi.spyOn(caches, 'open').mockImplementation(async (name) => {
+    // The first open reads the old pointer; the second prepares publication.
+    if (name === offlineNames(base).control && ++controlOpens === 2) {
+      entered();
+      await gate;
+    }
+    return open(name);
+  });
+  const outcome = install(m, ['core', 'cd'], stop.signal).catch((error: unknown) => error);
+  await held;
+  stop.abort();
+  release();
+  expect(await outcome).toBeInstanceOf(DOMException);
+  expect(((await outcome) as DOMException).name).toBe('AbortError');
+  expect(await readOfflineCopy(base)).toEqual(before);
+  expect(await (await (await caches.open(before!.cache)).match(base))?.text()).toBe('<html>one</html>');
+});
+
+it('finishes publication if cancellation arrives after the pointer put is issued', async () => {
+  setup();
+  await install((await fixture()).m);
+  const { m } = await fixture('two');
+  const stop = new AbortController();
+  const control = await caches.open(offlineNames(base).control);
+  const put = control.put.bind(control);
+  vi.spyOn(control, 'put').mockImplementation(async (...args) => {
+    stop.abort();
+    await put(...args);
+  });
+  await install(m, ['core', 'cd'], stop.signal);
+  expect((await readOfflineCopy(base))?.version).toBe('two');
 });
 it.each(['network', 'checksum', 'short', 'quota', 'canceled'])('keeps the previous complete copy on %s failure', async (failure) => {
   setup();

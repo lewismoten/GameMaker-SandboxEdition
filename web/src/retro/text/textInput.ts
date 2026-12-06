@@ -18,7 +18,7 @@ export class TextKeys {
   private waiters: { resolve: (k: Key) => void; reject: (e: Error) => void }[] = [];
   /** Set while a program is being stopped: every wait for a key throws ProgramAborted. */
   private aborting = false;
-  private interruptListeners = new Set<() => void>();
+  private interruptListeners = new Map<() => void, boolean>();
   private target?: EventTarget;
   enabled = true;
   /**
@@ -61,9 +61,10 @@ export class TextKeys {
   /** Feeds a key as if typed (used by the desk to "type" commands). */
   push(k: Key): void {
     if (k.key === 'Escape' && this.interruptListeners.size) {
-      this.interruptListeners.forEach((listener) => listener());
+      this.interruptListeners.forEach((_discard, listener) => listener());
       return;
     }
+    for (const discard of this.interruptListeners.values()) if (discard) return;
     const w = this.waiters.shift();
     if (w) w.resolve(k);
     else this.queue.push(k);
@@ -86,7 +87,7 @@ export class TextKeys {
   abort(): void {
     this.aborting = true;
     this.queue.length = 0;
-    this.interruptListeners.forEach((listener) => listener());
+    this.interruptListeners.forEach((_discard, listener) => listener());
     const w = this.waiters;
     this.waiters = [];
     w.forEach((f) => f.reject(new ProgramAborted()));
@@ -96,11 +97,13 @@ export class TextKeys {
     this.aborting = false;
   }
 
-  /** Observe Stop/Escape immediately during an operation, without leaving a pending key read. */
-  onInterrupt(listener: () => void): () => void {
-    this.interruptListeners.add(listener);
+  /** Observe Stop/Escape immediately; optionally discard ordinary keys while this operation owns input. */
+  onInterrupt(listener: () => void, { discardKeys = false } = {}): () => void {
+    this.interruptListeners.set(listener, discardKeys);
     const escape = this.queue.findIndex((k) => k.key === 'Escape');
-    if (escape >= 0) this.queue.splice(escape, 1);
+    // Keep keys after an already queued Escape: they belong to the following prompt.
+    if (discardKeys) this.queue.splice(0, escape >= 0 ? escape + 1 : this.queue.length);
+    else if (escape >= 0) this.queue.splice(escape, 1);
     if (this.aborting || escape >= 0) listener();
     return () => this.interruptListeners.delete(listener);
   }
