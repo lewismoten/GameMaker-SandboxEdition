@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Try jumping with Space in the calm shaft, then wait for the gust to lift you to the high ledge.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 1 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Walk right through the tunnel while the windsocks droop and wait in each shelter when they stream.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 3 }]
+    }
+  ]
+}

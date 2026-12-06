@@ -1,0 +1,17 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Hold Down to follow the straight road off the bottom of the map and back in at the top.",
+      "rules": [{ "rule": "uses", "move": "Down", "min": 1 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Hold Down and steer with Right to follow the tilted road three times around the map.",
+      "rules": [
+        { "rule": "uses", "move": "Down", "min": 3 },
+        { "rule": "uses", "move": "Right", "min": 3 }
+      ]
+    }
+  ]
+}

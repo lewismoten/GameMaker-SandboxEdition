@@ -1,0 +1,20 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Throw stars with Enter as Big Bug comes close. The second hit makes it speed up and the fourth clears the tunnel.",
+      "rules": [
+        { "rule": "uses", "move": "Enter", "min": 4 },
+        { "rule": "needs", "move": "Enter" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Throw with Enter until Big Bug turns tiny, then hit it a fifth time to clear the tunnel.",
+      "rules": [
+        { "rule": "uses", "move": "Enter", "min": 5 },
+        { "rule": "needs", "move": "Enter" }
+      ]
+    }
+  ]
+}

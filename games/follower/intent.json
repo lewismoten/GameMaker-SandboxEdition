@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Hold Right to outrun Puff, then let go so Puff can catch up.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 2 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Walk right along the ledge while Puff waits below, then step off the end so Puff can reach you.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 2 }]
+    }
+  ]
+}

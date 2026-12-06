@@ -1,0 +1,45 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Use all four arrows to turn and walk around the table for the coins at the corners of the rug.",
+      "rules": [
+        { "rule": "uses", "move": "Up", "min": 1 },
+        { "rule": "uses", "move": "Right", "min": 1 },
+        { "rule": "uses", "move": "Down", "min": 1 },
+        { "rule": "uses", "move": "Left", "min": 1 }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Walk off the meadow's north edge with Up to reach the woods. The east road leads to the pond.",
+      "rules": [
+        { "rule": "uses", "move": "Up", "min": 1 },
+        { "rule": "uses", "move": "Right", "min": 1 }
+      ]
+    },
+    {
+      "scene": 4,
+      "teaches": "Follow the road down through the woods and off the south edge to return to the meadow.",
+      "rules": [{ "rule": "uses", "move": "Down", "min": 1 }]
+    },
+    {
+      "scene": 5,
+      "teaches": "Walk up into the house door to enter the village shop.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 1 }]
+    },
+    {
+      "scene": 6,
+      "teaches": "Take the north road from the pond with Up to reach the village.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 1 }]
+    },
+    {
+      "scene": 7,
+      "teaches": "Walk down to the back door to return to the village, or right to the exit to finish.",
+      "rules": [
+        { "rule": "uses", "move": "Down", "min": 1 },
+        { "rule": "uses", "move": "Right", "min": 1 }
+      ]
+    }
+  ]
+}

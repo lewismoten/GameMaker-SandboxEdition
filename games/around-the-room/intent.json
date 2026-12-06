@@ -1,0 +1,40 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Walk left along the floor and press Space to jump over the blocks and the trench.",
+      "rules": [
+        { "rule": "uses", "move": "Left", "min": 3 },
+        { "rule": "uses", "move": "Space", "min": 4 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Walk up the left wall with Up and press Space to jump away from it at each obstacle.",
+      "rules": [
+        { "rule": "uses", "move": "Up", "min": 4 },
+        { "rule": "uses", "move": "Space", "min": 5 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 4,
+      "teaches": "Walk right along the ceiling and press Space to jump down over the blocks and trenches.",
+      "rules": [
+        { "rule": "uses", "move": "Right", "min": 5 },
+        { "rule": "uses", "move": "Space", "min": 6 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 5,
+      "teaches": "Walk down the right wall with Down and press Space to jump left over the obstacles.",
+      "rules": [
+        { "rule": "uses", "move": "Down", "min": 5 },
+        { "rule": "uses", "move": "Space", "min": 6 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    }
+  ]
+}

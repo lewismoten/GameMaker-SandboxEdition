@@ -1,0 +1,12 @@
+{
+  "levels": [
+    {
+      "scene": 3,
+      "teaches": "Throw a star with Enter at the big gumdrop and watch it fizzle. Step past it and throw one star each at the pip and the grump.",
+      "rules": [
+        { "rule": "uses", "move": "Enter", "min": 3 },
+        { "rule": "needs", "move": "Enter" }
+      ]
+    }
+  ]
+}

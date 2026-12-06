@@ -1,0 +1,28 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Take square steps around the diagonal wall by alternating Up and Right.",
+      "rules": [
+        { "rule": "uses", "move": "Up", "min": 3 },
+        { "rule": "uses", "move": "Right", "min": 3 }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Press Down to step in front of the towers, then walk left across their faces.",
+      "rules": [
+        { "rule": "uses", "move": "Down", "min": 1 },
+        { "rule": "uses", "move": "Left", "min": 1 }
+      ]
+    },
+    {
+      "scene": 4,
+      "teaches": "Tap Left and Down in turn to walk straight left across the diamond floor.",
+      "rules": [
+        { "rule": "uses", "move": "Left", "min": 2 },
+        { "rule": "uses", "move": "Down", "min": 2 }
+      ]
+    }
+  ]
+}
