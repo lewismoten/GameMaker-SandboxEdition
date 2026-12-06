@@ -110,6 +110,37 @@ it('moves focus to Next when Back returns to the first step so Right Arrow can a
   }
 });
 
+it('stays on the first step while Enter is held on Back and advances on a fresh Enter', async () => {
+  const page = await browser.newPage();
+  try {
+    await start(page, true);
+    for (const id of ['bbs-hello', 'bbs-sysop']) {
+      await bbs(page, id);
+      await page.keyboard.press('ArrowRight');
+    }
+    await bbs(page, 'bbs-dial');
+    await page.keyboard.press('Shift+Tab');
+    const back = page.locator('.tour-back');
+    expect(await page.locator('.tour-back:focus').count()).toBe(1);
+    await page.clock.install();
+    // Chromium marks each down after the first as a repeat until the matching up.
+    for (const step of [2, 1, 1, 1, 1]) {
+      await page.keyboard.down('Enter');
+      await page.clock.runFor(140);
+      expect(await page.locator('.tour-count').textContent()).toContain(` · ${step} of `);
+      if (step === 1) {
+        expect(await back.isDisabled()).toBe(true);
+        expect(await page.locator('.tour-next:focus').count()).toBe(1);
+      }
+    }
+    await page.keyboard.up('Enter');
+    await page.keyboard.press('Enter');
+    await bbs(page, 'bbs-sysop');
+  } finally {
+    await page.close();
+  }
+});
+
 it('returns from the busy warning to the preceding chapter’s last playable step', async () => {
   const page = await browser.newPage();
   // Two chapters show a 2.6 s title card at each crossing: a fake page clock runs them on demand.
