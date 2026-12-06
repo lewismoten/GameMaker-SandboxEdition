@@ -1,0 +1,17 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Hold Right to walk straight through the painted tower.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 1 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "When the brick wall stops you, jump over it with Space.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 1 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    }
+  ]
+}

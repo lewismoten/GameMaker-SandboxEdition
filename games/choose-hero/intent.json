@@ -1,0 +1,9 @@
+{
+  "levels": [
+    {
+      "scene": 4,
+      "teaches": "With Big Hops, press Space to skip the first step, then jump for each of the three high coins.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 4 }]
+    }
+  ]
+}

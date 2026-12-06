@@ -1,0 +1,9 @@
+{
+  "levels": [
+    {
+      "scene": 3,
+      "teaches": "Jump with Space to light the dark blocks above the trail you made by walking.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 1 }]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Hop over fresh powder with Space, then walk left across the gap to fill it with footprints.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 1 },
+        { "rule": "uses", "move": "Left", "min": 1 }
+      ]
+    },
+    {
+      "scene": 4,
+      "teaches": "Circle the snowman with the four arrow keys to leave prints facing each way.",
+      "rules": [
+        { "rule": "uses", "move": "Up", "min": 1 },
+        { "rule": "uses", "move": "Right", "min": 1 },
+        { "rule": "uses", "move": "Down", "min": 1 },
+        { "rule": "uses", "move": "Left", "min": 1 }
+      ]
+    }
+  ]
+}

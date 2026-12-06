@@ -1,0 +1,9 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Press Enter to say hello. Press it again before the greeting ends to start it over.",
+      "rules": [{ "rule": "uses", "move": "Enter", "min": 2 }]
+    }
+  ]
+}
