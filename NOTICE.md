@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) corrected wrapped-map row and column reports to preserve separate visible runs and wrote the camera-wrap and cropped-view regression tests.
 - OpenAI Codex (GPT-6) corrected wrapped-map timer visibility checks, added validation for off-map starting cells, and tested scrolling, cropped meters and meters spanning map edges.
 - OpenAI Codex (GPT-6) deferred game box contents until after the desk viewer paints and added loading lifecycle regression tests.
 - OpenAI Codex (GPT-6) traced delayed tour achievement awards, fixed their attribution, and added the tour and idle-demo regression tests.
