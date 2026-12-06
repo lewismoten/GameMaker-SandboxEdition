@@ -1,0 +1,17 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Jump straight up with Space through the two sound pads so the short ping cuts off the fanfare.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 1 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Press Space to hear the jump sound on the way up to the coins. Jump again to clear the gate that stays shut.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 2 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    }
+  ]
+}
