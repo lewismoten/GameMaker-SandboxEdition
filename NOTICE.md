@@ -82,6 +82,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6.2 Astra) updated that test to report replay errors after teardown and to stub the achievement store’s broadcast channel.
 - OpenAI Codex (GPT-6.2 Astra) found the offline readiness error, fixed the worker check and added the browser regression test.
 - OpenAI Codex (GPT-6) sped up the dungeon reachability and partial walkthrough regression tests.
+- OpenAI Codex (GPT-6) corrected the Level check's shared-assets suggestion to describe scenes, including talk pages and cutscenes, and wrote its regression test.
 - OpenAI Codex (GPT-6.1 Terra) corrected singular minute wording in FLAGS and wrote its regression test.
 - OpenAI Codex (GPT-6) investigated replay audit mismatches, corrected five native demo scene expectations, and wrote the regression test using the unchanged recordings.
 - OpenAI Codex (GPT-6.2 Astra) added the native demo movement and landmark checks and their regression tests. OpenAI Codex (GPT-6) corrected the sampling on scene links and Escape, required arrival from the entrance side, and tested all three cases, and wrote regression tests for passive falls and walks at the exact landmark columns.

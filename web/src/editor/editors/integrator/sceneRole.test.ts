@@ -6,6 +6,8 @@ import { ADVTYPE, ENDTYPE, STARTTYPE, parseGame, serializeGame, type Game, type 
 import { screensAndSongs } from './sceneSlots';
 import { passesThrough } from '../../../project/sceneArrivals';
 import { levelCheckNote, roleNote, roleLabel, mapSceneLabels } from './sceneRole';
+import { variety } from '../../check/checks/gameChecks';
+import { scenesOf } from '../../check/sceneData';
 
 const link = (fx: number, fy: number, toScene: number, tx = 5, ty = 5) => ({ from: { x: fx, y: fy }, toScene, to: { x: tx, y: ty } });
 const scene = (gametype: number, links: ReturnType<typeof link>[] = []) => ({ gametype, files: [], desc: new Uint8Array(), links }) as unknown as Scene;
@@ -117,6 +119,18 @@ describe('roles from real games', () => {
     expect(levelCheckNote(cuts.game, 2, cuts.files)).toContain('timed cutscene');
     expect(levelCheckNote(cuts.game, 3, cuts.files)).toBe('');
     expect(levelCheckNote(cuts.game, 2)).toBe('');
+  });
+
+  it('counts cutscenes and menu returns as scenes in the shared-assets suggestion', () => {
+    const scenes = scenesOf(cuts.game, cuts.files);
+    expect(scenes.map((s) => roleLabel(cuts.game, s.scene, cuts.files))).toEqual(['cutscene', '3 ways out', 'cutscene', 'cutscene', '3 ways out']);
+    expect(variety(scenes)).toEqual([
+      expect.objectContaining({
+        severity: 'info',
+        title: 'All 5 scenes share the same blocks and monsters and palette',
+        detail: expect.stringContaining('talk pages, cutscenes, or scenes in the same place'),
+      }),
+    ]);
   });
 
   it('keeps the Bard logo intro in Carl’s title role and its timed level cards in level roles', () => {

@@ -236,8 +236,9 @@ export function variety(scenes: SceneData[]): Finding[] {
     {
       check: 'variety',
       severity: 'info',
-      title: `All ${scenes.length} levels share the same ${same.map((k) => ({ bbl: 'blocks', mon: 'monsters', pal: 'palette' })[k]).join(' and ')}`,
-      detail: 'Is one look the style? If not, a new place, enemy or item every level or two keeps the game fresh.',
+      title: `All ${scenes.length} scenes share the same ${same.map((k) => ({ bbl: 'blocks', mon: 'monsters', pal: 'palette' })[k]).join(' and ')}`,
+      detail:
+        'Shared assets can be intentional, especially for talk pages, cutscenes, or scenes in the same place. If more variety would help, consider different blocks, monsters, or colors.',
       where: {},
     },
   ];
