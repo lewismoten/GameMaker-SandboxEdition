@@ -1,0 +1,9 @@
+{
+  "levels": [
+    {
+      "scene": 4,
+      "teaches": "Press Space to hear the jump sound in the quiet room while jumping onto the coin ledge.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 1 }]
+    }
+  ]
+}

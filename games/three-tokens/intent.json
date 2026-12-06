@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Climb with Up to fetch the third token from the ledge after trying the gate with only two.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 1 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Climb with Up to collect the three ledge tokens. All five tokens pay for the gate that is the exit.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 1 }]
+    }
+  ]
+}

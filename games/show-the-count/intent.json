@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Climb with Up to the row of five bulbs, then walk along it to light the meter before returning to the gate.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 1 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Climb with Up to reach the three ledge bulbs after lighting the ground bulbs. The full six-bulb meter opens the exit.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 1 }]
+    }
+  ]
+}
