@@ -1,0 +1,22 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Press Space to jump over the row of spikes after the lone spike stings.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 1 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "After falling into the pool costs a life, jump across it with Space.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 1 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 4,
+      "teaches": "Jump onto the planks with Space to pass above the spikes, then walk across the bridge over the pool.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 1 }]
+    }
+  ]
+}

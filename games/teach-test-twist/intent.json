@@ -1,0 +1,28 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Jump the safe gap with Space, then drop back in for the coin and jump out.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 2 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Take a run-up and press Space to clear the wide gap without touching the spikes below.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 1 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 4,
+      "teaches": "Drop into the first gap for the door key, then use Space to jump out and clear the spiked gap.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 2 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    }
+  ]
+}

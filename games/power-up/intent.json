@@ -1,0 +1,20 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Try Space under the high ledge, then collect a star and jump again to reach the exit.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 2 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Try jumping the canyon with Space, then put on the sneakers and jump again at a run.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 2 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    }
+  ]
+}

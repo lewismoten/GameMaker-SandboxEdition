@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Wait in each trench until the lamp passes, then jump out with Space.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 2 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Time each Space jump out of the trenches to the lamp overhead, resting on the grass between the two lights.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 4 }]
+    }
+  ]
+}

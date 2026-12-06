@@ -1,0 +1,20 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Jump with Space to bump both dials so the spark reaches the lamp.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 2 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Jump with Space to bump the two low dials and climb with Up to reach the dial on the ledge.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 2 },
+        { "rule": "uses", "move": "Up", "min": 1 }
+      ]
+    }
+  ]
+}

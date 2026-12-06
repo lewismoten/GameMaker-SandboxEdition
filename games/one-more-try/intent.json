@@ -1,0 +1,21 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "After the post sends you back to the entrance, take a running jump with Space to clear the deep pit.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 1 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Climb out of the first pit with Up, then use Space to jump up the planks and the dirt steps in the next two pits.",
+      "rules": [
+        { "rule": "uses", "move": "Up", "min": 1 },
+        { "rule": "uses", "move": "Space", "min": 5 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    }
+  ]
+}

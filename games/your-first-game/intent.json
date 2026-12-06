@@ -1,0 +1,25 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Use Space to jump the brick wall and climb the hill for the coins.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 2 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Climb the ladder with Up to collect the key for the locked door.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 1 }]
+    },
+    {
+      "scene": 4,
+      "teaches": "Jump with Space to clear the spikes, then jump the brick wall to reach the key.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 2 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    }
+  ]
+}
