@@ -53,7 +53,10 @@ export class Term {
     () => this.h.keys.stopping,
     () => modemSignal('receive'),
   );
-  constructor(private h: Host) {}
+  constructor(
+    private h: Host,
+    readonly fromTour = false,
+  ) {}
 
   /** A call is up (or not): lineInterrupted() can drop it, and the text is paced. */
   set connected(on: boolean) {
@@ -310,7 +313,8 @@ export class Term {
   private onSpeed = () => {
     const now = lineSpeed();
     const rank = (s: LineSpeed) => (s === 'unlimited' ? Infinity : s);
-    if (this.callSpeed !== undefined && now !== this.callSpeed) unlockAchievement(rank(now) > rank(this.callSpeed) ? 'bbs-cant-wait' : 'bbs-got-time');
+    if (!this.fromTour && this.callSpeed !== undefined && now !== this.callSpeed)
+      unlockAchievement(rank(now) > rank(this.callSpeed) ? 'bbs-cant-wait' : 'bbs-got-time');
     this.callSpeed = now;
     if (this.statusText) this.status(this.statusText.replace(/│ \d+ N81 │/, `│ ${statusBps()} N81 │`));
   };
@@ -406,7 +410,7 @@ export async function dial(t: Term, h: Host, number: string, busy = false): Prom
   await until(call.connect);
   t.line(`|14${connectLine()}`);
   const speed = lineSpeed();
-  if (speed !== 'unlimited') tally('bbs-every-speed', String(speed));
+  if (!t.fromTour && speed !== 'unlimited') tally('bbs-every-speed', String(speed));
   modemSignal('carrier');
   return 'connect';
 }

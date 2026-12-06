@@ -2,6 +2,7 @@
 // when first needed, the power and turbo buttons and their lights, the tube warming up when it is
 // switched on (with the fans and hard disk spinning up, pc/bootSounds.ts) and collapsing when it
 // is switched off, the enlarged screen, and typing a command at the prompt.
+import { touring } from '../tour/tourPages';
 import { toast } from '../editor/core/ui';
 import type { Computer } from '../retro/computer';
 import type { MonitorMode } from '../retro/computer/setup';
@@ -154,7 +155,7 @@ export function deskPc(scene: Scene, hooks: PcHooks) {
   let switchingOff = false;
   // a boot under way (power-on or reset): the reset button waits for the prompt
   let booting = false;
-  async function power(onlyOn = false): Promise<void> {
+  async function power(onlyOn = false, fromTour = touring()): Promise<void> {
     // a desk already left (a click, a key or restore() arriving late) never switches its PC on
     if (!desk.isConnected) return;
     // the tube still collapsing from switching off: the switch is waiting to be pressed again
@@ -177,7 +178,7 @@ export function deskPc(scene: Scene, hooks: PcHooks) {
     poweringOn = Promise.all([loadPc(), bootCode()]).then(([pc, { bootSounds }]) => {
       const boot = (whir = bootSounds());
       // at the prompt (or switched off while booting) the fans and the drives fade away
-      return pc.powerOn().finally(() => {
+      return pc.powerOn(fromTour).finally(() => {
         boot?.settle();
         if (whir === boot) whir = undefined;
       });
@@ -253,13 +254,13 @@ export function deskPc(scene: Scene, hooks: PcHooks) {
   }
 
   /** Types a command at the prompt (booting first if needed). */
-  async function command(cmd: string): Promise<void> {
+  async function command(cmd: string, fromTour = false): Promise<void> {
     // booting takes seconds: focus goes to the screen only if it is where it was (or nowhere), not if the person has moved on
     const asked = document.activeElement;
-    await power(true);
+    await power(true, fromTour);
     const now = document.activeElement;
     const moved = !!now && now !== document.body && now !== asked && !now.matches('canvas.crt-text');
-    if (!(await loadPc()).typeCommand(cmd, !moved)) toast('Quit the program that is running first (Esc usually does it).');
+    if (!(await loadPc()).typeCommand(cmd, !moved, fromTour)) toast('Quit the program that is running first (Esc usually does it).');
   }
 
   return {

@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) traced delayed tour achievement awards, fixed their attribution, and added the tour and idle-demo regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed legacy stream scheduling slots retained by stalled loose requests after a pack supplies their files and wrote the slot-accounting regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed OFFLINE.EXE's waiting-worker Retry loop with an explicit activation/reload key and wrote the real-worker and ordinary Retry regression tests.
 - OpenAI Codex (GPT-6.1 Sol) found stale waiting-worker Reload actions in the offline dialog. OpenAI Codex (GPT-6.1 Terra) fixed the stale binding in the dialog and OFFLINE.EXE and wrote the browser regression test.

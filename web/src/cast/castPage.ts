@@ -152,8 +152,8 @@ const families = () =>
   );
 
 /** The cast page into `el`. */
-export function renderCast(el: HTMLElement): void {
-  unlockAchievement('cast-visit');
+export function renderCast(el: HTMLElement, tourVisit = false): void {
+  if (!tourVisit) unlockAchievement('cast-visit');
   const state = viewState(['cast']);
   // the chicken as she is now (chicken/): Lady Regina once Tune-Up's egg is laid
   const CAST = castFor(chickenNow());

@@ -42,10 +42,10 @@ export class Computer extends ComputerFolders {
     super.dispose();
   }
 
-  async powerOn(): Promise<void> {
+  async powerOn(fromTour = false): Promise<void> {
     if (this.powered) return;
     this.powered = true;
-    unlockAchievement('desk-power');
+    if (!fromTour) unlockAchievement('desk-power');
     this.unlockAudio();
     this.setMode('text');
     const s = this.screen;
@@ -196,20 +196,20 @@ export class Computer extends ComputerFolders {
   }
 
   /** Types a command at the prompt, as if on the keyboard. */
-  typeCommand(cmd: string, focus = true): boolean {
+  typeCommand(cmd: string, focus = true, fromTour = false): boolean {
     if (!this.powered || this.busy) return false;
     if (focus) this.focus();
-    this.keys.type(`${cmd}\n`);
+    this.keys.type(`${cmd}\n`, fromTour);
     return true;
   }
 
   // ---- drives -------------------------------------------------------------------------
 
-  async run(ref: ProgramRef, _args: string[], at: ProgramLocation): Promise<void> {
+  async run(ref: ProgramRef, _args: string[], at: ProgramLocation, fromTour = false): Promise<void> {
     this.busy = true;
     this.program = ref.kind;
     this.opts.onProgram?.({ kind: ref.kind, drive: this.shell.drive });
-    deskProgram(ref.kind);
+    if (!fromTour) deskProgram(ref.kind);
     try {
       switch (ref.kind) {
         case 'gm':
@@ -264,7 +264,7 @@ export class Computer extends ComputerFolders {
           await (await import('./gm')).xferplay(this, at);
           break;
         case 'terminal':
-          await (await import('./bbs/bbs')).runTerminal(this, _args);
+          await (await import('./bbs/bbs')).runTerminal(this, _args, fromTour);
           break;
         case 'scoot':
           await (await import('../courier/scootExe')).runScootExe(this);
@@ -333,7 +333,7 @@ export class Computer extends ComputerFolders {
           await (await import('./hacks/flags')).runFlags(this, _args);
           break;
         case 'batch':
-          for (const l of ref.lines ?? []) await this.shell.execute(l);
+          for (const l of ref.lines ?? []) await this.shell.execute(l, fromTour);
           break;
       }
     } catch (e) {

@@ -26,7 +26,7 @@ import { gmProgramRef } from '../dos/gmPrograms';
 
 export abstract class ComputerDrives {
   // Defined by a later layer (see the chain in the header comment).
-  abstract run(ref: ProgramRef, _args: string[], at: ProgramLocation): Promise<void>;
+  abstract run(ref: ProgramRef, _args: string[], at: ProgramLocation, fromTour?: boolean): Promise<void>;
   abstract makeDir(drive: string, parts: string[]): Promise<string | undefined>;
 
   readonly screen: TextScreen;
@@ -73,7 +73,7 @@ export abstract class ComputerDrives {
       screen: this.screen,
       keys: this.keys,
       fs: this.fs,
-      run: (ref, args, at) => this.run(ref, args, at),
+      run: (ref, args, at, fromTour) => this.run(ref, args, at, fromTour),
       makeDir: (drive, parts) => this.makeDir(drive, parts),
     });
     this.downloads.onChange = () => this.opts.onDisksChanged?.();

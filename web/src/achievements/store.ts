@@ -10,6 +10,7 @@
 // window (and tells other tabs over a BroadcastChannel); a new unlock also fires
 // ACHIEVEMENT_UNLOCKED with { id } for the toast. The catalog (every achievement's text) is
 // read with the record, so a page that unlocks nothing early doesn't load it up front.
+import { touring } from '../tour/tourPages';
 import { loadSaveData, writeSaveFile } from '../project/storage';
 import type { Achievement } from './catalog';
 import { clearGrades } from './courseGrades';
@@ -136,13 +137,6 @@ function announceUnlock(id: string): void {
   window.dispatchEvent(new CustomEvent(ACHIEVEMENT_UNLOCKED, { detail: { id } }));
   void import('./toast').then((m) => m.showUnlock(id));
 }
-
-/**
- * While a guided tour plays (tour/: the html element's tour-on class) nothing counts: the tour
- * presses things, calls the BBS and turns the magazine's pages, and none of that is the
- * visitor's own doing.
- */
-const touring = () => typeof document !== 'undefined' && document.documentElement.classList.contains('tour-on');
 
 /** Applies a change now, or once the record is read. The change says whether it changed anything. */
 function change(f: (r: AchievementRecord) => boolean): void {

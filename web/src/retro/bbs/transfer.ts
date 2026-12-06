@@ -79,7 +79,7 @@ export async function progress(
     draw();
     modemSignal(opts.send ? 'send' : 'receive');
     if (got >= end) {
-      if (whole && end >= size) tally('bbs-download-every-speed', String(speed));
+      if (!t.fromTour && whole && end >= size) tally('bbs-download-every-speed', String(speed));
       return { bytes: Math.round(got), aborted: false };
     }
     await sleep(120);
