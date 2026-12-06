@@ -3,8 +3,8 @@
 // public/magazine/desk-1994.webp, 1600 x 950.
 //
 // To take it again: run the dev server on a spare port (`npx vite --port 5425 --strictPort` in
-// web/), then with playwright-core (channel 'chrome') open a fresh browser context (no felt eggs
-// found, so no secret box on the shelf) at 1600 x 1000, light, its clock fixed on a winter afternoon
+// web/), then use playwright-core's bundled Chromium, launched headless with no channel, and a
+// fresh browser context (no felt eggs or tin hearts found) at 1600 x 1000, light, its clock fixed on a winter afternoon
 // (`page.clock.setFixedTime(new Date('2026-12-11T13:00:00'))`, so the window shows day), on
 // `#/desk?disk=cd:snowbound&run=play`; wait about 20 s for Snowbound's title screen, hide
 // `.idx-card, .drive-actions` with a style tag, move the mouse to a corner, and screenshot with

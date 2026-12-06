@@ -5,12 +5,12 @@
 // webEdition.test.ts keeps each under 150 KB.
 //
 // To take them again: run the dev server on a spare port (`npx vite --port 5428 --strictPort` in
-// web/), then with playwright-core (channel 'chrome') open a fresh browser context (no felt eggs
-// found, so no secret box) at 1280 x 800, colorScheme 'dark'. Before each screenshot, hide the
+// web/), then use playwright-core's bundled Chromium, launched headless with no channel, and a
+// fresh browser context (no felt eggs or tin hearts found) at 1280 x 800, colorScheme 'dark'. Before each screenshot, hide the
 // dev server's reload button (`button[title^="The dev server has newer code"]`) and the
 // achievement notes (`.ach-toasts`) with a style tag and move the mouse to a corner.
 // - games: `#/game/cd:snowbound`, wait about 5 s.
-// - Then press "Edit a copy" there; the copy opens at `#/p/<project>/snowbnd.gam`. Open each file
+// - Press "Look inside", then "Edit a copy" above the editor; the copy opens at `#/p/<project>/snowbnd.gam`. Open each file
 //   at `#/p/<project>/<file>` and wait about 4 s:
 //   - map: jamie.map (no tin heart or egg on it);
 //   - blocks: snow.bbl, block 33 (the snowman) clicked;

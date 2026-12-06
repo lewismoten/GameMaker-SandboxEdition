@@ -1331,6 +1331,18 @@ The Thank-You Parade keeps its hero-art entry in `src/figure.ts`: `pennyFigure.t
 `margeFigure.ts` hold each hero's outfit and poses, and `figureDrawing.ts` holds their shared
 pose types and drawing strokes. The entry preserves character block order and the whole-figure API.
 
+Lucky Cat's `src/props.ts` registers pictures from `propsHazards.ts`, `propsGates.ts`,
+`propsTown.ts` and `propsChores.ts`, grouped by hazards, gates, town scenery and chores.
+The Mountain Next Door's `src/palette.ts` combines environmental ramps from `paletteLooks.ts`
+with printer-ink ramps from `paletteInk.ts` for each time of day.
+Noodle Observatory's `src/art.ts` re-exports `artSurfaces.ts` (backdrops, floors, walls and light),
+`artFixtures.ts` (furniture and openings) and `artParts.ts` (collectible parts, icons, sockets
+and pads); `artTile.ts` supplies their shared 20×20 tile canvas.
+
+Rain on the Path's `tools/puddlePalette.ts` checks that the storm puddle is darker for
+`tools/check.ts`. In The Year 2000!'s `tools/carLane.ts` checks the fenced car approach's
+prerequisites independently for its `tools/check.ts`.
+
 The repeated countdown layouts for Pass the Pie (`src/timing.ts`) and The Thank-You Parade
 (`src/tall.ts`) keep complete five-segment bars across street, roof and pond-bed views.
 Their placement guards reject changes over gameplay tiles. Large copies reuse the original clock blocks;
