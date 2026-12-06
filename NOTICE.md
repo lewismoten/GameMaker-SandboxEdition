@@ -194,6 +194,8 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed and tested the Pocket Player SD sender’s file order.
 - OpenAI Codex fixed and tested incomplete model downloads and pinch zoom in the phone viewer.
 - OpenAI Codex (GPT-6) corrected the 150 Blocks Starter's block limit wording.
+
+- OpenAI Codex (GPT-6) adopted compact tiled signs in 150 Blocks, positioned the boards clear of the tower and doors, and updated the shared block count and its tests.
 - OpenAI Codex (GPT-6) corrected Kit’s and the Starter helpers’ pronouns in player text and wrote the regression test.
 - OpenAI Codex fixed and tested argument validation for the Ghost Jack snapshot command.
 - OpenAI Codex removed a private research filename from the Programmer’s Guide and updated its public-copy test.

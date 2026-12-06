@@ -8,7 +8,7 @@
 // Every room is closed in by brick walls you can see, so Lena is never stopped by something she can't.
 import { Book } from '../../kit/starter/book';
 import { addStarterBlocks } from '../../kit/starter/blocks';
-import { addMicroPlaques } from '../../kit/starter/microPlaque';
+import { addCompactPlaques } from '../../kit/starter/microPlaque';
 import { stampTiledSign } from '@lewismoten/gamemaker-sandbox-tools/kit/tiledSigns';
 import { Grid } from '../../kit/starter/grid';
 import { StarterMap } from '../../kit/starter/map';
@@ -44,8 +44,8 @@ function buildBlocks(pal: Pal) {
   const towerBlocks = new Set(tower.flat().filter((n) => n.startsWith('tower.'))).size;
   const houseBlocks = new Set([...houses.red.flat(), ...houses.blue.flat()]).size;
   // The count board includes its own tiles. Requalify this number whenever the art changes.
-  const used = 53;
-  const signs = addMicroPlaques(book, pal, {
+  const used = 71;
+  const signs = addCompactPlaques(book, pal, {
     count: { lines: [`${towerBlocks}`, 'BLOCKS'], post: false },
     walk: { lines: ['WALK', 'IN'] },
     houses: { lines: [`${HOUSES} HOUSES`, `${houseBlocks} BLOCKS`] },
@@ -98,10 +98,10 @@ function oneBigPicture(b: ReturnType<typeof buildBlocks>): StarterMap {
     [31, 35],
   );
   const m = new StarterMap(b.book, g.rows());
-  sign(m, 17, 5, b.signs.count);
-  sign(m, 15, 8, b.signs.walk);
-  b.tower.forEach((row, dy) => row.forEach((n, dx) => m.set(TOWER_X + dx, GROUND - TOWER.h + dy, n)));
-  sign(m, 41, 7, b.signs.exit);
+  sign(m, 16, 4, b.signs.count);
+  sign(m, 15, onGround(GROUND, b.signs.walk), b.signs.walk);
+  b.tower.forEach((row, dy) => row.forEach((n, dx) => m.setOnSky(TOWER_X + dx, GROUND - TOWER.h + dy, n)));
+  sign(m, 41, 6, b.signs.exit);
   return m;
 }
 
@@ -124,11 +124,11 @@ function useItAgain(b: ReturnType<typeof buildBlocks>): StarterMap {
   const m = new StarterMap(b.book, g.rows());
   for (let i = 0; i < HOUSES; i++) {
     const house = i % 2 === 0 ? b.houses.red : b.houses.blue;
-    house.forEach((row, dy) => row.forEach((n, dx) => m.set(VILLAGE_X + i * HOUSE.w + dx, GROUND - HOUSE.h + dy, n)));
+    house.forEach((row, dy) => row.forEach((n, dx) => m.setOnSky(VILLAGE_X + i * HOUSE.w + dx, GROUND - HOUSE.h + dy, n)));
   }
   sign(m, 8, onGround(GROUND, b.signs.houses), b.signs.houses);
   sign(m, WALL_X + 2, 5, b.signs.total);
-  sign(m, 55, 7, b.signs.exit);
+  sign(m, 55, 6, b.signs.exit);
   return m;
 }
 
