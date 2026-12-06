@@ -1,0 +1,20 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Space jumps out after standing still sinks the sand; keep walking Right to cross",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 1 },
+        { "rule": "uses", "move": "Right", "min": 2 }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Space jumps out of wet sand that sinks faster; walk Right to stones that hold",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 1 },
+        { "rule": "uses", "move": "Right", "min": 3 }
+      ]
+    }
+  ]
+}

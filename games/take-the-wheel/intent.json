@@ -1,0 +1,20 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Space jumps over the bird on foot before entering the kart",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 1 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Space honks instead of jumping in the kart and clears both birds",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 2 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    }
+  ]
+}

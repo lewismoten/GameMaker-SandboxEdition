@@ -1,0 +1,20 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "five Enter throws clear the plain bug from the tunnel",
+      "rules": [
+        { "rule": "uses", "move": "Enter", "min": 5 },
+        { "rule": "needs", "move": "Enter" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "five Enter throws put out the bug's lights and open the way",
+      "rules": [
+        { "rule": "uses", "move": "Enter", "min": 5 },
+        { "rule": "needs", "move": "Enter" }
+      ]
+    }
+  ]
+}

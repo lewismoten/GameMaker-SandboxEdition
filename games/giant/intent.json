@@ -1,0 +1,20 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Enter throws at each giant part; stand on the step to reach the head",
+      "rules": [
+        { "rule": "uses", "move": "Enter", "min": 5 },
+        { "rule": "needs", "move": "Enter" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Enter needs two hits per robot part, with a wait for the red blink to end",
+      "rules": [
+        { "rule": "uses", "move": "Enter", "min": 9 },
+        { "rule": "needs", "move": "Enter" }
+      ]
+    }
+  ]
+}
