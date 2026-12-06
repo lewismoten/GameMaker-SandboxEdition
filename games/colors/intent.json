@@ -1,0 +1,9 @@
+{
+  "levels": [
+    {
+      "scene": 3,
+      "teaches": "Read the pointed shapes as danger and press Space to jump over both spikes while walking on the light striped plates.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 2 }]
+    }
+  ]
+}
