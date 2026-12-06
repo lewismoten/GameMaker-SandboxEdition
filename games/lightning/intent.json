@@ -1,0 +1,12 @@
+{
+  "levels": [
+    {
+      "scene": 3,
+      "teaches": "Watch for the flash to see the three stones, then jump from stone to stone with Space to reach the far bank.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 4 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    }
+  ]
+}

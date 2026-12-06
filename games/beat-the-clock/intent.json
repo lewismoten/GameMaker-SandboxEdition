@@ -1,0 +1,17 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Hold Right to reach the gate before the last light goes out. If it closes, walk left to the clock door to try again.",
+      "rules": [
+        { "rule": "uses", "move": "Right", "min": 1 },
+        { "rule": "uses", "move": "Left", "min": 1 }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Wait at the closed gate, then walk right through it when the bar fills again.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 1 }]
+    }
+  ]
+}

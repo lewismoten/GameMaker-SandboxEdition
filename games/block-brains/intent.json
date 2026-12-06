@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Walk right through each of the three gates when its lamp lights.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 3 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Walk right through the four gates, waiting for the sun and moon lamps to take turns.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 4 }]
+    }
+  ]
+}

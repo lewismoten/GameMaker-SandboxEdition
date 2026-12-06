@@ -1,0 +1,13 @@
+{
+  "levels": [
+    {
+      "scene": 3,
+      "teaches": "Alternate Right and Up to walk the first diagonal in steps, then alternate Right and Down on the second.",
+      "rules": [
+        { "rule": "uses", "move": "Right", "min": 8 },
+        { "rule": "uses", "move": "Up", "min": 4 },
+        { "rule": "uses", "move": "Down", "min": 4 }
+      ]
+    }
+  ]
+}

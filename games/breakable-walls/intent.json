@@ -1,0 +1,9 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Walk right into the crates to break the ones you touch. Keep going to break the second wall one column at a time.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 3 }]
+    }
+  ]
+}
