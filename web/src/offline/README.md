@@ -92,6 +92,9 @@ It also leaves persistence unanswered while stopping. `offlinePersistence.test.t
 permission completion races and abort subscription cleanup. `offlineRemoval.browser.test.ts`
 removes a real committed copy across dialog reopening and inventory read failures, then
 checks keyboard retry, phone layout and accessibility in both themes.
+`offlineDialogCancellation.browser.test.ts` holds the lock in another tab and checks that
+keyboard Cancel removes the queued request while the dialog stays open, before separately
+checking Escape dismissal and propagation.
 The production browser check
 is `npm run check:offline -- --dist <scratch production build>`: Core-only cold start, then
 all tiers, a Starter, desk, recorded phone and tour voice. It also checks that no offline ZIP

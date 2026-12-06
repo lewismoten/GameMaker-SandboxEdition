@@ -18,7 +18,7 @@ export class TextKeys {
   private waiters: { resolve: (k: Key) => void; reject: (e: Error) => void }[] = [];
   /** Set while a program is being stopped: every wait for a key throws ProgramAborted. */
   private aborting = false;
-  private interruptListeners = new Map<() => void, boolean>();
+  private interruptListeners = new Map<() => void, { discardKeys: boolean }>();
   private target?: EventTarget;
   enabled = true;
   /**
@@ -61,10 +61,10 @@ export class TextKeys {
   /** Feeds a key as if typed (used by the desk to "type" commands). */
   push(k: Key): void {
     if (k.key === 'Escape' && this.interruptListeners.size) {
-      this.interruptListeners.forEach((_discard, listener) => listener());
+      this.notifyInterrupt();
       return;
     }
-    for (const discard of this.interruptListeners.values()) if (discard) return;
+    for (const { discardKeys } of this.interruptListeners.values()) if (discardKeys) return;
     const w = this.waiters.shift();
     if (w) w.resolve(k);
     else this.queue.push(k);
@@ -87,10 +87,28 @@ export class TextKeys {
   abort(): void {
     this.aborting = true;
     this.queue.length = 0;
-    this.interruptListeners.forEach((_discard, listener) => listener());
     const w = this.waiters;
     this.waiters = [];
     w.forEach((f) => f.reject(new ProgramAborted()));
+    this.notifyInterrupt();
+  }
+
+  private notifyInterrupt(): void {
+    // New registrations wait for the next Escape (or get their immediate Stop notice).
+    // Compare registration identity so removing and rearming a callback cannot revisit it.
+    const snapshot = [...this.interruptListeners];
+    const errors: unknown[] = [];
+    for (const [listener, registration] of snapshot) {
+      if (this.interruptListeners.get(listener) !== registration) continue;
+      try {
+        listener();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    // Preserve failures for the caller after delivering the interrupt to everyone else.
+    if (errors.length === 1) throw errors[0];
+    if (errors.length) throw new AggregateError(errors, 'Interrupt listeners failed');
   }
 
   resume(): void {
@@ -99,13 +117,22 @@ export class TextKeys {
 
   /** Observe Stop/Escape immediately; optionally discard ordinary keys while this operation owns input. */
   onInterrupt(listener: () => void, { discardKeys = false } = {}): () => void {
-    this.interruptListeners.set(listener, discardKeys);
+    const registration = { discardKeys };
+    this.interruptListeners.set(listener, registration);
+    const unsubscribe = () => {
+      if (this.interruptListeners.get(listener) === registration) this.interruptListeners.delete(listener);
+    };
     const escape = this.queue.findIndex((k) => k.key === 'Escape');
     // Keep keys after an already queued Escape: they belong to the following prompt.
     if (discardKeys) this.queue.splice(0, escape >= 0 ? escape + 1 : this.queue.length);
     else if (escape >= 0) this.queue.splice(escape, 1);
-    if (this.aborting || escape >= 0) listener();
-    return () => this.interruptListeners.delete(listener);
+    try {
+      if (this.aborting || escape >= 0) listener();
+    } catch (error) {
+      unsubscribe();
+      throw error;
+    }
+    return unsubscribe;
   }
 
   /** A key if one is waiting, else undefined. */
