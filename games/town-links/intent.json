@@ -1,0 +1,19 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Walk up onto the town block to enter its streets, then enter again after collecting the world map's key.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 2 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Walk up to try the locked yard gate, then through it with the key and into the house door.",
+      "rules": [{ "rule": "uses", "move": "Up", "min": 3 }]
+    },
+    {
+      "scene": 4,
+      "teaches": "Walk down out of the house door to return to the yard beside the door you entered.",
+      "rules": [{ "rule": "uses", "move": "Down", "min": 1 }]
+    }
+  ]
+}

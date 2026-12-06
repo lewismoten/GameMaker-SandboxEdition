@@ -666,6 +666,7 @@ game folder opens in the browser unchanged.
 - **Starter lesson intent declarations (December 6, 2026, fourth batch)**: **OpenAI Codex (GPT-6.2 Astra)**, directed by Lewis Moten, declared and checked key and move lessons for Beat the Clock, Block Brains, 150 Blocks, Smash It, Who Do You Want to Be?, Lightning, Lights Out, Road Tiles, Snow Trails, and Out Loud.
 - **Starter lesson intent declarations (December 6, 2026, fifth batch)**: **OpenAI Codex (GPT-6.2 Astra)**, directed by Lewis Moten, declared and checked move lessons for Wired Room, Sound Board, Switches, and Seeds and Nests.
 - **Starter lesson intent declarations (December 6, 2026, sixth batch)**: **OpenAI Codex (GPT-6.1 Sol)**, directed by Lewis Moten, declared and checked key and move lessons for Room to Room, Three Tokens, Say the Word, Show the Count, and Sounds and Music.
+- **Starter lesson intent declarations (December 6, 2026, seventh batch)**: **OpenAI Codex (GPT-6.1 Sol)**, directed by Lewis Moten, declared and checked movement lessons for Maps Within Maps.
 
 - **Source documentation review (part 16)**: **Hermes Agent running OpenAI Codex GPT-6.1 Sol**, directed by Lewis Moten, checked the desk-buddy, disk-box, phone-viewer and outside-window READMEs against the source and corrected disk entry points, label-loading scope, Eject ownership and phone-thumbnail imports. The desk-buddy and outside-window READMEs needed no correction. No implementation or third-party material changed.
 
