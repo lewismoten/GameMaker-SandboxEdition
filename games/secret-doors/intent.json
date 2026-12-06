@@ -1,0 +1,23 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Jump the solid wall with Space, then walk right through the wall that looks just like it.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 1 },
+        { "rule": "uses", "move": "Right", "min": 1 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Hold Right against each loose wall to crack the bricks and walk through as they crumble.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 2 }]
+    },
+    {
+      "scene": 4,
+      "teaches": "Walk right into the wall where the coins show through and collect them inside.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 1 }]
+    }
+  ]
+}

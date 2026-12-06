@@ -1,0 +1,19 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Step onto the ice with Right, then let go and watch how far you slide.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 1 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Step onto the belt with Right and release it to ride the belt to the other end.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 1 }]
+    },
+    {
+      "scene": 4,
+      "teaches": "Steer right as the spring bounces you onto the ledge, then walk right into the fan's wind to reach the shelf.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 2 }]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Press Space to hop over the walking gumdrop and the snail.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 3 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Drop onto the mint gumdrops in each pit, then use Space to jump onto the other gumdrop and back out.",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 4 }]
+    }
+  ]
+}
