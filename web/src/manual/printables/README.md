@@ -16,6 +16,10 @@ browser's own Print command prints the manual page by page.
 A game with no manual (the Bard of Bizarre's song-games) gets a 🗺 Maps button instead, which
 opens the same viewer with only the World Map and Level Maps (`openGameMaps`).
 
+`redFilm.ts` draws hidden words, pictures and sketches. `redFilmColors.ts` holds their inks
+and red-channel measurements; `redFilmView.ts` owns the on-screen filter, pointer lens and
+draggable film. Existing callers can keep importing these controls from `redFilm.ts`.
+
 ## Cooperative relay pilot
 
 `relay.ts` and `relay.css` add one letter-size Navigator/player relay sheet to Teddy’s

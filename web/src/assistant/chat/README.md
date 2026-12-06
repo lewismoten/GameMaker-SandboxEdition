@@ -11,6 +11,6 @@ Entry point: `panel.ts`, loaded as its own chunk the first time the Assistant bu
 
 Must not: be imported statically from elsewhere (it is a chunk, loaded dynamically by the editor shell). Keep `agent.ts` free of the DOM so tests can run it.
 
-Tests: nine `.test.ts` files here (agent, compaction, providers and the rest).
+Tests: colocated `.test.ts` files cover the agent, compaction, providers and the other chat helpers.
 
-Check: `cd web && npx vitest run src/assistant/chat`. Against a real model: see `.for-lewis/reference/local-llm.md`.
+Check: `cd web && npx vitest run src/assistant/chat`. For a live model check, open **AI setup** (`settingsDialog.ts`), choose the provider, enter its address and model, and use **Test connection** before trying a chat request. The unit tests use fixtures; they do not establish live server compatibility.
