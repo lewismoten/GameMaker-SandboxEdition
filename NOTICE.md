@@ -668,6 +668,7 @@ game folder opens in the browser unchanged.
 - **Starter lesson intent declarations (December 6, 2026, sixth batch)**: **OpenAI Codex (GPT-6.1 Sol)**, directed by Lewis Moten, declared and checked key and move lessons for Room to Room, Three Tokens, Say the Word, Show the Count, and Sounds and Music.
 - **Starter lesson intent declarations (December 6, 2026, seventh batch)**: **OpenAI Codex (GPT-6.1 Sol)**, directed by Lewis Moten, declared and checked movement lessons for Maps Within Maps.
 - **Starter lesson intent declarations (December 6, 2026, eighth batch)**: **OpenAI Codex (GPT-6.1 Sol)**, directed by Lewis Moten, declared and checked the jump lesson for Colors That Work. These declarations describe existing bot routes and leave game content unchanged.
+- **Starter lesson intent declarations (December 6, 2026, ninth batch)**: **OpenAI Codex (gpt-6.1-sol)**, directed by Lewis Moten, declared and checked movement lessons for Near and Far and Rooms on One Map. These declarations describe existing bot routes and leave game content unchanged.
 
 - **Source documentation review (part 16)**: **Hermes Agent running OpenAI Codex GPT-6.1 Sol**, directed by Lewis Moten, checked the desk-buddy, disk-box, phone-viewer and outside-window READMEs against the source and corrected disk entry points, label-loading scope, Eject ownership and phone-thumbnail imports. The desk-buddy and outside-window READMEs needed no correction. No implementation or third-party material changed.
 

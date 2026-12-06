@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 4,
+      "teaches": "Walk left into the green room's back door to return to blue instead of going on to gold.",
+      "rules": [{ "rule": "uses", "move": "Left", "min": 1 }]
+    },
+    {
+      "scene": 7,
+      "teaches": "Walk right through the west room's return door to arrive on the hub's same landing cell again.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 1 }]
+    }
+  ]
+}

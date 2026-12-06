@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 3,
+      "teaches": "Walk left into the return trail to step from the far plane back into the near plane.",
+      "rules": [{ "rule": "uses", "move": "Left", "min": 1 }]
+    },
+    {
+      "scene": 5,
+      "teaches": "After the cliff stops a jump, walk left into the trail to reach the far plane and go around the cliff.",
+      "rules": [{ "rule": "uses", "move": "Left", "min": 1 }]
+    }
+  ]
+}
