@@ -12,7 +12,10 @@ the desk and SCOOT.EXE on the PC, so it loads nothing from `src/desk/` (the PC i
   desk clock's day, read or not), every letter ever delivered (so a deleted one never comes back),
   postcards and packages. `deliver` is the only way a letter arrives; nothing runs on a timer. It
   also reads and sets Scoot's Quiet switch where the desk buddy keeps it. Changes are announced
-  with `COURIER_CHANGED`.
+  with `COURIER_CHANGED`. `courierSnapshot` includes mail and stamps kept only for the visit
+  after a refused write; FLAGS.BAK saves that effective record. `restoreCourier` replaces both
+  the stored and visit-only copies for FLAGS reset/restore, announcing the change even when
+  storage is blocked (then the replacement lasts only for this visit).
 - `courierText.ts`: the words both faces show (sections, empty notes, dates, stamps, and
   `stampRows`, SCOOT.EXE's two stamps to a row).
 - `stamps.ts`: what earns a stamp on this device's own postcard (one world name, rolled once

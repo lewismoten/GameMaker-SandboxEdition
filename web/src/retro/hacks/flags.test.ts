@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flagLine, parseFlags, runFlags } from './flags';
 import { BACKUP_KEYS, FlagError, HINT_CENTS_PER_MINUTE, ITEMS, overridesForCount, parseCount, parseTier } from './flagsItems';
-import { parseBak } from './flagsBackup';
+import { makeBak, parseBak, restoreBak } from './flagsBackup';
 import { courseScope, parseGradeWord, withGrades } from './flagsDesk';
 import { FLAGS_DIZ, FLAGS_NFO } from './flagsText';
 import { FLAGS_HELP } from './flagsHelp';
@@ -18,6 +18,7 @@ import { ACHIEVEMENTS } from '../../achievements/catalog';
 import * as files from '../../project/files';
 import * as secretGames from '../../project/secretGames';
 import { HintBill } from '../../desk/room/phone/hintBill';
+import { deliver, loadCourier, saveCourier } from '../../courier/courierStore';
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -214,7 +215,10 @@ describe('FLAGS desk state (grades, courier, buddy, chicken, tour)', () => {
     finished = [];
     vi.stubGlobal('localStorage', memory());
     vi.stubGlobal('window', { dispatchEvent: () => true });
+    saveCourier({ mail: [], got: [], postcards: [], packages: [], welcomed: [], hosted: [] });
+    localStorage.removeItem('gm-courier');
     vi.spyOn(achievementStore, 'loadAchievements').mockImplementation(async () => ({ unlocked: {}, progress: {}, sets: { finished } }));
+    vi.spyOn(secretGames, 'secretsRevealed').mockResolvedValue(0);
   });
   afterEach(() => vi.restoreAllMocks());
   it('GRADES counts a finished Starter as an A, as the transcript does, and says so after a reset', async () => {
@@ -265,6 +269,65 @@ describe('FLAGS desk state (grades, courier, buddy, chicken, tour)', () => {
     await expect(item('COURIER').set!(['MAIL', '3'])).rejects.toBeInstanceOf(FlagError);
     await item('COURIER').reset!();
     expect(localStorage.getItem('gm-courier')).toBeNull();
+  });
+  it.each([false, true])('RESET COURIER clears visit-only mail and stamps (storage blocked: %s)', async (blocked) => {
+    expect(deliver('bbs-sandbox', '1994-11-06')).toBe(true);
+    const persisted = localStorage.getItem('gm-courier');
+    const c = loadCourier();
+    c.postcards = [{ world: 0, here: true, stamps: [{ kind: 'sample-cd' }] }];
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('Storage is full');
+    });
+    expect(saveCourier(c)).toBe(false);
+    expect(deliver('bbs-sofa', '1994-11-07')).toBe(false);
+    write.mockRestore();
+    if (blocked)
+      vi.spyOn(localStorage, 'removeItem').mockImplementation(() => {
+        throw new Error('Storage is blocked');
+      });
+    const lines: string[] = [];
+    await runFlags({ screen: { print: (line: string) => lines.push(line) } } as never, ['RESET', 'COURIER']);
+    expect(lines.join('')).toContain('Scoot has no mail, stamps, trips or home yet');
+    expect(await item('COURIER').show()).toBe('0 of 2 letters in the mail (0 unread), 0 stamps');
+    expect(loadCourier()).toEqual({ mail: [], got: [], postcards: [], packages: [], welcomed: [], hosted: [] });
+    expect(localStorage.getItem('gm-courier')).toBe(blocked ? persisted : null);
+  });
+  it('FLAGS.BAK keeps visit-only Courier changes and /RESTORE puts them back after RESET', async () => {
+    expect(deliver('bbs-sofa', '1994-11-07')).toBe(true);
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('Storage is full');
+    });
+    expect(deliver('bbs-sandbox', '1994-11-08')).toBe(false);
+    const expected = loadCourier();
+    write.mockRestore();
+    expect(JSON.parse(parseBak(await makeBak())!.local['gm-courier'])).toEqual(expected);
+    const host = { screen: { print: () => undefined } } as never;
+    await runFlags(host, ['/BACKUP']);
+    await runFlags(host, ['RESET', 'COURIER']);
+    expect(loadCourier().mail).toEqual([]);
+    await runFlags(host, ['/RESTORE']);
+    expect(loadCourier()).toEqual(expected);
+    expect(JSON.parse(localStorage.getItem('gm-courier')!)).toEqual(expected);
+  });
+  it.each([
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+  ])('RESTORE replaces visit-only Courier state (backup has mail: %s, storage blocked: %s)', async (hasMail, blocked) => {
+    if (hasMail) expect(deliver('bbs-sofa', '1994-11-07')).toBe(true);
+    const expected = loadCourier();
+    const backup = parseBak(await makeBak())!;
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('Storage is full');
+    });
+    expect(deliver('bbs-sandbox', '1994-11-08')).toBe(false);
+    if (!blocked) write.mockRestore();
+    const changed = vi.spyOn(window, 'dispatchEvent');
+    await restoreBak(backup);
+    expect(loadCourier()).toEqual(expected);
+    expect(localStorage.getItem('gm-courier')).toBe(hasMail ? backup.local['gm-courier'] : null);
+    expect(changed.mock.calls.filter(([event]) => event.type === 'courier-changed')).toHaveLength(1);
   });
   it('buddy keeps its other fields when set quiet, chicken flips, tour day validates', async () => {
     localStorage.setItem('gm-desk-buddy', JSON.stringify({ met: true, helloDay: '2026-11-01' }));

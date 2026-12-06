@@ -104,9 +104,31 @@ function readVisitor(v: unknown): Visitor | undefined {
   return { trip: r.trip, home: r.home, world: r.world, postcards };
 }
 
+/** The effective record, including mail and stamps kept only for this visit after a failed write. */
+export function courierSnapshot(): string | null {
+  try {
+    return unsavedCourier ?? localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** FLAGS reset/restore replaces both copies; a refused write still takes effect for this visit. */
+export function restoreCourier(snapshot: string | null): void {
+  unsavedCourier = snapshot ?? '{}';
+  try {
+    if (snapshot === null) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, snapshot);
+    unsavedCourier = undefined;
+  } catch {
+    /* storage blocked: keep the replacement for this visit */
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(COURIER_CHANGED));
+}
+
 export function loadCourier(): Courier {
   try {
-    const o: unknown = JSON.parse(unsavedCourier ?? localStorage.getItem(KEY) ?? '{}');
+    const o: unknown = JSON.parse(courierSnapshot() ?? '{}');
     if (!o || typeof o !== 'object') return empty();
     const r = o as Record<string, unknown>;
     const mail = (Array.isArray(r.mail) ? r.mail : [])

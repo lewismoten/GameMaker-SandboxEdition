@@ -6,6 +6,7 @@ import { loadAchievements, replaceAchievements, parseRecord, type AchievementRec
 import { setDeskClock } from '../dos/deskClock';
 import { restoreAccount } from '../bbs/ratio';
 import { BACKUP_KEYS } from './flagsBackupKeys';
+import { COURIER_KEY, courierSnapshot, restoreCourier } from '../../courier/courierStore';
 import { file, type DosNode } from '../dos/vfs';
 
 export const BAK_NAME = 'FLAGS.BAK';
@@ -36,6 +37,7 @@ export async function makeBak(at = Date.now()): Promise<string> {
   const local: Record<string, string> = {};
   for (const k of BACKUP_KEYS) {
     const v = (() => {
+      if (k === COURIER_KEY) return courierSnapshot();
       try {
         return localStorage.getItem(k);
       } catch {
@@ -67,19 +69,12 @@ export function parseBak(text: string | null): Bak | undefined {
   }
 }
 
-const EVENTS = [
-  'gm-eggs-changed',
-  'gm-tin-hearts-changed',
-  'gm-score-trophies-changed',
-  'gm-desk-clock',
-  'course-grades-changed',
-  'courier-changed',
-  'gm-chicken-changed',
-];
+const EVENTS = ['gm-eggs-changed', 'gm-tin-hearts-changed', 'gm-score-trophies-changed', 'gm-desk-clock', 'course-grades-changed', 'gm-chicken-changed'];
 
 /** Puts a backup's state back: every kept key is set or removed, so the state is exactly as it was. */
 export async function restoreBak(bak: Bak): Promise<void> {
   for (const k of BACKUP_KEYS) {
+    if (k === COURIER_KEY) continue; // the owner's visit-only record must be replaced too
     try {
       if (k in bak.local) localStorage.setItem(k, bak.local[k]);
       else localStorage.removeItem(k);
@@ -91,6 +86,7 @@ export async function restoreBak(bak: Bak): Promise<void> {
   const offset = Number(bak.local['gm-desk-clock']);
   setDeskClock(new Date(Date.now() + (Number.isFinite(offset) ? offset : 0)));
   await replaceAchievements(bak.ach);
+  restoreCourier(bak.local[COURIER_KEY] ?? null);
   if (typeof window !== 'undefined') for (const e of EVENTS) window.dispatchEvent(new Event(e));
 }
 
