@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Walkthrough } from '../../web/src/walkthrough/format';
-import { BLEN, type World } from '@lewismoten/gamemaker-sandbox-engine/engine/world';
+import { BLEN, MLEN, MWID, type World } from '@lewismoten/gamemaker-sandbox-engine/engine/world';
 import { VISIBLE_H, VISIBLE_W } from '@lewismoten/gamemaker-sandbox-engine/engine/render';
 import { replay } from './walkthrough';
 
@@ -31,7 +31,8 @@ export interface InViewResult {
 
 /** The top-left pixel of map cell (x, y) on the screen, from the view's block and scroll. */
 function cellPixel(w: World, x: number, y: number): [number, number] {
-  return [(x - w.mx) * BLEN - w.scroll.nx - w.scroll.littleShiftx, (y - w.my) * BLEN - w.scroll.ny - w.scroll.littleShifty];
+  // OpenAI Codex (GPT-6): follow renderWorld's map wrap before applying the pixel scroll.
+  return [((x - w.mx + MLEN) % MLEN) * BLEN - w.scroll.nx - w.scroll.littleShiftx, ((y - w.my + MWID) % MWID) * BLEN - w.scroll.ny - w.scroll.littleShifty];
 }
 
 /** Whether a rectangle is four integers with a positive width and height; throws when it is not. */
