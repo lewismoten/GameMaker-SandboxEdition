@@ -1,0 +1,17 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Wait for each vent to finish puffing, then walk right across its grate.",
+      "rules": [{ "rule": "uses", "move": "Right", "min": 3 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "If the flickering planks drop you onto the mat, jump out with Space and walk right when the planks are solid again.",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 1 },
+        { "rule": "uses", "move": "Right", "min": 2 }
+      ]
+    }
+  ]
+}

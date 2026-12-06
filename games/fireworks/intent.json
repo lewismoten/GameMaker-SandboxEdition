@@ -1,0 +1,9 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Press Enter to launch your own rocket and watch it burst above the field.",
+      "rules": [{ "rule": "uses", "move": "Enter", "min": 1 }]
+    }
+  ]
+}
