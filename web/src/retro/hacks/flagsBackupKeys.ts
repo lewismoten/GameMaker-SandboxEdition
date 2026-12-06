@@ -18,7 +18,7 @@ export const BACKUP_KEYS = [
   'gm-desk-clock',
   'gm-course-grades',
   'gm-honors-dates',
-  'gm-courier',
+  'gm-courier', // flagsBackup uses the owner's effective record, including visit-only changes
   'gm-desk-buddy',
   'gm-chicken',
   'gm-tour-seen',

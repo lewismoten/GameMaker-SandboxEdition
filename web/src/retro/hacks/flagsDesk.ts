@@ -5,7 +5,7 @@
 import { CEREMONIES, needed, stageGames } from '../../project/ceremonies';
 import { gpa, isB, parseGrades, withFinished, type Grade, type Grades } from '../../project/grades';
 import { loadAchievements } from '../../achievements/store';
-import { COURIER_KEY, loadCourier, saveCourier } from '../../courier/courierStore';
+import { loadCourier, restoreCourier, saveCourier } from '../../courier/courierStore';
 import { LETTERS } from '../../courier/tables';
 import { chickenNow, setChicken } from '../../chicken/chickenState';
 import { SEEN_KEY, isDay, readSeen, writeSeen } from '../../tour/seenDay';
@@ -144,8 +144,7 @@ const courierItem: FlagItem = {
     return this.set!(['MAIL', 'NONE']);
   },
   async reset() {
-    write(COURIER_KEY, null);
-    tell('courier-changed');
+    restoreCourier(null);
     return 'Scoot has no mail, stamps, trips or home yet; they start over.';
   },
 };
