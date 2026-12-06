@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) corrected wrapped-map timer visibility checks and added regression tests for scrolling and cropped meters.
 - OpenAI Codex (GPT-6) deferred game box contents until after the desk viewer paints and added loading lifecycle regression tests.
 - OpenAI Codex (GPT-6) traced delayed tour achievement awards, fixed their attribution, and added the tour and idle-demo regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed legacy stream scheduling slots retained by stalled loose requests after a pack supplies their files and wrote the slot-accounting regression tests.
