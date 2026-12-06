@@ -1,0 +1,20 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Right digs through soil, while Space jumps over the rock that will not dig",
+      "rules": [
+        { "rule": "uses", "move": "Right", "min": 2 },
+        { "rule": "uses", "move": "Space", "min": 1 }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Enter scoops into the soil trapdoor, then Up climbs out after tunneling under the spikes",
+      "rules": [
+        { "rule": "uses", "move": "Enter", "min": 1 },
+        { "rule": "uses", "move": "Up", "min": 1 }
+      ]
+    }
+  ]
+}

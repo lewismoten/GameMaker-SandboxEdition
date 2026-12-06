@@ -1,0 +1,21 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Right builds speed and leaves a glide after release; Left turns the hero around",
+      "rules": [
+        { "rule": "uses", "move": "Right", "min": 2 },
+        { "rule": "uses", "move": "Left", "min": 1 }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "hold Right for a run-up before each Space hop across the three gaps",
+      "rules": [
+        { "rule": "uses", "move": "Right", "min": 3 },
+        { "rule": "uses", "move": "Space", "min": 4 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    }
+  ]
+}

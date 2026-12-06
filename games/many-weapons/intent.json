@@ -1,0 +1,14 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Enter shrugs with empty pockets and throws stars after collecting a pouch",
+      "rules": [{ "rule": "uses", "move": "Enter", "min": 5 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Enter throws flames before stars, and only flames melt the frosty grumps",
+      "rules": [{ "rule": "uses", "move": "Enter", "min": 4 }]
+    }
+  ]
+}

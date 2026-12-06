@@ -1,0 +1,28 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Space jumps the wall and Enter throws stars at the two tunnel jellies",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 1 },
+        { "rule": "uses", "move": "Enter", "min": 2 }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Space followed by Right crosses both gaps without a diagonal key",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 2 },
+        { "rule": "uses", "move": "Right", "min": 2 }
+      ]
+    },
+    {
+      "scene": 4,
+      "teaches": "E leaps right and Q leaps left to the optional shelves and higher ledge",
+      "rules": [
+        { "rule": "uses", "move": "E", "min": 1 },
+        { "rule": "uses", "move": "Q", "min": 2 }
+      ]
+    }
+  ]
+}

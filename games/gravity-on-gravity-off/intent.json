@@ -1,0 +1,20 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Space jumps the wall and reaches the ledge, then gravity brings the hero down",
+      "rules": [
+        { "rule": "uses", "move": "Space", "min": 3 },
+        { "rule": "needs", "move": "Space" }
+      ]
+    },
+    {
+      "scene": 3,
+      "teaches": "Down and Up walk around the wall when gravity is off",
+      "rules": [
+        { "rule": "uses", "move": "Down", "min": 3 },
+        { "rule": "uses", "move": "Up", "min": 2 }
+      ]
+    }
+  ]
+}

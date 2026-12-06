@@ -1,0 +1,28 @@
+{
+  "levels": [
+    {
+      "scene": 2,
+      "teaches": "Space jumps onto the coin ledge before walking into the rocket",
+      "rules": [{ "rule": "uses", "move": "Space", "min": 1 }]
+    },
+    {
+      "scene": 3,
+      "teaches": "Left and Right steer the rising rocket; Up speeds it up and Down slows it",
+      "rules": [
+        { "rule": "uses", "move": "Left", "min": 1 },
+        { "rule": "uses", "move": "Right", "min": 1 },
+        { "rule": "uses", "move": "Up", "min": 1 },
+        { "rule": "uses", "move": "Down", "min": 1 }
+      ]
+    },
+    {
+      "scene": 4,
+      "teaches": "Left and Right steer the drifting canoe and Space paddles faster for a moment",
+      "rules": [
+        { "rule": "uses", "move": "Left", "min": 1 },
+        { "rule": "uses", "move": "Right", "min": 1 },
+        { "rule": "uses", "move": "Space", "min": 1 }
+      ]
+    }
+  ]
+}
