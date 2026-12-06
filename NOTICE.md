@@ -2043,3 +2043,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.1-sol) found the keyboard focus loss after canceling an offline reload. OpenAI Codex (gpt-6.2-astra) fixed it and added the browser regression test.
 - OpenAI Codex (gpt-6.1-sol) found the offline reload cancellation races, stopped EXE download publication, stale reload controls and download keyboard focus loss (Q541–Q545). OpenAI Codex (gpt-6.2-astra) fixed them and wrote the regression tests.
 - OpenAI Codex (GPT-6) fixed OFFLINE.EXE input leaking into later menu actions and offline pointer publication after cancellation (Q546–Q547), and wrote the unit and Chromium regression tests.
+- OpenAI Codex (GPT-6) fixed text input interrupt dispatch and stopped reader cleanup, strengthened the offline dialog Cancel assertions, and wrote the unit and Chromium regression tests (Q551–Q553).

@@ -84,6 +84,9 @@ Fake Cache/fetch tests cover secret inventory exclusion, tier selection/removal,
 resume, changed-file reuse, failure preservation, eviction and concurrency. The browser check
 in `offlineExeCancellation.browser.test.ts` holds a real Web Lock or the final control-cache
 open while canceling a replacement, verifies the old pointer and body, and types at the next prompt.
+`offlineDialogCancellation.browser.test.ts` holds the lock in another tab and checks that
+keyboard Cancel removes the queued request while the dialog stays open, before separately
+checking Escape dismissal and propagation.
 The production browser check
 is `npm run check:offline -- --dist <scratch production build>`: Core-only cold start, then
 all tiers, a Starter, desk, recorded phone and tour voice. It also checks that no offline ZIP

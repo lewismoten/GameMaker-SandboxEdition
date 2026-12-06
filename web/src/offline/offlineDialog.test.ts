@@ -236,6 +236,10 @@ it.each(['start', 'cancel'])(
         await page.keyboard.press('Tab');
         expect(await dialog.getByRole('button', { name: 'Cancel' }).evaluate((el) => el === document.activeElement)).toBe(true);
         await page.keyboard.press('Enter');
+        // Prove Cancel releases the queued request before Escape can dismiss and abort it.
+        await expect.poll(pending).not.toContain(key);
+        expect(await dialog.evaluate((el) => (el as HTMLDialogElement).open)).toBe(true);
+        expect(await owner.evaluate(async () => (await navigator.locks.query()).held?.map((l) => l.name))).toContain(key);
         await page
           .getByRole('status')
           .filter({ hasText: /Stopped.*resume/ })
