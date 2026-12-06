@@ -4,7 +4,7 @@ Part of the [source map](../README.md).
 
 The Owner's Guide for the desk (`dosManual.ts`, its chapters in `dosManualFront.ts`,
 `dosManualDesign.ts` and `dosManualBack.ts` with `dosManualKit.ts`, its pages `booklet.ts`, its
-screens `figures.ts`, its registration record `regRecord.ts`), the web Guide (`webManual.ts`), and
+screens `figures.ts`, its registration record `regRecord.ts`), the web Guide (`webManual.ts`, with its section text in `guideSections.ts`), and
 each original game's printed manual (`gameManual.ts`). Manuals and Starter lessons share
 the retry dialog in `loadManual.ts` when their pages cannot load. `fonts/` holds the handwriting font
 (Caveat, with its OFL). `printTitle.ts` sets the page's title while the print dialog is open, so "Save as PDF" names the file and its Title after the publication, not the site. `readView.ts` is how every document is read, Pages (a page at a time)

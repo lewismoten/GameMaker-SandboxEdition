@@ -92,8 +92,8 @@ doesn't have is never touched.
 
 _Look inside_ opens a game exactly as it was released, read-only, so you can see how it was put
 together without changing it. _Edit a copy_ makes your own copy under My games, which every
-editor can then change. The file list on the left is grouped the way Game-Maker's menus were:
-palettes, block sets, monsters, characters, maps, sound sets, pictures and so on.
+editor can then change. The file list on the left follows the Overview's order: levels,
+heroes, monsters, pictures and movies, sounds and music, words and screens, then colors and other files.
 
 ## Overview and file galleries
 

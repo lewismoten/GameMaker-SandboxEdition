@@ -109,6 +109,8 @@ From the repository root, run `npm run verify:consumer` to test the three SDKs i
 
 Both modes install `typescript@5`, `vite@6`, and `@types/node@22` in the scratch project. npm needs registry access for packages missing from its cache. The check imports each export in Node and typechecks it with both `bundler` and `node16` resolution. A third TypeScript pass omits the DOM library and reports known engine declaration dependencies. Vite builds one browser-safe import per package and checks that a browser build rejects the tools package’s Node-only `drawing` entry. Pass `--all-browser` to check the browser condition of each distinct export, or `--keep` to keep the scratch project. Pass script options after npm’s `--` separator.
 
+`consumer-checks.mjs` holds the installed-package, export and command checks shared by `verify-consumer.mjs` and its regression tests.
+
 `build-games.mjs` rebuilds the ignored game outputs (root `npm run build:games`), caching a key and an
 output hash per game, written as each game lands so a build stopped partway keeps what it finished (CI
 caches these outputs between runs; `prune-render-cache.mjs` keeps only the current Depth frames there). `--timing` (or `GM_BUILD_TIMING=1`) prints each game's seconds, `--game <id>` builds

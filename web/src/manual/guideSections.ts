@@ -70,8 +70,9 @@ export const GUIDE_SECTIONS: [id: string, title: string, html: string][] = [
     does), and, where the game has them, <b>Manual</b> or <b>Maps</b>, <b>Walkthrough</b>,
     <b>Notice</b>, <b>Saves &amp; scores</b>, <b>Download</b> and <b>Demo video</b>. <b>Copy link</b>
     copies a link that opens the page on that game, and <b>Another</b> shows another.</p>
-    <p>Below it are the collections, in tabs: <b>My games</b>, <b>Imported</b>, <b>Sandbox</b>,
-    <b>Bizarre</b>, <b>Gameware</b> and <b>Shareware</b>. <b>Find a game…</b> searches them, and
+    <p>Below it are the collections, in tabs: <b>My games</b>, <b>Imported</b>, <b>Starters</b>,
+    <b>Sandbox</b>, <b>Bizarre</b>, <b>Special</b>, <b>Community</b> and <b>CD</b> (Gameware and
+    Shareware together). <b>Find a game…</b> searches them, and
     <b>How it works</b> sums it all up.</p>
     <h3>Making a new game</h3>
     <p><b>+ New game</b> asks for a title and how to start: <b>Ready to play</b> gives you a
@@ -407,9 +408,10 @@ export const GUIDE_SECTIONS: [id: string, title: string, html: string][] = [
     'Offline, installing and backups',
     `<p>Each part of Game-Maker: Sandbox Edition works without a connection once you have
     opened it: a game you played, the desk, an editor. To take all of it with you, choose
-    <b>⤓ Play offline</b> in the <b>⚙ Settings</b> menu at the top of the page (the <b>⋯</b> menu on a phone or tablet) and download everything at
-    once: it says how big it is first, and can remove the copy again. On the 1994 desk, type
-    <code>OFFLINE</code> at the DOS prompt. To install it as an app, use your browser’s
+    <b>⤓ Play offline</b> in the <b>⚙ Settings</b> menu at the top of the page (the <b>⋯</b> menu on a phone or tablet).
+    Pick the parts to keep, check the size, then choose <b>Download</b>. You can remove the copy
+    there too. On the 1994 desk, type <code>OFFLINE</code> at the DOS prompt: number keys choose
+    the parts and <kbd>Y</kbd> starts the download. To install it as an app, use your browser’s
     <b>Install</b> or <b>Add to Home Screen</b> command.</p>
     <p>Your games stay in the browser you made them in. To move them to another browser or
     computer, or to keep them safe, choose <b>💾 Back up / restore…</b> in the same menu: it saves

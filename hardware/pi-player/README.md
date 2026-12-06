@@ -96,7 +96,7 @@ python3 tools/check.py library/pocket/SANDCAST.GMP sandcast
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/pi-player --smoke /tmp/pi-shots library/pocket
 ```
 
-`make check` verifies effect extraction and lookup for two directory games with the
+`make check` runs `tools/testSidecars.py` to verify effect extraction and lookup for two directory games with the
 same effect slot and a GMP bundle. It also tests a real SDL virtual controller (arrows, Cross, Options, Circle,
 keyboard coexistence, disconnect and focus loss), VOC PCM8/16 and malformed files, and
 the dummy audio callback. `--smoke` uses SDL's dummy backends to render the list, launch

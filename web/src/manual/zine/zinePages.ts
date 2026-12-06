@@ -151,7 +151,7 @@ export const ZINE: ZinePage[] = [
     title: 'BADGES & TAKE-OUT',
     lines: [
       'ACHIEVE (C:\\DOS) is your merit badge log: tabs for Making, Playing, Watching, Desk, Site and Found it. Hidden ones show as ??? with a hint. Running it is worth a badge.',
-      'OFFLINE (C:\\DOS) copies the whole thing so it works with no connection: games, the desk, Game-Maker, the manuals. It shows how big it is and asks first. Esc stops (what came in stays). R removes it again.',
+      'OFFLINE (C:\\DOS) copies the parts you pick for use with no connection. Number keys choose, Y starts. It shows the size first. Esc stops (what came in stays). R removes the copy.',
       'The room has secrets too. The waste basket, the door, the moon, the curtains, the speaker, the DEGAUSS button, the black light... click EVERYTHING.',
     ],
     scrawl: ['some only happen at night ->'],
