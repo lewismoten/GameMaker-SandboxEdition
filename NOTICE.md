@@ -67,19 +67,19 @@ game folder opens in the browser unchanged.
 
 - OpenAI Codex (gpt-6.1-sol) fixed legacy stream scheduling slots retained by stalled loose requests after a pack supplies their files and wrote the slot-accounting regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed OFFLINE.EXE's waiting-worker Retry loop with an explicit activation/reload key and wrote the real-worker and ordinary Retry regression tests.
-- OpenAI Codex (gpt-6.1-terra) fixed stale waiting-worker Reload actions in the offline dialog and OFFLINE.EXE and wrote the browser regression test.
-- OpenAI Codex (gpt-6.1-sol) fixed Escape during offline checks, lean legacy previews, empty-pack cache eviction, and policy-blocked worker messages, and wrote the regression tests.
-- OpenAI Codex (gpt-6.1-sol) fixed the offline Retry loop for an installed replacement worker, added an explicit activation/reload action, and wrote the browser regression tests.
-- OpenAI Codex (gpt-6.1-sol) bounded legacy file demands behind pending game packs while preserving shared archive readers and wrote the fallback and build-progress regression tests.
-- OpenAI Codex (gpt-6.1-sol) preserved stored legacy game packs for delayed offline preview requests and wrote the budget regression tests.
-- OpenAI Codex (gpt-6.1-sol) fixed offline reopening of ZIP games already decoded in memory and wrote regression tests for cached and missing ZIPs.
-- OpenAI Codex (gpt-6.1-sol) fixed update timers and duplicate resource caching after failed offline worker installations and wrote the retry regression tests.
-- OpenAI Codex (gpt-6.1-sol) fixed offline readiness after another tab removes or replaces the saved copy during worker activation and wrote the cross-tab browser regression tests.
-- OpenAI Codex (GPT-6) kept keyboard focus inside the Play offline dialog while tier selection and worker retry refresh its controls, added regression checks, and enlarged the map generator’s block-editor link and Level Maps checkbox label targets.
+- OpenAI Codex (GPT-6.1 Sol) found stale waiting-worker Reload actions in the offline dialog. OpenAI Codex (GPT-6.1 Terra) fixed the stale binding in the dialog and OFFLINE.EXE and wrote the browser regression test.
+- OpenAI Codex (GPT-6.2 Astra) found the issues with Escape during offline checks, lean legacy previews, empty-pack cache eviction, and policy-blocked worker messages. OpenAI Codex (GPT-6.1 Sol) fixed them and wrote the regression tests.
+- OpenAI Codex (GPT-6.2 Astra) found the offline Retry loop for an installed replacement worker. OpenAI Codex (GPT-6.1 Sol) fixed it, added an explicit activation/reload action, and wrote the browser regression tests.
+- OpenAI Codex (GPT-6.2 Astra) found legacy file demands waiting indefinitely behind pending game packs. OpenAI Codex (GPT-6.1 Sol) bounded the wait while preserving shared archive readers and wrote the fallback and build-progress regression tests.
+- OpenAI Codex (GPT-6.2 Astra) found stored legacy game packs discarded before delayed offline preview requests. OpenAI Codex (GPT-6.1 Sol) preserved the packs and wrote the budget regression tests.
+- OpenAI Codex (GPT-6.2 Astra) found failures when reopening ZIP games already decoded in memory while offline. OpenAI Codex (GPT-6.1 Sol) fixed them and wrote regression tests for cached and missing ZIPs.
+- OpenAI Codex (GPT-6.2 Astra) found accumulated update timers and duplicate resource caching after failed offline worker installations. OpenAI Codex (GPT-6.1 Sol) fixed them and wrote the retry regression tests.
+- OpenAI Codex (GPT-6.2 Astra) found stale offline readiness after another tab removes or replaces the saved copy during worker activation. OpenAI Codex (GPT-6.1 Sol) fixed it and wrote the cross-tab browser regression tests.
+- OpenAI Codex (GPT-6.1 Sol) kept keyboard focus inside the Play offline dialog while tier selection and worker retry refresh its controls, added regression checks, and enlarged the map generator’s block-editor link and Level Maps checkbox label targets.
 - OpenAI Codex (GPT-6.2 Astra) found and fixed missing files when reopening cached game packs and wrote the GMPK and ZIP regression tests.
 - OpenAI Codex (GPT-6.1 Terra) wrote the recorded-playback achievement regression test confirming the engine awards play-first during live play but not while replaying a recorded level.
 - OpenAI Codex (GPT-6.2 Astra) updated that test to report replay errors after teardown and to stub the achievement store’s broadcast channel.
-- OpenAI Codex (GPT-6.2 Astra) found the offline readiness error. OpenAI Codex (GPT-6) fixed the worker check and added the browser regression test.
+- OpenAI Codex (GPT-6.2 Astra) found the offline readiness error, fixed the worker check and added the browser regression test.
 - OpenAI Codex (GPT-6) sped up the dungeon reachability and partial walkthrough regression tests.
 - OpenAI Codex (GPT-6.1 Terra) corrected singular minute wording in FLAGS and wrote its regression test.
 - OpenAI Codex (GPT-6) investigated replay audit mismatches, corrected five native demo scene expectations, and wrote the regression test using the unchanged recordings.
@@ -445,7 +445,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex corrected and tested the Programmer’s Guide explanation of one-block plank landings.
 - OpenAI Codex fixed and tested validation before writing Level Maps metadata.
 - OpenAI Codex (GPT-6) added the filename length check and boundary tests for Level Maps metadata.
-- OpenAI Codex (gpt-6.2-astra) fixed the game sync check's advice for missing disks and wrote its regression tests.
+- Claude Opus 5.5 independently found the game sync check's unsafe regeneration advice for partial builds and reproduced the loss of saved metadata files. OpenAI Codex (GPT-6.2 Astra) fixed the advice for missing disks and wrote its regression tests.
 - OpenAI Codex fixed and tested the Sound Board walkthrough’s sound-cutoff check.
 - OpenAI Codex corrected and tested the game version and Frost Lot crossing deadline for the fifteen-level edition of The Thank-You Parade.
 - OpenAI Codex corrected and tested the Science Fair recovery check’s description.
@@ -645,7 +645,7 @@ game folder opens in the browser unchanged.
 - **Starter screen backgrounds and sharing (November 15–16, 2026)**: OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, redrew common screen ground as horizontal grass and dirt bands and adapted ordinary Starter menus, level and ending cards, text-page palettes, and Kit’s intro for byte-identical sharing. Existing title, lesson, hero, music and engine credits remain; no third-party material was added.
 - **Starter held-rise jumps (November 24, 2026)**: OpenAI Codex adapted the default jump and bot timing for Near and Far, Walking Very Far, Ride Along, and Take the Wheel, and refreshed the Take the Wheel walkthrough.
 
-- **Starter held-rise jumps, throwing heroes (November 29, 2026)**: Claude Opus 5.5 (Anthropic), directed by Lewis Moten, adapted the approved First Steps jump and bot timing for Drop Down, Fireworks Night, The Giant, Throw It, and Who Wins?, and refreshed The Giant's walkthrough and the five games' level metadata. No new third-party material was added.
+- **Starter held-rise jumps, throwing heroes (November 29, 2026)**: Claude Opus 5.5 (Anthropic), directed by Lewis Moten, adapted the approved First Steps jump and bot timing for Drop Down, Fireworks Night, The Giant, Throw It, and Who Wins?, and refreshed four games' walkthroughs and the five games' level metadata. No new third-party material was added.
 - **Starter held-rise jumps, batch H (November 15, 2026)**: OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, adapted the approved First Steps jump and bot timing for Slow Computers, Sound Board, Sounds and Music, Not That Key, Spend It, Switches, Seeds and Nests, and Three Tokens, and refreshed their walkthroughs and level metadata. No new third-party material was added.
 - **Starter held-rise jumps, batch F (November 15, 2026)**: OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, adapted the approved First Steps jump and bot timing for Score Popups, Stronger Keys, Wired Room, Quicksand, Rain on the Path, Room to Room, The Same House, Say Something, and refreshed their walkthroughs and level metadata. No new third-party material was added.
 - **Starter scroll framing, batch A (November 15, 2026)**: OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten, added raised entrances and fixed vertical views to Beams and Fog, Beat the Clock, Block Brains, 150 Blocks, and Big Bug, and reviewed the camera constraints in First Steps, Both Together, and Round and Round. No new third-party material was added.
@@ -1665,6 +1665,8 @@ The converter, source-format migration and verification were implemented with Op
 Codex under Lewis Moten's direction. Existing audio, voices, source recordings and their
 credits are unchanged; the native DOS audio bytes are preserved.
 
+Claude Opus 5.5 independently found the WAV format tag and chunk order defects and the missing
+TypeScript coverage of the tools package's tests.
 OpenAI Codex (GPT-6.2 Astra) fixed WAV format tag and chunk order handling in the tools package,
 added its regression tests and wired the package's tests into TypeScript verification.
 
