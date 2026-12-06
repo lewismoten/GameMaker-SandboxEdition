@@ -91,6 +91,25 @@ it('disables Back at the first playable busy warning and ignores Left Arrow', as
   }
 });
 
+it('moves focus to Next when Back returns to the first step so Right Arrow can advance', async () => {
+  const page = await browser.newPage();
+  try {
+    await start(page, true);
+    await bbs(page, 'bbs-hello');
+    await page.keyboard.press('ArrowRight');
+    await bbs(page, 'bbs-sysop');
+    const back = page.locator('.tour-back');
+    await back.press('Enter');
+    await bbs(page, 'bbs-hello');
+    expect(await back.isDisabled()).toBe(true);
+    expect(await page.locator('.tour-next:focus').count()).toBe(1);
+    await page.keyboard.press('ArrowRight');
+    await bbs(page, 'bbs-sysop');
+  } finally {
+    await page.close();
+  }
+});
+
 it('returns from the busy warning to the preceding chapter’s last playable step', async () => {
   const page = await browser.newPage();
   // Two chapters show a 2.6 s title card at each crossing: a fake page clock runs them on demand.

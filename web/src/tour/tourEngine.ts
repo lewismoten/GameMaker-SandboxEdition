@@ -316,7 +316,9 @@ export class Tour {
       if (step.optional) return skip();
     }
     this.skipped.delete(this.i);
-    this.backBtn.disabled = this.previousIndex() < 0;
+    const atFirstStep = this.previousIndex() < 0;
+    if (atFirstStep && document.activeElement === this.backBtn) this.nextBtn.focus({ preventScroll: true });
+    this.backBtn.disabled = atFirstStep;
     if (target) await this.stage.bringIntoView(target);
     if (!this.live(token)) return;
     this.stage.clearBar(target);
