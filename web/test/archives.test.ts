@@ -1,6 +1,7 @@
 // Portable game import across folders, nested archives, and both SFX offset conventions.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { applyPlayerPatches } from '@lewismoten/gamemaker-sandbox-archives/player/applyPatches';
 import { unpackGame, unpackGames, createZip, type ScanFile } from '@lewismoten/gamemaker-sandbox-archives';
 import { encodePack } from '@lewismoten/gamemaker-sandbox-archives/pack';
@@ -63,6 +64,12 @@ describe('portable game archives', () => {
     exe.set(outer, stub.length);
     expect((await unpackGame(exe)).gam).toBe('stripe.gam');
   });
+  it('finds a game three ZIPs deep and stops before opening a fourth', async () => {
+    const wrap = (inner: Uint8Array) => zip([['inner.zip', inner]]);
+    const third = await wrap(await wrap(await zip()));
+    expect((await unpackGame(third)).gam).toBe('stripe.gam');
+    await expect(unpackGame(await wrap(third))).rejects.toThrow('No Game-Maker .GAM file was found');
+  });
   it('makes multiple games an explicit choice', async () => {
     const bytes = await zip([
       ['a/alpha.gam', gam('Alpha')],
@@ -76,6 +83,18 @@ describe('portable game archives', () => {
     expect((await unpackGame(pack)).gam).toBe('stripe.gam');
     const gzip = new Uint8Array(await new Response(new Blob([pack as BlobPart]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
     expect((await unpackGame(gzip)).gam).toBe('stripe.gam');
+  });
+  it('reports damaged gzip data even when only the last trailer byte is missing', async () => {
+    // gzipSync(encodePack([])), with the final byte removed.
+    const bytes = readFileSync(new URL('./fixtures/malformed/truncated.gmpak.gz', import.meta.url));
+    await expect(unpackGames(bytes)).rejects.toThrow('The gzip archive is damaged or cut short');
+  });
+  it('applies the byte limit to the inflated pack as well as the input', async () => {
+    const pack = encodePack([['a.txt', new Uint8Array(256)]]);
+    const compressed = gzipSync(pack);
+    expect(compressed.length).toBeLessThan(pack.length - 1);
+    await expect(unpackGames(compressed, { maxBytes: pack.length - 1 })).rejects.toThrow('Game archive exceeds the byte limit');
+    await expect(unpackGames(compressed, { maxBytes: pack.length })).resolves.toEqual([]);
   });
   it('recovers game filenames from a customized DOS player inside a ZIP', async () => {
     const stock = new Uint8Array(readFileSync(new URL('../../cd/gm/xferplay.exe', import.meta.url)));

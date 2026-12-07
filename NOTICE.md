@@ -2078,3 +2078,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) fixed keyboard dismissal of the More pages and settings menu and wrote its Chromium regression test.
 - OpenAI Codex (GPT-6) shortened waits in the diploma refresh, offline EXE cancellation, and tour recording regression tests.
 - OpenAI Codex (GPT-6) reviewed technical writing and clarified offline play messages, the replay API guide, editor controls and backups, game checks, and native download instructions.
+- OpenAI Codex (GPT-6) clarified the damaged gzip import error and tested malformed archives, legacy game packs, and saves.

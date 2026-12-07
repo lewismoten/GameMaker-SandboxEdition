@@ -42,7 +42,9 @@ async function gunzip(bytes: Uint8Array, maxBytes: number): Promise<Uint8Array> 
   const parts: Uint8Array[] = [];
   let size = 0;
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await reader.read().catch((cause: unknown) => {
+      throw new Error('The gzip archive is damaged or cut short', { cause });
+    });
     if (done) break;
     size += value.length;
     if (size > maxBytes) {
