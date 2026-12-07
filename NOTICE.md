@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) updated the contributor guide’s worktree, verification, release note, and credit instructions.
 - OpenAI Codex (GPT-6) fixed the Playing Guide dev route and added regression tests.
 - OpenAI Codex (GPT-6) fixed magazine issue links and Guide topic links and added regression tests.
 - OpenAI Codex (GPT-6) corrected the editor tour’s backup instructions, the TURBO BUTTON Games shelf caption and the disk box divider documentation, documented the speaker waves and graduation plaques, and added source and test headers.
