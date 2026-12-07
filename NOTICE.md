@@ -2081,3 +2081,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) clarified the damaged gzip import error and tested malformed archives, legacy game packs, and saves.
 - OpenAI Codex (GPT-6) reviewed browser storage and outgoing requests, revised the Privacy page and updated the storage inventory check.
 - OpenAI Codex (GPT-6) traced and removed unused exports in the game kit and save editor data modules.
+- OpenAI Codex (GPT-6) found and fixed DOS player color patches accepting inherited selector names and sparse RGB arrays, and wrote the regression tests.

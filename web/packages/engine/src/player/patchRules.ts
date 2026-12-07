@@ -42,9 +42,11 @@ export function patchProblem(entry: PatchEntry, value: unknown): string | undefi
     case 'number':
       return isInt(value, entry.min, entry.max) ? undefined : `a whole number from ${entry.min} to ${entry.max}`;
     case 'rgb':
-      return Array.isArray(value) && value.length === 3 && value.every((c) => isInt(c, 0, 63)) ? undefined : 'three levels from 0 to 63';
+      return Array.isArray(value) && value.length === 3 && [0, 1, 2].every((i) => Object.hasOwn(value, i) && isInt(value[i], 0, 63))
+        ? undefined
+        : 'three levels from 0 to 63';
     case 'select':
-      return typeof value === 'string' && value in COLOR_TARGETS ? undefined : 'one of the player’s colors';
+      return typeof value === 'string' && Object.hasOwn(COLOR_TARGETS, value) ? undefined : 'one of the player’s colors';
     case 'frame': {
       if (!Array.isArray(value) || value.length !== 4) return 'four numbers';
       const bad = value.findIndex((v, i) => !isInt(v, 0, frameLimit(entry, i)));

@@ -27,6 +27,7 @@ site editor, DOS executables, or native player shells.
   OpenAI Codex (GPT-6) added the character position observer used by the native replay audit and documented the key values it reports.
   OpenAI Codex (gpt-6.1-sol) capped scene disk charges at the DOS read sizes and tested padded files on scene entry and restore.
   OpenAI Codex (gpt-6.1-sol) fixed exit-tick voice reads and wrote the fake-clock regression tests.
+  OpenAI Codex (GPT-6) found and fixed DOS player color patches accepting inherited selector names and sparse RGB arrays, and wrote the regression tests.
   Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten, wrote the "Run like a" slow-PC
   speed presets and their timing tests, and the size checks that stop GIF, VOC and game
   files from asking for more memory than they could hold.

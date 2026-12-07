@@ -70,6 +70,14 @@ describe('applyPlayerPatches', () => {
     });
   });
 
+  it('rejects a color selector inherited from Object.prototype', () => {
+    expect(() => applyPlayerPatches(exe, { 'color.select.menu': 'toString' })).toThrow(/one of the player’s colors/);
+  });
+
+  it('rejects a three-slot RGB array with missing components', () => {
+    expect(() => applyPlayerPatches(exe, { 'color.rgb.red': new Array<number>(3) })).toThrow(/three levels from 0 to 63/);
+  });
+
   it('refuses any other file, and every patch that breaks the rules', () => {
     const other = exe.slice();
     other[100] ^= 1;
