@@ -1,5 +1,5 @@
 // Runs one advisory audit per game and keeps the games it could not inspect apart from the games with nothing to report.
-export interface AdvisoryScan {
+interface AdvisoryScan {
   flagged: string[];
   uninspected: string[];
 }

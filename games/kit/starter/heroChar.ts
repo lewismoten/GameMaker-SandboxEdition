@@ -16,7 +16,7 @@ import { KEY, SEQ, SND } from './ids';
 /** Pixels a frame while walking. */
 export const WALK_STEP = 4;
 /** The upward push of a jump (it rises about N*(N-1)/2 pixels: 12 is a little over three blocks). */
-export const JUMP_PUSH = 12;
+const JUMP_PUSH = 12;
 /** Pixels a frame while climbing. */
 export const CLIMB_STEP = 4;
 

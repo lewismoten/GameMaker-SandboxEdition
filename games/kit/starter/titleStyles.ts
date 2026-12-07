@@ -15,7 +15,7 @@ const W = 320;
 const H = 200;
 
 /** What a look changes besides the picture behind: the lettering, the tagline ribbon and the hero's shadow. */
-export interface Look {
+interface Look {
   fill: number;
   outline: number;
   shadow: number;

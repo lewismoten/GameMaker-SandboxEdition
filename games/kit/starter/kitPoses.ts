@@ -11,7 +11,7 @@ import { scaleDown } from './kitSizes';
 import type { Pal } from './palette';
 
 const T = 255;
-export interface Pose {
+interface Pose {
   name: string;
   /** What the pose is for, so a sheet can group them. */
   use: string;

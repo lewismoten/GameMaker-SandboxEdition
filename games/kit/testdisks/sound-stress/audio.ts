@@ -4,7 +4,7 @@ import { encodeCmf, type CmfEvent } from '@lewismoten/gamemaker-sandbox-engine/f
 import { INSTRUMENTS } from '@lewismoten/gamemaker-sandbox-tools/music/compose';
 
 export const LOOP_TICKS = 32 * 4 * 48; // 182.5 BPM at the required 146 Hz clock
-export const PARTS = ['piano', 'bass', 'strings', 'brass', 'lead', 'bell', 'organ', 'pad', 'pluck'] as const;
+const PARTS = ['piano', 'bass', 'strings', 'brass', 'lead', 'bell', 'organ', 'pad', 'pluck'] as const;
 
 export function bandEvents(): CmfEvent[] {
   const events: CmfEvent[] = [];

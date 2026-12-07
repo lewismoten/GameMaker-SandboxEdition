@@ -10,7 +10,7 @@ import { picture } from './pixelPicture';
 /** Half the coin: 1.5 inch / 2. */
 export const R = 19.05;
 
-export interface Fig {
+interface Fig {
   bm: Bitmap;
   box: [number, number, number, number];
 }
@@ -25,7 +25,7 @@ export function figureOf(game: string, d: Def): Fig {
   return { bm, box: inkBox(bm) ?? [0, 0, pic.w, pic.h] };
 }
 
-export interface Hole {
+interface Hole {
   x: number;
   y: number;
   /** The distance from (x, y) to the hole's farthest point. */

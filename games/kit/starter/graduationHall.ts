@@ -17,7 +17,7 @@ const air = { grav: PULL.down };
 
 const wallBlock = (pal: Pal): Pixels => new Pixels(20, 20, skyOf(pal));
 
-export function carpet(pal: Pal): Pixels {
+function carpet(pal: Pal): Pixels {
   const { c } = pal;
   const p = new Pixels(20, 20, c('wood', 1));
   p.rect(0, 15, 20, 1, c('wood', 0)).rect(9, 11, 1, 4, c('wood', 0));
@@ -27,7 +27,7 @@ export function carpet(pal: Pal): Pixels {
   return p;
 }
 
-export function stageFloor(pal: Pal): Pixels {
+function stageFloor(pal: Pal): Pixels {
   const { c } = pal;
   const p = new Pixels(20, 20, c('wood', 2));
   p.rect(0, 0, 20, 4, c('wood', 4)).rect(0, 3, 20, 1, c('wood', 3));
@@ -37,7 +37,7 @@ export function stageFloor(pal: Pal): Pixels {
   return p;
 }
 
-export const subfloor = (pal: Pal): Pixels => {
+const subfloor = (pal: Pal): Pixels => {
   const { c } = pal;
   const p = new Pixels(20, 20, c('wood', 1));
   p.rect(0, 6, 20, 1, c('wood', 0))
@@ -58,7 +58,7 @@ function drape(pal: Pal, dark = false, ramp = 'purple'): Pixels {
   return p;
 }
 
-export function valance(pal: Pal, ramp = 'purple'): Pixels {
+function valance(pal: Pal, ramp = 'purple'): Pixels {
   const { c } = pal;
   const p = wallBlock(pal);
   p.rect(0, 0, 20, 13, c(ramp, 2)).rect(0, 0, 20, 2, c(ramp, 3));
@@ -69,7 +69,7 @@ export function valance(pal: Pal, ramp = 'purple'): Pixels {
 }
 
 /** Two pennants and a sagging string, in the colors listed. */
-export function bunting(pal: Pal, cols: number[]): Pixels {
+function bunting(pal: Pal, cols: number[]): Pixels {
   const { c } = pal;
   const p = wallBlock(pal);
   p.line(0, 2, 10, 6, c('ink', 1)).line(10, 6, 19, 2, c('ink', 1));
@@ -126,7 +126,7 @@ function lecternBase(pal: Pal): Pixels {
 }
 
 /** The balcony's people: where each stands, by the name. */
-export interface Hall {
+interface Hall {
   /** Block names for the helpers' head ring `hall.<name>.0` ... */
   helpers: string[];
   leoTop: string;

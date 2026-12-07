@@ -21,7 +21,7 @@ const VISIBLE = 0.5;
 /** A hidden stretch shorter than this many frames (half a second) is a monster passing the edge, not one that went missing. */
 const MIN_RUN = WALKTHROUGH_FPS / 2;
 
-export interface HiddenMonster {
+interface HiddenMonster {
   scene: number;
   /** Monster type number in the game. */
   monster: number;

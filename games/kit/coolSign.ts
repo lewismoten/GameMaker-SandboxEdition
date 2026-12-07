@@ -11,7 +11,7 @@ import { text } from '@lewismoten/gamemaker-sandbox-tools/kit/pcText';
 import { emptyBlock, type Block } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { MLEN, MWID, type GameMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 
-export const COOL_WORD = 'cOoL';
+const COOL_WORD = 'cOoL';
 
 const RGB = { slate: [38, 66, 78], edge: [154, 106, 58], edgeDark: [106, 68, 34], chalk: [240, 236, 218], nail: [200, 204, 212] } as const;
 type Ink = keyof typeof RGB;
@@ -27,7 +27,7 @@ function nearest(pal: Uint8Array, rgb: readonly number[], use: number[]): number
 }
 
 /** The plaque's two blocks over `under` (what lies behind each), in `pal` (768 bytes, 6-bit). */
-export function coolSignBlocks(pal: Uint8Array, under: [Pixels, Pixels], use: number[] = Array.from({ length: 255 }, (_, i) => i)): [Pixels, Pixels] {
+function coolSignBlocks(pal: Uint8Array, under: [Pixels, Pixels], use: number[] = Array.from({ length: 255 }, (_, i) => i)): [Pixels, Pixels] {
   const ink = (k: Ink) => nearest(pal, RGB[k], use);
   const sign = new Pixels(40, 20, 255);
   sign.rect(2, 4, 36, 12, ink('edgeDark'));

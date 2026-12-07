@@ -12,7 +12,7 @@ type RGB = [number, number, number];
 /** [shades, darkest, lightest, middle?] */
 type RampDef = [number, RGB, RGB, RGB?];
 export type Role = 'skin' | 'hair' | 'hat' | 'hood' | 'pants';
-export const ROLES: Role[] = ['skin', 'hair', 'hat', 'hood', 'pants'];
+const ROLES: Role[] = ['skin', 'hair', 'hat', 'hood', 'pants'];
 export type Look = Record<Role, RampDef>;
 
 /** Kit himself: the teal knit beanie, the orange hoodie, gray-blue pants. */
@@ -56,7 +56,7 @@ export function recolor(pal: Pal, look: Look): Uint8Array {
   return out;
 }
 
-export interface Helper {
+interface Helper {
   /** 2 to 4 uppercase letters, spelled by nameBlocks (an odd count ends in a blank half). */
   name: string;
   /** What the look is, for the sheet and the manual. */

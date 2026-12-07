@@ -5,9 +5,43 @@ import { loadSaveData, replaceSaveData, writeSaveFile } from '../storage';
 import { parseSave, parseSlotNames, saveFileName, serializeSave, serializeSlotNames, SAVE_SLOTS, SLOT_NAMES_FILE, type SavedGame } from './saveGame';
 import { emptyHighScores, findHighScoreFile, highScoreFileName, parseHighScoreTable, serializeHighScoreTable, type HighScoreTable } from './highScores';
 
-export * from './saveGame';
-export * from './highScores';
-export * from './gameLabels';
+export {
+  SAVE_SLOTS,
+  SLOT_NAME_LENGTH,
+  saveFileName,
+  slotOfFile,
+  type SavedGame,
+  SaveFormatError,
+  parseSave,
+  serializeSave,
+  cloneSave,
+  parseSlotNames,
+  serializeSlotNames,
+  type FieldGroup,
+  GROUP_LABELS,
+  type SaveField,
+  UNLIMITED,
+  sequenceLabel,
+  saveFields,
+  getField,
+  setField,
+  fieldWarnings,
+  maxAll,
+  changedFields,
+} from './saveGame';
+export {
+  HIGH_SCORES,
+  type HighScore,
+  HIGH_SCORE_NAME_MAX,
+  SCORE_MIN,
+  SCORE_MAX,
+  highScoreFileName,
+  parseHighScoreTable,
+  serializeHighScoreTable,
+  sortHighScores,
+  highScoreWarnings,
+} from './highScores';
+export { gameLabels, type GameLabels } from './gameLabels';
 export * from './backups';
 export * from './newGame';
 export * from './saveLevel';

@@ -113,7 +113,7 @@ function step(x: number): [number, number] {
 }
 
 /** Whether (x, y) is on the body (in units). */
-export function onChez(x: number, y: number): boolean {
+function onChez(x: number, y: number): boolean {
   return inPoly(CHEZ_BODY, x, y) || inPoly(CHEZ_POD, x, y);
 }
 

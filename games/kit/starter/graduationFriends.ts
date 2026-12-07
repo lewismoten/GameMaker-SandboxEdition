@@ -20,7 +20,7 @@ export const FRIENDS = ['KIT', 'MIA', 'LENA', 'MARA', 'LIAN', 'YANA', 'NOVA', 'R
 type Hands = 'apart' | 'together' | 'wide';
 
 /** A friend's head, front on, smiling, with a mortarboard in place of the beanie (Kit's ramps). */
-export function gradHead(pal: Pal): Pixels {
+function gradHead(pal: Pal): Pixels {
   const { c } = pal;
   const hat = kitRamp(pal, 'hat');
   const hair = kitRamp(pal, 'hair');
@@ -60,7 +60,7 @@ function arm(p: Pixels, x0: number, y0: number, x1: number, y1: number, sleeve: 
 }
 
 /** A friend's body in a gown, 20x20, hands as given (Kit's ramps). */
-export function gownBody(pal: Pal, hands: Hands): Pixels {
+function gownBody(pal: Pal, hands: Hands): Pixels {
   const { c } = pal;
   const robe = kitRamp(pal, 'hood');
   const stole = kitRamp(pal, 'hat');

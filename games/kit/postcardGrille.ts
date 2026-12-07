@@ -9,7 +9,7 @@
 // a seed, the first that fits, so the result is deterministic.
 import { bare, places, reading, slots, valid, type Border, type Grille, type Place } from '../../web/src/manual/printables/postcardMath';
 
-export interface PostcardSpec {
+interface PostcardSpec {
   rows: number;
   cols: number; // a multiple of 3
   grille: Grille;
@@ -29,7 +29,7 @@ export interface PostcardSpec {
   matches: [number, number];
 }
 
-export interface PostcardBuilt {
+interface PostcardBuilt {
   seed: number;
   border: Border;
   words: string[][];
@@ -39,7 +39,7 @@ export interface PostcardBuilt {
 }
 
 /** Lays the text on the grid: a word in its first cell, the cells it spills over left empty. */
-export function layout(text: string, rows: number, cols: number): string[][] {
+function layout(text: string, rows: number, cols: number): string[][] {
   const out: string[][] = [];
   let line: string[] = [];
   const end = () => {

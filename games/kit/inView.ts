@@ -22,7 +22,7 @@ export interface InViewRule {
   /** Only the frames the hero stands with his feet in this map row (chr.y, no pixel offset): leaves out jumps and falls. */
   standing?: number;
 }
-export interface InViewResult {
+interface InViewResult {
   scene: number;
   /** Frames of the scene played, and the frames none of the rule's rectangles was wholly in view. */
   frames: number;

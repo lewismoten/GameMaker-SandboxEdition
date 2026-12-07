@@ -10,7 +10,7 @@ import { KEY, SEQ } from './ids';
 import { buildHero } from './heroChar';
 
 /** What the throw births and plays. */
-export interface ThrowOptions {
+interface ThrowOptions {
   /** Monster number born mid-throw. */
   monster: number;
   /** Sound effect played with the throw. */

@@ -7,7 +7,7 @@ import { planPack } from '../../web/src/editor/disk/packAll';
 import { backgroundsKept } from '../../web/src/editor/disk/backgroundsKept';
 import { sceneDelta } from '../../web/src/editor/disk/sceneDelta';
 
-export interface ReserveProof {
+interface ReserveProof {
   line: string;
   ok: boolean;
 }

@@ -6,7 +6,7 @@
 import { kindOf, type Finding } from '../../web/src/editor/check/findings';
 
 /** A finding as one baseline line: severity, check, scene and title. */
-export const lineOf = (f: Finding): string => `${f.severity} ${f.check} s${f.where.scene ?? '-'} ${f.title}`;
+const lineOf = (f: Finding): string => `${f.severity} ${f.check} s${f.where.scene ?? '-'} ${f.title}`;
 
 /** The open findings as sorted lines: `hard` fail a check that is new, `advice` (suggestions) never do. */
 export function splitLines(open: Finding[]): { hard: string[]; advice: string[] } {

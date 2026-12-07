@@ -20,7 +20,7 @@ import { skyOf, type Pal } from './palette';
 /** The counter a silver key adds to. */
 export const SILVER_KEYS = KEYS + 1;
 
-export type Ramp = 'gold' | 'white' | 'green';
+type Ramp = 'gold' | 'white' | 'green';
 
 /**
  * The key's shape in a ramp, with a dark outline so a silver key shows on the sky. `square` gives it a
