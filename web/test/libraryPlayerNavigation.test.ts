@@ -1,9 +1,15 @@
 // Follow the Library and standalone player routes from the keyboard and pointer accessibility sweep.
-import { chromium } from 'playwright-core';
+import { chromium, type Locator, type Page } from 'playwright-core';
 import { expect, inject, it } from 'vitest';
 import { assertTheme, forceTheme } from '../scripts/forceTheme';
 
 declare const axe: typeof import('axe-core');
+
+async function tabTo(page: Page, target: Locator, key: 'Tab' | 'Shift+Tab') {
+  const focused = () => target.evaluate((el) => el === document.activeElement);
+  for (let n = 0; n < 20 && !(await focused()); n++) await page.keyboard.press(key);
+  return focused();
+}
 
 it.each([
   [1440, 900, 'light'],
@@ -64,28 +70,45 @@ it.each([
   60_000,
 );
 
-it('keeps arrow navigation in the First Steps speed picker until the player activates Play', async () => {
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage();
-    await page.goto(`${inject('appBase')}/play.html?game=first-steps`);
-    const picker = page.getByRole('combobox', { name: 'Run like a' });
-    const play = page.getByRole('button', { name: /Play First Steps/ });
-    await picker.waitFor();
-    const focused = () => picker.evaluate((el) => el === document.activeElement);
-    for (let n = 0; n < 20 && !(await focused()); n++) await page.keyboard.press('Tab');
-    expect(await focused()).toBe(true);
-    expect(await picker.inputValue()).toBe('today');
-    for (const preset of ['486', '386', '286']) {
-      await page.keyboard.press('ArrowDown');
-      expect(await picker.inputValue()).toBe(preset);
+it.each(['normal', 'skip Play', 'skip Bypass setup'] as const)(
+  'keeps arrow navigation in the First Steps speed picker until the player activates Play (%s)',
+  async (tabOrder) => {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.goto(`${inject('appBase')}/play.html?game=first-steps`);
+      const picker = page.getByRole('combobox', { name: 'Run like a' });
+      const play = page.getByRole('button', { name: /Play First Steps/ });
+      await picker.waitFor();
+      const focused = () => picker.evaluate((el) => el === document.activeElement);
+      for (let n = 0; n < 20 && !(await focused()); n++) await page.keyboard.press('Tab');
       expect(await focused()).toBe(true);
-      expect(await play.isVisible()).toBe(true);
+      expect(await picker.inputValue()).toBe('today');
+      for (const preset of ['486', '386', '286']) {
+        await page.keyboard.press('ArrowDown');
+        expect(await picker.inputValue()).toBe(preset);
+        expect(await focused()).toBe(true);
+        expect(await play.isVisible()).toBe(true);
+      }
+      if (tabOrder === 'skip Play') await play.evaluate((el) => (el.tabIndex = -1));
+      // Start at the selected speed preset; Play must be reachable without assigning focus.
+      expect(await tabTo(page, play, 'Shift+Tab')).toBe(tabOrder !== 'skip Play');
+      if (tabOrder === 'skip Play') return;
+      await page.keyboard.press('Enter');
+
+      const setup = page.getByRole('dialog', { name: 'Video and audio setup' });
+      await setup.waitFor();
+      expect(await setup.getByRole('button', { name: 'Save settings' }).evaluate((el) => el === document.activeElement)).toBe(true);
+      const bypass = setup.getByRole('button', { name: 'Bypass setup' });
+      if (tabOrder === 'skip Bypass setup') await bypass.evaluate((el) => (el.tabIndex = -1));
+      // The dialog initially focuses Save settings, immediately after Bypass setup.
+      expect(await tabTo(page, bypass, 'Shift+Tab')).toBe(tabOrder !== 'skip Bypass setup');
+      if (tabOrder === 'skip Bypass setup') return;
+      await page.keyboard.press('Enter');
+      expect(await page.getByRole('application', { name: 'First Steps screen' }).evaluate((el) => el === document.activeElement)).toBe(true);
+    } finally {
+      await browser.close();
     }
-    await play.press('Enter');
-    await page.getByRole('dialog', { name: 'Video and audio setup' }).getByRole('button', { name: 'Bypass setup' }).press('Enter');
-    expect(await page.getByRole('application', { name: 'First Steps screen' }).evaluate((el) => el === document.activeElement)).toBe(true);
-  } finally {
-    await browser.close();
-  }
-}, 60_000);
+  },
+  60_000,
+);
