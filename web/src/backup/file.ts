@@ -39,6 +39,7 @@ interface SectionSnapshot {
   short: string;
   description: string;
   items: number;
+  hasData: boolean;
   /** Its size in the file, before packing. */
   bytes: number;
   payload: unknown;
@@ -61,12 +62,14 @@ export async function snapshot(w: World, opts: { withApiKey?: boolean; shallow?:
     if (s.id === 'ai' && !opts.withApiKey) payload = { local: withoutApiKey((payload as { local: Record<string, string> }).local) };
     if (s.id === 'projects' && opts.shallow) payload = withoutCheckpoints(payload as { projects: Record<string, object> });
     const text = encode(payload);
+    const items = s.count(payload);
     out.push({
       id: s.id,
       title: s.title,
       short: s.short,
       description: s.description,
-      items: s.count(payload),
+      items,
+      hasData: items > 0 || (s.hasUncountedData?.(payload) ?? false),
       bytes: new TextEncoder().encode(text).length,
       payload,
       text,
