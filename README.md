@@ -190,16 +190,16 @@ npx vite-node scripts/winExe.ts teddy             # a Windows .exe, in ../dist/w
 npx vite-node scripts/linuxTar.ts teddy           # a Linux .tar.gz, in ../dist/linux
 ```
 
-To check every game at once (each one rebuilt and compared with its committed disk, played
-by its bot, its walkthrough replayed, its text, hidden items and levels checked), run
-`npm run check:games` from `web/`. It prints a table and fails on any regression; add
-`-- --game teddy` for one game or `-- --quick` to skip the rebuild compare.
+From `web/`, run `npm run check:games` to check every game. It builds each game twice
+and compares the two disks byte for byte. It also runs the bot, replays the walkthrough,
+checks the text, hidden items and levels, and prints a table of results. A failed check
+returns a nonzero exit code. Add `-- --game teddy` for one game or `-- --quick` to skip the rebuild comparison.
 
 The site is served by GitHub Pages from the `gh-pages` branch: one commit holding the built site of a
 `pages-v*` release tag, made on the maintainer's computer by `npm run release:pages` (see
 [package releases](docs/package-releases.md#publishing-the-site-gh-pages)). Branch pushes do not publish the site.
-The `mac-dmg`, `win-exe` and
-`linux-tar` workflows build every game for each system and attach them to a GitHub release.
+Run the **Native downloads** workflow to build the Mac, Windows and Linux downloads.
+Supply a release tag to attach the files to that GitHub release.
 Engine, tool, and archive releases are described in [Package releases](docs/package-releases.md).
 Games are deployed as standalone DOS ZIPs with [permanent download links](docs/game-distributions.md),
 shared by the browser player, editor and DOS downloads.

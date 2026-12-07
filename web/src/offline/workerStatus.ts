@@ -39,7 +39,7 @@ export function offlineWorkerStatus(): Promise<OfflineWorkerStatus> {
     };
     const failed = () =>
       registrationBlocked
-        ? finish('Offline play is blocked by browser or site security settings. Allow offline workers in those settings before trying again.', undefined, true)
+        ? finish('Offline play is blocked by browser settings or site policy. You can play while connected.', undefined, true)
         : finish(unavailable);
     const timer = setTimeout(() => finish('The offline worker is still starting. Try again in a moment.'), 10000);
     const active = (reg?: ServiceWorkerRegistration) => reg?.scope === base && reg.active?.scriptURL === script && reg.active.state === 'activated';

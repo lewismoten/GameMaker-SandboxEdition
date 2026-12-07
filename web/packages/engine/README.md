@@ -123,9 +123,11 @@ optional Game-Maker help text. `onLifeLost` includes the final life;
 run during demo or walkthrough playback.
 
 Replay tools can set `session.onCharacterStep` in `RunOptions.onSession`. Each game
-tick reports the scene number, the active character scan code, and the character's
-world pixel coordinates before movement and after collisions, before a scene link
-moves the character to the next entrance.
+tick reports the scene index and the character's world pixel coordinates before movement
+and after collisions, before any scene link takes effect. The `curkey` field reports
+the engine's key value for the current character sequence. A keyboard move uses its DOS
+scan code. A joystick move sets `curkey` to 1, and a block that starts the hurt sequence
+sets it to 255.
 
 `machine.audio.setSoundCard(enabled)` changes sound-card output during play while
 retaining PC speaker output. Set it before `runGame` for initial host control;

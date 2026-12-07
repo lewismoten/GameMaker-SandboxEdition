@@ -24,7 +24,7 @@ site editor, DOS executables, or native player shells.
   This npm package was extracted and documented with OpenAI Codex (GPT-6) in
   Visual Studio Code, directed by Lewis.
   OpenAI Codex also fixed and tested decoding of the CP437 house glyph in DOS text files.
-  OpenAI Codex (GPT-6) added the character position observer used by the native replay audit.
+  OpenAI Codex (GPT-6) added the character position observer used by the native replay audit and documented the key values it reports.
   OpenAI Codex (gpt-6.1-sol) capped scene disk charges at the DOS read sizes and tested padded files on scene entry and restore.
   OpenAI Codex (gpt-6.1-sol) fixed exit-tick voice reads and wrote the fake-clock regression tests.
   Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten, wrote the "Run like a" slow-PC

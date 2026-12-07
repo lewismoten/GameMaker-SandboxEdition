@@ -19,10 +19,10 @@ Nothing starts a bulk download until the visitor chooses Download (Y on the desk
   retaining Core. Saved selections and committed pointers carry a tier-schema version so
   migrated Sandbox selections can later drop Specials independently. Browser storage estimates are advisory, with 10% headroom required.
 - `workerStatus.ts` checks the active site worker at the scope of the current page. Play offline
-  and OFFLINE.EXE wait up to ten seconds for registration and activation. A failed or slow
-  start offers a retry that keeps the verified files. A matching installed replacement
-  instead offers Reload in Play offline and OFFLINE.EXE, using the existing activation/reload action;
-  it never activates or interrupts a game until the visitor chooses Reload.
+  and OFFLINE.EXE wait up to ten seconds for registration and activation. Both offer Retry
+  after a startup timeout or network error and keep the verified files. If browser settings
+  or site policy block registration, both explain that online play is still available.
+  For a waiting replacement, both offer Reload and warn that reloading ends the current game.
 - `archiveStore.ts`: status checks snapshot each eligible cache with one keys/matchAll pair,
   then verify selected files with 32 workers, sharing results across reuse, committed and
   staged checks within that call. Default committed matching still honors Vary and query
