@@ -455,6 +455,21 @@ describe('seoBuild', () => {
     }
   });
 
+  it('opens the Playing Guide topic from the served home page without JavaScript', async () => {
+    const browser = await chromium.launch();
+    try {
+      const reader = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+      await reader.goto(inject('appBase'));
+      await reader.getByRole('link', { name: 'Playing', exact: true }).click();
+      expect(await reader.locator('h1').allTextContents()).toEqual(['Playing']);
+      expect(await reader.locator('link[rel="canonical"]').getAttribute('href')).toBe(`${SITE_URL}help-play.html`);
+      await reader.goto(new URL('play.html', inject('appBase')).href);
+      expect(await reader.locator('h1').allTextContents()).toEqual([`${PRODUCT} — Player`]);
+    } finally {
+      await browser.close();
+    }
+  });
+
   it('rejects a wrong browser title when the expected title is in a comment', async () => {
     const game = playable[0];
     const html = gamePageHtml(play, game).replace(/<title>[^<]*<\/title>/, '<!--$&--><title>Wrong</title>');

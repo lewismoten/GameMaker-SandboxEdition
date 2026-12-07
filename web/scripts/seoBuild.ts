@@ -1,7 +1,7 @@
 // Vite hooks that transform crawlable pages and emit SEO assets.
 import type { IndexHtmlTransformContext, Plugin } from 'vite';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { cdCatalog, cdFiles, type CdCatalogEntry } from './cdGames';
 import { gameCardPng } from './ogImage';
 import { readScoopDates, scoopRss } from './scoopFeed';
@@ -112,7 +112,7 @@ export function seoPages(cdRoot: string): Plugin {
       if (/dos\.html$/.test(ctx.filename) || ctx.path.endsWith('dos.html')) return html.replace(HEAD_MARK, dosHead()).replace(BODY_MARK, dosBody());
       const catalog = cdCatalog(cdRoot);
       const g = pageGame(catalog, ctx.path);
-      const play = !!g || /play\.html$/.test(ctx.filename) || ctx.path.endsWith('play.html');
+      const play = !!g || basename(ctx.filename) === 'play.html' || ctx.path.split('?')[0].split('/').pop() === 'play.html';
       const out = html.replace(HEAD_MARK, play ? playHead(catalog) : indexHead(catalog)).replace(BODY_MARK, play ? playBody(catalog) : indexBody(catalog));
       if (g) return gamePageHtml(out, g);
       const section = !play && pageSection(ctx.path);
