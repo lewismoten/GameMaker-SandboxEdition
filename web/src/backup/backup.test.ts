@@ -71,6 +71,17 @@ async function backupOf(w: World, only: readonly SectionId[] = SECTION_IDS, with
 const all = (mode: Mode): ImportChoices => ({ sections: Object.fromEntries(SECTION_IDS.map((id) => [id, mode])), projects: {} });
 
 describe('backup file', () => {
+  it.each([
+    [{}, false],
+    [{ 'gm-eggs': JSON.stringify({ brief: 'broken' }) }, true],
+    [{ 'gm-egg-taps': '4' }, true],
+  ] as const)('keeps egg section availability independent of the found count for %j', async (local, hasData) => {
+    const w = emptyWorld();
+    Object.assign(w.local, local);
+    const sections = await snapshot(w);
+    expect(sections.find((s) => s.id === 'eggs')).toMatchObject({ items: 0, hasData });
+  });
+
   it('restores empty projects and unusual file names alongside a large asset', async () => {
     const w = emptyWorld();
     const asset = new Uint8Array(8 * 1024 * 1024).fill(0xa5);

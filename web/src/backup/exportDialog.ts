@@ -21,7 +21,7 @@ export async function exportDialog(): Promise<'restore' | undefined> {
     const status = h('p', { class: 'backup-status', role: 'status' });
     const withKey = h('input', { type: 'checkbox', id: 'backup-api-key' });
     const rows = snaps.map((s) => {
-      const box = h('input', { type: 'checkbox', id: `backup-${s.id}`, checked: s.items > 0, disabled: !s.items });
+      const box = h('input', { type: 'checkbox', id: `backup-${s.id}`, checked: s.hasData, disabled: !s.hasData });
       box.addEventListener('change', count);
       boxes.set(s.id, box);
       const details = h('div', { class: 'brow-details', id: `backup-${s.id}-about`, hidden: true }, h('p', { class: 'backup-about' }, s.description));
@@ -51,9 +51,9 @@ export async function exportDialog(): Promise<'restore' | undefined> {
             'div',
             { class: 'brow-a' },
             h('label', { class: 'brow-name', for: box.id, title: s.description }, box, h('span', null, s.short)),
-            h('span', { class: 'brow-count' }, s.items ? plural(s.items, sectionById(s.id)!.unit) : 'nothing yet'),
+            h('span', { class: 'brow-count' }, s.hasData ? plural(s.items, sectionById(s.id)!.unit) : 'nothing yet'),
           ),
-          h('div', { class: 'brow-b' }, h('span', { class: 'brow-size' }, s.items ? formatBytes(s.bytes) : ''), about),
+          h('div', { class: 'brow-b' }, h('span', { class: 'brow-size' }, s.hasData ? formatBytes(s.bytes) : ''), about),
         ),
         details,
       );

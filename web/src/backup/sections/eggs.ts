@@ -57,6 +57,7 @@ export const eggs: Section<EggsPayload> = {
     return { local, inSaves: await eggsInSaves(w, overrides(local)) };
   },
   count: foundCount,
+  hasUncountedData: (p) => Object.keys(p.local).length > 0,
   validate(raw) {
     need(isRecord(raw) && Array.isArray(raw.inSaves) && raw.inSaves.every((k) => typeof k === 'string'), 'eggs');
     return { local: stringMap(raw.local, 'eggs', 'eggs'), inSaves: raw.inSaves };

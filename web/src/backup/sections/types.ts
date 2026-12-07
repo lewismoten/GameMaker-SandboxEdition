@@ -33,6 +33,8 @@ export interface Section<P = unknown> {
   extract(w: World): P | Promise<P>;
   /** How many things it holds (for the manifest and the dialog: "12 achievements"). */
   count(p: P): number;
+  /** Whether there is data to back up when the displayed count is zero. */
+  hasUncountedData?(p: P): boolean;
   /** "achievement" / "achievements". */
   unit: [string, string];
   /** A file's payload checked and typed; throws BackupError when it isn't one. */
