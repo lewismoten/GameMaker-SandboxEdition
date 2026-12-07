@@ -32,7 +32,7 @@ it('looks again when a grade changes, and stops listening when disposed', async 
   await Promise.resolve();
   const before = vi.mocked(frameLook).mock.calls.length;
   win.fire(GRADES_CHANGED, {});
-  await vi.waitFor(() => expect(vi.mocked(frameLook).mock.calls.length).toBe(before + 1));
+  await vi.waitFor(() => expect(frameLook).toHaveBeenCalledTimes(before + 1), { interval: 1 });
   dispose();
   expect(win.count(GRADES_CHANGED)).toBe(0);
 });
