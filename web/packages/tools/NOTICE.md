@@ -32,8 +32,9 @@ regression check under his direction.
 ## Windows program resources
 
 `src/kit/peResources.ts` reads and writes the resource section of Windows programs as
-described by Microsoft's "PE Format" specification. That is a format reference; no
-third-party implementation code is included. The module was written for this project with
+described by Microsoft's [PE Format specification](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)
+([archived specification](https://web.archive.org/web/20261207132422/https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)).
+That is a format reference; no third-party implementation code is included. The module was written for this project with
 Anthropic Claude Opus 5.5 under Lewis Moten's direction and is distributed under the
 project's MIT License. Claude Opus 5.5 moved it into this package and added its tests on a
 made-up program.
@@ -49,7 +50,8 @@ compression. The process wrapper and VOC conversion APIs were implemented with O
 Codex under Lewis Moten's direction, using this project's existing native VOC encoder.
 
 The WAV writer and readers (`audio-wav`) use RIFF/WAVE chunk layout and PCM format fields
-from [Microsoft's WAVEFORMATEX documentation](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/ns-mmeapi-waveformatex).
+from [Microsoft's WAVEFORMATEX documentation](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/ns-mmeapi-waveformatex)
+([archived documentation](https://web.archive.org/web/20261117144611/https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/ns-mmeapi-waveformatex)).
 No Microsoft implementation code is included. The mono 8-bit reader (`pcm8Wav`) was
 implemented with OpenAI Codex under Lewis Moten's direction. The writer and `parseWav` were
 written by Claude Opus 5.5 under Lewis Moten's direction for the web app, given chunk bounds
@@ -61,8 +63,9 @@ All of it is distributed under this project's MIT License.
 ## PNG reader
 
 `decodePng` in `src/kit/png.ts` follows the chunk layout, filters and color types of the
-[PNG specification (W3C)](https://www.w3.org/TR/png/). No third-party implementation code is
-included. It was written for this project's badge look-alike check by Claude Sonnet 5.5 under
+[PNG specification (W3C)](https://www.w3.org/TR/png/)
+([archived specification](https://web.archive.org/web/20261203223606/https://www.w3.org/TR/png/)).
+No third-party implementation code is included. It was written for this project's badge look-alike check by Claude Sonnet 5.5 under
 Lewis Moten's direction and moved here by Claude Opus 5.5. It is distributed under this
 project's MIT License.
 
