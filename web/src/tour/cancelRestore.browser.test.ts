@@ -90,7 +90,6 @@ it('saves the chapter recorded so far, numbered in the whole tour, when Esc clos
     await page.evaluate('void fixture.record()');
     await page.locator('.tour-card button').click();
     await page.locator('.tour-caption').filter({ hasText: 'Recording home.' }).waitFor({ timeout: 15000 });
-    await page.waitForTimeout(1200);
     await page.keyboard.press('Escape');
     await page.locator('.tour-bar').waitFor({ state: 'detached' });
     await expect

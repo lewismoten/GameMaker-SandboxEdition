@@ -128,6 +128,7 @@ it.each([
       expect(port).not.toBe(5173);
       const base = `http://127.0.0.1:${port}/`;
       const page = await browser.newPage();
+      if (boundary === 'lock') await page.clock.install();
       await page.goto(base);
       await page.waitForFunction(() => document.body.dataset.ready === 'yes');
       const before = await page.evaluate((base) => (window as unknown as CancellationFixture).readOfflineCopy(base), base);
@@ -148,7 +149,7 @@ it.each([
         await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.map((l) => l.name))).toContain(lock);
         await page.keyboard.press('r');
         // Reproduce input held longer than the former 50 ms polling interval.
-        await page.waitForTimeout(100);
+        await page.clock.runFor(100);
       } else await page.waitForFunction(() => document.body.dataset.held === 'yes');
       if (action === 'Stop') await page.evaluate(() => (window as unknown as CancellationFixture).keys.abort());
       else await page.keyboard.press('Escape');
