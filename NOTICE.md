@@ -2084,3 +2084,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) found and fixed DOS player color patches accepting inherited selector names and sparse RGB arrays, and wrote the regression tests.
 - OpenAI Codex (GPT-6.2 Astra) wrote browser tests for opening the Programmer’s Guide beside the Library TV and changing speed by keyboard in First Steps. OpenAI Codex (GPT-6) later added bounded Tab navigation and regression cases for buttons removed from the Tab order.
 - OpenAI Codex (GPT-6) fixed Library shelf focus after resizing, separated the notebook from short-room shelf targets, added direct mobile target-size checks, and disposed player toolbar listeners, with browser regression tests.
+- OpenAI Codex (gpt-6.2-astra) found and fixed Library clicks opening the wrong object after a resize and reader dismissal losing shelf focus, and tested both behaviors and the stocked shelf’s Notebook hit area (Q564–Q566).

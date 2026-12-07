@@ -59,7 +59,7 @@ const ORDERS: [ShelfOrder, string][] = [
 const pickOf = (g: ShelfGroup) => g.key.replace(/^(game|type)-/, '');
 
 /** Waits for a box viewer to be on screen (or `done` to settle), for a card's "Opening…". */
-function whenShown(done: Promise<unknown>, shown = '.gmb'): Promise<void> {
+function whenShown(done: Promise<unknown>, shown: string): Promise<void> {
   return new Promise((resolve) => {
     const watch = new MutationObserver(() => document.querySelector(shown) && finish());
     const finish = () => (watch.disconnect(), resolve());
@@ -72,38 +72,45 @@ function whenShown(done: Promise<unknown>, shown = '.gmb'): Promise<void> {
 let closeDialog: () => void = () => undefined;
 
 /** Opens a card's piece where the site already shows it. */
-async function openPiece(item: ShelfItem, games: Map<string, CatalogEntry>, from: HTMLElement): Promise<void> {
+async function openPiece(item: ShelfItem, games: Map<string, CatalogEntry>, from: HTMLElement, restoreFocus?: (from: HTMLElement) => void): Promise<void> {
   const o = item.open;
   if (o.via === 'href' || from.hasAttribute('aria-busy')) return; // a link, or opening already
   tally('library-kinds', item.type);
   from.setAttribute('aria-busy', 'true');
   from.classList.add('opening');
   try {
+    let closed: Promise<unknown>;
+    let shown = '.gmb';
     if (o.via === 'box') {
       const entry = games.get(o.game);
       if (!entry) return;
       const m = await import('../manual/gameManual');
-      const done = o.maps ? m.openGameMaps(entry, undefined, o.start) : m.openGameManual(entry, undefined, undefined, o.start);
-      await whenShown(done);
+      closed = o.maps ? m.openGameMaps(entry, undefined, o.start) : m.openGameManual(entry, undefined, undefined, o.start);
     } else if (o.via === 'print') {
       const entry = o.game ? games.get(o.game) : undefined;
       if (o.game && !entry) return;
       const { openPrintShop } = await import('../manual/printables/printShop');
-      await whenShown(openPrintShop(o.start, entry));
+      closed = openPrintShop(o.start, entry);
     } else if (o.via === 'gm') {
-      await whenShown(openFromLibrary(o.start, undefined, true));
+      closed = openFromLibrary(o.start, undefined, true);
     } else if (o.via === 'walk') {
       const entry = games.get(o.game);
       if (!entry) return;
       const { watchWalkthrough } = await import('../walkthrough/player');
-      await whenShown(whileWatching(watchWalkthrough(entry, () => loadHostedGame(entry))), '.wt-screen');
+      closed = whileWatching(watchWalkthrough(entry, () => loadHostedGame(entry)));
+      shown = '.wt-screen';
     } else if (o.via === 'video') {
       const { openVideo } = await import('./videoDialog');
-      await whenShown(whileWatching(openVideo(o.id, item.title, item.picture)), '.lib-video');
+      closed = whileWatching(openVideo(o.id, item.title, item.picture));
+      shown = '.lib-video';
     } else {
       const { openZine } = await import('../manual/zine/zineItem');
-      await whenShown(openZine());
+      closed = openZine();
     }
+    const recoverFocus = () => {
+      if (document.activeElement === document.body) restoreFocus?.(from);
+    };
+    await whenShown(closed.finally(recoverFocus), shown);
   } finally {
     from.removeAttribute('aria-busy');
     from.classList.remove('opening');
@@ -451,7 +458,9 @@ export function renderLibrary(el: HTMLElement, tourVisit = false): void {
     const aside = h('span', { class: 'lib-aside' }, seriesPick, gamePick);
     list.replaceChildren(...shown.map((g) => groupSection(g, shelf!, order, whole, aside, !!pickedGame)));
     room.setShelf({
-      items: shown.flatMap((g) => g.parts.flatMap((p) => p.items)).map((it) => makeSpine(it, (from) => void openPiece(it, shelf!.games, from))),
+      items: shown
+        .flatMap((g) => g.parts.flatMap((p) => p.items))
+        .map((it) => makeSpine(it, (from) => void openPiece(it, shelf!.games, from, room.focusSpine))),
       more: () => makeSpine(undefined, () => void showStacks()),
     });
     const n = shown.reduce((sum, g) => sum + g.parts.reduce((k, p) => k + p.items.length, 0), 0);
