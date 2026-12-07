@@ -431,6 +431,30 @@ describe('seoBuild', () => {
     for (const href of ['./#/help', './magazine.html', './cast.html', './#/credits', './dos.html']) expect(home).toContain(`<a href="${href}">`);
   });
 
+  it('links every static Guide topic from the home page with JavaScript disabled', async () => {
+    const browser = await chromium.launch();
+    try {
+      const reader = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+      await reader.setContent(home);
+      for (const [id, title] of GUIDE_SECTIONS) {
+        const link = reader.locator(`a[href="./help-${id}.html"]`);
+        expect(await link.count(), id).toBe(1);
+        expect(await link.isVisible(), id).toBe(true);
+        expect(await link.textContent(), id).toBe(title);
+        expect(
+          guidePageHtml(
+            home,
+            GUIDE_SECTIONS.find(([section]) => section === id)!,
+            catalog,
+          ),
+          id,
+        ).toContain(title);
+      }
+    } finally {
+      await browser.close();
+    }
+  });
+
   it('rejects a wrong browser title when the expected title is in a comment', async () => {
     const game = playable[0];
     const html = gamePageHtml(play, game).replace(/<title>[^<]*<\/title>/, '<!--$&--><title>Wrong</title>');
