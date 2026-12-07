@@ -142,7 +142,19 @@ function startModern(hash?: string): void {
       settingsMenu(),
       h(
         'details',
-        { class: 'topbar-more show-narrow' },
+        {
+          class: 'topbar-more show-narrow',
+          onkeydown(this: HTMLDetailsElement, e: KeyboardEvent) {
+            if (e.key !== 'Escape' || !this.open) return;
+            e.preventDefault();
+            e.stopPropagation();
+            this.open = false;
+            this.querySelector('summary')?.focus();
+          },
+          onfocusout(this: HTMLDetailsElement, e: FocusEvent) {
+            if (!this.contains(e.relatedTarget as Node | null)) this.open = false;
+          },
+        },
         h(
           'summary',
           {
