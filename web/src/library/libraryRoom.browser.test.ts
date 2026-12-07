@@ -19,6 +19,7 @@ it('fits spines and the More button on short shelves, and restores both rows aft
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 900, height: 400 } });
+    page.setDefaultTimeout(2_000);
     await page.addStyleTag({ content: readFileSync(new URL('../editor/shell/editor.css', import.meta.url), 'utf8') });
     await page.addStyleTag({ content: readFileSync(new URL('./libraryRoom.css', import.meta.url), 'utf8') });
     await page.addScriptTag({ content: script.outputFiles[0].text });
@@ -81,9 +82,22 @@ it('fits spines and the More button on short shelves, and restores both rows aft
     await page.waitForFunction((count) => document.querySelectorAll('.lib-spine-btn').length === count, tallCapacity);
     expect(await spines.last().textContent()).toBe('More');
     for (const area of await hitAreas()) expect(area.height).toBeGreaterThanOrEqual(24);
+    // This book moves from the left shelf to the right shelf when the room shrinks.
+    const moving = spines.nth(shortCapacity - 2);
+    const movingNode = await moving.elementHandle();
+    await moving.focus();
     await page.setViewportSize({ width: 900, height: 400 });
     await page.waitForFunction((count) => document.querySelectorAll('.lib-spine-btn').length === count, shortCapacity);
+    expect(await moving.evaluate((el, original) => el === original && el === document.activeElement, movingNode)).toBe(true);
     for (const area of await hitAreas()) expect(area.height).toBeGreaterThanOrEqual(24);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForFunction((count) => document.querySelectorAll('.lib-spine-btn').length === count, tallCapacity);
+    await spines.nth(tallCapacity - 2).focus();
+    await page.setViewportSize({ width: 900, height: 400 });
+    await page.waitForFunction((count) => document.querySelectorAll('.lib-spine-btn').length === count, shortCapacity);
+    expect(await page.getByRole('button', { name: 'More', exact: true }).evaluate((el) => el === document.activeElement)).toBe(true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => document.activeElement?.classList.contains('lib-o-stacks'));
   } finally {
     await browser.close();
   }

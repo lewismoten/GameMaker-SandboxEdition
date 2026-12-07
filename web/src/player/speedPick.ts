@@ -50,7 +50,9 @@ export function toolbarKeyboard(
   corner: HTMLElement,
   picker: HTMLSelectElement,
   releaseKeys: () => void,
-): void {
+): () => void {
+  const controller = new AbortController();
+  const { signal } = controller;
   const hint = 'Cmd or Windows key + F6 switches between the game and toolbar';
   canvas.title = hint;
   canvas.setAttribute('aria-description', hint);
@@ -58,7 +60,7 @@ export function toolbarKeyboard(
   // True from the shortcut's first keydown until F6 comes up. Releasing Meta first leaves the next
   // auto-repeat F6 aimed at the now-focused canvas without metaKey, which would reach the engine.
   let ownF6 = false;
-  window.addEventListener('blur', () => (ownF6 = false));
+  window.addEventListener('blur', () => (ownF6 = false), { signal });
   container.addEventListener(
     'keyup',
     (e) => {
@@ -67,7 +69,7 @@ export function toolbarKeyboard(
       e.preventDefault();
       e.stopPropagation();
     },
-    true,
+    { capture: true, signal },
   );
   container.addEventListener(
     'keydown',
@@ -91,9 +93,10 @@ export function toolbarKeyboard(
         (fromGame ? picker : canvas).focus();
       }
     },
-    true,
+    { capture: true, signal },
   );
-  corner.addEventListener('focusin', releaseKeys);
+  corner.addEventListener('focusin', releaseKeys, { signal });
   // Keep native Tab navigation and button activation, including Space on keyup.
-  for (const type of ['keydown', 'keyup']) corner.addEventListener(type, (e) => e.stopPropagation());
+  for (const type of ['keydown', 'keyup']) corner.addEventListener(type, (e) => e.stopPropagation(), { signal });
+  return () => controller.abort();
 }

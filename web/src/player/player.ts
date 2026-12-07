@@ -169,6 +169,7 @@ export function mountPlayer(container: HTMLElement, files: GameFiles, gamFile: s
   });
   // ...and beside it, keys to click or tap (F-keys a Mac or the browser keeps, Esc, arrows)
   let unkeys: (() => void) | undefined;
+  let untoolbar: (() => void) | undefined;
   if (!opts.noKeysButton && !opts.preview) {
     const corner = document.createElement('div');
     corner.className = 'gm-corner';
@@ -183,7 +184,7 @@ export function mountPlayer(container: HTMLElement, files: GameFiles, gamFile: s
       back.classList.add('gm-back-small');
       corner.prepend(back);
     }
-    toolbarKeyboard(container, canvas, corner, speedPick(corner, speed), () => machine.keyboard.releaseAll());
+    untoolbar = toolbarKeyboard(container, canvas, corner, speedPick(corner, speed), () => machine.keyboard.releaseAll());
     start.querySelector('small')!.append(' · Cmd/Win+F6 for toolbar');
     unkeys = screenKeys(container, corner, canvas);
   }
@@ -215,6 +216,7 @@ export function mountPlayer(container: HTMLElement, files: GameFiles, gamFile: s
       unhide?.();
       touch?.detach();
       unkeys?.();
+      untoolbar?.();
       files.onChange = previousWrite;
       opts.onExit?.();
       resolve();

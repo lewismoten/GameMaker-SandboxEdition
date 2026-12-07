@@ -36,6 +36,15 @@ it.each([
       expect(violations).toEqual([]);
 
       const tv = page.getByRole('button', { name: 'TV: videos and walkthroughs' });
+      if (phone) {
+        const controls = page.locator('.lib-room .lib-obj');
+        for (const control of await controls.all()) {
+          const bounds = await control.boundingBox();
+          expect(bounds, (await control.getAttribute('aria-label')) ?? undefined).not.toBeNull();
+          expect(bounds!.width).toBeGreaterThanOrEqual(24);
+          expect(bounds!.height).toBeGreaterThanOrEqual(24);
+        }
+      }
       if (phone) await tv.tap();
       else await tv.locator('rect[fill="url(#av-glow)"]').click();
       const videos = page.getByRole('dialog', { name: 'TV: videos and walkthroughs' });
@@ -45,6 +54,14 @@ it.each([
 
       if (phone) {
         await page.getByRole('button', { name: /The stacks: open the shelf/ }).tap();
+        const cards = page.getByRole('dialog').locator('.lib-card');
+        expect(await cards.count()).toBeGreaterThan(0);
+        for (const control of await cards.all()) {
+          const bounds = await control.boundingBox();
+          expect(bounds).not.toBeNull();
+          expect(bounds!.width).toBeGreaterThanOrEqual(24);
+          expect(bounds!.height).toBeGreaterThanOrEqual(24);
+        }
         await page
           .getByRole('dialog')
           .getByRole('link', { name: /Programmer’s Guide/ })
@@ -69,6 +86,49 @@ it.each([
   },
   60_000,
 );
+
+it('keeps focus and the same Guide spine when the room shrinks', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+    await page.goto(`${inject('appBase')}/#/library`);
+    const guide = page.locator('.lib-spine-btn[href="#/programmers-guide"]');
+    await guide.focus();
+    const node = await guide.elementHandle();
+    await page.setViewportSize({ width: 800, height: 768 });
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    expect(await guide.evaluate((el, original) => el === original, node)).toBe(true);
+    expect(await guide.evaluate((el) => document.activeElement === el)).toBe(true);
+  } finally {
+    await browser.close();
+  }
+});
+
+it.each(['light', 'dark'] as const)('keeps the Guide and notebook hit areas separate in a short room (%s)', async (theme) => {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 900, height: 400 } });
+    await forceTheme(context, theme);
+    const page = await context.newPage();
+    await page.goto(`${inject('appBase')}/#/library`);
+    const notebook = page.getByRole('button', { name: 'Composition notebook: ratings and notes of your imported games' });
+    await notebook.waitFor();
+    const overlap = await notebook.evaluate((el) => {
+      const parts = [el, ...el.querySelectorAll('svg, .lib-tag')];
+      return parts.some((part) => {
+        const n = part.getBoundingClientRect();
+        return [...document.querySelectorAll('.lib-spine-btn')].some((spine) => {
+          const s = spine.getBoundingClientRect();
+          return n.left < s.right && n.right > s.left && n.top < s.bottom && n.bottom > s.top;
+        });
+      });
+    });
+    // The notebook's label/icon never overlap a shelf spine's click target in a short room (Q560).
+    expect(overlap).toBe(false);
+  } finally {
+    await browser.close();
+  }
+});
 
 it.each(['normal', 'skip Play', 'skip Bypass setup'] as const)(
   'keeps arrow navigation in the First Steps speed picker until the player activates Play (%s)',
