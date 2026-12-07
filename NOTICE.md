@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) fixed CP437 text corruption after editing loaded DOS strings and wrote the shared reader and writer regression tests.
 - OpenAI Codex (GPT-6) wrote the generated-game round-trip tests and identified the CP437 title edit regression.
 - OpenAI Codex (GPT-6) documented game-art splits and check helpers, corrected collection and file-order descriptions in the web guides, updated offline-copy descriptions in the source map, Guide and NO CARRIER, and corrected the magazine screenshot retake instructions.
 - OpenAI Codex (GPT-6.1 Sol) separated hidden red-film artwork, shared color measurements and viewing controls without changing their rendering, and corrected the Assistant chat's contributor documentation.
