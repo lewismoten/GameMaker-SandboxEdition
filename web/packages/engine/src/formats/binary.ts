@@ -6,8 +6,6 @@
 // The format modules (game.ts and others) read and write their C structs field by field
 // with these, in declaration order.
 
-const latin1 = new TextDecoder('latin1');
-
 export class Reader {
   readonly bytes: Uint8Array;
   offset: number;
@@ -68,7 +66,7 @@ export class Reader {
     return out;
   }
 
-  /** Reads a fixed size, NUL terminated string field. */
+  /** Reads a fixed size, NUL terminated DOS byte string (use fromCp437 for display). */
   cstr(n: number): string {
     return cString(this.bytesOf(n));
   }
@@ -124,7 +122,7 @@ export class Writer {
     return this;
   }
 
-  /** Writes a string into a fixed size NUL padded field (truncated to leave room for the NUL). */
+  /** Writes a DOS byte string into a fixed size NUL padded field (use toCp437 for Unicode input). */
   cstr(s: string, length: number): this {
     const out = new Uint8Array(length);
     for (let i = 0; i < Math.min(s.length, length - 1); i++) out[i] = s.charCodeAt(i) & 0xff;
@@ -148,11 +146,14 @@ export class Writer {
 /** Decodes a NUL terminated string; the whole array when there is no NUL. */
 export function cString(bytes: Uint8Array): string {
   const end = bytes.indexOf(0);
-  return latin1.decode(end < 0 ? bytes : bytes.subarray(0, end));
+  return latin1Text(end < 0 ? bytes : bytes.subarray(0, end));
 }
 
+/** One code unit per byte, without TextDecoder('latin1')'s Windows-1252 substitutions. */
 export function latin1Text(bytes: Uint8Array): string {
-  return latin1.decode(bytes);
+  let text = '';
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return text;
 }
 
 /** One byte per character (low 8 bits of each UTF-16 code unit). */

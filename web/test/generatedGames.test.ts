@@ -142,10 +142,12 @@ it.each(Array.from({ length: 128 }, (_, seed) => seed))('round-trips a linked DO
   expect(checkGame(files, gam)).toEqual([]);
 });
 
-// A parsed 0x82 can be the Windows-1252 alias U+201A. Editing the field discards
-// the raw bytes and the writer currently takes the low byte of the alias (0x1a).
-it.fails('preserves a CP437 accent when a loaded game title is extended', () => {
+// Editing must re-encode the loaded title rather than reuse its original raw bytes.
+it('preserves a CP437 accent when a loaded game title is extended', () => {
   const loaded = parseGame(serializeGame(newGame(toCp437('é'))));
   loaded.scenes[0].desc += '!';
-  expect(gameTitle(parseGame(serializeGame(loaded)))).toBe('é!');
+  const saved = serializeGame(loaded);
+  // DataFileHeader (256), GratorHeader (6), then the first scene's desc at +23.
+  expect(saved.subarray(256 + 6 + 23, 256 + 6 + 26)).toEqual(Uint8Array.of(0x82, 0x21, 0));
+  expect(gameTitle(parseGame(saved))).toBe('é!');
 });
