@@ -146,6 +146,7 @@ SDK implementation lives in the packages below; the app imports their declared e
 - [`project/`](project/README.md): a game's files, streaming and storing them, importing, the health
   check, saves and the companion file.
   Subareas:
+  - [Malformed ZIP parts](project/fixtures/malformed/README.md) used by the `zipParts` reader tests.
   - [`project/saveData/`](project/saveData/README.md): save slots, high scores, level changes and save backups.
 - [`imported/`](imported/README.md): what this browser remembers about imported games: ratings,
   notes and fingerprints.
