@@ -2082,4 +2082,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) reviewed browser storage and outgoing requests, revised the Privacy page and updated the storage inventory check.
 - OpenAI Codex (GPT-6) traced and removed unused exports in the game kit and save editor data modules.
 - OpenAI Codex (GPT-6) found and fixed DOS player color patches accepting inherited selector names and sparse RGB arrays, and wrote the regression tests.
-- OpenAI Codex (GPT-6) wrote browser tests for opening the Programmer’s Guide beside the Library TV and changing speed by keyboard in First Steps.
+- OpenAI Codex (GPT-6.2 Astra) wrote browser tests for opening the Programmer’s Guide beside the Library TV and changing speed by keyboard in First Steps. OpenAI Codex (GPT-6) later added bounded Tab navigation and regression cases for buttons removed from the Tab order.
