@@ -1,6 +1,7 @@
 # Out Loud: tools
 
 - `check.ts`: the bot plays all three levels. `route.ts` asserts what each sign teaches: Enter plays the HELLO clip and a second Enter starts it over; the first speaker's counter goes up and plays WELCOME; the second's goes down and plays DEEPER; a clip started over another cuts it (tried on a copy of the run, a person would wait); the last speaker's line (BYE) has ended before the door. The run wins with no life lost.
+  [`src/waves.ts`](../src/waves.ts) draws the waves on the last speaker and times them from the BYE clip, so a player can see when it ends.
 - `walkthrough.ts`, `gendemo.ts`: re-record the walkthrough and the title demo (levels 1 and 2 as one unbroken list of keys, stopped before the last door).
 - `demoCheck.ts`: plays the built `demo.rec` on the real engine and checks it enters scenes 2 3 with no game over.
 - `preview.ts`: PNGs of the blocks, the hero, each level and every picture. `shots.ts`: pictures of the lessons for the progress shots.

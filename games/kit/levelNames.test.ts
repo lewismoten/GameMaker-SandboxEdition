@@ -1,3 +1,4 @@
+// Check the warnings for level titles cut short in DOS menus and maps.
 import { describe, expect, it } from 'vitest';
 import { ADVTYPE, STARTTYPE, emptyScene } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { cutLevelNames, describeCutLevelNames } from './levelNames';

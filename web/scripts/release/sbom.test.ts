@@ -1,10 +1,10 @@
+// Target selection for release:sbom: packages by workspace name, the site as the whole lockfile.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import web from '../../package.json';
 import archives from '../../packages/archives/package.json';
-// Target selection for release:sbom: packages by workspace name, the site as the whole lockfile.
 import { expect, it } from 'vitest';
 import { repoRoot } from './git';
 import { sbomTarget } from './sbomTargets';

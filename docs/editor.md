@@ -75,11 +75,13 @@ it again whenever needed. Both VGA choices use the browser's 320 × 200 renderer
 walkthrough playback and recording do not stop for setup. Preferences backups include these
 choices; play testing keeps native project files unchanged.
 
-To keep it safe or take it to another browser, _⚙ Settings › Back up / restore…_ saves
-everything this browser keeps to one `.gmbackup` file: your games, saves and high scores,
-achievements, score trophies, eggs and tin hearts, the 1994 desk, imported games' notes and
-ratings (never the imported games themselves), preferences and the AI setup (its key only if you
-tick it). Untick any part to leave it out. _Restore from a file…_ shows what the file holds and
+To take your work to another browser, choose _Back up / restore…_ from _⚙ Settings_ (on a
+phone, open _More_). Choose the parts to save in one `.gmbackup` file. _My games_ includes
+games you made or copied and walkthroughs you kept for CD games. Games in _Recently deleted_
+stay out. For imported games, the backup keeps notes and ratings and skips game files and
+saves. Other parts include saved games and high scores, achievements, score trophies, desk
+progress, preferences and AI setup. The AI key is included only if you tick its box.
+_Restore from a file…_ shows what the file holds and
 what each part would change, and asks one question for every part (each can be set on its own
 too): _Merge_ (nothing found is lost, the higher score stays, a save slot filled on both sides
 keeps yours and puts the other in Save backups), _Prefer the file_ or _Prefer this browser_

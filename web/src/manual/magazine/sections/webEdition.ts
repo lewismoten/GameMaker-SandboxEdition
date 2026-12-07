@@ -209,7 +209,7 @@ export const WEB_EDITION: MagSection = {
               art(
                 'web-games',
                 'Today’s web, the Games page: Snowbound’s title screen playing at the left with its Play and Edit a copy buttons, and at the right a shelf of Sandbox Software games, each with its title screen, on tabs for my games, gameware, Sandbox, shareware and Bizarre',
-                '**The Games shelf.** Every game on tabs: yours, the CD’s, Sandbox Software’s, the shareware and the Bard of Bizarre’s. Play one, or press **Edit a copy**.',
+                '**The Games shelf.** The CD tab now holds Gameware and Shareware. To make your own Snowbound, choose **Look inside**, then **Edit a copy**.',
               ),
             ],
             [

@@ -1,3 +1,4 @@
+// Check what happens to the file and its scene reference when a rename is accepted or canceled.
 import { describe, expect, it } from 'vitest';
 import { GameFiles } from '../../project/files';
 import { Project } from '../core/project';

@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) corrected the editor tour’s backup instructions, the TURBO BUTTON Games shelf caption and the disk box divider documentation, documented the speaker waves and graduation plaques, and added source and test headers.
 - OpenAI Codex (gpt-6.2-astra) measured the disk box search help over the desk artwork, fixed its phone layout and added the browser regression check.
 - OpenAI Codex (GPT-6) documented the ZIP reader fixtures, the editor’s import confirmations and what the Guide’s backup instructions cover.
 - OpenAI Codex (GPT-6) fixed CP437 text corruption after editing loaded DOS strings and wrote the shared reader and writer regression tests.
