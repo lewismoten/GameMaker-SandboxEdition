@@ -4,6 +4,52 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { expect, it } from 'vitest';
 
+it('removes toolbar listeners after repeated mount/stop cycles on the same container', async () => {
+  const bundle = await build({
+    stdin: {
+      contents: `import { mountPlayer } from './src/player/player';
+      import { GameFiles } from '@lewismoten/gamemaker-sandbox-engine/core/gameFiles';
+      export async function cycle() {
+        const player = mountPlayer(document.querySelector('main'), new GameFiles(), 'test.gam', { record: true });
+        player.stop();
+        await player.done;
+      }`,
+      resolveDir: process.cwd(),
+    },
+    bundle: true,
+    define: { 'import.meta.url': 'location.href', 'import.meta.env.DEV': 'false' },
+    write: false,
+    outfile: 'lifecycle.js',
+    globalName: 'fixture',
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route('http://localhost/', (route) => route.fulfill({ contentType: 'text/html', body: '<main></main>' }));
+    await page.goto('http://localhost/');
+    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    const cdp = await page.context().newCDPSession(page);
+    const counts = async (expression: string, types: string[]) => {
+      const { result } = await cdp.send('Runtime.evaluate', { expression });
+      const { listeners } = await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId! });
+      return types.map((type) => listeners.filter((l) => l.type === type).length);
+    };
+    const baseline = {
+      window: await counts('window', ['blur']),
+      container: await counts('document.querySelector("main")', ['keydown', 'keyup']),
+    };
+    for (let n = 0; n < 12; n++) {
+      await page.evaluate('fixture.cycle()');
+      expect({
+        window: await counts('window', ['blur']),
+        container: await counts('document.querySelector("main")', ['keydown', 'keyup']),
+      }).toEqual(baseline);
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 it.each([
   [1440, 900, 'light'],
   [1440, 900, 'dark'],

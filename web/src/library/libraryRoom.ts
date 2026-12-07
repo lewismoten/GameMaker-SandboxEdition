@@ -161,8 +161,13 @@ export function makeRoom(actions: RoomActions): { el: HTMLElement; refresh(): vo
     const b = spineBox(i === 0);
     box(side, b);
     side.style.setProperty('--gap', `${b.gap}%`);
+    // Hiding the shelves on mobile can blur a spine before ResizeObserver runs.
+    side.addEventListener('focusout', (e) => {
+      if (!e.relatedTarget && side.clientWidth === 0) stacks.focus();
+    });
   });
   let shelf: RoomShelf | undefined;
+  let more: HTMLElement | undefined;
   // As many spines as fit the far wall's shelves, with a second row only when both rows have 24 px targets.
   const layout = () => {
     if (!shelf) return;
@@ -174,9 +179,22 @@ export function makeRoom(actions: RoomActions): { el: HTMLElement; refresh(): vo
     });
     const perSide = cols * rows;
     const cap = perSide * sides.length;
-    const list = shelf.items.length <= cap ? shelf.items : [...shelf.items.slice(0, cap - 1), shelf.more()];
-    sides[0].replaceChildren(...list.slice(0, perSide));
-    sides[1].replaceChildren(...list.slice(perSide));
+    const list = shelf.items.length <= cap ? shelf.items : [...shelf.items.slice(0, cap - 1), (more ??= shelf.more())];
+    const focused = document.activeElement;
+    const onShelf = focused instanceof HTMLElement && sides.some((s) => s.contains(focused));
+    // Leave unchanged spines attached. Moving a spine between shelves can still blur it.
+    sides.forEach((side, i) => {
+      const items = list.slice(i * perSide, (i + 1) * perSide);
+      items.forEach((item, j) => {
+        if (side.children[j] !== item) side.insertBefore(item, side.children[j] ?? null);
+      });
+      while (side.children.length > items.length) side.lastElementChild!.remove();
+    });
+    if (onShelf) {
+      const visible = sides[0].clientWidth > 0;
+      const target = visible && list.includes(focused) ? focused : visible && more && list.includes(more) ? more : stacks;
+      if (document.activeElement !== target) target.focus();
+    }
   };
   const catalogSpot = catalogArt();
   const copierSpot = copierArt();
@@ -207,11 +225,12 @@ export function makeRoom(actions: RoomActions): { el: HTMLElement; refresh(): vo
   place(toybox, 0.3, -2.62, 0.5);
   place(note, -1.45, -0.08, 0.3);
   place(notebook, DESK.x - 0.35, DESK.z - 0.02, 0.42, DESK.h);
+  const stacks = thing('lib-o-stacks', 'The stacks', 'The stacks: open the shelf in a list', null, () => actions.go('stacks'));
   const el = h(
     'section',
     { class: 'lib-room', 'aria-label': 'The library room' },
     aisle(),
-    thing('lib-o-stacks', 'The stacks', 'The stacks: open the shelf in a list', null, () => actions.go('stacks')),
+    stacks,
     ...sides,
     lspace,
     joe,
@@ -233,6 +252,7 @@ export function makeRoom(actions: RoomActions): { el: HTMLElement; refresh(): vo
     refresh,
     setShelf: (s) => {
       shelf = s;
+      more = undefined;
       layout();
     },
     open: (name) => {

@@ -196,6 +196,14 @@
   z-index: 4;
 }
 
+/* In a short room, keep the notebook and its overhanging label below the shelf spines. */
+@media (width > 700px) and (height <= 500px) {
+  .lib-o-notebook {
+    top: 52%;
+    bottom: auto;
+  }
+}
+
 .lib-o-trash,
 .lib-o-toybox {
   z-index: 3;
