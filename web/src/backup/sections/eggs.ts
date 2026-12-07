@@ -48,9 +48,9 @@ const foundCount = (p: EggsPayload) => {
 
 export const eggs: Section<EggsPayload> = {
   id: 'eggs',
-  title: 'Felt eggs and bonus eggs',
+  title: 'Felt eggs',
   short: 'Eggs',
-  description: 'Which eggs you have found, EGG.EXE’s changes, how far the rotten egg is cracked and who the rubber chicken is.',
+  description: 'Which eggs you have found, EGG.EXE’s changes and who the rubber chicken is.',
   unit: ['egg found', 'eggs found'],
   async extract(w) {
     const local = localOf('eggs', w.local);
