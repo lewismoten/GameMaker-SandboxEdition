@@ -267,7 +267,12 @@ export function renderLibrary(el: HTMLElement, tourVisit = false): void {
   list.tabIndex = -1;
   const root = h('main', { class: 'library', 'aria-labelledby': 'lib-h' });
   let busy = false;
-  const mark = (name: string | undefined) => state.set({ open: name });
+  // A visitor opening a dialog while the shelves load takes over from the initial deep link.
+  let dialogToRestore = state.get('open');
+  const mark = (name: string | undefined) => {
+    dialogToRestore = undefined;
+    state.set({ open: name });
+  };
   /** Shows nodes in a dialog (the address keeps its name so a reload reopens it), then returns focus to `from`. */
   const dialog = async (name: string, title: string, nodes: Node[], from?: HTMLElement, cls = '') => {
     if (busy) return;
@@ -489,9 +494,8 @@ export function renderLibrary(el: HTMLElement, tourVisit = false): void {
         keepAddress();
       }
       show();
-      const want = state.get('open');
-      if (want && dialogs[want]) void dialogs[want]();
-      else if (want) room.open(want);
+      if (dialogToRestore && dialogs[dialogToRestore]) void dialogs[dialogToRestore]();
+      else if (dialogToRestore) room.open(dialogToRestore);
     })
     .catch(() => {
       shelfError = 'The shelves could not be loaded. Try reloading the page.';
