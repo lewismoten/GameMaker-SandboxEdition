@@ -17,7 +17,7 @@ Presents the level-check worker’s progress, heat and findings beside the map, 
 
 [`map.ts`](../map.ts) dynamically loads the check panel; [`playScene.ts`](../../../widgets/playScene.ts) records play-session heat.
 
-Results and author heat are companion data. Fixes change ordinary game files and use finding-controller-owned Undo. Hiding the panel clears overlays but does not cancel an active worker.
+Results and author heat are companion data. To reverse a change to game files made by a finding's fix button, choose **Undo fix** in the panel. For a maze painted with the panel's generator, use the map editor's **Undo**. Hiding the panel clears overlays but does not cancel an active worker.
 
 ## Tests
 
