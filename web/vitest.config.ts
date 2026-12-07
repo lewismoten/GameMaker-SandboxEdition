@@ -20,6 +20,7 @@ const appFiles = [
   'src/editor/widgets/walkDialog.test.ts',
   'src/offline/offlineDialog.test.ts',
   'src/seo/seoPages.test.ts',
+  'test/libraryPlayerNavigation.test.ts',
 ];
 
 export default mergeConfig(
