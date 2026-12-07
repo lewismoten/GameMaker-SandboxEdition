@@ -7,7 +7,8 @@ async function fixture() {
   const open = () =>
     browser.page.addScriptTag({
       type: 'module',
-      content: `import { openDiskBox } from '/src/desk/disks/diskBox.ts';
+      content: `import '/src/desk/desk.css';
+      import { openDiskBox } from '/src/desk/disks/diskBox.ts';
       openDiskBox([{id:'blank', title:'Blank disk', kind:'blank', bytes:0}], undefined, () => {});`,
     });
   return { ...browser, open };
@@ -26,6 +27,13 @@ it('explains why the expanded divider cannot fold during search and restores its
     await search.focus();
     await page.keyboard.type('blank');
     expect(await explanation.isVisible()).toBe(true);
+    const dialog = page.getByRole('dialog', { name: 'Disk box' });
+    const backdrop = (await dialog.boundingBox())!;
+    for (const control of [dialog.getByRole('button', { name: 'Close (Esc)' }), search, explanation, dialog.locator('.flip-info')]) {
+      const bounds = (await control.boundingBox())!;
+      expect(bounds.y).toBeGreaterThanOrEqual(backdrop.y);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(backdrop.y + backdrop.height);
+    }
     expect(await search.getAttribute('aria-describedby')).toBe(await explanation.getAttribute('id'));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(await fold.getAttribute('aria-expanded')).toBe('true');
