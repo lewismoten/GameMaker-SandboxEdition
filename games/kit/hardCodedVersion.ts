@@ -11,7 +11,7 @@ const VERSION = /(?<![\w.])v\d+\.\d+\b|\bVersion \d+\.\d+|\bVER(?:SION)? \d+\.\d
  * entry. Engine and format versions ("Game-Maker 3.0", "MS-DOS 5.0", CMF, VOC) are not
  * matched by the pattern at all.
  */
-export const ALLOWED: readonly string[] = [
+const ALLOWED: readonly string[] = [
   "snowbound/src/screens/screens.ts: micro(p, x + 4 * s, y + 40 * s, 'VER 2.0'", // a software box in a scene picture
 ];
 

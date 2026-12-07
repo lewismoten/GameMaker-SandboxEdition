@@ -32,9 +32,9 @@ import { readDisk } from '@lewismoten/gamemaker-sandbox-tools/kit/gameSim';
 const here = dirname(fileURLToPath(import.meta.url));
 const games = join(here, '..');
 
-export const LIGHT = 20;
-export const SHAPE = 1 / 7;
-export const PATTERN = 7;
+const LIGHT = 20;
+const SHAPE = 1 / 7;
+const PATTERN = 7;
 const LOOK_ALIKE = 25;
 const KINDS: (Vision | undefined)[] = [undefined, 'protan', 'deutan', 'tritan'];
 const kindName = (v?: Vision) => v ?? 'normal';
@@ -192,6 +192,3 @@ export function pairsOfGame(id: string): Pair[] {
   const game = gameOf(files);
   return scenesOf(game, files).flatMap((d) => pairsOf(id, d));
 }
-
-/** The number of hue-alone pairs in a game: what checkGames shows as an advisory. */
-export const findings = (id: string): number => pairsOfGame(id).filter((p) => p.hueOnly).length;

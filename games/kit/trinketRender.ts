@@ -4,7 +4,7 @@ import { deflateSync } from 'node:zlib';
 import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import type { Mesh } from '@lewismoten/gamemaker-sandbox-tools/mesh/mesh';
 
-export interface Body {
+interface Body {
   color: [number, number, number];
   mesh: Mesh;
 }

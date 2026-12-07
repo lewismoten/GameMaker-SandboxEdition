@@ -85,7 +85,7 @@ export function recolorFor(pal: Pal, px: Pixels, name: string): Pixels {
 }
 
 /** Doc Leo's colors, pointed at the Starter palette. */
-export function leoPal(pal: Pal): Pal {
+function leoPal(pal: Pal): Pal {
   const ramp: Record<string, string> = {
     coat: 'navy',
     navy: 'navy',

@@ -9,10 +9,10 @@
 // No imports, so the browser and the game builds can both load it.
 
 /** A point of a letter's grid: x 0-2 left to right, y 0-2 top (the rim) to bottom. */
-export type SandPoint = readonly [x: number, y: number];
+type SandPoint = readonly [x: number, y: number];
 
 /** One letter under the rim: straight strokes between grid points, and pebbles at points. */
-export interface SandGlyph {
+interface SandGlyph {
   strokes: readonly (readonly [SandPoint, SandPoint])[];
   dots: readonly SandPoint[];
 }

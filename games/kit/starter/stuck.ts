@@ -2,7 +2,7 @@
 // Default: x unchanged for 3 ticks. With `jitter`: also blocked when the best x
 // reached toward the goal has not improved for 6 ticks (a solid monster shoves Kit +-4 px).
 
-export interface Stuck {
+interface Stuck {
   /** Feed this tick's x; true when Kit counts as blocked. */
   update(x: number): boolean;
   /** Forget progress after a jump (the same-x memory is kept, as before). */

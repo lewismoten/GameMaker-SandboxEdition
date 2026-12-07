@@ -9,7 +9,7 @@ import { kitRamp } from './heroLook';
 import type { Pal } from './palette';
 
 const T = 255;
-export type SlimFacing = 'down' | 'up' | 'right' | 'left' | 'dr' | 'dl' | 'ur' | 'ul';
+type SlimFacing = 'down' | 'up' | 'right' | 'left' | 'dr' | 'dl' | 'ur' | 'ul';
 /** A step: 0 and 1 are the two strides, 2 is standing. */
 export type Step = 0 | 1 | 2;
 export const SLIM_FACINGS: SlimFacing[] = ['down', 'up', 'right', 'left', 'dr', 'dl', 'ur', 'ul'];

@@ -15,7 +15,7 @@ const H = 200;
 /** The stage's accent ramp name (its hall's drapes). */
 export const accentOf = (cfg: Graduation): string => cfg.theme.drape ?? 'purple';
 /** The diploma is the grand one. */
-export const isGrand = (cfg: Graduation): boolean => cfg.id === 'graduation-diploma';
+const isGrand = (cfg: Graduation): boolean => cfg.id === 'graduation-diploma';
 
 /** The deep band: the accent's darkest shade in broad stripes, a gold double border (triple for the grand one) and corner studs. */
 export function band(pal: Pal, cfg: Graduation): Pixels {
@@ -86,7 +86,7 @@ export function goldLetters(p: Pixels, pal: Pal, y: number, s: string, scale: nu
 }
 
 /** The certificate heading's small label: "HONORS IN" (the diploma's "FIRST CLASS HONORS IN"). */
-export const labelOf = (cfg: Graduation): string => (isGrand(cfg) ? `${cfg.honors} HONORS IN` : 'HONORS IN');
+const labelOf = (cfg: Graduation): string => (isGrand(cfg) ? `${cfg.honors} HONORS IN` : 'HONORS IN');
 
 /** A few gold sparkles (plus signs) scattered in the open band. */
 function sparkles(p: Pixels, pal: Pal, seed: number): void {

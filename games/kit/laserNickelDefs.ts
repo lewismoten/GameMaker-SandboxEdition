@@ -7,7 +7,7 @@
 import type { Def } from './pixelTrinketDefs';
 import type { Art } from './laserNickelParts';
 
-export interface NickelDef {
+interface NickelDef {
   top: string;
   bottom?: string;
   good: string[];

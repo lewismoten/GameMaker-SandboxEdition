@@ -8,7 +8,7 @@ import { SCENEDESCLEN, parseGame, sceneKind, type Scene } from '@lewismoten/game
 /** The most characters a level name shows: the field is SCENEDESCLEN bytes with a closing zero. */
 const LEVEL_NAME_SHOWN = SCENEDESCLEN - 1;
 
-export interface CutLevelName {
+interface CutLevelName {
   file: string;
   scene: number;
   /** What the game shows: all 19 characters the field holds. */

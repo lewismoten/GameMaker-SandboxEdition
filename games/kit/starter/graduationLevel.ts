@@ -19,17 +19,17 @@ import { addHallBlocks, type Timed } from './graduationHall';
 import { ARRIVE, buildArrival } from './graduationArrive';
 import { addFriendBlocks, FRIENDS } from './graduationFriends';
 
-export const W = 48;
-export const H = 13;
+const W = 48;
+const H = 13;
 /** The floor's top row. */
-export const FLOOR = 10;
+const FLOOR = 10;
 /** The decoration row, visible from both the original and raised entrances. */
 export const VIEW_TOP = 4;
 /** The balcony rail's row. */
 export const BALCONY_RAIL = 6;
 /** The lectern's column: touching it is the end of the walk. */
 export const LECTERN = 40;
-export const STAGE_FROM = 34;
+const STAGE_FROM = 34;
 
 export interface Level {
   /** The flat route and raised entrance fit a fixed vertical view. */
@@ -44,7 +44,7 @@ export interface Level {
   bbl: string;
 }
 
-export type SignName = 'start' | 'helpers' | 'cheer' | 'doc' | 'banner';
+type SignName = 'start' | 'helpers' | 'cheer' | 'doc' | 'banner';
 
 /** The block set, the timed loops and the signs. */
 /** `withFriends` false leaves the gowned friends out (a hall that stands them itself and counts its blocks). */

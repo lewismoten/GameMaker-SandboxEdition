@@ -47,7 +47,7 @@ const effects: Record<string, string> = {
   year2000: 'access arcade boing bonk dialtone fizzle gulp kaching oneup pew rustle slide',
 };
 
-export function isGeneratedEffect(game: string, name: string): boolean {
+function isGeneratedEffect(game: string, name: string): boolean {
   return (effects[game] ?? '').split(' ').includes(name.replace(/\.voc$/i, '').toLowerCase());
 }
 

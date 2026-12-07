@@ -174,7 +174,7 @@ const COUNTER_FIRST = MAXSEQ;
 const COUNTERS = METERS - MAXSEQ;
 
 /** "Left Arrow", "'Space'"… for a sequence's key (high byte scan code, low byte ASCII). */
-export function keyLabel(key: number): string {
+function keyLabel(key: number): string {
   const a = key & 0xff;
   if (a === 32) return 'Space';
   if (a === 13) return 'Enter';
@@ -334,7 +334,7 @@ export function saveFields(save: SavedGame, labels: SaveLabels = {}): SaveField[
 }
 
 /** A field by id. */
-export function fieldOf(save: SavedGame, id: string, labels?: SaveLabels): SaveField | undefined {
+function fieldOf(save: SavedGame, id: string, labels?: SaveLabels): SaveField | undefined {
   return saveFields(save, labels).find((f) => f.id === id);
 }
 

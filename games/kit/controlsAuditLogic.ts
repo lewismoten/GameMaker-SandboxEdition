@@ -2,7 +2,7 @@
 /** F1 to F10 (the engine's own), Esc and Enter: never listed as touch buttons. */
 const isFunction = (s: number) => s >= 59 && s <= 68;
 
-export interface KeyComparison {
+interface KeyComparison {
   /** Scan codes that get their own touch button (not covered by the pad, Esc, Enter or F keys). */
   buttons: number[];
   over6: boolean;

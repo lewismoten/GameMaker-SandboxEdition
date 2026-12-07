@@ -6,7 +6,7 @@ import type { Pixels } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
 import type { Pal } from './palette';
 
 /** One block as an SVG, `zoom` times its size; color 255 (clear) is left out. */
-export function blockSvg(pal: Pal, pic: Pixels, zoom: number, label: string): string {
+function blockSvg(pal: Pal, pic: Pixels, zoom: number, label: string): string {
   const hex = (c: number) => '#' + [0, 1, 2].map((i) => ((pal.pal[c * 3 + i] << 2) | (pal.pal[c * 3 + i] >> 4)).toString(16).padStart(2, '0')).join('');
   const rects: string[] = [];
   for (let y = 0; y < pic.h; y++) {

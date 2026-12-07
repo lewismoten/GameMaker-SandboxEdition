@@ -74,7 +74,7 @@ function castBlocks(pal: Pal, id: string, frame: number): Pixels[] {
 }
 
 /** One of Teddy's or Gwinn's sprites from the Teddy game, into the hall's palette. */
-export function dogBlocks(pal: Pal, who: 'teddy' | 'gwinn', pose: string): Pixels[] {
+function dogBlocks(pal: Pal, who: 'teddy' | 'gwinn', pose: string): Pixels[] {
   const src = who === 'teddy' ? POSES[pose] : GWINN[pose];
   if (!src) throw new Error(`No ${who} pose ${pose}`);
   const colors = usedColors(pal);
@@ -128,8 +128,7 @@ const SPRITE_OF = {
   egg: 'easterEgg',
   heart: 'tinHeart',
 } as const;
-export const CAMEO_NAMES = ['teddy', 'gwinn', ...(Object.keys(SPRITE_OF) as (keyof typeof SPRITE_OF)[])] as const;
-export type CameoName = (typeof CAMEO_NAMES)[number];
+export type CameoName = 'teddy' | 'gwinn' | keyof typeof SPRITE_OF;
 
 /** Each guest's frames (a still one has one; `still` keeps every guest to one frame, to save blocks), each frame its blocks, top first. */
 export function cameoFrames(pal: Pal, name: CameoName, still = false): Pixels[][] {

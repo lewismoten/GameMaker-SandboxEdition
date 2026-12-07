@@ -26,7 +26,7 @@ const MIN_PUSH = 3; // a smaller upward push (a sled's steering, say) is not a j
 const RISE_RATE = 8; // a direct push upward of this many pixels a tick or more is a jump held up; less is walking, climbing or a nudge
 const NO_FRAME = CHARBL + 1; // the end of a sequence
 
-export type Verdict = 'REJUMP' | 'counted' | 'locked' | 'allowed' | 'bounded';
+type Verdict = 'REJUMP' | 'counted' | 'locked' | 'allowed' | 'bounded';
 export interface Jump {
   game: string;
   file: string;

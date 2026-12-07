@@ -6,7 +6,7 @@ import { Pixels } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
 const T = 255;
 export type Size = 'near' | 'far' | 'veryFar';
 /** Width and height of Kit's picture at each size. */
-export const SIZES: Record<Size, [number, number]> = { near: [20, 40], far: [10, 20], veryFar: [4, 8] };
+const SIZES: Record<Size, [number, number]> = { near: [20, 40], far: [10, 20], veryFar: [4, 8] };
 
 /**
  * `src` shrunk to `w` x `h`: each new pixel takes the most common color under it, ignoring `ink` (the outline) when

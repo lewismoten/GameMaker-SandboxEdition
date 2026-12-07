@@ -8,7 +8,7 @@ import { INSTRUMENTS } from '@lewismoten/gamemaker-sandbox-tools/kit/music';
 import { CELESTA, EPIANO, FLUTE, OUD, REED, VOICE, Writer, type Groove, type Part } from '@lewismoten/gamemaker-sandbox-tools/kit/song';
 
 /** The patches a Starter's tune may ask for by name. */
-export const LEADS = {
+const LEADS = {
   piano: INSTRUMENTS.piano,
   bell: INSTRUMENTS.bell,
   square: INSTRUMENTS.lead,
@@ -69,7 +69,7 @@ const G = {
 const bars = (n: number, g: Groove, last: Groove) => [...Array(n - 1).fill(g), last] as Groove[];
 
 /** The groups' bands, by a short name for each group. */
-export const STYLES = {
+const STYLES = {
   /** The Basics: a sunny little march. Piano over an oom-pah pluck, a root-and-fifth bass, a light kick. */
   basics: {
     lead: 'piano',
@@ -216,7 +216,7 @@ export const STYLES = {
 } satisfies Record<string, Style>;
 
 /** A game's own tune: its tempo and its two sections. */
-export interface StarterTune {
+interface StarterTune {
   bpm: number;
   /** The lead's patch, when not the group's. */
   lead?: Lead;

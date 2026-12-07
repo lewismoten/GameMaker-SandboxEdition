@@ -88,7 +88,7 @@ function hallPieces(pal: Pal): Record<string, Pixels> {
 }
 
 /** `door` with its sky shown through as `wall` (the exit door set into the hall's front). */
-export const inWall = (pal: Pal, door: Pixels, wall: Pixels): Pixels => door.map((x, y, v) => (v === skyOf(pal) ? wall.get(x, y) : v));
+const inWall = (pal: Pal, door: Pixels, wall: Pixels): Pixels => door.map((x, y, v) => (v === skyOf(pal) ? wall.get(x, y) : v));
 
 /** Adds the campus scenery to `book` (after the Starter set). */
 export function addCampusBlocks(book: Book, pal: Pal): void {

@@ -36,7 +36,7 @@ export const aisle: Route = walkAisle(
   LECTERN,
 );
 
-export const SEED = 1;
+const SEED = 1;
 
 /** The game's play loop; an optional hold time matches this graduation's held-rise hero. */
 export function makePlay<S extends new (files?: undefined, seed?: number) => unknown>(GameSim: S, routes: Route[], jumpHold?: number) {

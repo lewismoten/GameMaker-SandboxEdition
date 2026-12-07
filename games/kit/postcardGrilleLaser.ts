@@ -28,7 +28,7 @@ const sq = (x: number, y: number, w: number, h: number): Pt[] => [
 ];
 
 /** One face of the grille: `flip` mirrors the arrangement left to right, as seen from the back. */
-export function grilleLaser(it: Item, flip: boolean): LaserSheet {
+function grilleLaser(it: Item, flip: boolean): LaserSheet {
   const g = it.grille;
   const size = g.n * CELL + 2 * MARGIN;
   const sheet = new LaserSheet(size, size);

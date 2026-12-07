@@ -23,7 +23,7 @@ import { skyOf, type Pal } from './palette';
 export const MONEY = 3;
 
 /** What a stall can sell. */
-export type Item = 'key' | 'silver' | 'heart';
+type Item = 'key' | 'silver' | 'heart';
 
 const WINDOW = { x: 2, y: 2, w: 16, h: 9 };
 
@@ -123,7 +123,7 @@ export function addAwning(book: Book, pal: Pal, price: number): void {
 
 /** Block names for an item's stall: `stall<Item><price>` is the counter you bump, `give<Item>` is the step after. */
 export const stallName = (item: Item, price: number) => `stall.${item}.${price}`;
-export const giveName = (item: Item) => `give.${item}`;
+const giveName = (item: Item) => `give.${item}`;
 
 /** A stall's counter priced `price` that sells `item`, and (once per item) the passable block that hands the item over. */
 export function addStall(book: Book, pal: Pal, item: Item, price: number): void {

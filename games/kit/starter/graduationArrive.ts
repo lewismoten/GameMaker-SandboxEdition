@@ -18,7 +18,7 @@ import { StarterMap, ORIGIN } from './map';
 import type { Pal } from './palette';
 import { addSign } from './sign';
 
-export const ARRIVE_H = 13;
+const ARRIVE_H = 13;
 export const ARRIVE_FLOOR = 10;
 const FIRST_NOD = 10;
 const HALL_W = 9;
@@ -48,7 +48,7 @@ export function arrivalLayout(ids: readonly string[]): { placed: Placed[]; hall:
 }
 
 /** The words on a nod's sign. */
-export const nodSign = (p: Placed): string => `COURSE ${p.course ?? ''} ${p.nod.say}`.replace('  ', ' ');
+const nodSign = (p: Placed): string => `COURSE ${p.course ?? ''} ${p.nod.say}`.replace('  ', ' ');
 
 /** The arrival's map and its block set (with the timed loops): everything buildLevels needs for the first level. */
 export function buildArrival(cfg: Graduation, pal: Pal) {

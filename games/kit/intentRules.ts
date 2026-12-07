@@ -31,7 +31,7 @@ export interface Finding {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** An event reference: key:<Name> (a key goes down), score:<n> (the score changes by n), scene:<n> (play enters scene n), leave (play leaves the level), death. */
-export function validRef(ref: string): string | undefined {
+function validRef(ref: string): string | undefined {
   const m = /^(key|score|scene):(.+)$/.exec(ref);
   if (ref === 'leave' || ref === 'death') return undefined;
   if (!m) return `"${ref}" is not an event: use key:<Name>, score:<n>, scene:<n>, leave or death`;

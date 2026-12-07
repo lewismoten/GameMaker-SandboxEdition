@@ -31,7 +31,7 @@ import { readPlayer } from './player';
 type RGB = [number, number, number];
 const W = 320;
 const H = 200;
-export interface TextPurpleFinding {
+interface TextPurpleFinding {
   /** The .txt page and where it shows (e.g. "menu 0:4 story.lst > page1.txt"). */
   where: string;
   file: string;
@@ -68,7 +68,7 @@ const lum = (c: RGB) => {
   });
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
 };
-export const contrastOf = (a: RGB, b: RGB): number => {
+const contrastOf = (a: RGB, b: RGB): number => {
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 };
