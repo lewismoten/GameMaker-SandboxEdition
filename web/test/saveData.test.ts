@@ -55,6 +55,17 @@ describe('saved games', () => {
     expect(() => parseSave(new TextEncoder().encode('{"a":1}'))).toThrow(SaveFormatError);
   });
 
+  it('reports a damaged save when a real slot ends mid-record', () => {
+    const cut = read(join(fixtures, 'blaster-game0.sav')).subarray(0, 128);
+    expect(() => parseSave(cut)).toThrow(new SaveFormatError('This saved game is damaged (or is a DOS save, which this player cannot load).'));
+  });
+
+  it('rejects an inventory encoded as an object instead of an array', () => {
+    const save = parseSave(read(join(fixtures, 'blaster-game0.sav')));
+    const bytes = new TextEncoder().encode(JSON.stringify(save, (key, value: unknown) => (key === 'inv' ? {} : value)));
+    expect(() => parseSave(bytes)).toThrow(new SaveFormatError('This is not a saved game.'));
+  });
+
   it('knows its slot names', () => {
     expect(slotOfFile('game3.sav')).toBe(3);
     expect(slotOfFile('GAME0.SAV')).toBe(0);

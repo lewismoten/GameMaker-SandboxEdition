@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import formatSource from '../packages/archives/src/project/gamePack.ts?raw';
 import { gzipSync } from 'node:zlib';
 import { PackReader, decodePack, encodePack } from '@lewismoten/gamemaker-sandbox-archives/pack';
-import { fetchGameFile, loadHostedGame } from '../src/project/files';
+import { fetchGameFile, loadHostedGame, openPack } from '../src/project/files';
 import { streamHostedGame } from '../src/project/streamGame';
 
 const files: [string, Uint8Array][] = [
@@ -33,8 +33,21 @@ describe('gamePack', () => {
   });
 
   it('refuses something else', () => {
-    expect(() => decodePack(new Uint8Array([1, 2, 3, 4, 5, 6]))).toThrow();
+    expect(() => decodePack(new Uint8Array([1, 2, 3, 4, 5, 6]))).toThrow('not a game pack');
     expect(() => decodePack(encodePack(files).subarray(0, 20))).toThrow(/cut short/);
+  });
+
+  it('rejects an unsupported version and requires the final end marker', () => {
+    const pack = encodePack([['a', Uint8Array.of(42)]]);
+    expect(() => decodePack(pack.subarray(0, -1))).toThrow('the pack is cut short');
+    pack[4] = 2;
+    expect(() => decodePack(pack)).toThrow('not a game pack');
+  });
+
+  it('rejects an entry whose declared size exceeds the remaining input', () => {
+    // GMPK v1, one-byte name "a", largest unsigned 32-bit size, one data byte.
+    const pack = Uint8Array.of(0x47, 0x4d, 0x50, 0x4b, 1, 1, 0x61, 0xff, 0xff, 0xff, 0xff, 42);
+    expect(() => decodePack(pack)).toThrow('the pack is cut short');
   });
 });
 
@@ -79,6 +92,25 @@ describe('hosted games from their pack', () => {
     expect(calls).toEqual(['./games/two/p.gmpak']);
     expect(g.files.names()).toEqual([...names].sort());
     expect(g.files.stream).toBeUndefined();
+  });
+
+  it('reports an unfinished pack and retries the same URL with a complete copy', async () => {
+    const raw = encodePack([['g.gam', bytes('g.gam')]]);
+    const response = (data: Uint8Array) => new Response(new Uint8Array(gzipSync(data)));
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(response(raw.subarray(0, -1)))
+      .mockResolvedValueOnce(response(raw));
+    vi.stubGlobal('fetch', fetch);
+    const game = entry('unfinished');
+    const first = openPack(game)!;
+    await expect(first.done).resolves.toBe(false);
+    const retry = openPack(game)!;
+    first.stop();
+    await expect(retry.done).resolves.toBe(true);
+    expect(retry.files.get('g.gam')).toEqual(bytes('g.gam'));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    retry.stop();
   });
 
   it('fetches the files one by one when the pack is missing', async () => {
