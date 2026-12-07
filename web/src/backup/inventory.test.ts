@@ -39,6 +39,7 @@ const NOT_KEYS = new Set([
   'gm-made-with',
   'gm-site', // an adopted legacy offline copy
   'gm-site-v2', // ordinary site browsing
+  'gamemaker-site:', // the site's scoped browsing and installation caches
   'gm-offline-control', // scoped offline snapshot pointer
   'gm-offline-copy', // scoped offline snapshots
   'gm-actions',
@@ -70,17 +71,17 @@ function files(dir: string): string[] {
 }
 
 const packageSources = readdirSync(PACKAGES).flatMap((name) => files(join(PACKAGES, name, 'src')));
-const sources = [...files(SRC).filter((p) => !p.includes(`${join(SRC, 'backup')}`)), ...packageSources].map((p) => ({
+const sources = [...files(SRC).filter((p) => p !== join(SRC, 'backup', 'inventory.ts')), ...packageSources].map((p) => ({
   path: relative(SRC, p),
   text: readFileSync(p, 'utf8'),
 }));
 
 describe('backup inventory', () => {
-  it('places every gm-* storage key', () => {
+  it('places site and exported player storage keys', () => {
     const unplaced: string[] = [];
     for (const f of sources) {
       if (!/localStorage|sessionStorage|localJson/.test(f.text)) continue;
-      for (const m of f.text.matchAll(/['"`](gm-[a-z0-9-]*)/g)) {
+      for (const m of f.text.matchAll(/['"`](gm-[a-z0-9-]+|gamemaker-[a-z0-9-]+:[a-z0-9:-]*)/g)) {
         const name = m[1];
         if (NOT_KEYS.has(name) || name in KEYS_NOT_BACKED_UP || sectionOfKey(name) || sectionOfKey(`${name}x`)) continue;
         unplaced.push(`${name} (${f.path})`);
@@ -93,10 +94,10 @@ describe('backup inventory', () => {
     const backedUp = new Set(Object.values(STORES).map((s) => s.db));
     const unplaced: string[] = [];
     for (const f of sources) {
-      if (!f.text.includes('indexedDB.open(')) continue;
+      if (!/\bindexedDB\s*\.\s*open\s*\(/.test(f.text)) continue;
       // any database name in a file that opens one, however its constant is named
-      for (const m of f.text.matchAll(/'(gamemaker-[a-z0-9-]+)'/g))
-        if (!backedUp.has(m[1]) && !(m[1] in DATABASES_NOT_BACKED_UP)) unplaced.push(`${m[1]} (${f.path})`);
+      for (const [, , name] of f.text.matchAll(/(['"`])(gamemaker-[^'"`\r\n]+)\1/g))
+        if (!backedUp.has(name) && !(name in DATABASES_NOT_BACKED_UP)) unplaced.push(`${name} (${f.path})`);
     }
     expect(unplaced).toEqual([]);
   });

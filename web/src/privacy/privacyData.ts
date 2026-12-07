@@ -6,17 +6,18 @@ import { STORES, DATABASES_NOT_BACKED_UP, type SectionId } from '../backup/inven
 /** Each kind of thing kept in localStorage or IndexedDB, in a sentence. */
 export const KEPT: Record<SectionId, string> = {
   projects:
-    'Games you made or opened, and notes about them: where each came from, what you used last, which parts of the file list are folded. Also walkthroughs and your own plays made for CD games you opened only to look at.',
-  saves: 'Saved games, scores and where you stopped playing.',
+    'Games you made or opened, their files, where each came from, and walkthroughs you kept. The editor remembers where you left off, including map views and copied music tracks.',
+  saves:
+    'Saved games, scores and where you stopped playing. Single-page game exports and exported web apps keep their own saves in local storage under gamemaker-web:saves:<game id>.',
   trophies: 'Score trophies you earned.',
-  achievements: 'Your achievements and when you earned them.',
+  achievements: 'Your achievements, course grades, award dates and the name you put on your certificate.',
   eggs: 'Eggs you found and the chicken you chose.',
   hearts: 'Tin hearts you found.',
-  desk: 'The 1994 desk: the mug, the mail, the clock, the BBS sign-ups, the C: drive, your game pad and the sound card switch.',
-  notes: 'Notes on imported games and games you removed from the list.',
+  desk: 'The 1994 desk remembers your room and computer settings, C: drive, registration card name and mail. Its pretend bulletin boards keep your handle, fictional phone number and downloads in this browser.',
+  notes: 'Notes, ratings and tags on imported games, records of removed games, and the last 20 imports, including their sources and any errors.',
   prefs:
-    'Settings: light or dark, text size, Color help choices (color names, look-alike warnings, previews), which tab or sort you last used, sound choices (the overall volume and the Music, Voice, Sound effects and Games levels), tour choices (and the day you last saw the tour’s What’s new), print options.',
-  ai: 'Your AI setup if you made one: the address, the model and the key, exactly as you typed them.',
+    'Your theme, text size, Color help, last Library and editor views, controls, print options, offline choices and tour settings. The sound mix remembers the overall volume and the Music, Voice, Sound effects and Games levels.',
+  ai: 'Your AI settings, including the service address, model, key, editing permissions and local tool port. A site backup includes the key only if you choose to include it.',
 };
 
 /** Each IndexedDB database, in a sentence (its name is what a developer tool shows). */
@@ -25,7 +26,7 @@ export const DATABASES: Record<string, string> = {
   'gamemaker-save-backups': 'copies of saved games taken before a change',
   'gamemaker-recently-deleted': 'games you deleted in the last 7 days, kept so they can be brought back',
   'gamemaker-desk': 'the desk PC’s C: drive',
-  'gamemaker-web-player': 'saved games for the player page and games exported for the web',
+  'gamemaker-web-player': 'saved games for the separate web player that opens game folders',
   'gamemaker-deep-search': 'the words inside games that the home page’s search has read, so it can find them again quickly',
 };
 

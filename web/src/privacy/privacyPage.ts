@@ -19,14 +19,23 @@ export function renderPrivacy(el: HTMLElement): void {
     h(
       'p',
       { class: 'lead' },
-      `${PRODUCT} does not track you. There are no accounts, no cookies, no analytics, no ads and no counters of any kind, and nothing you do here is reported to anyone. It is safe for children to use.`,
+      `${PRODUCT} does not track you. Children can play and make games without signing up. The site uses no cookies, ads, visitor counters or analytics.`,
     ),
     h(
       'section',
       { 'aria-labelledby': 'privacy-kept' },
       h('h2', { id: 'privacy-kept' }, 'What stays on this device'),
-      h('p', null, 'Everything below lives in this browser on this device. It never leaves unless you export it yourself.'),
+      h(
+        'p',
+        null,
+        'This browser keeps settings in local storage and games and saves in databases on this device. You can export a copy. If you use an AI with your game, see “What is sent, and when” below.',
+      ),
       h('ul', null, ...SECTION_ORDER.map((id) => h('li', null, KEPT[id]))),
+      h(
+        'p',
+        null,
+        'This tab also remembers copied map pieces and files, a few tabs and switches, and text from Assistant chats, including replies and tool results. Closing the tab clears its session storage.',
+      ),
       h('p', null, 'Databases (what a browser’s developer tools list):'),
       h('ul', null, ...Object.entries(DATABASES).map(([name, what]) => h('li', null, h('code', null, name), `: ${what}`))),
       h(
@@ -34,7 +43,9 @@ export function renderPrivacy(el: HTMLElement): void {
         null,
         'On your first visit, the published site installs a small offline helper (a service worker). It keeps a copy of the site’s own pages and files that you load, so they still work offline, and Play offline adds the larger copy you choose. Both are in the browser’s cache storage (named ',
         h('code', null, CACHE_NAMES.join(', ')),
-        ').',
+        '). An exported web app keeps its own offline files where you run it, in ',
+        h('code', null, 'gamemaker-export:<encoded app URL>:<version>'),
+        '.',
       ),
     ),
     h(
@@ -52,9 +63,9 @@ export function renderPrivacy(el: HTMLElement): void {
         h(
           'li',
           null,
-          'In your browser’s settings, find “site data” or “cookies and site data”, look for this site and choose Clear or Delete. That removes all of the above, and the offline copy.',
+          'In your browser’s settings, find “site data” or “cookies and site data”, look for this site and choose Clear or Delete. This clears its games, settings and offline copy. For a player hosted on another site, clear that site’s data there.',
         ),
-        h('li', null, 'A private or incognito window keeps nothing after you close it.'),
+        h('li', null, 'In private browsing, the browser clears site data when you close the last private window. Files you downloaded stay on your device.'),
       ),
     ),
     h(
@@ -64,14 +75,14 @@ export function renderPrivacy(el: HTMLElement): void {
       h(
         'p',
         null,
-        'Playing, making games, the desk and the Library all run in your browser. The site asks its own server only for its pages, pictures, sounds and game files, the way any web page does.',
+        'Playing and editing happen in your browser. Like any web host, the server receives requests for pages and files, including pictures, sounds and games. If a page address includes a link to a game to import, the server receives that link as part of the address.',
       ),
       h(
         'p',
         null,
         'If something breaks, the site shows a notice with a Copy error details button. The details (the message, where in the site’s own code it happened, the build, the page, the browser’s name and the screen size) are copied to your clipboard only when you press it, and are never sent anywhere.',
       ),
-      h('p', null, 'Only these reach anywhere else, and all but the community game pictures only when you ask:'),
+      h('p', null, 'Here is when another site or program can receive something.'),
       h(
         'ul',
         null,
@@ -79,7 +90,7 @@ export function renderPrivacy(el: HTMLElement): void {
           'li',
           null,
           h('strong', null, 'Your own AI. '),
-          'If you set up the Assistant, your messages, and the parts of your game the Assistant reads to answer, go to the address you typed, such as a model on your own computer or an OpenAI-style service you chose. The key goes only there. Opening AI setup asks the address in its box for a list of models, which sends none of your messages or games; nothing else is sent until you save it and send something. Forget in AI setup removes the address and key.',
+          'Opening AI setup, switching providers or pressing List models asks the address shown for its model list. If the key box has a key, the request includes it, even before Save. Test connection can also ask about the selected model or send a short test message. These checks send no chat history or game files. When you ask the Assistant for help, that service receives your messages and the game details its tools read, including pictures when enabled. Forget removes the saved AI setup from this browser.',
         ),
         h(
           'li',
@@ -91,19 +102,19 @@ export function renderPrivacy(el: HTMLElement): void {
           'li',
           null,
           h('strong', null, 'A game from a link. '),
-          'If a link asks this site to open a game from another address, the site asks you first, then downloads that game. It sends no cookies or sign-ins with the request. If another site’s page sends the game itself, that page is told only whether the game was kept or why not (such as that you chose not to open it).',
+          'If a link asks this site to import a game, it asks you before downloading and sends no cookies or sign-ins with the request. If another page sends the files directly, it gets a ready message with the file limits, then the game title and file count on success, or a reason if opening fails. The separate web player loads a selected game from the folder in its host’s game list, which can be on another site.',
         ),
         h(
           'li',
           null,
           h('strong', null, 'Community game pictures. '),
-          'A listed community game on the home page shows a preview picture that loads from the creator’s own website, so that site sees the visit. The game itself is not downloaded until you open it.',
+          'When a community game has a preview picture, the home page loads it from the creator’s website automatically. That site sees the picture request. Opening the game or choosing its archive loads the game from its host.',
         ),
         h(
           'li',
           null,
           h('strong', null, 'An AI tool on this computer. '),
-          'If you press “Use an AI tool on this computer instead (MCP)…” and enter its pairing code, the open game is shared with that program over a connection to the address you typed (meant to be on this computer).',
+          'If you enter the port and pairing code and press Connect in the MCP panel, the editor sends the code and this site’s address to the tool on this computer. Once paired, it shares what game is open and the results of tools the program runs.',
         ),
         h(
           'li',
@@ -112,6 +123,12 @@ export function renderPrivacy(el: HTMLElement): void {
           'In a browser with an AI agent built in (WebMCP), ticking “Offer these tools to it” in the Assistant lets that agent read the open game and, unless the Assistant is set to read-only, change it. What the agent does with it is up to the browser’s maker.',
         ),
         h('li', null, h('strong', null, 'Links you click. '), 'Links to GitHub, YouTube and other sites open their pages, which have their own rules.'),
+        h(
+          'li',
+          null,
+          h('strong', null, 'Desk phone voices. '),
+          'If a recorded line cannot play while online, the desk can ask your browser to speak the words. Some browser voices use an online speech service.',
+        ),
       ),
     ),
     h(
