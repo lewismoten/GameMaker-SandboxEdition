@@ -38,3 +38,14 @@ it.each(['/assets/app.js', '/assets/style.css?v=1', '/missing/cast.html', '/miss
 it.each(['cast', 'library', 'magazine', 'art-courses'])('serves the root %s page with a query string', async (slug) => {
   expect(await request(`/${slug}.html?v=1`)).toContain(`history.replaceState(null,'',"#/${slug}")`);
 });
+
+it('serves the Playing Guide through the dev middleware', async () => {
+  expect(await request('/help-play.html?v=1')).toContain('<h1>Playing</h1>');
+});
+
+it('matches the player filename exactly in the HTML transform', () => {
+  const transform = seoPages('').transformIndexHtml as (html: string, ctx: IndexHtmlTransformContext) => string;
+  const html = '<!--SEO:HEAD--><!--SEO:BODY-->';
+  expect(transform(html, { filename: '/site/help-play.html', path: '/help-play.html' })).toContain('<h1>Playing</h1>');
+  expect(transform(html, { filename: '/site/play.html', path: '/other' })).toContain(' — Player</h1>');
+});
