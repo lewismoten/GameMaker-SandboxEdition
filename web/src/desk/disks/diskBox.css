@@ -311,12 +311,29 @@
 }
 
 @media (max-width: 720px) {
+  .desk-overlay:has(> .disk-cases) {
+    justify-content: safe center;
+    overflow-y: auto;
+  }
+  /* Share the space left between the search and the disk details. Only the lists
+     scroll unless the screen is too short for even their minimum height. */
   .disk-cases {
+    flex: 1;
     flex-direction: column;
     gap: 8px;
   }
+  .disk-col {
+    flex: 1;
+  }
   .disk-cases .disk-case {
-    height: min(36vh, 360px);
+    flex: 1;
+    contain: size;
+    height: auto;
+    min-height: 6rem;
+    max-height: min(36vh, 360px);
+  }
+  .flip-info {
+    flex: none;
   }
 }
 

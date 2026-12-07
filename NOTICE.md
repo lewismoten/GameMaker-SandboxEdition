@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.2-astra) measured the disk box search help over the desk artwork, fixed its phone layout and added the browser regression check.
 - OpenAI Codex (GPT-6) documented the ZIP reader fixtures, the editor’s import confirmations and what the Guide’s backup instructions cover.
 - OpenAI Codex (GPT-6) fixed CP437 text corruption after editing loaded DOS strings and wrote the shared reader and writer regression tests.
 - OpenAI Codex (GPT-6) wrote the generated-game round-trip tests and identified the CP437 title edit regression.
