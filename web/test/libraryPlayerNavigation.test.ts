@@ -104,6 +104,58 @@ it('keeps focus and the same Guide spine when the room shrinks', async () => {
   }
 });
 
+it('opens Notebook by pointer after resize moves keyboard focus from More to The stacks', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 900, height: 400 } });
+    await page.goto(`${inject('appBase')}/#/library?by=type&only=guide`);
+    const more = page.getByRole('button', { name: /More on this shelf/ });
+    await more.waitFor();
+    expect(await tabTo(page, more, 'Tab')).toBe(true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('.lib-o-stacks:focus-visible').waitFor();
+
+    const label = await page.getByText('Notebook', { exact: true }).boundingBox();
+    expect(label).not.toBeNull();
+    await page.mouse.click(label!.x + label!.width / 2, label!.y + label!.height / 2);
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor();
+    expect(await dialog.getByRole('heading').first().innerText()).toBe('Notebook: ratings and notes');
+  } finally {
+    await browser.close();
+  }
+});
+
+it.each([
+  { width: 1024, height: 768, target: 'BBS ad' },
+  { width: 320, height: 568, target: 'The stacks: open the shelf in a list' },
+])(
+  'returns focus to "$target" after resizing to $width × $height with the reader open',
+  async ({ width, height, target }) => {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 900, height: 400 } });
+      await page.goto(`${inject('appBase')}/#/library`);
+      const ad = page.locator('.lib-spine-btn[aria-label="BBS ad"]');
+      await ad.focus();
+      await page.keyboard.press('Enter');
+      const reader = page.getByRole('dialog');
+      await reader.waitFor();
+      await page.setViewportSize({ width, height });
+      expect(await ad.isVisible()).toBe(target === 'BBS ad');
+      expect(await reader.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+      await page.keyboard.press('Escape');
+      await reader.waitFor({ state: 'hidden' });
+      const control = page.getByRole('button', { name: target, exact: true });
+      expect(await control.isVisible()).toBe(true);
+      expect(await control.evaluate((el) => el === document.activeElement)).toBe(true);
+    } finally {
+      await browser.close();
+    }
+  },
+  30_000,
+);
+
 it.each(['light', 'dark'] as const)('keeps the Guide and notebook hit areas separate in a short room (%s)', async (theme) => {
   const browser = await chromium.launch();
   try {
@@ -112,7 +164,7 @@ it.each(['light', 'dark'] as const)('keeps the Guide and notebook hit areas sepa
     const page = await context.newPage();
     await page.goto(`${inject('appBase')}/#/library`);
     const notebook = page.getByRole('button', { name: 'Composition notebook: ratings and notes of your imported games' });
-    await notebook.waitFor();
+    await page.locator('.lib-spine-btn:visible').first().waitFor();
     const overlap = await notebook.evaluate((el) => {
       const parts = [el, ...el.querySelectorAll('svg, .lib-tag')];
       return parts.some((part) => {

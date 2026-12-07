@@ -110,6 +110,19 @@
   left: 38%;
 }
 
+/* Show keyboard focus on the label and keep the room-wide button behind the other controls. */
+@media (width > 700px) {
+  .lib-o-stacks:focus-visible {
+    z-index: 1;
+    outline: none;
+  }
+
+  .lib-o-stacks:focus-visible .lib-tag {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
 .lib-desk,
 .lib-table {
   position: absolute;

@@ -97,7 +97,13 @@ function box(el: HTMLElement, at: Pick<Spot, 'l' | 't' | 'w' | 'h'>): void {
 }
 
 /** The room, ready to put at the top of the page. */
-export function makeRoom(actions: RoomActions): { el: HTMLElement; refresh(): void; setShelf(s: RoomShelf): void; open(name: string): boolean } {
+export function makeRoom(actions: RoomActions): {
+  el: HTMLElement;
+  refresh(): void;
+  setShelf(s: RoomShelf): void;
+  focusSpine: (spine: HTMLElement) => void;
+  open(name: string): boolean;
+} {
   const mark = (name: string | undefined) => actions.mark(name);
   const trash = svgOf(trashIcon(false));
   const openers = new Map<string, (from: HTMLButtonElement) => void>();
@@ -168,6 +174,11 @@ export function makeRoom(actions: RoomActions): { el: HTMLElement; refresh(): vo
   });
   let shelf: RoomShelf | undefined;
   let more: HTMLElement | undefined;
+  // A reader may outlive its spine's place on the shelf. Choose from the current layout when focus returns.
+  const focusSpine = (spine: HTMLElement) => {
+    const target = [spine, more, stacks].find((button) => button?.getClientRects().length);
+    if (target && target !== document.activeElement) target.focus();
+  };
   // As many spines as fit the far wall's shelves, with a second row only when both rows have 24 px targets.
   const layout = () => {
     if (!shelf) return;
@@ -190,11 +201,7 @@ export function makeRoom(actions: RoomActions): { el: HTMLElement; refresh(): vo
       });
       while (side.children.length > items.length) side.lastElementChild!.remove();
     });
-    if (onShelf) {
-      const visible = sides[0].clientWidth > 0;
-      const target = visible && list.includes(focused) ? focused : visible && more && list.includes(more) ? more : stacks;
-      if (document.activeElement !== target) target.focus();
-    }
+    if (onShelf) focusSpine(focused);
   };
   const catalogSpot = catalogArt();
   const copierSpot = copierArt();
@@ -250,6 +257,7 @@ export function makeRoom(actions: RoomActions): { el: HTMLElement; refresh(): vo
   return {
     el,
     refresh,
+    focusSpine,
     setShelf: (s) => {
       shelf = s;
       more = undefined;
