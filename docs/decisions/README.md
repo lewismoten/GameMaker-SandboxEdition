@@ -5,6 +5,9 @@ reasoning is written down in the repository. They record decisions already made;
 policy. Where a record says "appears", the reason is inferred from the sources, not stated in
 them.
 
+- [Play offline downloads the selected files](offline-per-file.md)
+- [The Pages build downloads pinned Pocket firmware](pocket-firmware-download.md)
+- [Each branch writes its own release-note fragment](release-note-fragments.md)
 - [Starters live on the Sample CD only](starters-cd-only.md)
 - [The SDKs are three npm workspaces](sdk-workspaces.md)
 - [Match DOS behavior, bugs included](match-dos-bugs.md)
