@@ -414,10 +414,11 @@ export const GUIDE_SECTIONS: [id: string, title: string, html: string][] = [
     the parts and <kbd>Y</kbd> starts the download. To install it as an app, use your browser’s
     <b>Install</b> or <b>Add to Home Screen</b> command.</p>
     <p>Your games stay in the browser you made them in. To move them to another browser or
-    computer, or to keep them safe, choose <b>💾 Back up / restore…</b> in the same menu: it saves
-    everything this browser keeps (your games, though not imported ones; saved games and high
-    scores; achievements; the desk’s PC; notes and settings) to one <code>.gmbackup</code> file, and brings it back part by
-    part, merged with what is here or in its place.</p>`,
+    computer, or to keep them safe, choose <b>💾 Back up / restore…</b> in the same menu.
+    <b>My games</b> includes games you made or copied and walkthroughs you kept for CD games.
+    Imported games and games in <b>Recently deleted</b> stay out. You can also back up saved games,
+    high scores, achievements, the desk’s PC, notes and settings. Choose which parts to save in one
+    <code>.gmbackup</code> file. When you restore it, each part can merge with or replace what’s here.</p>`,
   ],
   [
     'desk',
