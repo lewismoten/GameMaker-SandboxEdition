@@ -15,6 +15,13 @@ that fails today goes in its `KNOWN` list as an expected failure. `malformedFile
 keeps the cases `npm run fuzz:files` found; that seeded child-process runner is the place to
 search for hangs, which an in-process test can't stop.
 
+`generatedGames.test.ts` round-trips 128 seeded games with linked scenes, maps,
+block sets, characters, monsters and palettes. It also checks that each scene’s
+file names and links resolve. From `web/`, replay a single game with
+`npx vitest run test/generatedGames.test.ts -t 'seed 17$'`.
+`formatProperties.test.ts` exercises individual file formats across a wider range
+of field values.
+
 `fakeProjectDb.ts` supplies an in-memory IndexedDB projects store for storage and
 editor tests. Transactions run in creation order, including writes queued by a
 read’s success handler before the transaction completes.
