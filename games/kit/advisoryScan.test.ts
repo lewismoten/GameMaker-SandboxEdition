@@ -1,3 +1,4 @@
+// Check how the advisory scan reports findings, failed inspections and clean runs.
 import { describe, expect, it } from 'vitest';
 import { scanGames, summarizeScan } from './advisoryScan';
 

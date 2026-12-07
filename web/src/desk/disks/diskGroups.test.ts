@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 
 describe('disk box dividers', () => {
-  it('files each kind of disk under the home page’s collection names', () => {
+  it('files each kind of disk under its disk box divider', () => {
     expect(diskGroupOf(disk('a', 'project', undefined, 'p1'), isImported)).toBe('mine');
     expect(diskGroupOf(disk('b', 'project', undefined, 'p2'), isImported)).toBe('imported');
     expect(diskGroupOf(disk('blank', 'blank'), isImported)).toBe('mine');

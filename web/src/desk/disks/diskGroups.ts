@@ -1,5 +1,4 @@
-// The disk box's index-card dividers: which group each floppy files under, in the home
-// page's collection names (editor/shell/homeCategories.ts), and which groups are folded shut.
+// The disk box's index-card dividers group floppies by collection and remember which groups are folded shut.
 import type { Disk } from '../../retro/dos/disks';
 import { isBizarreGame } from '../../project/bizarre';
 

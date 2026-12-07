@@ -427,6 +427,7 @@ Colors That Work plays both lessons with a simulated scene palette (`alike.pal`)
 - `starter/graduationFriends.ts` — draws the Starter friends in their own colors, clapping in graduation robes.
 - `starter/sceneSequence.ts` — appends sequential Starter level scenes, links each first exit to the next level or ending, and connects the title to the first entrance; callers supply scene files and settings.
 - `starter/graduationGame.ts` — builds the graduation’s title, ending and level scenes and their links.
+- Each graduation’s `src/levels.ts` uses [`graduation-basics/src/microSigns.ts`](../graduation-basics/src/microSigns.ts) to place its course plaques on its maps.
 - `starter/graduationHall.ts` — draws hall blocks, the stage, balcony, drapes, lectern, certificate and guests.
 - `starter/graduationPreview.ts` — writes block, hero, monster, whole-map and disk-picture PNG previews for a game’s `tools/preview.ts`.
 - `starter/graduationScreens.ts` — draws the academic title and menu, with the stage’s colors, seal and borders.
