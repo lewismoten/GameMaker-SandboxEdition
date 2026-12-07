@@ -5,6 +5,7 @@
 // descriptive link in index.html's static text.
 import { PRODUCT, SHORT } from '../edition';
 import { ISSUES, MAG } from '../manual/magazine/masthead';
+import { GUIDE_SECTIONS } from '../manual/guideSections';
 import { escapeHtml, OG_IMAGE, REPO_URL, ROUTES, SITE_URL } from './site';
 
 const MAGAZINE_URL = `${SITE_URL}magazine.html`;
@@ -78,6 +79,10 @@ export function siteLinksHtml(): string {
         <h2>More to read and explore</h2>
         <ul>
 ${PAGES.map(([href, name, route]) => `          <li><a href="${escapeHtml(href)}">${escapeHtml(name)}</a> — ${escapeHtml(ROUTES[route].description)}</li>`).join('\n')}
+        </ul>
+        <h3>The Guide</h3>
+        <ul>
+${GUIDE_SECTIONS.map(([id, title]) => `          <li><a href="./help-${escapeHtml(id)}.html">${escapeHtml(title)}</a></li>`).join('\n')}
         </ul>
       </section>`;
 }

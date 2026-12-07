@@ -22,6 +22,7 @@ import type { Block, HalfAd, Inline, PlacedPage, ShotView } from './types';
 
 export interface RenderEnv {
   where: Where;
+  issue?: 1 | 2;
   /** The catalog entry of a listed game, for its screenshots. */
   entry(id: string): CatalogEntry | undefined;
 }
@@ -350,6 +351,7 @@ export function renderPage(pg: PlacedPage, env: RenderEnv): { el: HTMLElement; r
         : h('div', { class: 'mag-folio', 'aria-hidden': 'true' }, h('span', null, String(pg.folio)), h('span', null, `${MAG.name} · ${pg.foot ?? MAG.issue}`)),
     ),
   );
+  for (const a of el.querySelectorAll<HTMLAnchorElement>('a[data-go^="go:mag/"]')) a.setAttribute('href', goHref(a.dataset.go!, env.where, env.issue));
   decorateBbsName(el);
   return { el, ready: Promise.all(pending) };
 }

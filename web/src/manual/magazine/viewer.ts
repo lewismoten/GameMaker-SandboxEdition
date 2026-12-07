@@ -166,7 +166,13 @@ export function mountMagazine(host: HTMLElement, o: MagazineOptions): () => void
   host.append(root);
   stage.append(h('p', { class: 'mag-loading' }, 'Opening the magazine…'));
 
-  const env: RenderEnv = { where: o.where, entry: (id) => entries.get(id) };
+  const env: RenderEnv = {
+    where: o.where,
+    get issue() {
+      return which;
+    },
+    entry: (id) => entries.get(id),
+  };
   const narrow = () => stage.clientWidth < NARROW;
   const two = () => view === 'pages' && !zoom && !narrow() && stage.clientWidth >= TWO;
   const pageAt = (key?: string) => {
@@ -212,7 +218,7 @@ export function mountMagazine(host: HTMLElement, o: MagazineOptions): () => void
     for (const li of tocList.querySelectorAll<HTMLElement>('li'))
       li.querySelector('button')?.setAttribute('aria-current', String(shown.some((i) => issue!.pages[i].section === li.dataset.section)));
     const first = issue!.pages[shown[0]];
-    if (o.where === 'web') setHashParams({ page: first.folio === 1 ? undefined : first.folio }, ['magazine']);
+    if (o.where === 'web') setHashParams({ vol: ISSUES[which].vol, num: ISSUES[which].num, page: first.folio === 1 ? undefined : first.folio }, ['magazine']);
     o.onPages?.(shown.map((i) => issue!.pages[i].folio));
   };
   const scrollWidth = () =>

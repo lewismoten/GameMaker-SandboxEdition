@@ -149,7 +149,7 @@ const deskHash = (prop: string): string =>
  * job is to open something on top (a hint book, the store) point at the nearest page and
  * goRun.ts opens the thing itself.
  */
-export function goHref(go: string, where: Where): string {
+export function goHref(go: string, where: Where, issue: 1 | 2 = 2): string {
   const t = parseGo(go);
   if (!t) return '#/magazine';
   const { kind, arg } = t;
@@ -182,7 +182,7 @@ export function goHref(go: string, where: Where): string {
     case 'route':
       return `#/${arg}`;
     case 'mag':
-      return `#/magazine?page=${encodeURIComponent(arg)}`;
+      return `#/magazine?vol=${ISSUES[issue].vol}&num=${ISSUES[issue].num}&page=${encodeURIComponent(arg)}`;
     case 'issue': {
       const { vol, num } = ISSUES[arg === '1' ? 1 : 2];
       return where === 'desk' ? `#/desk?open=turbobutton&vol=${vol}&num=${num}` : `#/magazine?vol=${vol}&num=${num}`;
