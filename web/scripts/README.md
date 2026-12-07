@@ -288,7 +288,7 @@ This folder holds the build's Vite plugins and the scripts run by hand (from
   (identical, different, unreadable) and the first differing offset. Zips are read in memory. It defaults to the
   CD in `cd/` and includes `.for-lewis/reference/archive` when present. Reports default to
   `.for-lewis/research/roundtrip/YYYY-MM-DD.md` and `.tsv` using the current UTC date.
-- `test/formatProperties.test.ts` (vitest; `GM_PROPERTY_CASES=<n>` sets the cases per format, default 200, `GM_PROPERTY_SEED=<n>` repeats one failing seed) is the generated-file side of `roundtrip`: a seeded generator makes valid game, map, block, character, monster, palette, sound set, recording, slide list and backdrop structures within DOS's limits; each is written, read back (deep equal) and written again (identical bytes).
+- `test/formatProperties.test.ts` generates individual DOS file structures across their field ranges, checks the values read back and compares the rewritten bytes. `GM_PROPERTY_CASES=<n>` controls the case count (default 200, one quarter per block kind), and `GM_PROPERTY_SEED=<n>` replays one seed. The [generated-game tests](../test/README.md) also exercise links and asset references across files.
 - `diskDiff.ts` (`npm run disk:diff -- <a> <b> [--json|--notes]`, or `-- <game-id> --since [rev]`) compares two disks, each a folder (such as `games/<id>/disk`) or a
   `.zip`: how many files changed, were added or removed, then for each changed file a plain-text summary by type, picked from
   the file's contents where it can (GIF, FLI, VOC) and else its extension: `.gam` scenes, `.pal` colors, `.bbl/.mbl/.cbl`
