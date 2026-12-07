@@ -126,6 +126,73 @@ it('opens Notebook by pointer after resize moves keyboard focus from More to The
   }
 });
 
+it('keeps a single Notebook dialog when the shelves finish loading after a click', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    let releaseCatalog!: () => void;
+    const holdCatalog = new Promise<void>((resolve) => (releaseCatalog = resolve));
+    await page.route('**/games/index.json', async (route) => {
+      await holdCatalog;
+      await route.continue();
+    });
+    await page.goto(`${inject('appBase')}/#/library`);
+    const notebook = page.getByRole('button', { name: /Composition notebook/ });
+    await notebook.click();
+    // A second native modal makes the first inert, so count the open elements in the DOM.
+    const dialogs = page.locator('dialog[open]').filter({ has: page.getByText('Notebook: ratings and notes', { exact: true }) });
+    await dialogs.waitFor();
+    const spines = page.locator('.lib-spine-btn');
+    expect(await spines.count()).toBe(0);
+    releaseCatalog();
+    await spines.first().waitFor({ state: 'attached' });
+    expect(await dialogs.count()).toBe(1);
+    await page.keyboard.press('Escape');
+    await dialogs.waitFor({ state: 'detached' });
+    expect(await notebook.evaluate((el) => el === document.activeElement)).toBe(true);
+
+    await notebook.click();
+    await dialogs.waitFor();
+    await page.reload();
+    await dialogs.waitFor();
+    expect(await dialogs.count()).toBe(1);
+  } finally {
+    await browser.close();
+  }
+});
+
+it.each(['light', 'dark'] as const)('keeps Joe’s whole name tag visible on phones (%s)', async (theme) => {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ hasTouch: true, viewport: { width: 320, height: 568 } });
+    await forceTheme(context, theme);
+    const page = await context.newPage();
+    await page.goto(`${inject('appBase')}/#/library`);
+    const tag = page.locator('.lib-o-joe .lib-tag');
+    await tag.waitFor();
+    await assertTheme(page, theme);
+    for (const viewport of [
+      { width: 320, height: 568 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      const visibleFraction = await tag.evaluate(
+        (el) =>
+          new Promise<number>((resolve) => {
+            const observer = new IntersectionObserver(([entry]) => {
+              observer.disconnect();
+              resolve(entry.intersectionRatio);
+            });
+            observer.observe(el);
+          }),
+      );
+      expect(visibleFraction, `Joe's name tag at ${viewport.width} × ${viewport.height}`).toBe(1);
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 it.each([
   { width: 1024, height: 768, target: 'BBS ad' },
   { width: 320, height: 568, target: 'The stacks: open the shelf in a list' },

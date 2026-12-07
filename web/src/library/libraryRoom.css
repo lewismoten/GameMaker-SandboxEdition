@@ -384,6 +384,7 @@
   }
 
   .lib-o-stacks .lib-tag,
+  .lib-o-joe .lib-tag,
   .lib-o-lspace .lib-tag {
     position: static;
     transform: none;
