@@ -145,12 +145,13 @@ export const LOCAL_KEYS: Record<SectionId, { keys: string[]; prefixes?: string[]
 
 /** Storage keys (localStorage and sessionStorage) left out, and why. */
 export const KEYS_NOT_BACKED_UP: Record<string, string> = {
+  'gamemaker-web:saves:': 'per-game saves belonging to the exported single-page player and web app, kept where the export runs',
   'gm-project-source': 'marks imported games, whose files are never backed up',
   'gm-import-batch': 'groups imported games by the import that brought them',
   'gm-imported-tags-v2': 'a cache of tags worked out again from each game, so nothing to restore',
   'gm-import-history': 'the last 20 imports and their failures, about files that are never backed up',
   'gm-received': 'games other sites sent, kept as imported games',
-  'gm-offline': 'the offline copy, a cache that downloads again',
+  'gm-offline': 'whether an offline download was started, or the version it finished downloading',
   'gm-offline-tiers': 'which offline tiers this browser keeps, chosen again in Play offline',
   'gm-library-context': 'the Library’s start, noted as pages are viewed',
   'gm-library-context-used': 'the Library’s start, noted as pages are viewed',
