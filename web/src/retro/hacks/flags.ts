@@ -108,7 +108,7 @@ export async function runFlags(h: RetroHost, args: string[], onNotice?: (message
     const current = await read();
     if (!current) return;
     const bak = parseBak(current.text);
-    if (!bak) return current.text !== null ? backupNotice(unreadableBackup) : out(`No usable ${BAK_NAME}. Make one with FLAGS /BACKUP.`);
+    if (!bak) return backupNotice(current.text !== null ? unreadableBackup : `No usable ${BAK_NAME}. Make one with FLAGS /BACKUP.`);
     if (!(await restoreBak(bak))) {
       out('Restore incomplete. Some data could not be saved.');
       return out(`${BAK_NAME} was kept. Free some space and try FLAGS /RESTORE again.`);

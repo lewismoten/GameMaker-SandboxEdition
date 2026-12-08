@@ -42,6 +42,7 @@ it.each([
   ['unusable backup', 'No usable FLAGS.BAK. Use FLAGS /BACKUP /FORCE to replace it.'],
   ['unreadable backup listing', 'FLAGS.BAK exists but is unreadable. FLAGS /BACKUP /FORCE replaces it.'],
   ['unreadable backup restore', 'FLAGS.BAK exists but is unreadable. FLAGS /BACKUP /FORCE replaces it.'],
+  ['missing backup restore', 'No usable FLAGS.BAK. Make one with FLAGS /BACKUP.'],
 ])(
   'announces backup guard outcomes at the DOS prompt: %s',
   async (outcome, message) => {
@@ -88,6 +89,9 @@ it.each([
         });
       }
       const keys = page.locator('summary[aria-label="On-screen keys"]');
+      const restore = outcome === 'missing backup restore' || outcome === 'unreadable backup restore';
+      if (outcome.startsWith('unreadable backup'))
+        await page.evaluate("import('/src/retro/hacks/flagsBackup.ts').then(m => m.writeBak(' '.repeat(2 * 1024 * 1024)))");
       if (outcome === 'successful backup followed by refusal') {
         const sendBackup = async () => {
           await page.getByLabel('Type', { exact: true }).fill('FLAGS /BACKUP');
@@ -99,22 +103,17 @@ it.each([
         await page.clock.runFor(200);
         expect(await status.textContent()).toBe('');
         await sendBackup();
+      } else if (restore) {
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await keys.tap();
+        await page.getByLabel('Type', { exact: true }).fill('FLAGS /RESTORE');
+        await page.getByRole('button', { name: 'Send + Enter' }).tap();
+      } else if (outcome === 'unreadable backup listing') {
+        await page.emulateMedia({ colorScheme: 'light' });
+        await command('FLAGS');
       } else {
         if (outcome === 'unusable backup') await page.evaluate("import('/src/retro/hacks/flagsBackup.ts').then(m => m.writeBak('invalid backup'))");
-        if (outcome.startsWith('unreadable backup')) {
-          await page.evaluate("import('/src/retro/hacks/flagsBackup.ts').then(m => m.writeBak(' '.repeat(2 * 1024 * 1024)))");
-          if (outcome === 'unreadable backup restore') {
-            await page.emulateMedia({ colorScheme: 'dark' });
-            await keys.tap();
-            await page.getByLabel('Type', { exact: true }).fill('FLAGS /RESTORE');
-            await page.getByRole('button', { name: 'Send + Enter' }).tap();
-          } else {
-            await page.emulateMedia({ colorScheme: 'light' });
-            await command('FLAGS');
-          }
-        } else {
-          await command('FLAGS SET BILL 1');
-        }
+        await command('FLAGS SET BILL 1');
       }
 
       await expect.poll(output, { timeout: 5000 }).toContain(message);
@@ -125,7 +124,7 @@ it.each([
       const live = nodes.filter((n) => n.role?.value === 'status' && n.properties?.some((p) => p.name === 'live' && p.value.value === 'polite'));
       expect(nodes.filter((n) => !n.ignored && n.name?.value === message && live.some((region) => region.nodeId === n.parentId))).toHaveLength(1);
       expect(await screen.evaluate((el) => el === document.activeElement)).toBe(true);
-      const usedKeys = outcome === 'successful backup followed by refusal' || outcome === 'unreadable backup restore';
+      const usedKeys = outcome === 'successful backup followed by refusal' || restore;
       if (usedKeys) {
         await keys.tap();
         await screen.focus();

@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.2-astra) fixed the missing FLAGS backup announcement on restore and extended the Chromium accessibility regression test (Q608).
 - OpenAI Codex (gpt-6.2-astra) found and fixed clipped FLAGS backup notices at enlarged text sizes on phones and extended the Chromium regression test (Q607).
 - OpenAI Codex (gpt-6.2-astra) found and fixed a second tab overwriting a restored BBS caller and wrote the two-tab Chromium regression test (Q610).
 - OpenAI Codex (gpt-6.1-sol) fixed FLAGS backup date labels for out-of-range timestamps and wrote the bill and badge restore regression tests (Q606).
