@@ -6,7 +6,7 @@ import { fromCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { companionPatches } from '../../dosPlayer/playerRecord';
 import { kindOf, KIND_LABELS, type Project } from '../core/project';
 import { fileThumb } from '../widgets/thumbs';
-import { sceneUsageIndex } from '../core/uses';
+import { sceneSlotCounts } from '../core/uses';
 import { emptyCompanion, setSection } from '../../project/companion';
 import './quickOpen.css';
 
@@ -117,10 +117,13 @@ export function quickOpen(project: Project): Promise<string | undefined> {
       hits = all.slice(0, 60);
       at = Math.min(at, Math.max(0, hits.length - 1));
       observer.disconnect();
-      const usesOf = sceneUsageIndex(project);
+      const counts = sceneSlotCounts(
+        project,
+        hits.filter((hit) => !hit.note && kindOf(hit.file) !== 'gam').map((hit) => hit.file),
+      );
       list.replaceChildren(
         ...hits.map((hit, i) => {
-          const uses = usesOf(hit.file).length;
+          const uses = counts.get(hit.file);
           return h(
             'li',
             {

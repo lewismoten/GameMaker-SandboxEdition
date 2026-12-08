@@ -53,56 +53,93 @@ interface SceneReference {
   via?: string;
 }
 
+function sceneFileName(project: Project, file: string): string {
+  return project.files.resolve(file) ?? normalize(file);
+}
+
 /** One render's container expansions, shared across scenes and GAMs in the same directory. */
-export function sceneReferenceReader(): (project: Project, files: readonly string[]) => SceneReference[] {
+function sceneRootReader(): (project: Project, root: string) => string[] {
   const directories = new WeakMap<GameFiles, { children: Map<string, string[]>; reachable: Map<string, string[]> }>();
-  return (project, files) => {
+  return (project, root) => {
     let cache = directories.get(project.files);
     if (!cache) directories.set(project.files, (cache = { children: new Map(), reachable: new Map() }));
-    const canonical = (name: string) => project.files.resolve(name) ?? normalize(name);
     const childrenOf = (name: string) => {
       let children = cache.children.get(name);
       if (!children) {
-        children = [...new Set(embeddedFiles(project, name).filter(Boolean).map(canonical))];
+        children = [
+          ...new Set(
+            embeddedFiles(project, name)
+              .filter(Boolean)
+              .map((child) => sceneFileName(project, child)),
+          ),
+        ];
         cache.children.set(name, children);
       }
       return children;
     };
-    const expand = (root: string) => {
-      const cached = cache.reachable.get(root);
-      if (cached) return cached;
-      const seen = new Set([root]);
-      const scheduled = new Set([root]);
-      const pending = [{ name: root, depth: 0 }];
-      // Breadth first visits each file at its shallowest depth. Match ShowGraphic's
-      // 64-file path limit; a backdrop's picture is a terminal load, not ShowGraphic.
-      for (let i = 0; i < pending.length; i++) {
-        const { name, depth } = pending[i];
-        const backdrop = name.endsWith('.bkd');
-        if (!backdrop && (!name.endsWith('.lst') || depth >= 63)) continue;
-        for (const child of childrenOf(name)) {
-          if (!child) continue;
-          seen.add(child);
-          if (!backdrop && !scheduled.has(child)) {
-            scheduled.add(child);
-            pending.push({ name: child, depth: depth + 1 });
-          }
+    const cached = cache.reachable.get(root);
+    if (cached) return cached;
+    const seen = new Set([root]);
+    const scheduled = new Set([root]);
+    const pending = [{ name: root, depth: 0 }];
+    // Breadth first visits each file at its shallowest depth. Match ShowGraphic's
+    // 64-file path limit; a backdrop's picture is a terminal load, not ShowGraphic.
+    for (let i = 0; i < pending.length; i++) {
+      const { name, depth } = pending[i];
+      const backdrop = name.endsWith('.bkd');
+      if (!backdrop && (!name.endsWith('.lst') || depth >= 63)) continue;
+      for (const child of childrenOf(name)) {
+        if (!child) continue;
+        seen.add(child);
+        if (!backdrop && !scheduled.has(child)) {
+          scheduled.add(child);
+          pending.push({ name: child, depth: depth + 1 });
         }
       }
-      seen.delete(root);
-      const reachable = [...seen];
-      cache.reachable.set(root, reachable);
-      return reachable;
-    };
-    return files.flatMap((file, slot) => {
-      if (!file) return [];
-      const name = canonical(file);
-      return [{ file: name, slot }, ...expand(name).map((child) => ({ file: child, slot, via: name }))];
-    });
+    }
+    seen.delete(root);
+    const reachable = [...seen];
+    cache.reachable.set(root, reachable);
+    return reachable;
   };
 }
 
-/** Index scene slots once for a render, then query each Quick open row without rescanning. */
+export function sceneReferenceReader(): (project: Project, files: readonly string[]) => SceneReference[] {
+  const expand = sceneRootReader();
+  return (project, files) =>
+    files.flatMap((file, slot) => {
+      if (!file) return [];
+      const name = sceneFileName(project, file);
+      return [{ file: name, slot }, ...expand(project, name).map((child) => ({ file: child, slot, via: name }))];
+    });
+}
+
+/** Slot counts for the displayed filenames from the project directory. */
+export function sceneSlotCounts(project: Project, files: readonly string[]): Map<string, number> {
+  const counts = new Map(files.map((file) => [file, 0]));
+  if (!counts.size) return counts;
+
+  const slotsByRoot = new Map<string, number>();
+  for (const scene of project.game().scenes) {
+    for (const file of scene.files) {
+      if (!file) continue;
+      const root = sceneFileName(project, file);
+      slotsByRoot.set(root, (slotsByRoot.get(root) ?? 0) + 1);
+    }
+  }
+  const expand = sceneRootReader();
+  const add = (file: string, slots: number) => {
+    const count = counts.get(file);
+    if (count !== undefined) counts.set(file, count + slots);
+  };
+  for (const [root, multiplicity] of slotsByRoot) {
+    add(root, multiplicity);
+    for (const child of expand(project, root)) add(child, multiplicity);
+  }
+  return counts;
+}
+
+/** Index the individual scene slots for callers that display their descriptions. */
 export function sceneUsageIndex(project: Project, includeGame = false): (file: string) => FileUse[] {
   const references = sceneReferenceReader();
   const byFile = new Map<string, { scene: number; slot: number; via?: string }[]>();
@@ -113,8 +150,7 @@ export function sceneUsageIndex(project: Project, includeGame = false): (file: s
       uses.push({ scene: i, slot, via });
     }
   });
-  return (file) =>
-    (byFile.get(project.files.resolve(file) ?? normalize(file)) ?? []).map((use) => sceneUse(project, use.scene, use.slot, includeGame, use.via));
+  return (file) => (byFile.get(sceneFileName(project, file)) ?? []).map((use) => sceneUse(project, use.scene, use.slot, includeGame, use.via));
 }
 
 /** Every scene slot that reaches the file, with indirect uses attributed to their list/backdrop. */
