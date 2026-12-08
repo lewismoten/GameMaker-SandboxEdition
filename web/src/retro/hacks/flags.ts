@@ -98,7 +98,10 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
     if (!current) return;
     const bak = parseBak(current.text);
     if (!bak) return out(`No usable ${BAK_NAME}. Make one with FLAGS /BACKUP.`);
-    await restoreBak(bak);
+    if (!(await restoreBak(bak))) {
+      out('Restore incomplete. Some data could not be saved.');
+      return out(`${BAK_NAME} was kept. Free some space and try FLAGS /RESTORE again.`);
+    }
     return out(`Restored from ${BAK_NAME} (${new Date(bak.at).toLocaleString('en-US')}).`);
   }
   // a change: keep a backup first when there is none

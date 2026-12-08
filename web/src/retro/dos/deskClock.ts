@@ -28,20 +28,22 @@ export function deskNow(): Date {
 }
 export const deskMs = (): number => Date.now() + offset;
 
-function save(ms: number): void {
+function save(ms: number): boolean {
   offset = ms;
+  let saved = true;
   try {
     if (ms) localStorage.setItem(KEY, String(ms));
     else localStorage.removeItem(KEY);
   } catch {
-    /* private mode: for this visit only */
+    saved = false; // private mode: for this visit only
   }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(DESK_CLOCK_EVENT));
+  return saved;
 }
 
-/** Sets the room's clock to `to` (it runs on from there). */
-export function setDeskClock(to: Date): void {
-  save(Math.round(to.getTime() - Date.now()));
+/** Sets the room's clock to `to` (it runs on from there); reports whether it was saved. */
+export function setDeskClock(to: Date): boolean {
+  return save(Math.round(to.getTime() - Date.now()));
 }
 
 /** Back to the real local time. */

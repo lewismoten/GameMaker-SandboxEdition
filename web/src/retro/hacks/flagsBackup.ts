@@ -63,23 +63,25 @@ export function parseBak(text: string | null): Bak | undefined {
 
 const EVENTS = ['gm-eggs-changed', 'gm-tin-hearts-changed', 'gm-score-trophies-changed', 'gm-desk-clock', 'course-grades-changed', 'gm-chicken-changed'];
 
-/** Puts a backup's state back: every kept key is set or removed, so the state is exactly as it was. */
-export async function restoreBak(bak: Bak): Promise<void> {
+/** Attempts every kept key and reports whether all localStorage writes succeeded. */
+export async function restoreBak(bak: Bak): Promise<boolean> {
+  let restored = true;
   for (const k of BACKUP_KEYS) {
     if (k === COURIER_KEY) continue; // the owner's visit-only record must be replaced too
     try {
       if (k in bak.local) localStorage.setItem(k, bak.local[k]);
       else localStorage.removeItem(k);
     } catch {
-      /* private mode */
+      restored = false;
     }
   }
-  restoreAccount(bak.local['gm-bbs-sandbox-user'] ?? null);
+  if (!restoreAccount(bak.local['gm-bbs-sandbox-user'] ?? null)) restored = false;
   const offset = Number(bak.local['gm-desk-clock']);
-  setDeskClock(new Date(Date.now() + (Number.isFinite(offset) ? offset : 0)));
+  if (!setDeskClock(new Date(Date.now() + (Number.isFinite(offset) ? offset : 0)))) restored = false;
   await replaceAchievements(bak.ach);
-  restoreCourier(bak.local[COURIER_KEY] ?? null);
+  if (!restoreCourier(bak.local[COURIER_KEY] ?? null)) restored = false;
   if (typeof window !== 'undefined') for (const e of EVENTS) window.dispatchEvent(new Event(e));
+  return restored;
 }
 
 /** C:\DOS\FLAGS.BAK for DIR and TYPE, once one is made. */

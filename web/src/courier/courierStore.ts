@@ -109,8 +109,8 @@ export function courierSnapshot(): string | null {
   return unsavedCourier ?? localStorage.getItem(KEY);
 }
 
-/** FLAGS reset/restore replaces both copies; a refused write still takes effect for this visit. */
-export function restoreCourier(snapshot: string | null): void {
+/** FLAGS reset/restore replaces both copies; reports persistence, keeping refused writes for this visit. */
+export function restoreCourier(snapshot: string | null): boolean {
   unsavedCourier = snapshot ?? '{}';
   try {
     if (snapshot === null) localStorage.removeItem(KEY);
@@ -120,6 +120,7 @@ export function restoreCourier(snapshot: string | null): void {
     /* storage blocked: keep the replacement for this visit */
   }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(COURIER_CHANGED));
+  return unsavedCourier === undefined;
 }
 
 export function loadCourier(): Courier {
