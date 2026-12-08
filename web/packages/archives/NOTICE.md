@@ -11,3 +11,5 @@ Player identification uses this project's MD5 implementation, written from RFC 1
 The underlying ZIP and import code was written with Anthropic Claude Opus 5.5 under Lewis Moten's direction. OpenAI Codex (GPT-6/6.1) consolidated the portable package, API, tests, documentation, and consumer integration under his direction.
 
 Later work, each directed by Lewis Moten: Claude Sonnet 5.5 (Anthropic) added the default ZIP limits, one shared byte budget for nested ZIPs, the stored-entry size check and CRC-32 checks of large entries in yielding slices. OpenAI Codex (GPT-6.2 Astra) fixed import scans that lost games after DOS name collisions, a stack overflow on misnamed files, and reader cache collisions between same-named ZIP files. Hermes Agent running OpenAI Codex GPT-6.1 Sol fixed the decoding of imported author fragments.
+
+OpenAI Codex (GPT-6) added shared byte and time budgets to keep cancellation responsive while reading many small stored ZIP entries and wrote the regression tests.
