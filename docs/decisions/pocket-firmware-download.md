@@ -1,15 +1,11 @@
-# The Pages build downloads pinned Pocket firmware
+Time format: ISO 8601 calendar dates (YYYY-MM-DD).
 
-**Decided:** 2026-11-14 (`a6b38c355`).
+# Build Pocket firmware in gamemaker-pocket and verify it here
 
-**What:** Pocket firmware images ship as release assets of `gamemaker-pocket`. This
-repository tracks the release tag, byte size and SHA-256 hash for each image. Before building
-the site, `release:pages` downloads missing images into the web flasher's git-ignored firmware
-directory. A failed download or a file that fails verification stops the release.
+Repository split on 2026-11-09 (`a10b3a7b1`). Firmware downloads pinned on 2026-11-14 (`a6b38c355`).
 
-**Why:** Publishing the binaries with the firmware release appears intended to keep successive
-images out of this repository's history. The pin tells the site build exactly which bytes to
-ship. The Pocket release must therefore exist before the site release that uses it.
+**Decision.** Build and release the board firmware in `gamemaker-pocket`, which owns the firmware’s C++ and host tests. GameMaker keeps the data exporters, four host-check scripts for gameplay, cards, controls and color, and the web installer. [AGENTS.md:138](../../AGENTS.md#L138)
 
-**Where it is written down:** [Site release procedure](../package-releases.md),
-[firmware pin](../../web/scripts/pocketFirmware.json) and [download and verification script](../../web/scripts/pocketFirmware.ts).
+**Why.** The gameplay check needs both repositories. It feeds the same recorded keys to GameMaker’s engine and the compiled Pocket core, then compares the results tick by tick on the packed game data. The scripts find the clone through `GAMEMAKER_POCKET_DIR` and skip when it is absent, so ordinary GameMaker verification can run independently. [web/scripts/pocketHostCheck.ts:1](../../web/scripts/pocketHostCheck.ts#L1) · [web/scripts/pocketRepo.ts:12](../../web/scripts/pocketRepo.ts#L12)
+
+The Pages build needs the exact firmware bytes promised by its installer. After the Pocket release exists, the site build can reuse matching images or download the pinned assets and check their size and SHA-256. This keeps successive firmware binaries out of GameMaker’s source history. [web/scripts/pocketFirmware.json:2](../../web/scripts/pocketFirmware.json#L2) · [web/scripts/pocketFirmware.ts:28](../../web/scripts/pocketFirmware.ts#L28) · [scripts/release/publish-pages.mjs:74](../../scripts/release/publish-pages.mjs#L74)

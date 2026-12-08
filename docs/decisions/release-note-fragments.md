@@ -1,15 +1,9 @@
+Time format: ISO 8601 calendar dates (YYYY-MM-DD).
+
 # Each branch writes its own release-note fragment
 
-**Decided:** 2026-11-06 (`88972853a`).
+Adopted 2026-11-06 (`88972853a`).
 
-**What:** A branch that changes something a user or package consumer sees writes one note in
-`changes/unreleased/<target>/<slug>.md` for each affected target. At release time, `release:cut`
-collects those notes and any existing Unreleased entries. The changelog keeps a summary and
-highlights, with a link to the full list in `changes/release/<target>/<version>.md` (2026-11-07,
-`7a9507860` and `3b2d42e4a`).
+**Decision.** For each release target a user-visible change affects, add one uniquely named `changes/unreleased/<target>/<slug>.md` file with a category heading and a single bullet. At release time, `release:cut` combines that target’s fragments with existing Unreleased entries and removes the consumed files after writing the release. [changes/README.md:3](../../changes/README.md#L3) · [web/scripts/release/cut.ts:19](../../web/scripts/release/cut.ts#L19)
 
-**Why:** Concurrent branches used to edit the same section of the changelog and conflict at
-merge time. Giving each note its own filename lets both branches' entries reach the release.
-
-**Where it is written down:** [Release-note fragments](../../changes/README.md) and the
-release-notes rule in [AGENTS.md](../../AGENTS.md).
+**Why.** Concurrent branches used to edit the same section of `CHANGELOG.md` and hit merge conflicts. Separate files let both notes land independently. The release tooling groups them by category in filename order, so the order branches merge needn’t determine how readers see their changes. The published changelog links to the full list in `changes/release/<target>/<version>.md`. [web/scripts/release/fragments.ts:39](../../web/scripts/release/fragments.ts#L39) · [changes/README.md:16](../../changes/README.md#L16)

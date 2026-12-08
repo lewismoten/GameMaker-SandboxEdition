@@ -1,29 +1,9 @@
-# Secret games stay out of everything a player sees
+Time format: ISO 8601 calendar dates (YYYY-MM-DD).
 
-**What:** A game whose `about.json` has `"secret": true` is never named, counted, linked or
-hinted at in anything a player sees: the site, the desk, other games, manuals, download lists,
-tours and screenshots. Code, commit messages and history may name it, so a developer reading the
-repository can find it. The public `downloads.html` page also leaves them out. The
-catalog reveals a game when its unlock condition is met and hides it again if that progress is lost.
+# Reveal a secret game only when its own gate opens
 
-**How the build keeps it out:**
+Catalog gating introduced 2026-10-21 (`0d25eb488`). The rule for an opened gate was clarified on 2026-11-30 (`29075d1b6`).
 
-- The build leaves secret games out of `games/index.json`, the catalog, pages, the sitemap and
-  pictures, and writes them to `games/extra-1.json` (felt eggs) and `games/extra-2.json`
-  (tin hearts). The catalog fetches the corresponding list at 13 felt eggs or all tin hearts
-  (`0d25eb488`, `e7c69703b`).
-- The desk's cover for one is found by a hash of its id, so code and chunk names do not name it
-  (`c6ed6d9f7`).
-- The service worker lists groups by a short hash of their name, so `sw.js` names no game folder
-  (`fc425f7ed`).
-- The shelf, the home page and the PC's drives follow a secret game appearing or disappearing
-  without a reload (`8c27ca667`, `fec97f5df`, `545d06fdd`).
+**Decision.** When a game’s `about.json` sets `"secret": true`, nothing a player sees may name, count, link to or hint at it before that player opens its gate. Once the gate opens, the catalog may show that game and its box may appear on the desk. [AGENTS.md:205](../../AGENTS.md#L205)
 
-**Why:** The games are a reward for finding the eggs. Naming one, counting it or leaving it in
-a list would give the reward away, which appears to be the purpose; the commits describe the
-mechanism, not the motive. Test browsers start with no eggs found so a secret game's box never
-shows (`AGENTS.md`).
-
-**Where it is written down:** "Secret games" under Content rules in `AGENTS.md`;
-`web/src/project/secretGames.ts`; `npm run release:draft` leaves secret-game commits out of
-release notes (`docs/package-releases.md`).
+**Why.** The catalog entry is something the player earns by completing a hunt. Even a count in a download list or a box in a tour screenshot could give away the discovery. The build puts each hidden entry in its gate’s list, and the catalog fetches only lists the player has unlocked. Start test browsers and screenshot profiles with both gates closed. [web/scripts/cdGamesScan.ts:212](../../web/scripts/cdGamesScan.ts#L212) · [web/src/project/secretGames.ts:92](../../web/src/project/secretGames.ts#L92) · [AGENTS.md:211](../../AGENTS.md#L211)
