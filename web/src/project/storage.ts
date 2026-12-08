@@ -326,10 +326,11 @@ export const SAVES_CHANGED = 'gm-saves-changed';
 
 /**
  * Adds or replaces one save file by rewriting the game's whole save record (read, change,
- * put in one readwrite transaction). Failures are logged, not thrown, so play goes on.
+ * put in one readwrite transaction). Failures are logged so play goes on, unless the caller
+ * requires a committed write with throwOnError.
  */
-export function writeSaveFile(gameId: string, name: string, bytes: Uint8Array, o: { quiet?: boolean } = {}): Promise<void> {
-  return storeSaveFile(gameId, name, bytes, o.quiet);
+export function writeSaveFile(gameId: string, name: string, bytes: Uint8Array, o: { quiet?: boolean; throwOnError?: boolean } = {}): Promise<void> {
+  return storeSaveFile(gameId, name, bytes, o.quiet, o.throwOnError);
 }
 
 /** IndexedDB serializes readwrite transactions across tabs; read and merge inside that lock. */
@@ -351,7 +352,7 @@ async function changeSaveData(gameId: string, change: (current: Record<string, U
 }
 
 // quiet: no SAVES_CHANGED (the achievements' record is no game's save; an open Saves & scores need not reload)
-async function storeSaveFile(gameId: string, name: string, bytes: Uint8Array, quiet = false): Promise<void> {
+async function storeSaveFile(gameId: string, name: string, bytes: Uint8Array, quiet = false, throwOnError = false): Promise<void> {
   // Node tests have neither a browser window nor a disk to persist to. Browser failures
   // (including a browser without IndexedDB) still reach the warning below.
   if (typeof window === 'undefined' && typeof indexedDB === 'undefined') return;
@@ -359,6 +360,7 @@ async function storeSaveFile(gameId: string, name: string, bytes: Uint8Array, qu
     await changeSaveData(gameId, (current) => ({ ...current, [name]: bytes }));
     if (!quiet && typeof window !== 'undefined') window.dispatchEvent(new Event(SAVES_CHANGED));
   } catch (e) {
+    if (throwOnError) throw e;
     console.warn('Could not store save data', e);
   }
 }
