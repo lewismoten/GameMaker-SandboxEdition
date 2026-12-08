@@ -92,23 +92,59 @@ function sceneRootReader() {
     };
     const root = cached(graphic(raw));
     if (root.expansion) return root.expansion;
+    const children = (entry: SceneGraphic) => {
+      if (!entry.loader) return [];
+      return (entry.children ??= [...new Set(graphicChildren(project.files.get(entry.file), entry.loader))].map(graphic));
+    };
+    // A converging list may first be reached through the file it later opens as a backdrop.
+    // Check for another bounded list path that avoids that file, without enumerating paths.
+    const independentBackdrops = new Map<string, boolean>();
+    const reachesBackdrop = (target: SceneGraphic) => {
+      if (root.file === target.file) return false;
+      const known = independentBackdrops.get(target.file);
+      if (known !== undefined) return known;
+      independentBackdrops.set(target.file, false);
+      const visited = new Set([root]);
+      const queue = [{ entry: root, depth: 0 }];
+      for (let i = 0; i < queue.length; i++) {
+        const { entry, depth } = queue[i];
+        if (entry.loader !== '.lst' || depth >= 63) continue;
+        for (const child of children(entry)) {
+          if (child.file === target.file) {
+            if (child.loader === '.bkd') {
+              independentBackdrops.set(target.file, true);
+              return true;
+            }
+            continue;
+          }
+          if (!child.file || child.loader !== '.lst') continue;
+          const next = cached(child);
+          if (visited.has(next)) continue;
+          visited.add(next);
+          queue.push({ entry: next, depth: depth + 1 });
+        }
+      }
+      return false;
+    };
     const seen = new Set<string>();
     const scheduled = new Set([root]);
-    const pending = [{ entry: root, depth: 0 }];
+    const pending = [{ entry: root, active: [root.file], depth: 0 }];
     // Breadth first visits each file and loader at their shallowest depth. Match ShowGraphic's
     // 64-file path limit; a backdrop's picture is a terminal load, not ShowGraphic.
     for (let i = 0; i < pending.length; i++) {
-      const { entry, depth } = pending[i];
+      const { entry, active, depth } = pending[i];
       if (!entry.loader || (entry.loader === '.lst' && depth >= 63)) continue;
-      entry.children ??= [...new Set(graphicChildren(project.files.get(entry.file), entry.loader))].map(graphic);
-      for (const child of entry.children) {
+      for (const child of children(entry)) {
         if (!child.file) continue;
+        // ShowGraphic rejects an active resolved filename before choosing either loader.
+        // A backdrop's picture is loaded directly, so it does not use this path guard.
+        if (entry.loader === '.lst' && active.includes(child.file) && (child.loader !== '.bkd' || !reachesBackdrop(child))) continue;
         seen.add(child.file);
         if (entry.loader === '.lst' && child.loader) {
           const next = cached(child);
           if (scheduled.has(next)) continue;
           scheduled.add(next);
-          pending.push({ entry: next, depth: depth + 1 });
+          pending.push({ entry: next, active: [...active, next.file], depth: depth + 1 });
         }
       }
     }
