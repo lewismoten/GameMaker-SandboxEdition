@@ -67,7 +67,7 @@ function backupAchievements(value: unknown): AchievementRecord | undefined {
   const { unlocked = {}, progress = {}, sets = {}, reset } = value;
   if (!isMapOf(unlocked, isNumber) || !isMapOf(progress, isProgress) || !isMapOf(sets, isStringList)) return undefined;
   if (reset === undefined) return { unlocked, progress, sets };
-  if (!isRecord(reset) || !isNumber(reset.at)) return undefined;
+  if (!isRecord(reset) || !isNumber(reset.at) || Number.isNaN(new Date(reset.at).getTime())) return undefined;
   const { hearts = [], eggs = [], best = 0, total = 0, highScores } = reset;
   if (!isStringList(hearts) || !isStringList(eggs) || !isNumber(best) || best < 0 || !isNumber(total) || total < 0) return undefined;
   if (highScores !== undefined && !isMapOf(highScores, isString)) return undefined;
