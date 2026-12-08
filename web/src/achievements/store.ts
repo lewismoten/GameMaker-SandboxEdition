@@ -278,18 +278,25 @@ export async function resetAchievements(): Promise<void> {
 /**
  * Puts a whole record in place of the kept one (FLAGS.EXE's set, clear and restore): unlike a
  * change it may take unlocks away, so a merge with the stored file must not bring them back.
+ * requireStored reports write failures and publishes the replacement only after commit.
  */
-export async function replaceAchievements(next: AchievementRecord): Promise<void> {
+export async function replaceAchievements(next: AchievementRecord, o: { requireStored?: boolean } = {}): Promise<void> {
   await loadAchievements();
   held = [];
   epoch++;
-  record = next;
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event(ACHIEVEMENTS_CHANGED));
-  writing = writing
-    .then(() => writeSaveFile(SAVE_ID, FILE, new TextEncoder().encode(JSON.stringify(record)), { quiet: true }))
-    .then(tellOthers)
-    .catch((e) => console.warn('Could not store achievements', e));
-  await writing;
+  const publish = () => {
+    record = next;
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(ACHIEVEMENTS_CHANGED));
+  };
+  if (!o.requireStored) publish();
+  const replacement = writing.then(async () => {
+    await writeSaveFile(SAVE_ID, FILE, new TextEncoder().encode(JSON.stringify(next)), { quiet: true, throwOnError: o.requireStored });
+    if (o.requireStored) publish();
+    tellOthers();
+  });
+  // Keep the queue usable after an abort while the restore caller receives its failure.
+  writing = replacement.catch((e) => console.warn('Could not store achievements', e));
+  await (o.requireStored ? replacement : writing);
 }
 
 /** Waits for the writes asked for so far (tests, the reset). */
