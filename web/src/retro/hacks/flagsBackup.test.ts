@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runFlags } from './flags';
 import { flagsBakNodes, makeBak, parseBak, readBak, writeBak } from './flagsBackup';
 import { BACKUP_KEYS } from './flagsBackupKeys';
+import { ITEMS } from './flagsItems';
 import * as achievementStore from '../../achievements/store';
 
 const store = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn(), keep: vi.fn() }));
@@ -144,6 +145,34 @@ describe('FLAGS backup protection', () => {
     expect(store.save).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    { state: 'missing', text: undefined },
+    { state: 'deleted', text: '' },
+    { state: 'unparseable', text: 'Keep this old file' },
+  ])('gives $state file recovery instructions in listing and restore', async ({ text }) => {
+    store.load.mockResolvedValue(text);
+    for (const item of ITEMS) vi.spyOn(item, 'show').mockResolvedValue(undefined);
+    const replace = vi.spyOn(achievementStore, 'replaceAchievements').mockResolvedValue();
+    localStorage.setItem('gm-hint-phone-bill', '120000');
+    for (const args of [[], ['/RESTORE']]) {
+      lines.length = 0;
+      await runFlags(host, args);
+      const output = lines.join('');
+      if (text) {
+        expect.soft(output).toContain('FLAGS.BAK exists but is unreadable. FLAGS /BACKUP /FORCE replaces it.');
+        expect.soft(output).not.toMatch(/No FLAGS\.BAK yet|Make one with FLAGS \/BACKUP\./);
+      } else {
+        expect.soft(output).toContain(args.length ? 'No usable FLAGS.BAK. Make one with FLAGS /BACKUP.' : 'No FLAGS.BAK yet. FLAGS /BACKUP makes one.');
+        expect.soft(output).not.toContain('/FORCE');
+      }
+    }
+    expect(await readBak()).toBe(text || null);
+    expect(localStorage.getItem('gm-hint-phone-bill')).toBe('120000');
+    expect(store.save).not.toHaveBeenCalled();
+    expect(store.keep).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('does not replace an unusable existing file while preparing a mutation', async () => {
     await writeBak('Keep this old file');
     store.save.mockClear();
@@ -164,7 +193,7 @@ describe('FLAGS backup protection', () => {
 
     await runFlags(host, args);
 
-    expect.soft(lines.join('')).toContain('No usable FLAGS.BAK.');
+    expect.soft(lines.join('')).toContain(args[0] === '/RESTORE' ? 'FLAGS.BAK exists but is unreadable.' : 'No usable FLAGS.BAK.');
     expect.soft(lines.join('')).not.toMatch(/Restored from FLAGS.BAK|Done\./);
     expect.soft(localStorage.getItem('gm-hint-phone-bill')).toBe('120000');
     expect.soft(replace).not.toHaveBeenCalled();
