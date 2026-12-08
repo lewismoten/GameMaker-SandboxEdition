@@ -7,6 +7,7 @@ declare global {
   interface Window {
     flagsSnapshot: typeof import('./flags') &
       typeof import('./flagsBackup') &
+      typeof import('../bbs/ratio') &
       typeof import('../../achievements/store') &
       typeof import('../../project/storage');
   }
@@ -17,7 +18,7 @@ beforeAll(async () => {
   const bundle = await build({
     stdin: {
       contents: `export * from './src/retro/hacks/flags'; export * from './src/retro/hacks/flagsBackup';
-        export * from './src/achievements/store'; export * from './src/project/storage';`,
+        export * from './src/achievements/store'; export * from './src/project/storage'; export * from './src/retro/bbs/ratio';`,
       resolveDir: process.cwd(),
     },
     bundle: true,
@@ -28,6 +29,66 @@ beforeAll(async () => {
     define: { 'import.meta.env': '{"DEV":false}' },
   });
   script = bundle.outputFiles[0].text;
+});
+
+it.each([true, false])('round-trips the BBS caller file through FLAGS RESET BBS and reload (visit active: %s)', async (active) => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const origin = 'http://127.0.0.1:6158';
+    await page.route(origin + '/', (route) => route.fulfill({ contentType: 'text/html', body: '<title>FLAGS caller test</title>' }));
+    await page.goto(origin);
+    await page.addScriptTag({ content: script });
+    const reset = await page.evaluate(async (active) => {
+      const api = window.flagsSnapshot;
+      const key = 'gm-bbs-sandbox-user';
+      if (active) {
+        // eslint-disable-next-line @typescript-eslint/unbound-method -- forwarded with its storage receiver
+        const setItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (name, value) {
+          if (this === localStorage && name === key) throw new DOMException('Caller file is full', 'QuotaExceededError');
+          setItem.call(this, name, value);
+        };
+        try {
+          for (let call = 0; call < 7; call++) api.updateAccount((a) => ({ ...a, calls: a.calls + 1 }));
+          api.updateAccount((a) => api.recordDownload(a, 2048, false));
+        } finally {
+          Storage.prototype.setItem = setItem;
+        }
+      }
+      const before = active ? api.account() : null;
+      const stored = localStorage.getItem(key);
+      const lines: string[] = [];
+      await api.runFlags({ screen: { print: (line: string) => lines.push(line) } } as never, ['RESET', 'BBS']);
+      return { before, stored, output: lines.join(''), snapshot: api.parseBak(await api.readBak())?.local[key] };
+    }, active);
+    await page.reload();
+    await page.addScriptTag({ content: script });
+    const restored = await page.evaluate(async () => {
+      const api = window.flagsSnapshot;
+      const lines: string[] = [];
+      // Leave a different caller in memory to verify /RESTORE replaces the live copy too.
+      api.updateAccount((a) => ({ ...a, calls: 1 }));
+      await api.runFlags({ screen: { print: (line: string) => lines.push(line) } } as never, ['/RESTORE']);
+      return { output: lines.join(''), caller: api.account(), stored: localStorage.getItem('gm-bbs-sandbox-user') };
+    });
+    expect(reset.stored).toBeNull();
+    expect(reset.output).toContain('Kept FLAGS.BAK first');
+    expect(reset.output).toContain('Done.');
+    expect(restored.output).toContain('Restored from FLAGS.BAK');
+    if (active) {
+      expect(reset.before).toMatchObject({ calls: 7, dlFiles: 1, dlBytes: 2048, counted: 1 });
+      expect.soft(restored.caller).toEqual(reset.before);
+      expect.soft(restored.stored).toBe(JSON.stringify(reset.before));
+      expect(reset.snapshot).toBe(JSON.stringify(reset.before));
+    } else {
+      expect(reset.snapshot).toBeUndefined();
+      expect(restored.stored).toBeNull();
+      expect(restored.caller.calls).toBe(0);
+    }
+  } finally {
+    await browser.close();
+  }
 });
 
 const cases = ['bill', 'achievements', 'both', 'courier'].flatMap((fault) =>

@@ -104,7 +104,7 @@ describe('FLAGS backup protection', () => {
   });
 
   it.each([
-    ['gm-bbs-sandbox-user', '{"calls":7}', 2],
+    ['gm-bbs-sandbox-user', '{"calls":7}', 1],
     ['gm-desk-clock', '3600000', 2],
     ['gm-courier', '{"got":["test-letter"]}', 1],
   ] as const)('reports a failed delegated restore write for %s', async (key, value, failureAt) => {
