@@ -7,7 +7,7 @@ import { fingerprintOf } from '../imported/fingerprint';
 import { noteOf, setNote } from '../imported/gameNotes';
 import { rememberRemoved, removedGames } from '../imported/removedGames';
 import { noteImport } from '../imported/noteMoves';
-import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
+import { crc32, createZip } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { runLinkIn } from './start';
 import { askToFetch, askToOpen, showLinkError, waitingDialog } from './dialogs';
 import { fetchGame } from './fetchGame';
@@ -140,6 +140,36 @@ it.each([undefined, 'original.zip'])('backfills a live legacy copy with source %
   expect(noteOf(held.id)).toEqual({ ...live, source: source ?? origin, fingerprint: { gam: zipPrint.gam } });
   expect(removedGames()).toEqual(removed);
   expect(saveProject).not.toHaveBeenCalled();
+});
+
+it('honors a queued Cancel while checking a ZIP containing only folders', async () => {
+  const folders = Array.from({ length: 1024 }, (_, i) => ({ name: `project/maps/${i}/`, data: new Uint8Array() }));
+  const zip = await createZip(folders);
+  const directoryReads = vi.spyOn(zip, 'subarray');
+  const real = await vi.importActual<typeof import('./unpack')>('./unpack');
+  vi.mocked(unpackGame).mockImplementationOnce(real.unpackGame);
+  vi.mocked(fetchGame).mockResolvedValueOnce([['folders.zip', zip]]);
+  vi.mocked(askToFetch).mockResolvedValueOnce(true);
+  const close = vi.fn();
+  vi.mocked(waitingDialog).mockImplementationOnce((_text, onCancel) => ({
+    close,
+    say(text) {
+      if (text === 'Checking the game…') setTimeout(onCancel, 0);
+    },
+  }));
+  vi.useFakeTimers();
+  try {
+    const pending = runLinkIn(edit, 'web');
+    await vi.runAllTimersAsync();
+    expect(await pending).toBeUndefined();
+    expect(directoryReads.mock.calls.length).toBeGreaterThan(0);
+    expect(directoryReads.mock.calls.length).toBeLessThan(folders.length);
+    expect(close).toHaveBeenCalledOnce();
+    expect(showLinkError).not.toHaveBeenCalled();
+    expect(askToOpen).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 // These deferred results also cover readers that cannot stop before their final result.

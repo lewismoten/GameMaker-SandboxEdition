@@ -2094,3 +2094,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) fixed cancellation while reading ZIP archives with many small stored entries and wrote the byte and time budget regression tests (Q581).
 - OpenAI Codex (gpt-6.2-astra) added cancellable reading of linked HTML's external images and text screens and wrote the version 2 Chromium regression tests (Q582).
 - OpenAI Codex (gpt-6.2-astra) made linked text-screen decoding interruptible, batched cancellation checks across small screens, and wrote the regression tests (Q584).
+- OpenAI Codex (gpt-6.2-astra) fixed ZIP cancellation during directory scans and entry reads, bounded stored-file copies, and wrote the regression tests (Q585).
