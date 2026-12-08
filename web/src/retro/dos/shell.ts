@@ -348,8 +348,13 @@ export class Shell {
     }
     let denied = false;
     for (const f of files) {
-      if (f.remove) await f.remove();
-      else denied = true;
+      if (f.remove) {
+        try {
+          await f.remove();
+        } catch {
+          this.out(`Unable to delete ${f.name}`);
+        }
+      } else denied = true;
     }
     if (denied) this.out('Access denied');
   }
