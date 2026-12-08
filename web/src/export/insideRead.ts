@@ -107,7 +107,11 @@ export async function readExternalHtmlAsync(html: string, ids: string[], signal?
     }
     if (bytes) out.set(el.id, bytes);
   }
-  if (remaining <= 0) await pause();
+  if (remaining < sliceBudget) {
+    // Let pending UI microtasks queue Cancel before scheduling the final task boundary.
+    await Promise.resolve();
+    await pause();
+  }
   signal.throwIfAborted();
   return out;
 }
