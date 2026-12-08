@@ -93,7 +93,7 @@ export async function readExternalHtmlAsync(html: string, ids: string[], signal?
     let bytes: Uint8Array | undefined;
     if ('base64' in el) {
       bytes = await decodeBase64(el.base64, signal);
-      remaining = 0; // Keep the cancellation point before reading another image or text screen.
+      remaining = 0; // Give Cancel a turn before another element or the final result.
     } else {
       remaining--;
       const chunks = htmlTextBytes(el.text, el.layout);
@@ -107,6 +107,7 @@ export async function readExternalHtmlAsync(html: string, ids: string[], signal?
     }
     if (bytes) out.set(el.id, bytes);
   }
+  if (remaining <= 0) await pause();
   signal.throwIfAborted();
   return out;
 }
