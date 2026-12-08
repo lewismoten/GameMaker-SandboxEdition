@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) fixed missing slide show and backdrop owners in the editor's rename and delete warnings and wrote the owner-count and playback regression tests (Q623).
 - OpenAI Codex (gpt-6.2-astra) fixed the editor's handling of slide show filename extensions in scene usage counts and tested those counts against player requests (Q622).
 - OpenAI Codex (GPT-6) fixed repeated container parsing, nested picture reachability and CD filename aliases in editor scene usage counts and wrote the regression tests.
 - OpenAI Codex (gpt-6.1-sol) added indirect scene usage counts through slide shows and backdrops in the editor and wrote the regression tests.

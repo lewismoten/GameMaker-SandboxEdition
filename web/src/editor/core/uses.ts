@@ -192,9 +192,11 @@ export function embeddedFiles(project: Project, file: string): string[] {
   const bytes = project.files.get(file);
   if (!bytes) return [];
   const name = normalize(file);
-  if (name.endsWith('.fli')) return withBackdropPictures(project, sceneFiles(project.extras(file, SCENE_SECTION, undefined), project));
-  const loader = graphicLoader(name);
+  // A raw reference can select a different loader than the stored DOS name. Keep the
+  // stored interpretation as a fallback for callers inspecting an unplaced container.
+  const loader = graphicLoader(file) || graphicLoader(name);
   if (loader) return graphicChildren(bytes, loader);
+  if (name.endsWith('.fli')) return withBackdropPictures(project, sceneFiles(project.extras(file, SCENE_SECTION, undefined), project));
   if (name.endsWith('.snd'))
     return (
       tryParse(() =>
@@ -206,6 +208,25 @@ export function embeddedFiles(project: Project, file: string): string[] {
   return [];
 }
 
+/** Immediate owners, including raw loader spellings reached from scenes or unplaced lists. */
+function graphicOwners(project: Project, games: Project[]) {
+  const owners = new Map<string, { file: string; loader: '.lst' | '.bkd'; children: string[] }>();
+  const add = (raw: string) => {
+    const loader = graphicLoader(raw);
+    if (!loader) return;
+    const file = project.files.resolve(raw);
+    if (!file) return;
+    const key = loader + ':' + file;
+    if (!owners.has(key)) owners.set(key, { file, loader, children: graphicChildren(project.files.get(file), loader) });
+  };
+  for (const ext of ['lst', 'bkd']) for (const file of project.files.byExtension(ext)) add(file);
+  for (const game of games) for (const scene of game.game().scenes) for (const raw of scene.files) add(raw);
+  // Map iteration visits newly discovered interpretations too. Retain duplicate child
+  // names for occurrence counts; expand each owner/loader only once, even in cycles.
+  for (const owner of owners.values()) if (owner.loader === '.lst') for (const raw of owner.children) add(raw);
+  return [...owners.values()];
+}
+
 /** Direct scene slots, embedded file references, Scene Maker sources and explicit editor preview palettes. */
 export function fileUses(project: Project, file: string): FileUse[] {
   const n = referenceName(project.files, file);
@@ -213,14 +234,19 @@ export function fileUses(project: Project, file: string): FileUse[] {
   const games = assetGames(project);
   // Embedded owners below already account for these paths; do not add a second scene reference.
   const out: FileUse[] = games.flatMap((game) => game.usesOf(file).map((use) => sceneUse(game, use.scene, use.slot, games.length > 1)));
+  const graphics = graphicOwners(project, games);
   for (const [ext, label] of [
     ['lst', 'slide show'],
     ['bkd', 'backdrop'],
     ['snd', 'sound set'],
   ]) {
     if (ext === 'snd' && !n.endsWith('.voc')) continue;
-    for (const owner of project.files.byExtension(ext)) {
-      const count = embeddedFiles(project, owner).filter(matches).length;
+    const owners =
+      ext === 'snd'
+        ? project.files.byExtension(ext).map((file) => ({ file, children: embeddedFiles(project, file) }))
+        : graphics.filter((owner) => owner.loader === `.${ext}`);
+    for (const { file: owner, children } of owners) {
+      const count = children.filter(matches).length;
       if (count) out.push({ file: owner, text: `${label} ${owner}`, count });
     }
   }

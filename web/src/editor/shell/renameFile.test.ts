@@ -5,7 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { GameFiles } from '../../project/files';
 import { Project } from '../core/project';
 import { newGame, parseGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
-import { serializeBackdrop } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
+import { serializeBackdrop, serializeSlideList } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
+import { encodeGif } from '@lewismoten/gamemaker-sandbox-engine/formats/gif';
+import { defaultPalette } from '@lewismoten/gamemaker-sandbox-engine/formats/palette';
+import { Machine } from '@lewismoten/gamemaker-sandbox-engine/engine/machine';
+import { showGraphic } from '@lewismoten/gamemaker-sandbox-engine/engine/showGraphic';
+import { headlessCanvas } from '../../walkthrough/runtime';
 import { embeddedFiles, fileUses, sceneUses } from '../core/uses';
 import { renameFile } from './renameFile';
 import { deleteMessage, renameMessage } from './usedBy';
@@ -27,6 +32,49 @@ function project() {
 }
 
 describe('renameFile', () => {
+  it.each(['backdrop', 'list'] as const)('keeps the picture and replay intact after declining a rename through an aliased %s', async (kind) => {
+    const game = newGame();
+    game.scenes[0].files[0] = 'show.lst';
+    const owner = kind === 'backdrop' ? 'view.dat' : 'list.dat';
+    const reference = `${owner}.${kind === 'backdrop' ? 'bkd' : 'lst'}`;
+    const picture = encodeGif({ width: 1, height: 1, pixels: Uint8Array.of(1), palette: defaultPalette() });
+    const files = new GameFiles([
+      ['main.gam', serializeGame(game)],
+      ['show.lst', serializeSlideList([{ name: reference, pause: 0 }])],
+      [owner, kind === 'backdrop' ? serializeBackdrop({ x: 0, y: 0, gif: 'photo.gif' }) : serializeSlideList([{ name: 'photo.gif', pause: 0 }])],
+      ['photo.gif', picture],
+    ]);
+    const p = new Project('test', 'Alias rename', 'main.gam', files);
+    const machine = new Machine(headlessCanvas(), files, undefined, { frames: 'manual', input: false });
+    // Exercise the real graphic loader and GIF drawing without waiting for fade frames.
+    vi.spyOn(machine, 'fadeTo').mockResolvedValue(undefined);
+    const replay = async () => {
+      machine.screen.clear();
+      await expect(showGraphic(machine, game.scenes[0].files[0], { gamePalette: defaultPalette() })).resolves.toBe(true);
+      return machine.screen.pixels[0];
+    };
+    try {
+      expect(await replay()).toBe(1);
+      const before = files.entries().map(([name, bytes]) => [name, bytes.slice()]);
+      const confirm = vi.fn().mockResolvedValue(false);
+      const renamed = await renameFile(p, 'photo.gif', 'new.gif', confirm);
+      const pixel = await replay();
+      expect({ renamed, confirmations: confirm.mock.calls.length, oldName: files.has('photo.gif'), newName: files.has('new.gif'), pixel }).toEqual({
+        renamed: false,
+        confirmations: 1,
+        oldName: true,
+        newName: false,
+        pixel: 1,
+      });
+      expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(`will not find it: ${kind === 'backdrop' ? 'backdrop' : 'slide show'} ${owner}`));
+      expect(files.entries()).toEqual(before);
+      expect(fileUses(p, 'photo.gif')).toEqual([{ file: owner, text: `${kind === 'backdrop' ? 'backdrop' : 'slide show'} ${owner}`, count: 1 }]);
+      expect(deleteMessage(p, 'photo.gif')).toContain(`still used by: ${kind === 'backdrop' ? 'backdrop' : 'slide show'} ${owner}`);
+    } finally {
+      machine.destroy();
+    }
+  });
+
   function parsec() {
     const dir = join(__dirname, '../../../../cd/sharware/parsec3d');
     const files = new GameFiles(readdirSync(dir).map((name) => [name, readFileSync(join(dir, name))]));
