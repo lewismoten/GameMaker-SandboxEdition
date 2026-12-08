@@ -5,8 +5,8 @@ import { runFlags } from './flags';
 import { flagsBakNodes, makeBak, parseBak, readBak, writeBak } from './flagsBackup';
 import * as achievementStore from '../../achievements/store';
 
-const store = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn() }));
-vi.mock('../dos/cDriveStore', () => ({ idbRecord: () => store }));
+const store = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn(), keep: vi.fn() }));
+vi.mock('./flagsBackupStore', async (original) => ({ ...(await original<typeof import('./flagsBackupStore')>()), backupStore: store }));
 
 describe('FLAGS backup protection', () => {
   const lines: string[] = [];
@@ -21,10 +21,17 @@ describe('FLAGS backup protection', () => {
     });
     vi.stubGlobal('window', { dispatchEvent: () => true });
     vi.spyOn(achievementStore, 'loadAchievements').mockResolvedValue({ unlocked: {}, progress: {}, sets: {} });
-    store.load.mockResolvedValue(undefined);
-    store.save.mockReset().mockResolvedValue(undefined);
-    await writeBak(null);
-    store.save.mockClear();
+    let stored: string | undefined;
+    store.load.mockReset().mockImplementation(async () => stored);
+    store.save.mockReset().mockImplementation(async (text: string) => {
+      stored = text;
+    });
+    store.keep.mockReset().mockImplementation(async (text: string, force: boolean) => {
+      const previous = (await store.load()) as string | undefined;
+      if (previous && !force) return { saved: false, text: previous };
+      await store.save(text);
+      return { saved: true, text };
+    });
     lines.length = 0;
   });
 

@@ -12,6 +12,7 @@ Entry points: `retro/computer.ts` runs them from the DOS prompt; `retro/bbs/ware
 - `patchingText.ts`: PATCHING.TXT and its FILE_ID.DIZ.
 - `flags.ts`, `flagsItems.ts`, `flagsBackup.ts`, `flagsPlayed.ts`, `flagsText.ts`: FLAGS.EXE, the desk PC's hard-to-see browser state. `flagsDesk.ts` holds the newer desk items (GRADES for Starter grades and graduations, COURIER, BUDDY, CHICKEN, TOUR); `flagsTypes.ts` the item type and its error.
 - `flagsHelp.ts`, `flagsBackupKeys.ts`: Command help loads with FLAGS, while the backup key list lets the PC list FLAGS.BAK without loading flag handlers or the achievement catalog.
+- `flagsBackupStore.ts`: Current FLAGS.BAK reads and a conditional write in one IndexedDB transaction, shared across tabs; backup decisions wait for commit.
 - `roomFix.ts`, `roomFixItems.ts`, `roomFixText.ts`: ROOMFIX.EXE, putting the room's small remembered states back, and its FILE_ID.DIZ and ROOMFIX.DOC for the Warez area's ROOMFIX.ZIP.
 - `fastPlay.ts`, `fastPlayText.ts`: FASTPLAY.EXE, the first-run setup policy.
 - `reggie.ts`, `reggieText.ts`: REGGIE.EXE, who the rubber chicken is.
@@ -20,8 +21,8 @@ Entry points: `retro/computer.ts` runs them from the DOS prompt; `retro/bbs/ware
 
 Must not: import anything under `src/desk/`. The PC is shared with `dos.html`, and `dosPage/boundary.test.ts` walks every import reachable from `retro/computer.ts` and fails on a path into `desk/`.
 
-FLAGS stops before changing progress if its automatic backup cannot be written. `/BACKUP` refuses an existing FLAGS.BAK; `/BACKUP /FORCE` explicitly replaces it. An unusable existing file also stops automatic backup until it is explicitly replaced or deleted.
+FLAGS stops before changing progress if its automatic backup cannot be written. `/BACKUP` refuses an existing FLAGS.BAK; `/BACKUP /FORCE` explicitly replaces it. An unusable existing file also stops automatic backup until it is explicitly replaced or deleted. Reads for FLAGS, restore and directory listings use current storage. A failed read stops the command with a retry message instead of treating the file as absent.
 
-Tests: `fastPlay.test.ts`, `flags.test.ts`, `flagsBackup.test.ts`, `patchingText.test.ts`, `playHackDisk.test.ts`, `playHackGroups.test.ts`, `reggie.test.ts`, `roomFix.test.ts`.
+Tests: `fastPlay.test.ts`, `flags.test.ts`, `flagsBackup.test.ts`, `flagsBackup.browser.test.ts` (two same-origin tabs, transaction commit and read failures), `patchingText.test.ts`, `playHackDisk.test.ts`, `playHackGroups.test.ts`, `reggie.test.ts`, `roomFix.test.ts`.
 
 Check: `cd web && npx vitest run src/retro/hacks`.
