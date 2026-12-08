@@ -8,7 +8,8 @@ import { exportSinglePage } from '../src/export/exportSinglePage';
 import { decodeGame, readSinglePage, ABOUT_MARK, GAME_MARK, HEAD_MARK, TITLE_MARK } from '../src/export/singlePage';
 import { gameFromPageHtml } from '../src/project/importPage';
 import { bytesFromText, textFromBytes } from '../src/export/insideText';
-import { readExternalHtml } from '../src/export/insideRead';
+import * as insideText from '../src/export/insideText';
+import { readExternalHtml, readExternalHtmlAsync } from '../src/export/insideRead';
 
 const TEMPLATE = `<!doctype html><html lang="en"><head><title>${TITLE_MARK}</title>${HEAD_MARK}</head><body><div id="player">${ABOUT_MARK}</div>${GAME_MARK}<script>run()</script></body></html>`;
 const GAMES = ['sandcast', 'goat', 'first-steps'] as const;
@@ -66,6 +67,79 @@ describe('Inside this game', () => {
     expect(textFromBytes(Uint8Array.from([0x41, 0x0d, 0x42]))).toBeUndefined(); // a lone CR
     expect(textFromBytes(Uint8Array.from([0x41, 0x0d, 0x0a, 0x42, 0x0a]))).toBeUndefined(); // mixed line ends
     expect(textFromBytes(Uint8Array.from([0x41, 0x01]))).toBeUndefined(); // a control byte
+  });
+
+  const screen = (text: string, id = 0) => `<pre id="gm-f-${id}" data-gm-code="cp437" data-gm-eol="crlf" data-gm-eof="1">\n${text}</pre>`;
+
+  it('interrupts a single large linked text screen before its bytes are encoded', async () => {
+    const size = 4 * 1024 * 1024;
+    const html = screen('A'.repeat(size));
+    const abort = new AbortController();
+    const encode = vi.spyOn(insideText, 'bytesFromText');
+    const converted = () => encode.mock.results.reduce((total, result) => total + (result.value?.length ?? 0), 0);
+    let bytesAtAbort = 0;
+    const timer = setTimeout(() => {
+      bytesAtAbort = converted();
+      abort.abort();
+    }, 0);
+    try {
+      await expect(readExternalHtmlAsync(html, abort.signal)).rejects.toMatchObject({ name: 'AbortError' });
+      expect(bytesAtAbort).toBeGreaterThan(0);
+      expect(bytesAtAbort).toBeLessThan(size);
+      expect(converted()).toBe(bytesAtAbort);
+    } finally {
+      clearTimeout(timer);
+      encode.mockRestore();
+    }
+  });
+
+  it('shares cancellation turns across 512 tiny screens and uses zero timers without a signal', async () => {
+    const html = Array.from({ length: 512 }, (_, id) => screen('A', id)).join('');
+    const expected = readExternalHtml(html);
+    expect(expected.size).toBe(512);
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+    try {
+      expect(await readExternalHtmlAsync(html)).toEqual(expected);
+      expect(timers).not.toHaveBeenCalled();
+      const got = await readExternalHtmlAsync(html, new AbortController().signal);
+      const count = timers.mock.calls.length;
+      expect(got).toEqual(expected);
+      expect(count).toBeGreaterThan(0);
+      expect(count).toBeLessThan(32);
+    } finally {
+      timers.mockRestore();
+    }
+  });
+
+  it('can cancel partway through a batch of small linked screens', async () => {
+    const html = Array.from({ length: 512 }, (_, id) => screen('A', id)).join('');
+    const encode = vi.spyOn(insideText, 'bytesFromText');
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 0);
+    try {
+      await expect(readExternalHtmlAsync(html, abort.signal)).rejects.toMatchObject({ name: 'AbortError' });
+      expect(encode.mock.calls.length).toBeGreaterThan(0);
+      expect(encode.mock.calls.length).toBeLessThan(512);
+    } finally {
+      clearTimeout(timer);
+      encode.mockRestore();
+    }
+  });
+
+  it('preserves entities, CP437, line ends and DOS EOF at text chunk boundaries', async () => {
+    const chunk = 4096;
+    const escaped = '&lt;&#199;&#xE9;\n&#10;&amp;';
+    for (let split = 0; split <= escaped.length; split++) {
+      const prefix = 'A'.repeat(chunk - split);
+      const html = screen(prefix + escaped);
+      const got = (await readExternalHtmlAsync(html, new AbortController().signal)).get('gm-f-0')!;
+      expect(sameBytes(got, Buffer.concat([Buffer.from(prefix), Buffer.from([60, 128, 130, 13, 10, 13, 10, 38, 26])]))).toBe(true);
+    }
+    const zeros = '0'.repeat(3 * chunk);
+    for (const text of [`&#${zeros}199;&#x${zeros}e9;`, `&#${zeros}oops &#x${zeros}`, 'A'.repeat(chunk - 3) + '&#38;#x26;lt;']) {
+      const html = screen(text);
+      expect(await readExternalHtmlAsync(html, new AbortController().signal)).toEqual(readExternalHtml(html));
+    }
   });
 
   for (const id of GAMES) {

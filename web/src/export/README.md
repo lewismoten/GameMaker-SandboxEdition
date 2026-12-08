@@ -105,8 +105,9 @@ hides it while the game runs) so a game is found by more than its title:
   player (`insideRead.ts` `readExternalDom`) and the importer (`readExternalHtml`) read the
   bytes back, byte for byte (`test/exportInside.test.ts`). Linked imports use
   `singlePage.ts` `readSinglePageAsync` and `insideRead.ts` `readExternalHtmlAsync`, sharing
-  sliced base64 decoding with embedded data and yielding between file elements so Cancel
-  can interrupt external images and text screens (`linkIn/start.browser.test.ts`).
+  sliced base64 decoding with embedded data (`linkIn/start.browser.test.ts`). `insideTextHtml.ts`
+  rebuilds text screens in chunks so Cancel can interrupt a large screen and small screens can
+  share a turn (`test/exportInside.test.ts`).
 - **Preview plus original:** an FLI gets a half-size animated GIF (at most 45 KB), a VOC a WAV
   `<audio preload="none">`, a CMF a line of text. The originals stay in the data. There is no ogg
   or MIDI preview (no encoder in the repo).

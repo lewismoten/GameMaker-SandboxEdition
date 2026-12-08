@@ -3,6 +3,7 @@
 // importer, a test, no DOM); its async variant lets linked imports cancel. `readExternalDom`
 // works on the live page, for the player.
 import { bytesFromText, type TextLayout } from './insideText';
+import { htmlTextBytes, unescapeText } from './insideTextHtml';
 
 export function fromBase64(text: string): Uint8Array {
   const s = atob(text);
@@ -45,12 +46,6 @@ function layoutOf(code: string | null | undefined, eol: string | null | undefine
   return code === 'cp437' && (eol === 'crlf' || eol === 'lf') ? { code, eol, eof } : undefined;
 }
 
-const unescapeText = (s: string) =>
-  s
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/&(lt|gt|quot|apos|amp);/g, (_, n: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[n]!);
-
 const attr = (tag: string, name: string): string | undefined => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
 
 /** Locate file elements without decoding them until the reader is ready. */
@@ -80,17 +75,38 @@ export function readExternalHtml(html: string): Map<string, Uint8Array> {
   return out;
 }
 
-/** Linked imports yield within image data and between file elements, including text screens. */
+/** Linked imports give Cancel a turn within large files and across batches of small screens. */
 export async function readExternalHtmlAsync(html: string, signal?: AbortSignal): Promise<Map<string, Uint8Array>> {
-  signal?.throwIfAborted();
+  if (!signal) return readExternalHtml(html);
+  signal.throwIfAborted();
   const out = new Map<string, Uint8Array>();
-  for (const el of externalElements(html)) {
-    signal?.throwIfAborted();
-    const bytes = 'base64' in el ? await decodeBase64(el.base64, signal) : bytesFromText(unescapeText(el.text), el.layout);
-    if (bytes) out.set(el.id, bytes);
+  const sliceBudget = 32;
+  let remaining = sliceBudget;
+  const pause = async () => {
     await new Promise<void>((done) => setTimeout(done, 0));
-    signal?.throwIfAborted();
+    signal.throwIfAborted();
+    remaining = sliceBudget;
+  };
+  for (const el of externalElements(html)) {
+    if (remaining <= 0) await pause();
+    let bytes: Uint8Array | undefined;
+    if ('base64' in el) {
+      bytes = await decodeBase64(el.base64, signal);
+      remaining = 0; // Keep the cancellation point before reading another image or text screen.
+    } else {
+      remaining--;
+      const chunks = htmlTextBytes(el.text, el.layout);
+      let step = chunks.next();
+      while (!step.done) {
+        if (remaining <= 0) await pause();
+        remaining--;
+        step = chunks.next();
+      }
+      bytes = step.value;
+    }
+    if (bytes) out.set(el.id, bytes);
   }
+  signal.throwIfAborted();
   return out;
 }
 
