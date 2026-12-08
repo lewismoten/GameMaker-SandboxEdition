@@ -4,7 +4,7 @@ import { GameFiles } from '../../project/files';
 import { emptyCompanion } from '../../project/companion';
 import { normalizeScene, sceneFiles } from '../editors/animation/scene/sceneModel';
 import { Project } from './project';
-import { blockUses, colorUses, embeddedFiles, fileUses, listRuns, partners, sceneUsageIndex, sceneUses } from './uses';
+import { blockUses, colorUses, embeddedFiles, fileUses, listRuns, partners, sceneSlotCounts, sceneUsageIndex, sceneUses } from './uses';
 import { newGame, emptyScene, serializeGame, ADVTYPE } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { newBlockSet, serializeBlocks } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { newMap, serializeMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
@@ -125,6 +125,13 @@ describe('scene uses through lists and backdrops', () => {
 
   it('counts each containing slot once for Quick open and attributes the scene path', () => {
     const p = indirectProject();
+    expect(sceneSlotCounts(p, ['photo.gif', 'intro.lst', 'unused.gif'])).toEqual(
+      new Map([
+        ['photo.gif', 2],
+        ['intro.lst', 1],
+        ['unused.gif', 0],
+      ]),
+    );
     expect(sceneUses(p, 'PHOTO.GIF')).toEqual([
       { file: 'test.gam', text: 'Opening · title graphic via intro.lst', count: 1, scene: 0, reference: 'indirect' },
       { file: 'test.gam', text: 'Game Won · game won graphic via view.bkd', count: 1, scene: 1, reference: 'indirect' },
@@ -254,9 +261,8 @@ describe('scene uses through lists and backdrops', () => {
     const p = new Project('t', 'Shared list', 'test.gam', files);
     const get = vi.spyOn(files, 'get');
     const listReads = () => get.mock.calls.filter(([file]) => file === 'intro.lst').length;
-    const usesOf = sceneUsageIndex(p);
-    for (let i = 0; i < 60; i++) expect(usesOf(`a${i}.gif`)).toEqual([]);
-    expect(usesOf('p1999.gif')).toHaveLength(48);
+    const rows = Array.from({ length: 60 }, (_, i) => `p${1940 + i}.gif`);
+    expect(sceneSlotCounts(p, rows)).toEqual(new Map(rows.map((file) => [file, 48])));
     expect(listReads()).toBe(1);
 
     get.mockClear();
@@ -265,11 +271,11 @@ describe('scene uses through lists and backdrops', () => {
     expect(count(['p1999.gif'])).toBe(96);
     expect(listReads()).toBe(1);
 
-    files.set('intro.lst', serializeSlideList([{ name: 'replacement.gif' }]));
-    const refreshed = sceneUsageIndex(p);
-    expect(refreshed('p1999.gif')).toEqual([]);
-    expect(refreshed('replacement.gif')).toHaveLength(48);
-    expect(categorySceneCounter(assetGames(p))(['replacement.gif'])).toBe(96);
+    files.set('intro.lst', serializeSlideList([{ name: 'next.gif' }]));
+    const refreshed = sceneSlotCounts(p, ['p1999.gif', 'next.gif']);
+    expect(refreshed.get('p1999.gif')).toBe(0);
+    expect(refreshed.get('next.gif')).toBe(48);
+    expect(categorySceneCounter(assetGames(p))(['next.gif'])).toBe(96);
     get.mockRestore();
   });
 

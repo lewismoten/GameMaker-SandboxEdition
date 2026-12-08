@@ -122,3 +122,80 @@ it('closes, choosing nothing, when the address moves to another page', async () 
     await browser.close();
   }
 });
+
+it('skips unused counts and visits a shared list once per search that displays slot counts', async () => {
+  const script = await build({
+    stdin: {
+      resolveDir: 'src/editor/shell',
+      contents: `
+        import { quickOpen } from './quickOpen';
+        import { GameFiles } from '../../project/files';
+        import { Project } from '../core/project';
+        import { ADVTYPE, emptyScene, newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+        import { serializeSlideList } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
+        const game = newGame('Test');
+        for (let i = 0; i < 48; i++) {
+          const scene = emptyScene(ADVTYPE);
+          scene.desc = 'Meadow';
+          scene.files[9] = 'intro.lst';
+          game.scenes.push(scene);
+        }
+        const entries = Array.from({ length: 2000 }, (_, i) => ({ name: 'p' + i + '.gif' }));
+        const files = new GameFiles([
+          ['test.gam', serializeGame(game)],
+          ['intro.lst', serializeSlideList(entries)],
+          ['p1999.gif', new Uint8Array()],
+        ]);
+        let reads = 0;
+        const get = files.get.bind(files);
+        files.get = (name) => {
+          if (name === 'intro.lst') reads++;
+          return get(name);
+        };
+        void quickOpen(new Project('shared', 'Test', 'test.gam', files));
+        window.listReads = () => reads;
+      `,
+    },
+    loader: { '.css': 'empty' },
+    bundle: true,
+    format: 'esm',
+    write: false,
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<html lang="en"><head><title>Quick open counts</title></head><body></body></html>');
+    await page.addScriptTag({ type: 'module', content: script.outputFiles[0].text });
+    const input = page.locator('.qo-input');
+    const search = (query: string) =>
+      input.evaluate((element: HTMLInputElement, q) => {
+        const { listReads } = window as unknown as { listReads: () => number };
+        const before = listReads();
+        let gifLookups = 0;
+        // Count GIF lookups during this input event, before asynchronous thumbnail callbacks can read files.
+        // eslint-disable-next-line @typescript-eslint/unbound-method -- the wrapper forwards the original Map as its receiver.
+        const get = Map.prototype.get;
+        Map.prototype.get = function (key) {
+          if (typeof key === 'string' && key.endsWith('.gif')) gifLookups++;
+          return get.call(this, key);
+        };
+        try {
+          element.value = q;
+          element.dispatchEvent(new Event('input'));
+        } finally {
+          Map.prototype.get = get;
+        }
+        return { reads: listReads() - before, gifLookups, notes: [...document.querySelectorAll('.qo-note')].map((row) => row.textContent) };
+      }, query);
+
+    expect(await search('zzzz')).toEqual({ reads: 0, gifLookups: 0, notes: [] });
+    expect(await search('test.gam')).toEqual({ reads: 0, gifLookups: 0, notes: ['The game'] });
+    expect(await search('meadow')).toEqual({ reads: 0, gifLookups: 0, notes: ['Used by Meadow'] });
+    const match = await search('p1999');
+    expect(match.reads).toBe(1);
+    expect(match.notes).toEqual(['In 48 scene slots']);
+    expect(match.gifLookups).toBeLessThanOrEqual(2000 + 1); // One list traversal and one row lookup.
+  } finally {
+    await browser.close();
+  }
+});
