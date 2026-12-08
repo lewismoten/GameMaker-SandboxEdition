@@ -9,8 +9,14 @@ async function checkNoticeLayout(page: Page, status: Locator, message: string) {
   await page.addScriptTag({ path: '../node_modules/axe-core/axe.min.js' });
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
-    for (const width of [320, 390, 1440]) {
-      await page.setViewportSize({ width, height: 812 });
+    for (const [width, height, fontSize] of [
+      [320, 568, '28px'],
+      [320, 812, ''],
+      [390, 812, ''],
+      [1440, 812, ''],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.locator('.dos-page').evaluate((el, size) => (el.style.fontSize = size), fontSize);
       expect(await status.textContent()).toBe(message);
       expect(await status.isVisible()).toBe(true);
       const size = await status.evaluate((el) => {
@@ -19,8 +25,9 @@ async function checkNoticeLayout(page: Page, status: Locator, message: string) {
       });
       expect(size.left).toBeGreaterThanOrEqual(0);
       expect(size.right).toBeLessThanOrEqual(width);
-      expect(size.top).toBeGreaterThanOrEqual(0);
-      expect(size.bottom).toBeLessThanOrEqual(812);
+      expect.soft(size.top).toBeGreaterThanOrEqual(0);
+      expect.soft(size.bottom).toBeLessThanOrEqual(height);
+      expect(await page.locator('.dos-stage').evaluate((el) => el.clientHeight)).toBeGreaterThan(0);
       expect.soft(size.textWidth, `${width}px ${colorScheme}`).toBeLessThanOrEqual(size.width);
       expect(size.textHeight).toBeLessThanOrEqual(size.height);
       expect(await status.evaluate(async (el) => (await axe.run(el)).violations.map((v) => v.id))).toEqual([]);
@@ -119,9 +126,11 @@ it.each([
       expect(nodes.filter((n) => !n.ignored && n.name?.value === message && live.some((region) => region.nodeId === n.parentId))).toHaveLength(1);
       expect(await screen.evaluate((el) => el === document.activeElement)).toBe(true);
       const usedKeys = outcome === 'successful backup followed by refusal' || outcome === 'unreadable backup restore';
-      if (usedKeys) await keys.tap();
+      if (usedKeys) {
+        await keys.tap();
+        await screen.focus();
+      }
       await checkNoticeLayout(page, status, message);
-      if (usedKeys) await screen.focus();
       await command('VER');
       await expect.poll(output).toContain('DOS Version 6.22');
       await page.clock.fastForward(30000);

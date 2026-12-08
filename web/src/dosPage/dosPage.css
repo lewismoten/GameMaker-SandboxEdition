@@ -251,7 +251,7 @@ body:has(.dos-page) {
   }
 }
 
-/* the footer (footer.ts): the toggles and the status line, one row */
+/* the footer (footer.ts): the toggles and the status line */
 .dos-foot {
   position: relative;
   display: flex;
@@ -574,6 +574,13 @@ body:has(.rs-reopen:not([hidden])) .dos-foot {
   }
   .dos-foot {
     padding: 2px 8px;
+  }
+  .dos-foot:has(.dos-status-wrap) {
+    flex-wrap: wrap;
+  }
+  .dos-status-wrap {
+    flex-basis: 100%;
+    margin-left: 0;
   }
   .dos-fold > summary {
     padding: 0 6px;

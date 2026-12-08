@@ -1,7 +1,7 @@
 # `dosPage/`: `dos.html`, the PC on its own
 
 Part of the [source map](../README.md). The 1994 PC without the desk around it: it boots quickly,
-fills the window, and has a bar above it and a one-row footer below it.
+fills the window, and has a bar above it and a footer below it.
 
 Entry point: `dos.html` loads `dosPage.ts`.
 
@@ -12,7 +12,7 @@ Entry point: `dos.html` loads `dosPage.ts`.
 - `diskMenu.ts`: the disk box as a menu: every disk the desk's box holds (`retro/dos/disks.ts`).
 - `lineSpeed.ts`: the modem speed as a control, because there is no desk modem to click.
 - `keypad.ts`: the keys DOS and Game-Maker need on a phone or tablet with no keyboard.
-- `footer.ts`: the one-row footer: the on-screen keys, the page's links and the status line.
+- `footer.ts`: the on-screen keys, the page's links and the status line. Backup notices take a full row on narrow screens.
 
 Must not: import anything under `src/desk/`, up front or on demand. `dos.html` has no desk.
 Share code with the desk through `retro/` or `input/` instead.
