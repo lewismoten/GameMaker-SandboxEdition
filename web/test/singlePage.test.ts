@@ -1,5 +1,5 @@
 // Tests: The one-page game export and importing it back (export/singlePage.ts, project/importPage.ts).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   decodeGame,
   encodeGame,
@@ -104,4 +104,37 @@ describe('bounded page decoding', () => {
     await expect(decodeGame({ ...game, files: Array.from({ length: 2001 }, () => ['x', 0]) })).rejects.toThrow(/Too many files/);
     await expect(decodeGame({ ...game, ext: [['x', 'id', -1]] })).rejects.toThrow(/length/);
   });
+});
+
+it.each([0, 1, 2, 3, 4])('decodes base64 with an active signal and %i bytes, including whitespace and padding', async (length) => {
+  const bytes = new Uint8Array(length).fill(255);
+  const game: SinglePageGame = {
+    v: 1,
+    id: 'test',
+    title: 'Test',
+    gam: 'game.gam',
+    enc: 'raw',
+    files: [['game.gam', length]],
+    data: toBase64(bytes).split('').join(' \n'),
+  };
+  const decoded = await decodeGame(game, undefined, { maxFiles: 1, maxBytes: 100, signal: new AbortController().signal });
+  expect(sameBytes(decoded[0][1], bytes)).toBe(true);
+});
+
+it('cancels raw HTML base64 decoding between large slices', async () => {
+  const bytes = new Uint8Array(3 * 1024 * 1024);
+  const game: SinglePageGame = { v: 1, id: 'test', title: 'Test', gam: 'game.gam', enc: 'raw', files: [['game.gam', bytes.length]], data: toBase64(bytes) };
+  const abort = new AbortController();
+  vi.useFakeTimers();
+  try {
+    const pending = decodeGame(game, undefined, { maxFiles: 1, maxBytes: bytes.length, signal: abort.signal });
+    const canceled = expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    // Decoding has reached its first yield; the rest of the base64 has not been read.
+    expect(vi.getTimerCount()).toBe(1);
+    abort.abort();
+    await vi.runAllTimersAsync();
+    await canceled;
+  } finally {
+    vi.useRealTimers();
+  }
 });

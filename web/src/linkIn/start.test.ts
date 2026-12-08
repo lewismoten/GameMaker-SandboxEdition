@@ -9,8 +9,9 @@ import { rememberRemoved, removedGames } from '../imported/removedGames';
 import { noteImport } from '../imported/noteMoves';
 import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { runLinkIn } from './start';
-import { askToFetch, askToOpen, waitingDialog } from './dialogs';
+import { askToFetch, askToOpen, showLinkError, waitingDialog } from './dialogs';
 import { fetchGame } from './fetchGame';
+import { unpackGame, type UnpackedGame } from './unpack';
 
 vi.mock('./dialogs', () => ({
   askToFetch: vi.fn(),
@@ -138,5 +139,45 @@ it.each([undefined, 'original.zip'])('backfills a live legacy copy with source %
   expect((await runLinkIn(edit, 'web'))?.project).toBe(held.id);
   expect(noteOf(held.id)).toEqual({ ...live, source: source ?? origin, fingerprint: { gam: zipPrint.gam } });
   expect(removedGames()).toEqual(removed);
+  expect(saveProject).not.toHaveBeenCalled();
+});
+
+// These deferred results also cover readers that cannot stop before their final result.
+it.each(['success', 'damaged'] as const)('silently cancels checking before a late %s result', async (result) => {
+  const real = await vi.importActual<typeof import('./unpack')>('./unpack');
+  let cancel!: () => void;
+  const close = vi.fn();
+  vi.mocked(waitingDialog).mockImplementationOnce((_text, onCancel) => {
+    cancel = onCancel;
+    return { say: vi.fn(), close };
+  });
+  let finish!: () => void;
+  let started!: () => void;
+  const checking = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  vi.mocked(unpackGame).mockImplementationOnce(
+    (_files, opts) =>
+      new Promise<UnpackedGame>((resolve, reject) => {
+        expect(opts?.signal).toBeInstanceOf(AbortSignal);
+        finish = () => {
+          expect(opts?.signal?.aborted).toBe(true);
+          if (result === 'damaged') {
+            // A real truncated gzip reader reports its error after the visitor has canceled.
+            void real.unpackGame([['damaged.gmpak', Uint8Array.of(0x1f, 0x8b, 8, 0, 1, 2, 3)]]).then(resolve, reject);
+          } else resolve({ files: new GameFiles([['game.gam', Uint8Array.of(1)]]), gam: 'game.gam', title: 'Game' });
+        };
+        started();
+      }),
+  );
+  vi.mocked(askToFetch).mockResolvedValueOnce(true);
+  const pending = runLinkIn(edit, 'web');
+  await checking;
+  cancel();
+  finish();
+  expect(await pending).toBeUndefined();
+  expect(close).toHaveBeenCalled();
+  expect(askToOpen).not.toHaveBeenCalled();
+  expect(showLinkError).not.toHaveBeenCalled();
   expect(saveProject).not.toHaveBeenCalled();
 });

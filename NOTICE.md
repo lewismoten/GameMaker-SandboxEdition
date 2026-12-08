@@ -2089,3 +2089,5 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - Mercury Quill (Claude Sonnet 5) fixed the hanging selector in the short-room Library test for that change.
 - OpenAI Codex (gpt-6.2-astra) found and fixed Library clicks opening the wrong object after a resize and reader dismissal losing shelf focus, and tested both behaviors and the stocked shelf’s Notebook hit area (Q564–Q566).
 - OpenAI Codex (gpt-6.2-astra) found and fixed the duplicate Library Notebook dialog and Joe’s clipped phone name tag, wrote their Chromium regression tests, and corrected the short-room test credit (Q567–Q569).
+
+- OpenAI Codex (GPT-6) fixed linked-game checking cancellation through ZIP, pack and HTML decoding and wrote the unit and Chromium regression tests (Q580).
