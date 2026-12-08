@@ -28,8 +28,8 @@ export async function readBak(): Promise<string | null> {
 }
 
 export async function writeBak(text: string | null): Promise<void> {
+  await store.save(text ?? '');
   cached = text;
-  await store.save(text ?? '').catch(() => undefined);
 }
 
 /** The state as FLAGS.BAK text. */
