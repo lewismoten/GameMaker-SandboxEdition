@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runFlags } from './flags';
 import { flagsBakNodes, makeBak, parseBak, readBak, writeBak } from './flagsBackup';
+import { BACKUP_KEYS } from './flagsBackupKeys';
 import * as achievementStore from '../../achievements/store';
 
 const store = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn(), keep: vi.fn() }));
@@ -66,6 +67,68 @@ describe('FLAGS backup protection', () => {
     expect(lines.join('')).toContain('Error writing FLAGS.BAK. Nothing was changed.');
     expect(lines.join('')).not.toContain('Saved C:');
     expect(await readBak()).toBeNull();
+  });
+
+  it.each(['setItem', 'removeItem'] as const)('reports a partial restore after a mid-restore %s failure and allows retry', async (method) => {
+    vi.spyOn(achievementStore, 'replaceAchievements').mockResolvedValue();
+    const keys = ['gm-reg-mail', 'gm-reg-reply', 'gm-hint-phone-bill'];
+    const values = ['mail', 'reply', '120000'];
+    if (method === 'setItem') keys.forEach((key, i) => localStorage.setItem(key, values[i]));
+    const previous = await makeBak(5);
+    await writeBak(previous);
+    keys.forEach((key) => localStorage.removeItem(key));
+    if (method === 'removeItem') keys.forEach((key, i) => localStorage.setItem(key, values[i]));
+    const original = localStorage[method].bind(localStorage);
+    const failureAt = method === 'setItem' ? 2 : BACKUP_KEYS.indexOf('gm-reg-reply') + 1;
+    let calls = 0;
+    const write = vi.spyOn(localStorage, method).mockImplementation((key: string, value?: string) => {
+      if (++calls === failureAt) throw new DOMException('Storage is full', 'QuotaExceededError');
+      original(key, value!);
+    });
+
+    await runFlags(host, ['/RESTORE']);
+
+    expect(keys.map((key) => localStorage.getItem(key))).toEqual(method === 'setItem' ? ['mail', null, '120000'] : [null, 'reply', null]);
+    expect(lines.join('')).not.toContain('Restored from FLAGS.BAK');
+    expect(lines.join('')).toContain('Restore incomplete. Some data could not be saved.');
+    expect(lines.join('')).toContain('FLAGS.BAK was kept. Free some space and try FLAGS /RESTORE again.');
+    expect(await readBak()).toBe(previous);
+
+    write.mockRestore();
+    lines.length = 0;
+    await runFlags(host, ['/RESTORE']);
+    expect(keys.map((key) => localStorage.getItem(key))).toEqual(method === 'setItem' ? values : [null, null, null]);
+    expect(lines.join('')).toContain('Restored from FLAGS.BAK');
+    expect(lines.join('')).not.toContain('Restore incomplete');
+    expect(await readBak()).toBe(previous);
+  });
+
+  it.each([
+    ['gm-bbs-sandbox-user', '{"calls":7}', 2],
+    ['gm-desk-clock', '3600000', 2],
+    ['gm-courier', '{"got":["test-letter"]}', 1],
+  ] as const)('reports a failed delegated restore write for %s', async (key, value, failureAt) => {
+    vi.spyOn(achievementStore, 'replaceAchievements').mockResolvedValue();
+    vi.spyOn(Date, 'now').mockReturnValue(10);
+    localStorage.setItem(key, value);
+    const previous = await makeBak(5);
+    await writeBak(previous);
+    localStorage.removeItem(key);
+    const original = localStorage.setItem.bind(localStorage);
+    let calls = 0;
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementation((name: string, next: string) => {
+      if (name === key && ++calls === failureAt) throw new DOMException('Storage is full', 'QuotaExceededError');
+      original(name, next);
+    });
+    await runFlags(host, ['/RESTORE']);
+    expect(lines.join('')).not.toContain('Restored from FLAGS.BAK');
+    expect(lines.join('')).toContain('Restore incomplete. Some data could not be saved.');
+    expect(await readBak()).toBe(previous);
+    write.mockRestore();
+    lines.length = 0;
+    await runFlags(host, ['/RESTORE']);
+    expect(lines.join('')).toContain('Restored from FLAGS.BAK');
+    expect(localStorage.getItem(key)).toBe(value);
   });
 
   it('keeps the first successful automatic backup throughout later changes', async () => {
