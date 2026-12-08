@@ -234,6 +234,37 @@ describe('scene uses through lists and backdrops', () => {
     expect(sceneUses(p, 'photo.gif').map((use) => use.scene)).toEqual([1]);
   });
 
+  it('rejects a cyclic backdrop interpretation while counting an independent backdrop scene', async () => {
+    const game = newGame('Cycle');
+    game.scenes[0].files[0] = 'loop.lst';
+    game.scenes[1].files[0] = 'loop.lst.bkd';
+    const files = new GameFiles([
+      ['test.gam', serializeGame(game)],
+      ['loop.lst', new TextEncoder().encode('abcdleaf.gif\r\nloop.lst.bkd\r\n')],
+      ['leaf.gif', new Uint8Array()],
+    ]);
+    const p = new Project('t', 'Cycle', 'test.gam', files);
+    const machine = new Machine(headlessCanvas(), files, undefined, { frames: 'manual', input: false });
+    vi.useFakeTimers();
+    try {
+      const need = vi.spyOn(machine, 'need');
+      const cyclic = expect(showGraphic(machine, 'loop.lst', { gamePalette: new Uint8Array(768) })).rejects.toThrow('Cyclic or excessively nested slide list');
+      await vi.runAllTimersAsync();
+      await cyclic;
+      expect(need.mock.calls.flat()).toEqual(['loop.lst', 'abcdleaf.gif']);
+
+      need.mockClear();
+      await expect(showGraphic(machine, 'loop.lst.bkd', { gamePalette: new Uint8Array(768) })).resolves.toBe(true);
+      expect(need.mock.calls.flat()).toEqual(['loop.lst.bkd', 'leaf.gif']);
+    } finally {
+      machine.destroy();
+      vi.useRealTimers();
+    }
+    expect(sceneSlotCounts(p, ['leaf.gif']).get('leaf.gif')).toBe(1);
+    expect(sceneUses(p, 'leaf.gif').map((use) => use.scene)).toEqual([1]);
+    expect(categorySceneCounter([p])(['leaf.gif'])).toBe(1);
+  });
+
   it('tolerates missing, malformed and cyclic containers', () => {
     const p = indirectProject();
     p.files.set('intro.lst', serializeSlideList([{ name: 'intro.lst' }, { name: 'view.bkd' }]));
@@ -245,6 +276,32 @@ describe('scene uses through lists and backdrops', () => {
     p.files.delete('intro.lst');
     expect(sceneUses(p, 'view.bkd')).toHaveLength(1);
     expect(categorySceneCounter([p])(['photo.gif'])).toBe(0);
+  });
+
+  it.each([
+    { links: 1, slots: 1 },
+    { links: 60, slots: 1 }, // backdrop at depth 63: its picture is a terminal load
+    { links: 61, slots: 0 }, // backdrop at depth 64: ShowGraphic rejects it
+  ])('keeps an independent backdrop path within the depth limit ($links links)', ({ links, slots }) => {
+    const p = indirectProject();
+    p.game().scenes[1].files[0] = '';
+    p.files.set('intro.lst', serializeSlideList([{ name: 'other.lst' }, { name: 'loop.lst' }]));
+    p.files.set('other.lst', serializeSlideList([{ name: 'n0.lst' }]));
+    for (let i = 0; i < links; i++) p.files.set(`n${i}.lst`, serializeSlideList([{ name: i + 1 === links ? 'join.lst' : `n${i + 1}.lst` }]));
+    p.files.set('loop.lst', new TextEncoder().encode('abcdleaf.gif\r\njoin.lst\r\n'));
+    p.files.set('join.lst', serializeSlideList([{ name: 'loop.lst.bkd' }]));
+    p.files.set('leaf.gif', new Uint8Array());
+    const get = vi.spyOn(p.files, 'get');
+    try {
+      expect(sceneSlotCounts(p, ['leaf.gif']).get('leaf.gif')).toBe(slots);
+      for (const file of ['intro.lst', 'other.lst', 'join.lst', ...Array.from({ length: links }, (_, i) => `n${i}.lst`)]) {
+        expect(get.mock.calls.filter(([name]) => name === file)).toHaveLength(1);
+      }
+      expect(get.mock.calls.filter(([name]) => name === 'loop.lst')).toHaveLength(1 + slots); // one parse per admitted loader
+    } finally {
+      get.mockRestore();
+    }
+    expect(sceneUses(p, 'leaf.gif').map((use) => use.scene)).toEqual(slots ? [0] : []);
   });
 
   it('visits nested lists once per slot even with mutual cycles and converging paths', () => {
