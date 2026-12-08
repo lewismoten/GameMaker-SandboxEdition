@@ -1,8 +1,11 @@
 // The one-page export keeps pictures and text screens as page content and rebuilds every game file from the
 // page byte for byte; its schema.org data is valid; and its growth over the old export is reported.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { chromium } from 'playwright-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AjvImport from 'ajv';
+import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { GameFiles } from '../src/project/files';
 import { exportSinglePage } from '../src/export/exportSinglePage';
 import { decodeGame, readSinglePage, ABOUT_MARK, GAME_MARK, HEAD_MARK, TITLE_MARK } from '../src/export/singlePage';
@@ -10,6 +13,8 @@ import { gameFromPageHtml } from '../src/project/importPage';
 import { bytesFromText, textFromBytes } from '../src/export/insideText';
 import * as insideText from '../src/export/insideText';
 import { readExternalHtml, readExternalHtmlAsync } from '../src/export/insideRead';
+
+declare const insideReaders: Pick<typeof import('../src/export/insideRead'), 'readExternalDom'>;
 
 const TEMPLATE = `<!doctype html><html lang="en"><head><title>${TITLE_MARK}</title>${HEAD_MARK}</head><body><div id="player">${ABOUT_MARK}</div>${GAME_MARK}<script>run()</script></body></html>`;
 const GAMES = ['sandcast', 'goat', 'first-steps'] as const;
@@ -71,6 +76,53 @@ describe('Inside this game', () => {
 
   const screen = (text: string, id = 0) => `<pre id="gm-f-${id}" data-gm-code="cp437" data-gm-eol="crlf" data-gm-eof="1">\n${text}</pre>`;
   const batchIds = Array.from({ length: 512 }, (_, i) => `gm-f-${i}`);
+
+  it('reads exported literal entities as the original bytes in the DOM and both string readers', async () => {
+    const bundle = await build({
+      stdin: { contents: "export { readExternalDom } from './src/export/insideRead';", resolveDir: process.cwd() },
+      bundle: true,
+      write: false,
+      globalName: 'insideReaders',
+      format: 'iife',
+    });
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      vi.stubGlobal('fetch', async () => new Response(TEMPLATE));
+      // The exported ampersand is &#38; (five HTML characters). Split it at every
+      // position around the decoder's 4096-character boundary, including the reported 4093 prefix.
+      for (const prefix of [0, 4092, 4093, 4094, 4095, 4096]) {
+        const original = new TextEncoder().encode('A'.repeat(prefix) + '&lt;');
+        const files = new GameFiles([
+          ['game.gam', serializeGame(newGame('Entities'))],
+          ['screen.txt', original],
+        ]);
+        const { html } = await exportSinglePage(files, { title: 'Entities', gam: 'game.gam', appBase: 'http://localhost/' });
+        const game = readSinglePage(html)!;
+        const [, id, length] = game.ext!.find(([name]) => name === 'screen.txt')!;
+        expect(length).toBe(original.length);
+        expect(html).toContain('A'.repeat(prefix) + '&#38;lt;');
+        const dom = Uint8Array.from(
+          await page.evaluate(({ html, id }) => Array.from(insideReaders.readExternalDom(new DOMParser().parseFromString(html, 'text/html'), [id]).get(id)!), {
+            html,
+            id,
+          }),
+        );
+        expect(sameBytes(dom, original), `DOM, prefix ${prefix}`).toBe(true);
+        const sync = readExternalHtml(html, [id]).get(id);
+        // A signal selects the chunked implementation; without one the async API uses the sync reader.
+        const chunked = (await readExternalHtmlAsync(html, [id], new AbortController().signal)).get(id);
+        for (const bytes of [sync, chunked]) {
+          expect(sameBytes(bytes, original), `original bytes, prefix ${prefix}`).toBe(true);
+          expect(sameBytes(bytes, dom), `DOM bytes, prefix ${prefix}`).toBe(true);
+        }
+        expect(sameBytes((await gameFromPageHtml(html))!.files.get('screen.txt'), original)).toBe(true);
+      }
+    } finally {
+      await browser.close();
+    }
+  });
 
   it('interrupts a single large linked text screen before its bytes are encoded', async () => {
     const size = 4 * 1024 * 1024;
@@ -137,9 +189,15 @@ describe('Inside this game', () => {
       expect(sameBytes(got, Buffer.concat([Buffer.from(prefix), Buffer.from([60, 128, 130, 13, 10, 13, 10, 38, 26])]))).toBe(true);
     }
     const zeros = '0'.repeat(3 * chunk);
-    for (const text of [`&#${zeros}199;&#x${zeros}e9;`, `&#${zeros}oops &#x${zeros}`, 'A'.repeat(chunk - 3) + '&#38;#x26;lt;']) {
+    const cases: [string, Uint8Array][] = [
+      [`&#${zeros}199;&#x${zeros}e9;`, Uint8Array.of(128, 130, 26)],
+      [`&#${zeros}oops &#x${zeros}`, Buffer.from(`&#${zeros}oops &#x${zeros}\x1a`)],
+      ['A'.repeat(chunk - 3) + '&#38;#x26;lt;', Buffer.from('A'.repeat(chunk - 3) + '&#x26;lt;\x1a')],
+    ];
+    for (const [text, expected] of cases) {
       const html = screen(text);
-      expect(await readExternalHtmlAsync(html, ['gm-f-0'], new AbortController().signal)).toEqual(readExternalHtml(html, ['gm-f-0']));
+      expect(sameBytes(readExternalHtml(html, ['gm-f-0']).get('gm-f-0'), expected)).toBe(true);
+      expect(sameBytes((await readExternalHtmlAsync(html, ['gm-f-0'], new AbortController().signal)).get('gm-f-0'), expected)).toBe(true);
     }
   });
 
