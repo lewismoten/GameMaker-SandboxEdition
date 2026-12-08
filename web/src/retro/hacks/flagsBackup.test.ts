@@ -20,7 +20,7 @@ describe('FLAGS backup protection', () => {
       removeItem: (key: string) => void local.delete(key),
     });
     vi.stubGlobal('window', { dispatchEvent: () => true });
-    vi.spyOn(achievementStore, 'loadAchievements').mockResolvedValue({ unlocked: {}, progress: {}, sets: {} });
+    vi.spyOn(achievementStore, 'snapshotAchievements').mockResolvedValue({ unlocked: {}, progress: {}, sets: {} });
     let stored: string | undefined;
     store.load.mockReset().mockImplementation(async () => stored);
     store.save.mockReset().mockImplementation(async (text: string) => {
@@ -65,16 +65,6 @@ describe('FLAGS backup protection', () => {
     await runFlags(host, ['/BACKUP']);
     expect(lines.join('')).toContain('Error writing FLAGS.BAK. Nothing was changed.');
     expect(lines.join('')).not.toContain('Saved C:');
-    expect(await readBak()).toBeNull();
-  });
-
-  it('aborts a mutation when preparing the backup fails', async () => {
-    localStorage.setItem('gm-hint-phone-bill', '120000');
-    vi.spyOn(achievementStore, 'loadAchievements').mockRejectedValue(new Error('Cannot read state'));
-    await runFlags(host, ['CLEAR', 'BILL']);
-    expect(localStorage.getItem('gm-hint-phone-bill')).toBe('120000');
-    expect(lines.join('')).toContain('Error writing FLAGS.BAK. Nothing was changed.');
-    expect(store.save).not.toHaveBeenCalled();
     expect(await readBak()).toBeNull();
   });
 

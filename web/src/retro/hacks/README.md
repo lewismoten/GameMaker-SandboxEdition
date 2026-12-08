@@ -23,6 +23,8 @@ Must not: import anything under `src/desk/`. The PC is shared with `dos.html`, a
 
 FLAGS stops before changing progress if its automatic backup cannot be written. `/BACKUP` refuses an existing FLAGS.BAK; `/BACKUP /FORCE` explicitly replaces it. An unusable existing file also stops automatic backup until it is explicitly replaced or deleted. Reads for FLAGS, restore and directory listings use current storage. A failed read stops the command with a retry message instead of treating the file as absent.
 
-Tests: `fastPlay.test.ts`, `flags.test.ts`, `flagsBackup.test.ts`, `flagsBackup.browser.test.ts` (two same-origin tabs, transaction commit and read failures), `patchingText.test.ts`, `playHackDisk.test.ts`, `playHackGroups.test.ts`, `reggie.test.ts`, `roomFix.test.ts`.
+Snapshot preparation also stops on an unreadable input. `project/storage.ts`'s `readSaveData` reuses the storage request's rejection path; `loadSaveData` retains its empty fallback for play. `achievements/store.ts`'s `snapshotAchievements` waits for pending writes and reads current storage before merging this tab's record, so a cached fallback cannot hide persisted badges. Courier snapshots retain visit-only changes and throw on unreadable storage.
+
+Tests: `fastPlay.test.ts`, `flags.test.ts`, `flagsBackup.test.ts`, `flagsBackup.tabRace.browser.test.ts` (two same-origin tabs, transaction commit and read failures), `flagsBackup.quotaAbort.browser.test.ts` (quota aborts), `flagsBackup.snapshot.browser.test.ts` (real snapshot input failures and restore), `patchingText.test.ts`, `playHackDisk.test.ts`, `playHackGroups.test.ts`, `reggie.test.ts`, `roomFix.test.ts`.
 
 Check: `cd web && npx vitest run src/retro/hacks`.

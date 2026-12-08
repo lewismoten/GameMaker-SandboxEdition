@@ -38,7 +38,10 @@ vi.mock('./flagsBackupStore', async (original) => {
     },
   };
 });
-beforeEach(async () => writeBak(null));
+beforeEach(async () => {
+  await writeBak(null);
+  vi.spyOn(achievementStore, 'snapshotAchievements').mockImplementation(() => achievementStore.loadAchievements());
+});
 
 const memory = () => {
   const m = new Map<string, string>();

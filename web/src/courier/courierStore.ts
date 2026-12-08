@@ -104,13 +104,9 @@ function readVisitor(v: unknown): Visitor | undefined {
   return { trip: r.trip, home: r.home, world: r.world, postcards };
 }
 
-/** The effective record, including mail and stamps kept only for this visit after a failed write. */
+/** The effective record, including visit-only changes; unreadable storage throws so backups stop. */
 export function courierSnapshot(): string | null {
-  try {
-    return unsavedCourier ?? localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
+  return unsavedCourier ?? localStorage.getItem(KEY);
 }
 
 /** FLAGS reset/restore replaces both copies; a refused write still takes effect for this visit. */
