@@ -2091,3 +2091,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) found and fixed the duplicate Library Notebook dialog and Joe’s clipped phone name tag, wrote their Chromium regression tests, and corrected the short-room test credit (Q567–Q569).
 
 - OpenAI Codex (GPT-6) fixed linked-game checking cancellation through ZIP, pack and HTML decoding and wrote the unit and Chromium regression tests (Q580).
+- OpenAI Codex (GPT-6) fixed cancellation while reading ZIP archives with many small stored entries and wrote the byte and time budget regression tests (Q581).

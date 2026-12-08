@@ -104,6 +104,24 @@ it('cancels an in-progress CRC check of a large stored ZIP entry', async () => {
   }
 });
 
+it.each([0, 16 * 1024])('delivers queued cancellation while reading many small stored entries (%i bytes each)', async (size) => {
+  const entries = Array.from({ length: 128 }, (_, i) => ({ name: `file-${i}.bin`, data: new Uint8Array(size), store: true }));
+  const bytes = await createZip(entries);
+  const abort = new AbortController();
+  // Exercise the time budget for empty entries and the byte budget for nonempty entries.
+  let elapsed = 0;
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => (elapsed += size === 0 ? 1 : 0));
+  const timer = setTimeout(() => abort.abort(), 0);
+  try {
+    await expect(readZip(bytes, { maxEntries: entries.length, maxBytes: entries.length * size, signal: abort.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+  } finally {
+    clearTimeout(timer);
+    clock.mockRestore();
+  }
+});
+
 it('honors cancellation between listing and reading a ZIP entry', async () => {
   const bytes = await createZip([{ name: 'file.txt', data: Uint8Array.of(1) }]);
   const abort = new AbortController();

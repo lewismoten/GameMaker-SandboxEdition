@@ -345,8 +345,19 @@ function readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: Zip
 
 export async function readZip(bytes: Uint8Array, limits: ZipLimits = DEFAULT_ZIP_LIMITS): Promise<ZipEntry[]> {
   const out: ZipEntry[] = [];
+  let bytesSinceYield = 0;
+  let yieldedAt = performance.now();
   for (const e of listZip(bytes, limits)) {
     const data = await e.read();
+    bytesSinceYield += data?.length ?? 0;
+    // Small stored entries only await microtasks. Share a 1 MiB / 8 ms budget across
+    // entries so queued Cancel clicks run, even when the entries contain no data.
+    if (bytesSinceYield >= CRC_SLICE || performance.now() - yieldedAt >= 8) {
+      await new Promise<void>((done) => setTimeout(done, 0));
+      limits.signal?.throwIfAborted();
+      bytesSinceYield = 0;
+      yieldedAt = performance.now();
+    }
     if (data) out.push({ name: e.name, data });
   }
   return out;
