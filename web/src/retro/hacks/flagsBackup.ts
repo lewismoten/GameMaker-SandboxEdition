@@ -50,7 +50,7 @@ export function parseBak(text: string | null): Bak | undefined {
   if (!text || !/^FLAGS\.BAK 1(?!\d)/.test(text)) return undefined;
   try {
     const o = JSON.parse(text.split(/\r?\n/)[1] ?? '') as Partial<Bak>;
-    if (typeof o.at !== 'number' || !o.local || typeof o.local !== 'object') return undefined;
+    if (typeof o.at !== 'number' || !o.local || typeof o.local !== 'object' || Array.isArray(o.local)) return undefined;
     const local: Record<string, string> = {};
     for (const k of BACKUP_KEYS) if (typeof o.local[k] === 'string') local[k] = o.local[k];
     // A hand-edited clock offset must leave the room a real date (Date holds only ±8.64e15 ms).
