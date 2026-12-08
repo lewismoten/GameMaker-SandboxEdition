@@ -191,6 +191,56 @@ describe('scene uses through lists and backdrops', () => {
     expect(fileUses(p, 'photo.gif')).toEqual([{ file: 'view.bkd', text: 'backdrop view.bkd', count: 1 }]);
   });
 
+  it.each(['scenes', 'another game', 'nested lists', 'unplaced lists'])(
+    'finds raw container interpretations from %s without multiplying owner occurrences',
+    (placement) => {
+      const game = newGame();
+      const other = newGame();
+      const entries = [{ name: 'a-j.dat.lst' }, { name: 'A_J.DAT.LST' }, { name: 'view.dat.bkd' }];
+      if (placement === 'scenes' || placement === 'another game') {
+        const root = placement === 'another game' ? other : game;
+        root.scenes[0].files[0] = entries[0].name;
+        root.scenes[0].files[2] = entries[1].name;
+        root.scenes[1].files[0] = entries[2].name;
+      } else if (placement === 'nested lists') {
+        game.scenes[0].files[0] = 'show.lst';
+        game.scenes[1].files[0] = 'SHOW.LST';
+      }
+      const files = new GameFiles([
+        ['test.gam', serializeGame(game)],
+        ['other.gam', serializeGame(placement === 'another game' ? other : game)],
+        ['show.lst', serializeSlideList(placement === 'scenes' || placement === 'another game' ? [] : entries)],
+        ['a_j.dat', serializeSlideList([{ name: 'photo.gif' }, { name: 'PHOTO.GIF' }, { name: 'show.lst' }])],
+        ['view.dat', serializeBackdrop({ x: 0, y: 0, gif: 'photo.gif' })],
+      ]);
+      const p = new Project('t', 'Owners', 'test.gam', files);
+      expect(embeddedFiles(p, 'a-j.dat.lst')).toEqual(['photo.gif', 'photo.gif', 'show.lst']);
+      expect(embeddedFiles(p, 'view.dat.bkd')).toEqual(['photo.gif']);
+      const expected = [
+        { file: 'a_j.dat', text: 'slide show a_j.dat', count: 2 },
+        { file: 'view.dat', text: 'backdrop view.dat', count: 1 },
+      ];
+      expect(fileUses(p, 'photo.gif')).toEqual(expected);
+      files.set('photo.gif', new Uint8Array());
+      expect(fileUses(p, 'photo.gif')).toEqual(expected);
+      // The next query must see edited owners rather than retaining an earlier traversal.
+      files.set('a_j.dat', serializeSlideList([{ name: 'next.gif' }]));
+      expect(fileUses(p, 'photo.gif')).toEqual([expected[1]]);
+    },
+  );
+
+  it('keeps both list and backdrop interpretations of one stored owner', () => {
+    const p = indirectProject();
+    p.game().scenes[0].files[0] = 'mixed.lst.bkd';
+    p.game().scenes[1].files[0] = 'mixed.lst';
+    p.files.set('mixed.lst', new TextEncoder().encode('xxxxphoto.gif\r\n'));
+    expect(embeddedFiles(p, 'mixed.lst.bkd')).toEqual(['photo.gif']);
+    expect(fileUses(p, 'photo.gif')).toContainEqual({ file: 'mixed.lst', text: 'backdrop mixed.lst', count: 1 });
+    expect(fileUses(p, 'xxxxphoto.gif')).toEqual([{ file: 'mixed.lst', text: 'slide show mixed.lst', count: 1 }]);
+    // Physical dependencies of unplaced containers remain visible with overlong suffixes.
+    expect(embeddedFiles(p, 'view.bkd1')).toEqual(['PHOTO.GIF']);
+  });
+
   it.each([
     { entries: ['inner.lst1'], requests: ['show.lst', 'inner.lst1'], slots: 0 },
     { entries: ['inner.lst1', 'INNER.LST'], requests: ['show.lst', 'inner.lst1', 'inner.lst', 'photo.gif'], slots: 1 },

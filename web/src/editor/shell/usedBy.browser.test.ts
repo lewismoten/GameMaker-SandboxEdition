@@ -12,7 +12,7 @@ it('shows Used by 0 and keeps the game-editor link for an unused file', async ()
         import { fileRefs } from './refsFold';
 
         const files = new GameFiles([['unused.gif', new Uint8Array()]]);
-        const project = { gam: 'test.gam', files, usesOf: () => [], onExtrasChange: () => () => {} };
+        const project = { gam: 'test.gam', files, game: () => ({ scenes: [] }), usesOf: () => [], onExtrasChange: () => () => {} };
         document.body.append(fileRefs(project, 'unused.gif').el);
       `,
     },
