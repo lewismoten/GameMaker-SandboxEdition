@@ -53,45 +53,68 @@ interface SceneReference {
   via?: string;
 }
 
+function graphicLoader(raw: string) {
+  const ext = raw.slice(-4).toLowerCase();
+  return ext === '.lst' || ext === '.bkd' ? ext : '';
+}
+
+function graphicChildren(bytes: Uint8Array | undefined, loader: '.lst' | '.bkd'): string[] {
+  if (!bytes) return [];
+  return tryParse(() => (loader === '.lst' ? parseSlideList(bytes).map((entry) => entry.name) : [parseBackdrop(bytes).gif])) ?? [];
+}
+
+interface SceneExpansion {
+  root: string;
+  indirect: string[];
+}
+
+interface SceneGraphic {
+  file: string;
+  loader: ReturnType<typeof graphicLoader>;
+  children?: SceneGraphic[];
+  expansion?: SceneExpansion;
+}
+
 /** One render's container expansions, shared across scenes and GAMs in the same directory. */
-function sceneRootReader(): (project: Project, root: string) => string[] {
-  const directories = new WeakMap<GameFiles, { children: Map<string, string[]>; reachable: Map<string, string[]> }>();
-  return (project, root) => {
+function sceneRootReader() {
+  const directories = new WeakMap<GameFiles, Map<string, SceneGraphic>>();
+  return (project: Project, raw: string) => {
     let cache = directories.get(project.files);
-    if (!cache) directories.set(project.files, (cache = { children: new Map(), reachable: new Map() }));
-    const canonical = (name: string) => referenceName(project.files, name);
-    const childrenOf = (name: string) => {
-      let children = cache.children.get(name);
-      if (!children) {
-        children = [...new Set(embeddedFiles(project, name).filter(Boolean).map(canonical))];
-        cache.children.set(name, children);
-      }
-      return children;
+    if (!cache) directories.set(project.files, (cache = new Map()));
+    // ShowGraphic selects its loader from the reference before DOS filename truncation.
+    const graphic = (reference: string): SceneGraphic => ({ file: referenceName(project.files, reference), loader: graphicLoader(reference) });
+    const cached = (entry: SceneGraphic) => {
+      const key = entry.loader + ':' + entry.file;
+      const existing = cache.get(key);
+      if (existing) return existing;
+      cache.set(key, entry);
+      return entry;
     };
-    const cached = cache.reachable.get(root);
-    if (cached) return cached;
-    const seen = new Set([root]);
+    const root = cached(graphic(raw));
+    if (root.expansion) return root.expansion;
+    const seen = new Set<string>();
     const scheduled = new Set([root]);
-    const pending = [{ name: root, depth: 0 }];
-    // Breadth first visits each file at its shallowest depth. Match ShowGraphic's
+    const pending = [{ entry: root, depth: 0 }];
+    // Breadth first visits each file and loader at their shallowest depth. Match ShowGraphic's
     // 64-file path limit; a backdrop's picture is a terminal load, not ShowGraphic.
     for (let i = 0; i < pending.length; i++) {
-      const { name, depth } = pending[i];
-      const backdrop = name.endsWith('.bkd');
-      if (!backdrop && (!name.endsWith('.lst') || depth >= 63)) continue;
-      for (const child of childrenOf(name)) {
-        if (!child) continue;
-        seen.add(child);
-        if (!backdrop && !scheduled.has(child)) {
-          scheduled.add(child);
-          pending.push({ name: child, depth: depth + 1 });
+      const { entry, depth } = pending[i];
+      if (!entry.loader || (entry.loader === '.lst' && depth >= 63)) continue;
+      entry.children ??= [...new Set(graphicChildren(project.files.get(entry.file), entry.loader))].map(graphic);
+      for (const child of entry.children) {
+        if (!child.file) continue;
+        seen.add(child.file);
+        if (entry.loader === '.lst' && child.loader) {
+          const next = cached(child);
+          if (scheduled.has(next)) continue;
+          scheduled.add(next);
+          pending.push({ entry: next, depth: depth + 1 });
         }
       }
     }
-    seen.delete(root);
-    const reachable = [...seen];
-    cache.reachable.set(root, reachable);
-    return reachable;
+    seen.delete(root.file);
+    root.expansion = { root: root.file, indirect: [...seen] };
+    return root.expansion;
   };
 }
 
@@ -100,8 +123,8 @@ export function sceneReferenceReader(): (project: Project, files: readonly strin
   return (project, files) =>
     files.flatMap((file, slot) => {
       if (!file) return [];
-      const name = referenceName(project.files, file);
-      return [{ file: name, slot }, ...expand(project, name).map((child) => ({ file: child, slot, via: name }))];
+      const { root, indirect } = expand(project, file);
+      return [{ file: root, slot }, ...indirect.map((child) => ({ file: child, slot, via: root }))];
     });
 }
 
@@ -110,22 +133,22 @@ export function sceneSlotCounts(project: Project, files: readonly string[]): Map
   const counts = new Map(files.map((file) => [file, 0]));
   if (!counts.size) return counts;
 
-  const slotsByRoot = new Map<string, number>();
+  const expand = sceneRootReader();
+  const slotsByRoot = new Map<SceneExpansion, number>();
   for (const scene of project.game().scenes) {
     for (const file of scene.files) {
       if (!file) continue;
-      const root = referenceName(project.files, file);
+      const root = expand(project, file);
       slotsByRoot.set(root, (slotsByRoot.get(root) ?? 0) + 1);
     }
   }
-  const expand = sceneRootReader();
   const add = (file: string, slots: number) => {
     const count = counts.get(file);
     if (count !== undefined) counts.set(file, count + slots);
   };
-  for (const [root, multiplicity] of slotsByRoot) {
+  for (const [{ root, indirect }, multiplicity] of slotsByRoot) {
     add(root, multiplicity);
-    for (const child of expand(project, root)) add(child, multiplicity);
+    for (const file of indirect) add(file, multiplicity);
   }
   return counts;
 }
@@ -170,8 +193,8 @@ export function embeddedFiles(project: Project, file: string): string[] {
   if (!bytes) return [];
   const name = normalize(file);
   if (name.endsWith('.fli')) return withBackdropPictures(project, sceneFiles(project.extras(file, SCENE_SECTION, undefined), project));
-  if (name.endsWith('.lst')) return tryParse(() => parseSlideList(bytes).map((entry) => entry.name)) ?? [];
-  if (name.endsWith('.bkd')) return tryParse(() => [parseBackdrop(bytes).gif]) ?? [];
+  const loader = graphicLoader(name);
+  if (loader) return graphicChildren(bytes, loader);
   if (name.endsWith('.snd'))
     return (
       tryParse(() =>

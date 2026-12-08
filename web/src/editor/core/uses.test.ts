@@ -1,6 +1,9 @@
 // "What uses this?": block uses in maps, chains, monsters and heroes; colors in blocks.
 import { describe, expect, it, vi } from 'vitest';
+import { Machine } from '@lewismoten/gamemaker-sandbox-engine/engine/machine';
+import { showGraphic } from '@lewismoten/gamemaker-sandbox-engine/engine/showGraphic';
 import { GameFiles } from '../../project/files';
+import { headlessCanvas } from '../../walkthrough/runtime';
 import { emptyCompanion } from '../../project/companion';
 import { normalizeScene, sceneFiles } from '../editors/animation/scene/sceneModel';
 import { Project } from './project';
@@ -186,6 +189,49 @@ describe('scene uses through lists and backdrops', () => {
     expect(sceneUses(p, 'photo.gif')).toEqual([{ file: 'test.gam', text: 'Opening · title graphic via intro.lst', count: 1, scene: 0, reference: 'indirect' }]);
     expect(categorySceneCounter([p])(['photo.gif', 'view.bkd'])).toBe(1);
     expect(fileUses(p, 'photo.gif')).toEqual([{ file: 'view.bkd', text: 'backdrop view.bkd', count: 1 }]);
+  });
+
+  it.each([
+    { entries: ['inner.lst1'], requests: ['show.lst', 'inner.lst1'], slots: 0 },
+    { entries: ['inner.lst1', 'INNER.LST'], requests: ['show.lst', 'inner.lst1', 'inner.lst', 'photo.gif'], slots: 1 },
+    { entries: ['inner.lst', 'view.bkd'], requests: ['show.lst', 'inner.lst', 'photo.gif', 'view.bkd', 'photo.gif'], slots: 1 },
+    { entries: ['view.dat.bkd'], requests: ['show.lst', 'view.dat.bkd', 'photo.gif'], slots: 1 },
+  ])('matches playback when show.lst contains $entries', async ({ entries, requests, slots }) => {
+    const game = newGame('Slides');
+    game.scenes[0].files[0] = 'show.lst';
+    const files = new GameFiles([
+      ['test.gam', serializeGame(game)],
+      ['show.lst', serializeSlideList(entries.map((name) => ({ name })))],
+      ['inner.lst', serializeSlideList([{ name: 'photo.gif' }])],
+      ['view.bkd', serializeBackdrop({ x: 0, y: 0, gif: 'photo.gif' })],
+      ['view.dat', serializeBackdrop({ x: 0, y: 0, gif: 'photo.gif' })],
+      ['photo.gif', new Uint8Array()],
+    ]);
+    const p = new Project('t', 'Slides', 'test.gam', files);
+    const machine = new Machine(headlessCanvas(), files, undefined, { frames: 'manual', input: false });
+    try {
+      const need = vi.spyOn(machine, 'need');
+      await expect(showGraphic(machine, 'show.lst', { gamePalette: new Uint8Array(768) })).resolves.toBe(true);
+      expect(need.mock.calls.flat()).toEqual(requests);
+    } finally {
+      machine.destroy();
+    }
+    for (const name of entries) expect(sceneUses(p, files.resolve(name)!)).toHaveLength(1);
+    expect(sceneUses(p, 'photo.gif')).toHaveLength(slots);
+    expect(sceneSlotCounts(p, ['photo.gif']).get('photo.gif')).toBe(slots);
+  });
+
+  it('keeps slots with different playback extensions separate when they open the same file', () => {
+    const p = indirectProject();
+    p.game().scenes[0].files[0] = 'view.bkd1';
+    p.game().scenes[1].files[0] = 'VIEW.BKD';
+    expect(sceneSlotCounts(p, ['view.bkd', 'photo.gif'])).toEqual(
+      new Map([
+        ['view.bkd', 2],
+        ['photo.gif', 1],
+      ]),
+    );
+    expect(sceneUses(p, 'photo.gif').map((use) => use.scene)).toEqual([1]);
   });
 
   it('tolerates missing, malformed and cyclic containers', () => {
