@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) corrected the map picture dialog’s description of an incomplete exploration.
 - OpenAI Codex (gpt-6.2-astra) fixed backup selection for saved collection progress and added browser tests for restore and dialog privacy.
 - OpenAI Codex (GPT-6.1 Sol) removed undiscovered collection details from the backup dialog’s help.
 - OpenAI Codex (GPT-6) wrote the decision records for release-note fragments, Pocket firmware downloads and per-file offline copies.
