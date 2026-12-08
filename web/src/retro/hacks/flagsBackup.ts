@@ -2,7 +2,7 @@
 // file in the desk PC's own IndexedDB record, so DIR, TYPE and DEL see it) and put back on request.
 // A change made while no FLAGS.BAK exists takes one first, so testing never loses real progress.
 import { backupStore } from './flagsBackupStore';
-import { loadAchievements, replaceAchievements, parseRecord, type AchievementRecord } from '../../achievements/store';
+import { snapshotAchievements, replaceAchievements, parseRecord, type AchievementRecord } from '../../achievements/store';
 import { setDeskClock } from '../dos/deskClock';
 import { restoreAccount } from '../bbs/ratio';
 import { BACKUP_KEYS } from './flagsBackupKeys';
@@ -31,21 +31,14 @@ export async function keepBak(force = false): Promise<{ saved: boolean; text: st
   return backupStore.keep(await makeBak(), force);
 }
 
-/** The state as FLAGS.BAK text. */
+/** The state as FLAGS.BAK text; any unreadable input rejects the entire snapshot. */
 export async function makeBak(at = Date.now()): Promise<string> {
   const local: Record<string, string> = {};
   for (const k of BACKUP_KEYS) {
-    const v = (() => {
-      if (k === COURIER_KEY) return courierSnapshot();
-      try {
-        return localStorage.getItem(k);
-      } catch {
-        return null;
-      }
-    })();
+    const v = k === COURIER_KEY ? courierSnapshot() : localStorage.getItem(k);
     if (v !== null) local[k] = v;
   }
-  const bak: Bak = { at, local, ach: await loadAchievements() };
+  const bak: Bak = { at, local, ach: await snapshotAchievements() };
   return `${HEADER}\r\n${JSON.stringify(bak)}\r\n`;
 }
 

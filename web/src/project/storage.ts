@@ -307,10 +307,15 @@ export async function deleteProject(id: string): Promise<void> {
   await request(PROJECTS, 'readwrite', (s) => s.delete(id));
 }
 
-/** Files a game wrote while being played (high scores, saves), keyed by game id. */
+/** Save files, with an absent record empty and storage failures thrown (for safe snapshots). */
+export async function readSaveData(gameId: string): Promise<Record<string, Uint8Array>> {
+  return (await request<Record<string, Uint8Array> | undefined>(SAVES, 'readonly', (s) => s.get(gameId))) ?? {};
+}
+
+/** Files a game wrote while being played (high scores, saves); unreadable storage falls back to empty. */
 export async function loadSaveData(gameId: string): Promise<Record<string, Uint8Array>> {
   try {
-    return (await request<Record<string, Uint8Array> | undefined>(SAVES, 'readonly', (s) => s.get(gameId))) ?? {};
+    return await readSaveData(gameId);
   } catch {
     return {};
   }

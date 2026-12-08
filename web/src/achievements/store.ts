@@ -11,7 +11,7 @@
 // ACHIEVEMENT_UNLOCKED with { id } for the toast. The catalog (every achievement's text) is
 // read with the record, so a page that unlocks nothing early doesn't load it up front.
 import { touring } from '../tour/tourPages';
-import { loadSaveData, writeSaveFile } from '../project/storage';
+import { loadSaveData, readSaveData, writeSaveFile } from '../project/storage';
 import type { Achievement } from './catalog';
 import { clearGrades } from './courseGrades';
 import { clearHonorDates } from './honorDates';
@@ -112,6 +112,14 @@ export function loadAchievements(): Promise<AchievementRecord> {
 export const currentAchievements = (): AchievementRecord | undefined => record;
 
 let writing: Promise<void> = Promise.resolve();
+
+/** A fresh, fallible storage read for backup, including this tab's changes without caching a fallback. */
+export async function snapshotAchievements(): Promise<AchievementRecord> {
+  await writing;
+  const stored = parseRecord((await readSaveData(SAVE_ID))[FILE]);
+  return record ? mergeRecords(stored, record) : stored;
+}
+
 /** Bumped by a reset, so a write queued before it doesn't merge the forgotten file back in. */
 let epoch = 0;
 
