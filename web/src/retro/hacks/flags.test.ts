@@ -414,6 +414,21 @@ describe('FLAGS one step at a time (a single badge, part of a group, one bonus g
   });
   afterEach(() => vi.restoreAllMocks());
 
+  it('refuses a backup with an out-of-range heart reset date and preserves local progress', async () => {
+    const ach = { reset: { at: 9e15, hearts: ['game-a'] } };
+    await writeBak(`FLAGS.BAK 1\r\n${JSON.stringify({ at: 5, local: {}, ach })}\r\n`);
+    record.unlocked['desk-achieve'] = 11;
+    localStorage.setItem('gm-hint-phone-bill', '120000');
+    const lines: string[] = [];
+
+    await runFlags({ screen: { print: (line: string) => lines.push(line) } } as never, ['/RESTORE']);
+
+    expect(lines.join('')).toContain('FLAGS.BAK exists but is unreadable.');
+    expect(achievementStore.replaceAchievements).not.toHaveBeenCalled();
+    expect(record.unlocked).toEqual({ 'desk-achieve': 11 });
+    expect(localStorage.getItem('gm-hint-phone-bill')).toBe('120000');
+  });
+
   it.each([
     [9000000000000000, 'unknown date'],
     [-9000000000000000, 'unknown date'],
