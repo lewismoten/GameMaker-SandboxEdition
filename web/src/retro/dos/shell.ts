@@ -20,6 +20,7 @@ export interface ProgramLocation {
 
 interface ShellHost {
   screen: TextScreen;
+  onNotice?: (message: string) => void;
   keys: TextKeys;
   fs: FileSystem;
   /** Runs a program; the shell waits until it returns. */
@@ -87,7 +88,10 @@ export class Shell {
       await this.executeCommand(line, fromTour);
     } catch (error) {
       if (!(error instanceof BackupReadError)) throw error;
-      this.out('Error reading FLAGS.BAK. Nothing was changed. Try again.');
+      // Storage can be unavailable while looking up FLAGS.EXE, before the program runs.
+      const message = 'Error reading FLAGS.BAK. Nothing was changed. Try again.';
+      this.out(message);
+      this.host.onNotice?.(message);
     }
   }
 
@@ -499,7 +503,10 @@ export class Shell {
     const names = ext ? [name] : EXTS.map((e) => `${base}.${e}`);
     const where = word.includes('\\') || word.includes(':') ? [{ drive, parts }] : [{ drive, parts }, ...PATH.map((p) => resolvePath(p, 'C', this.cwdOf))];
     for (const w of where) {
-      const list = await this.host.fs.listDir(w.drive, w.parts).catch(() => undefined);
+      const list = await this.host.fs.listDir(w.drive, w.parts).catch((error: unknown) => {
+        if (error instanceof BackupReadError && names.includes('FLAGS.EXE')) throw error;
+        return undefined;
+      });
       const node = names.map((want) => list?.find((n) => n.name === want && n.run)).find(Boolean);
       if (node) return { node, at: w };
     }
