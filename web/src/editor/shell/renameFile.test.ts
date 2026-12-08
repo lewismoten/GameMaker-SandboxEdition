@@ -1,9 +1,14 @@
 // Check what happens to the file and its scene reference when a rename is accepted or canceled.
-import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import { GameFiles } from '../../project/files';
 import { Project } from '../core/project';
-import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+import { newGame, parseGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
+import { serializeBackdrop } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
+import { embeddedFiles, fileUses, sceneUses } from '../core/uses';
 import { renameFile } from './renameFile';
+import { deleteMessage, renameMessage } from './usedBy';
 
 function project() {
   const game = newGame();
@@ -22,6 +27,70 @@ function project() {
 }
 
 describe('renameFile', () => {
+  function parsec() {
+    const dir = join(__dirname, '../../../../cd/sharware/parsec3d');
+    const files = new GameFiles(readdirSync(dir).map((name) => [name, readFileSync(join(dir, name))]));
+    return new Project('test', 'Parsec', 'parsec3d.gam', files);
+  }
+
+  it('warns before breaking the bundled Parsec ending backdrop and honors cancellation', async () => {
+    const p = parsec();
+    const picture = 'parsec_w.gif';
+    const backdrop = 'parsec_w.bkd';
+    const [reference] = embeddedFiles(p, backdrop);
+    expect(reference).toBe('PARSEC-W.gif');
+    expect(sceneUses(p, picture).map((use) => use.text)).toEqual(['Game Won · game won graphic via parsec_w.bkd']);
+    expect(fileUses(p, picture)).toEqual([{ file: backdrop, text: 'backdrop parsec_w.bkd', count: 1 }]);
+    expect(deleteMessage(p, picture)).toContain('still used by: backdrop parsec_w.bkd');
+    const confirm = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    expect(await renameFile(p, picture, 'ending.gif', confirm)).toBe(false);
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('will not find it: backdrop parsec_w.bkd'));
+    expect(p.files.resolve(reference)).toBe(picture);
+    expect(p.files.has('ending.gif')).toBe(false);
+    expect(await renameFile(p, picture, 'ending.gif', confirm)).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(embeddedFiles(p, backdrop)).toEqual([reference]);
+    expect(p.files.resolve(reference)).toBeUndefined();
+  });
+
+  it.each(['parsec_w.bkd', 'PARSEC-W.BKD'])('moves the bundled backdrop and updates the ending scene when renaming %s', async (name) => {
+    const p = parsec();
+    const backdrop = p.files.get('parsec_w.bkd');
+    expect(p.usesOf('parsec_w.bkd')).toEqual([{ scene: 1, slot: 0 }]);
+    expect(deleteMessage(p, 'parsec_w.bkd')).toContain('still used by: Game Won · game won graphic');
+    const confirm = vi.fn().mockResolvedValue(false);
+    expect(await renameFile(p, name, 'ending.bkd', confirm)).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(p.files.has('parsec_w.bkd')).toBe(false);
+    const slot = parseGame(p.files.get(p.gam)!).scenes[1].files[0];
+    expect(slot).toBe('ending.bkd');
+    expect(p.files.get(slot)).toBe(backdrop);
+    expect(sceneUses(p, 'parsec_w.gif').map((use) => use.text)).toEqual(['Game Won · game won graphic via ending.bkd']);
+  });
+
+  it('keeps exact scene and backdrop references distinct when both filename spellings exist', async () => {
+    const game = newGame();
+    game.scenes[0].files[0] = 'A-J.GIF';
+    game.scenes[1].files[0] = 'A_J.GIF';
+    const files = new GameFiles([
+      ['main.gam', serializeGame(game)],
+      ['view.bkd', serializeBackdrop({ x: 0, y: 0, gif: 'A-J.GIF' })],
+      ['a-j.gif', Uint8Array.of(1)],
+      ['a_j.gif', Uint8Array.of(2)],
+    ]);
+    const p = new Project('test', 'Both spellings', 'main.gam', files);
+    expect(deleteMessage(p, 'a_j.gif')).toBe('Delete a_j.gif? It is still used by: Game Won · game won graphic.');
+    expect(renameMessage(p, 'a_j.gif', 'other.gif')).toBe('');
+    expect(deleteMessage(p, 'a-j.gif')).toContain('backdrop view.bkd');
+    const confirm = vi.fn().mockResolvedValue(true);
+    expect(await renameFile(p, 'a-j.gif', 'ending.gif', confirm)).toBe(true);
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('will not find it: backdrop view.bkd'));
+    const scenes = parseGame(files.get(p.gam)!).scenes;
+    expect(scenes.map((s) => s.files[0])).toEqual(['ending.gif', 'A_J.GIF']);
+    expect(files.get(scenes[0].files[0])).toEqual(Uint8Array.of(1));
+    expect(files.get(scenes[1].files[0])).toEqual(Uint8Array.of(2));
+  });
+
   it('leaves everything untouched when the confirmation is declined', async () => {
     const p = project();
     const before = p.game().scenes[0].files[0];

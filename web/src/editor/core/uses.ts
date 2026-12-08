@@ -1,6 +1,6 @@
 // "What uses this?": which scenes use a file, where a block appears (maps, monsters, the hero,
 // other blocks), and which blocks paint with a palette color. Read only: nothing is changed.
-import { normalize, type GameFiles } from '../../project/files';
+import { normalize, referenceName, type GameFiles } from '../../project/files';
 import { fromCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { parseBlocks, BLOCK_COUNTS, BLOCK_SIZE, MONBL, type BlockKind } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { parseMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
@@ -59,7 +59,7 @@ export function sceneReferenceReader(): (project: Project, files: readonly strin
   return (project, files) => {
     let cache = directories.get(project.files);
     if (!cache) directories.set(project.files, (cache = { children: new Map(), reachable: new Map() }));
-    const canonical = (name: string) => project.files.resolve(name) ?? normalize(name);
+    const canonical = (name: string) => referenceName(project.files, name);
     const childrenOf = (name: string) => {
       let children = cache.children.get(name);
       if (!children) {
@@ -113,8 +113,7 @@ export function sceneUsageIndex(project: Project, includeGame = false): (file: s
       uses.push({ scene: i, slot, via });
     }
   });
-  return (file) =>
-    (byFile.get(project.files.resolve(file) ?? normalize(file)) ?? []).map((use) => sceneUse(project, use.scene, use.slot, includeGame, use.via));
+  return (file) => (byFile.get(referenceName(project.files, file)) ?? []).map((use) => sceneUse(project, use.scene, use.slot, includeGame, use.via));
 }
 
 /** Every scene slot that reaches the file, with indirect uses attributed to their list/backdrop. */
@@ -158,8 +157,8 @@ export function embeddedFiles(project: Project, file: string): string[] {
 
 /** Direct scene slots, embedded file references, Scene Maker sources and explicit editor preview palettes. */
 export function fileUses(project: Project, file: string): FileUse[] {
-  const n = normalize(file);
-  const matches = (name: string) => normalize(name) === n;
+  const n = referenceName(project.files, file);
+  const matches = (name: string) => referenceName(project.files, name) === n;
   const games = assetGames(project);
   // Embedded owners below already account for these paths; do not add a second scene reference.
   const out: FileUse[] = games.flatMap((game) => game.usesOf(file).map((use) => sceneUse(game, use.scene, use.slot, games.length > 1)));
@@ -187,7 +186,7 @@ export function fileUses(project: Project, file: string): FileUse[] {
   }
   if (n.endsWith('.pal'))
     for (const [owner, extras] of Object.entries(project.companion?.files ?? {}))
-      if (project.files.has(owner) && typeof extras.showPalette === 'string' && normalize(extras.showPalette) === n)
+      if (project.files.has(owner) && typeof extras.showPalette === 'string' && matches(extras.showPalette))
         out.push({ file: owner, text: `${owner} editor preview`, count: 1, reference: 'preview' });
   return out;
 }

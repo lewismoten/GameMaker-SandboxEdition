@@ -1,5 +1,5 @@
 // An open project: a game directory plus its .gam, autosaved to IndexedDB.
-import { GameFiles, normalize } from '../../project/files';
+import { GameFiles, normalize, referenceName } from '../../project/files';
 import { saveProject, newId } from '../../project/storage';
 import { libraryDefaultPalette } from '@lewismoten/gamemaker-sandbox-tools/palettes';
 import { parseGame, serializeGame, newGame, type Game, gameTitle } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
@@ -224,9 +224,13 @@ export class Project {
 
   /** Scenes and slots that reference a file. */
   usesOf(file: string): { scene: number; slot: number }[] {
-    const n = normalize(file);
+    const target = referenceName(this.files, file);
     const out: { scene: number; slot: number }[] = [];
-    this.game().scenes.forEach((s, i) => s.files.forEach((f, slot) => normalize(f) === n && f && out.push({ scene: i, slot })));
+    this.game().scenes.forEach((s, scene) => {
+      s.files.forEach((name, slot) => {
+        if (name && referenceName(this.files, name) === target) out.push({ scene, slot });
+      });
+    });
     return out;
   }
 
