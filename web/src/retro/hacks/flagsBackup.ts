@@ -2,7 +2,8 @@
 // file in the desk PC's own IndexedDB record, so DIR, TYPE and DEL see it) and put back on request.
 // A change made while no FLAGS.BAK exists takes one first, so testing never loses real progress.
 import { backupStore } from './flagsBackupStore';
-import { snapshotAchievements, replaceAchievements, parseRecord, type AchievementRecord } from '../../achievements/store';
+import { snapshotAchievements, replaceAchievements, type AchievementRecord } from '../../achievements/store';
+import { isRecord } from '../../backup/sections/types';
 import { setDeskClock } from '../dos/deskClock';
 import { accountSnapshot, BBS_ACCOUNT_KEY, restoreAccount } from '../bbs/ratio';
 import { BACKUP_KEYS } from './flagsBackupKeys';
@@ -51,17 +52,46 @@ export async function makeBak(at = Date.now()): Promise<string> {
 /** About 300 years either way: far past any real TIME or DATE, far inside what a Date holds. */
 const MAX_CLOCK_OFFSET_MS = 1e13;
 
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isString = (v: unknown): v is string => typeof v === 'string';
+const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
+const isProgress = (v: unknown): v is { n: number; of: number } => isRecord(v) && isNumber(v.n) && isNumber(v.of);
+
+function isMapOf<T>(v: unknown, valid: (entry: unknown) => entry is T): v is Record<string, T> {
+  return isRecord(v) && Object.values(v).every(valid);
+}
+
+/** Older records can omit maps. A present field must survive replacement in full. */
+function backupAchievements(value: unknown): AchievementRecord | undefined {
+  if (!isRecord(value)) return undefined;
+  const { unlocked = {}, progress = {}, sets = {}, reset } = value;
+  if (!isMapOf(unlocked, isNumber) || !isMapOf(progress, isProgress) || !isMapOf(sets, isStringList)) return undefined;
+  if (reset === undefined) return { unlocked, progress, sets };
+  if (!isRecord(reset) || !isNumber(reset.at)) return undefined;
+  const { hearts = [], eggs = [], best = 0, total = 0, highScores } = reset;
+  if (!isStringList(hearts) || !isStringList(eggs) || !isNumber(best) || best < 0 || !isNumber(total) || total < 0) return undefined;
+  if (highScores !== undefined && !isMapOf(highScores, isString)) return undefined;
+  return { unlocked, progress, sets, reset: { at: reset.at, hearts, eggs, best, total, ...(highScores && { highScores }) } };
+}
+
 /** The backup in `text`, or undefined when it isn't one of ours. */
 export function parseBak(text: string | null): Bak | undefined {
   if (!text || !/^FLAGS\.BAK 1(?!\d)/.test(text)) return undefined;
   try {
-    const o = JSON.parse(text.split(/\r?\n/)[1] ?? '') as Partial<Bak>;
-    if (typeof o.at !== 'number' || !o.local || typeof o.local !== 'object' || Array.isArray(o.local)) return undefined;
+    const o: unknown = JSON.parse(text.split(/\r?\n/)[1] ?? '');
+    if (!isRecord(o) || typeof o.at !== 'number' || !isRecord(o.local)) return undefined;
     const local: Record<string, string> = {};
-    for (const k of BACKUP_KEYS) if (typeof o.local[k] === 'string') local[k] = o.local[k];
+    for (const k of BACKUP_KEYS) {
+      if (!Object.hasOwn(o.local, k)) continue;
+      const value = o.local[k];
+      if (typeof value !== 'string') return undefined;
+      local[k] = value;
+    }
     // A hand-edited clock offset must leave the room a real date (Date holds only ±8.64e15 ms).
-    if ('gm-desk-clock' in local && !(Math.abs(Number(local['gm-desk-clock'])) <= MAX_CLOCK_OFFSET_MS)) delete local['gm-desk-clock'];
-    return { at: o.at, local, ach: parseRecord(new TextEncoder().encode(JSON.stringify(o.ach ?? {}))) };
+    const clock = local['gm-desk-clock'];
+    if (clock !== undefined && (!clock.trim() || !(Math.abs(Number(clock)) <= MAX_CLOCK_OFFSET_MS))) return undefined;
+    const ach = backupAchievements(o.ach);
+    if (ach) return { at: o.at, local, ach };
   } catch {
     return undefined;
   }

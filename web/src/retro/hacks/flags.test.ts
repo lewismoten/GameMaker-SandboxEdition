@@ -179,9 +179,24 @@ describe('FLAGS backup and keys', () => {
     const body = (local: object) => `${JSON.stringify({ at: 5, local, ach: {} })}\r\n`;
     expect(parseBak(`FLAGS.BAK 10\r\n${body({})}`)).toBeUndefined();
     expect(parseBak(`FLAGS.BAK 12  (x)\r\n${body({})}`)).toBeUndefined();
-    expect(parseBak(`FLAGS.BAK 1\r\n${body({})}`)).toBeDefined();
-    expect(parseBak(`FLAGS.BAK 1\r\n${body({ 'gm-desk-clock': '9e15' })}`)!.local).toEqual({});
+    expect(parseBak(`FLAGS.BAK 1\r\n${body({})}`)).toEqual({ at: 5, local: {}, ach: { unlocked: {}, progress: {}, sets: {} } });
+    expect(parseBak(`FLAGS.BAK 1\r\n${body({ 'gm-desk-clock': '9e15' })}`)).toBeUndefined();
     expect(parseBak(`FLAGS.BAK 1\r\n${body({ 'gm-desk-clock': '86400000' })}`)!.local).toEqual({ 'gm-desk-clock': '86400000' });
+  });
+  it.each([
+    null,
+    { unlocked: [] },
+    { unlocked: { badge: '11' } },
+    { progress: { badge: { n: 2 } } },
+    { sets: { counted: ['a', 2] } },
+    { reset: { at: 1, hearts: 'a' } },
+    { reset: { at: 1, highScores: { game: 2 } } },
+  ])('rejects a damaged achievement field (%j)', (ach) => {
+    expect(parseBak(`FLAGS.BAK 1\r\n${JSON.stringify({ at: 5, local: {}, ach })}\r\n`)).toBeUndefined();
+  });
+  it('reads achievement progress, sets and a reset from before high-score tables were recorded', () => {
+    const ach = { unlocked: {}, progress: { p: { n: 2, of: 4 } }, sets: { p: ['a', 'b'] }, reset: { at: 9, hearts: [], eggs: [], best: 10, total: 20 } };
+    expect(parseBak(`FLAGS.BAK 1\r\n${JSON.stringify({ at: 5, local: {}, ach })}\r\n`)?.ach).toEqual(ach);
   });
   it('help and BBS text fit 80 columns and carry the credits', () => {
     for (const l of [...FLAGS_HELP, ...FLAGS_DIZ, ...FLAGS_NFO]) expect(l.length).toBeLessThanOrEqual(79);
