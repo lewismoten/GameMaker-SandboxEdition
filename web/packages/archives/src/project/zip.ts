@@ -57,18 +57,21 @@ export function crc32(data: Uint8Array): number {
 }
 
 const CRC_SLICE = 1 << 20;
+const nextTask = () => new Promise<void>((done) => setTimeout(done, 0));
 
-/** The same CRC-32, in 1 MiB slices with a hand-back to the event loop between them, so a large entry does not freeze the page. */
-async function crc32Yielding(data: Uint8Array, signal?: AbortSignal): Promise<number> {
+/** Checksum the output in bounded slices, copying stored bytes into it as each slice is needed. */
+async function crc32Yielding(data: Uint8Array, signal?: AbortSignal, stored?: Uint8Array): Promise<number> {
   signal?.throwIfAborted();
-  if (data.length <= CRC_SLICE) return crc32(data);
   let c = 0xffffffff;
   for (let at = 0; at < data.length; at += CRC_SLICE) {
-    signal?.throwIfAborted();
-    c = crcRun(c, data, at, Math.min(data.length, at + CRC_SLICE));
-    await new Promise<void>((done) => setTimeout(done, 0));
+    const end = Math.min(data.length, at + CRC_SLICE);
+    if (stored) data.set(stored.subarray(at, end), at);
+    c = crcRun(c, data, at, end);
+    if (data.length > CRC_SLICE) {
+      await nextTask();
+      signal?.throwIfAborted();
+    }
   }
-  signal?.throwIfAborted();
   return (c ^ 0xffffffff) >>> 0;
 }
 
@@ -251,6 +254,14 @@ export interface ZipListing {
  * .gam files first and reads the rest only for the games picked (project/importScan.ts).
  */
 export function listZip(bytes: Uint8Array, limits: ZipLimits = DEFAULT_ZIP_LIMITS): ZipListing[] {
+  const scan = scanZip(bytes, limits);
+  let step = scan.next();
+  while (!step.done) step = scan.next();
+  return step.value;
+}
+
+// Pause after each directory record so readZip can service Cancel while listing folders too.
+function* scanZip(bytes: Uint8Array, limits: ZipLimits): Generator<void, ZipListing[]> {
   limits.signal?.throwIfAborted();
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let damage: Error | undefined;
@@ -263,7 +274,7 @@ export function listZip(bytes: Uint8Array, limits: ZipLimits = DEFAULT_ZIP_LIMIT
   candidates.sort((a, b) => Math.min(bytes.length, b.end) - Math.min(bytes.length, a.end) || a.offset - b.offset);
   for (const { offset, end } of candidates) {
     try {
-      const entries = readDirectory(bytes, v, offset, limits, end === bytes.length || !isZip(bytes));
+      const entries = yield* readDirectory(bytes, v, offset, limits, end === bytes.length || !isZip(bytes));
       if (end > bytes.length) throw new Error('Truncated ZIP archive comment');
       return entries;
     } catch (error) {
@@ -277,7 +288,7 @@ export function listZip(bytes: Uint8Array, limits: ZipLimits = DEFAULT_ZIP_LIMIT
 
 class DirectoryError extends Error {}
 
-function readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: ZipLimits, allowPrefix: boolean): ZipListing[] {
+function* readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: ZipLimits, allowPrefix: boolean): Generator<void, ZipListing[]> {
   const count = v.getUint16(eocd + 10, true);
   let declared = 0;
   // Offsets can be relative to the archive after a prefix (even another ZIP).
@@ -313,6 +324,7 @@ function readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: Zip
     const start = localOffset + 30 + v.getUint16(localOffset + 26, true) + v.getUint16(localOffset + 28, true);
     if (start > dirStart || start + size > dirStart) throw new DirectoryError('Damaged ZIP entry extent');
     headers.push([localOffset, start]);
+    yield;
     if (name.endsWith('/')) continue;
     if ((declared += unpacked) > limits.maxBytes) throw new Error(`The ZIP unpacks to more than ${limits.maxBytes} bytes`);
     const read = async (): Promise<Uint8Array | undefined> => {
@@ -324,7 +336,7 @@ function readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: Zip
         // A stored entry is copied as is, so a directory that declares a size other than the
         // bytes it holds would slip past the size budget above.
         if (size !== unpacked) throw new Error(`The ZIP entry ${name} is damaged (its stored size does not match its declared size)`);
-        data = body.slice();
+        data = new Uint8Array(size);
       } else if (method === 8) {
         // The stream's own errors are TypeErrors with little or no message; say what is wrong.
         try {
@@ -334,7 +346,8 @@ function readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: Zip
           throw e;
         }
       } else return undefined;
-      if ((await crc32Yielding(data, limits.signal)) !== expectedCrc) throw new Error(`The ZIP entry ${name} is damaged (CRC-32 mismatch)`);
+      if ((await crc32Yielding(data, limits.signal, method === 0 ? body : undefined)) !== expectedCrc)
+        throw new Error(`The ZIP entry ${name} is damaged (CRC-32 mismatch)`);
       return data;
     };
     out.push({ name, size: unpacked, supported: method === 0 || method === 8, read });
@@ -346,17 +359,39 @@ function readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: Zip
 export async function readZip(bytes: Uint8Array, limits: ZipLimits = DEFAULT_ZIP_LIMITS): Promise<ZipEntry[]> {
   const out: ZipEntry[] = [];
   let bytesSinceYield = 0;
+  let recordsSinceYield = 0;
   let yieldedAt = performance.now();
-  for (const e of listZip(bytes, limits)) {
+  const resumeAfterYield = () => {
+    limits.signal?.throwIfAborted();
+    bytesSinceYield = 0;
+    recordsSinceYield = 0;
+    yieldedAt = performance.now();
+  };
+  const batchFull = (size: number) => {
+    bytesSinceYield += size;
+    recordsSinceYield++;
+    // Cap the record count too so empty files and folders yield even on a coarse clock.
+    return recordsSinceYield >= 256 || bytesSinceYield >= CRC_SLICE || performance.now() - yieldedAt >= 8;
+  };
+
+  const scan = scanZip(bytes, limits);
+  let step = scan.next();
+  while (!step.done) {
+    if (batchFull(0)) {
+      await nextTask();
+      resumeAfterYield();
+    }
+    step = scan.next();
+  }
+  for (const e of step.value) {
     const data = await e.read();
-    bytesSinceYield += data?.length ?? 0;
-    // Small stored entries only await microtasks. Share a 1 MiB / 8 ms budget across
-    // entries so queued Cancel clicks run, even when the entries contain no data.
-    if (bytesSinceYield >= CRC_SLICE || performance.now() - yieldedAt >= 8) {
-      await new Promise<void>((done) => setTimeout(done, 0));
-      limits.signal?.throwIfAborted();
-      bytesSinceYield = 0;
-      yieldedAt = performance.now();
+    limits.signal?.throwIfAborted();
+    // The CRC of a large entry already yielded after its final slice.
+    const size = data?.length ?? 0;
+    if (size > CRC_SLICE) resumeAfterYield();
+    else if (batchFull(size)) {
+      await nextTask();
+      resumeAfterYield();
     }
     if (data) out.push({ name: e.name, data });
   }

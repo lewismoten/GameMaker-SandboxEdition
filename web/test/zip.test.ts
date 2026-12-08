@@ -92,6 +92,8 @@ it('cancels an in-progress CRC check of a large stored ZIP entry', async () => {
   const bytes = await createZip([{ name: 'large.fli', data: new Uint8Array(3 * 1024 * 1024), store: true }]);
   const abort = new AbortController();
   vi.useFakeTimers();
+  const copies = vi.spyOn(Uint8Array.prototype, 'set');
+  const slices = vi.spyOn(Uint8Array.prototype, 'slice');
   try {
     const pending = readZip(bytes, { maxEntries: 1, maxBytes: 4 * 1024 * 1024, signal: abort.signal });
     const canceled = expect(pending).rejects.toMatchObject({ name: 'AbortError' });
@@ -99,26 +101,82 @@ it('cancels an in-progress CRC check of a large stored ZIP entry', async () => {
     abort.abort();
     await vi.runAllTimersAsync();
     await canceled;
+    expect(copies.mock.calls.map(([part]) => part.length)).toEqual([1 << 20]);
+    expect(slices).not.toHaveBeenCalled();
   } finally {
+    copies.mockRestore();
+    slices.mockRestore();
     vi.useRealTimers();
   }
 });
 
-it.each([0, 16 * 1024])('delivers queued cancellation while reading many small stored entries (%i bytes each)', async (size) => {
-  const entries = Array.from({ length: 128 }, (_, i) => ({ name: `file-${i}.bin`, data: new Uint8Array(size), store: true }));
+it.each([
+  { count: 128, size: 0, tick: 1, reads: 8 },
+  { count: 8, size: 0, tick: 1, reads: 8 },
+  { count: 128, size: 16 * 1024, tick: 0, reads: 64 },
+  { count: 64, size: 16 * 1024, tick: 0, reads: 64 },
+  { count: 1, size: 1 << 20, tick: 0, reads: 1 },
+  { count: 512, size: 0, tick: 0, reads: 256 },
+])('delivers queued cancellation after $reads of $count stored entries ($size bytes, clock step $tick ms)', async ({ count, size, tick, reads }) => {
+  const entries = Array.from({ length: count }, (_, i) => ({ name: `file-${i}.bin`, data: new Uint8Array(size), store: true }));
   const bytes = await createZip(entries);
+  const directory = new DataView(bytes.buffer).getUint32(bytes.length - 6, true);
   const abort = new AbortController();
-  // Exercise the time budget for empty entries and the byte budget for nonempty entries.
+  let filesRead = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Start the clock and queue Cancel on the first body read so directory yields cannot satisfy the test.
+  const subarray = bytes.subarray.bind(bytes);
+  vi.spyOn(bytes, 'subarray').mockImplementation((start, end) => {
+    if (start !== undefined && start <= directory) {
+      filesRead++;
+      if (filesRead === 1) timer = setTimeout(() => abort.abort(), 0);
+    }
+    return subarray(start, end);
+  });
   let elapsed = 0;
-  const clock = vi.spyOn(performance, 'now').mockImplementation(() => (elapsed += size === 0 ? 1 : 0));
-  const timer = setTimeout(() => abort.abort(), 0);
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => (elapsed += filesRead ? tick : 0));
   try {
     await expect(readZip(bytes, { maxEntries: entries.length, maxBytes: entries.length * size, signal: abort.signal })).rejects.toMatchObject({
       name: 'AbortError',
     });
+    expect(filesRead).toBe(reads);
   } finally {
     clearTimeout(timer);
     clock.mockRestore();
+  }
+});
+
+it('honors an immediate abort while the final one-byte stored entry is pending', async () => {
+  const zip = await createZip([{ name: 'one', data: Uint8Array.of(1), store: true }]);
+  const abort = new AbortController();
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  try {
+    const pending = readZip(zip, { maxBytes: 1, maxEntries: 1, signal: abort.signal });
+    abort.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it.each([0, 2])('resets the byte budget after a large stored entry followed by %i small files', async (smallFiles) => {
+  const sizes = [3 << 20, ...Array<number>(smallFiles).fill(1 << 19)];
+  const entries = sizes.map((size, i) => ({ name: String(i), data: new Uint8Array(size).fill(i + 1), store: true }));
+  const zip = await createZip(entries);
+  vi.useFakeTimers();
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  const timers = vi.spyOn(globalThis, 'setTimeout');
+  try {
+    const pending = readZip(zip);
+    await vi.runAllTimersAsync();
+    const result = await pending;
+    expect(timers).toHaveBeenCalledTimes(smallFiles ? 4 : 3);
+    zip.fill(0);
+    expect(result.map(({ data }) => crc32(data))).toEqual(entries.map(({ data }) => crc32(data)));
+  } finally {
+    timers.mockRestore();
+    clock.mockRestore();
+    vi.useRealTimers();
   }
 });
 
