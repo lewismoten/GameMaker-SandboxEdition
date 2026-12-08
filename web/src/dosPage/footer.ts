@@ -1,6 +1,6 @@
 // The DOS page's footer (dos.html): one row with the on-screen keys and the page's links as
-// toggles, and the status line taking what is left (cut short with … on screen; the whole line
-// is its title, and a screen reader hears it all from the live region). An open toggle's panel
+// toggles, and the status taking the remaining width. Backup notices wrap in that space.
+// The whole message is its title and is read from the live region. An open toggle's panel
 // slides up over the bottom of the screen instead of making the footer taller; one at a time.
 import { h } from '../editor/core/ui';
 

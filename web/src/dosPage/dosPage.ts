@@ -49,6 +49,7 @@ let statusTimer: number;
 /** A short line under the controls (and read out by screen readers). */
 function say(text: string): void {
   clearTimeout(statusTimer);
+  status.classList.remove('dos-status-wrap');
   status.textContent = text;
 }
 
@@ -56,7 +57,8 @@ function briefNotice(text: string): void {
   // Give the live region a fresh change even when the player retries the same command.
   say('');
   statusTimer = window.setTimeout(() => {
-    say(text);
+    status.classList.add('dos-status-wrap');
+    status.textContent = text;
     statusTimer = window.setTimeout(() => say(''), toastMs(text, 'error'));
   }, 50);
 }
