@@ -1,19 +1,44 @@
 // Reads back the files an exported page keeps as page content (insideGame.ts): a GIF's bytes from its
 // <img> data: URL, a text screen from its <pre>. `readExternalHtml` works on the page's text (an
-// importer, a test, no DOM); `readExternalDom` on the live page, for the player.
+// importer, a test, no DOM); its async variant lets linked imports cancel. `readExternalDom`
+// works on the live page, for the player.
 import { bytesFromText, type TextLayout } from './insideText';
 
-const fromBase64 = (text: string): Uint8Array => {
+export function fromBase64(text: string): Uint8Array {
   const s = atob(text);
   const out = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
   return out;
-};
+}
+
+/** Decode large linked pages in slices so a Cancel click can interrupt base64 work too. */
+export async function decodeBase64(text: string, signal?: AbortSignal): Promise<Uint8Array> {
+  signal?.throwIfAborted();
+  if (!signal) return fromBase64(text);
+  // atob accepts ASCII whitespace; remove it before choosing quartet boundaries.
+  const clean = text.replace(/[\t\n\f\r ]/g, '');
+  const slice = 1024 * 1024; // a multiple of four base64 characters
+  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let at = 0;
+  for (let i = 0; i < clean.length; i += slice) {
+    signal.throwIfAborted();
+    const part = clean.slice(i, i + slice);
+    if (i + slice < clean.length && part.includes('=')) throw new Error('Invalid base64 padding');
+    const bytes = fromBase64(part);
+    out.set(bytes, at);
+    at += bytes.length;
+    if (i + slice < clean.length) await new Promise<void>((done) => setTimeout(done, 0));
+  }
+  signal.throwIfAborted();
+  return out.subarray(0, at);
+}
+
+const dataUrlBase64 = (url: string | null | undefined): string | undefined => /^data:[^,;]*;base64,(.*)$/s.exec(url ?? '')?.[1];
 
 /** The bytes of a `data:...;base64,...` URL. */
 function dataUrlBytes(url: string | null | undefined): Uint8Array | undefined {
-  const m = /^data:[^,;]*;base64,(.*)$/s.exec(url ?? '');
-  return m ? fromBase64(m[1]) : undefined;
+  const text = dataUrlBase64(url);
+  return text === undefined ? undefined : fromBase64(text);
 }
 
 function layoutOf(code: string | null | undefined, eol: string | null | undefined, eof: boolean): TextLayout | undefined {
@@ -28,21 +53,43 @@ const unescapeText = (s: string) =>
 
 const attr = (tag: string, name: string): string | undefined => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
 
-/** Element id -> file bytes, for every element the page keeps a game file in. */
-export function readExternalHtml(html: string): Map<string, Uint8Array> {
-  const out = new Map<string, Uint8Array>();
+/** Locate file elements without decoding them until the reader is ready. */
+function* externalElements(html: string): Generator<{ id: string; base64: string } | { id: string; text: string; layout: TextLayout }> {
   for (const m of html.matchAll(/<img\b[^>]*>/g)) {
     const id = attr(m[0], 'id');
-    const bytes = id?.startsWith('gm-f-') ? dataUrlBytes(attr(m[0], 'src')) : undefined;
-    if (id && bytes) out.set(id, bytes);
+    if (!id?.startsWith('gm-f-')) continue;
+    const base64 = dataUrlBase64(attr(m[0], 'src'));
+    if (base64 !== undefined) yield { id, base64 };
   }
   for (const m of html.matchAll(/<pre\b([^>]*)>([\s\S]*?)<\/pre>/g)) {
     const id = attr(m[1], 'id');
     if (!id?.startsWith('gm-f-')) continue;
     const layout = layoutOf(attr(m[1], 'data-gm-code'), attr(m[1], 'data-gm-eol'), attr(m[1], 'data-gm-eof') === '1');
     // the browser drops one newline right after <pre>
-    const bytes = layout && bytesFromText(unescapeText(m[2].replace(/^\n/, '')), layout);
-    if (bytes) out.set(id, bytes);
+    if (layout) yield { id, text: m[2].replace(/^\n/, ''), layout };
+  }
+}
+
+/** Element id -> file bytes, for every element the page keeps a game file in. */
+export function readExternalHtml(html: string): Map<string, Uint8Array> {
+  const out = new Map<string, Uint8Array>();
+  for (const el of externalElements(html)) {
+    const bytes = 'base64' in el ? fromBase64(el.base64) : bytesFromText(unescapeText(el.text), el.layout);
+    if (bytes) out.set(el.id, bytes);
+  }
+  return out;
+}
+
+/** Linked imports yield within image data and between file elements, including text screens. */
+export async function readExternalHtmlAsync(html: string, signal?: AbortSignal): Promise<Map<string, Uint8Array>> {
+  signal?.throwIfAborted();
+  const out = new Map<string, Uint8Array>();
+  for (const el of externalElements(html)) {
+    signal?.throwIfAborted();
+    const bytes = 'base64' in el ? await decodeBase64(el.base64, signal) : bytesFromText(unescapeText(el.text), el.layout);
+    if (bytes) out.set(el.id, bytes);
+    await new Promise<void>((done) => setTimeout(done, 0));
+    signal?.throwIfAborted();
   }
   return out;
 }

@@ -8,8 +8,10 @@
 // and text that say what the game is and what made it (pageSeo.ts).
 import type { PlayerAbout } from '@lewismoten/gamemaker-sandbox-engine/engine/playerLook';
 import { exportAbout, exportHead, type ExportMeta } from './pageSeo';
-import { readExternalHtml } from './insideRead';
+import { decodeBase64, readExternalHtml, readExternalHtmlAsync } from './insideRead';
 import type { External } from './insideGame';
+
+export { fromBase64 } from './insideRead';
 
 /** What the page's <script type="application/json" id="gm-game"> holds. */
 export interface SinglePageGame {
@@ -123,35 +125,6 @@ export function toBase64(bytes: Uint8Array): string {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
-}
-
-export function fromBase64(text: string): Uint8Array {
-  const s = atob(text);
-  const out = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-  return out;
-}
-
-/** Decode large linked pages in slices so a Cancel click can interrupt base64 work too. */
-async function decodeBase64(text: string, signal?: AbortSignal): Promise<Uint8Array> {
-  signal?.throwIfAborted();
-  if (!signal) return fromBase64(text);
-  // atob accepts ASCII whitespace; remove it before choosing quartet boundaries.
-  const clean = text.replace(/[\t\n\f\r ]/g, '');
-  const slice = 1024 * 1024; // a multiple of four base64 characters
-  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
-  let at = 0;
-  for (let i = 0; i < clean.length; i += slice) {
-    signal.throwIfAborted();
-    const part = clean.slice(i, i + slice);
-    if (i + slice < clean.length && part.includes('=')) throw new Error('Invalid base64 padding');
-    const bytes = fromBase64(part);
-    out.set(bytes, at);
-    at += bytes.length;
-    if (i + slice < clean.length) await new Promise<void>((done) => setTimeout(done, 0));
-  }
-  signal.throwIfAborted();
-  return out.subarray(0, at);
 }
 
 async function transform(data: Uint8Array, stream: CompressionStream | DecompressionStream, maxBytes = Infinity, signal?: AbortSignal): Promise<Uint8Array> {
@@ -270,7 +243,7 @@ export function fillPage(template: string, game: SinglePageGame, info: PageInfo 
  * The game inside a page made by "Export as one web page" (or an exported web app's
  * index.html), or undefined when the HTML holds none.
  */
-export function readSinglePage(html: string): SinglePageGame | undefined {
+function readPageManifest(html: string): SinglePageGame | undefined {
   const open = html.match(new RegExp(`<script[^>]*\\bid=["']?${GAME_ELEMENT_ID}["']?[^>]*>`, 'i'));
   if (!open || open.index === undefined) return undefined;
   const start = open.index + open[0].length;
@@ -285,6 +258,20 @@ export function readSinglePage(html: string): SinglePageGame | undefined {
   if (!game || (game.v !== 1 && game.v !== 2) || !Array.isArray(game.files) || typeof game.data !== 'string')
     throw new Error('This web page holds a game in a format this version cannot read.');
   manifestSize(game.files, game.ext);
-  if (game.ext) game.external = readExternalHtml(html);
+  return game;
+}
+
+/** Read a page and its external files synchronously for existing import callers. */
+export function readSinglePage(html: string): SinglePageGame | undefined {
+  const game = readPageManifest(html);
+  if (game?.ext) game.external = readExternalHtml(html);
+  return game;
+}
+
+/** Read linked HTML with cancellable external files before decoding the embedded game data. */
+export async function readSinglePageAsync(html: string, signal?: AbortSignal): Promise<SinglePageGame | undefined> {
+  signal?.throwIfAborted();
+  const game = readPageManifest(html);
+  if (game?.ext) game.external = await readExternalHtmlAsync(html, signal);
   return game;
 }

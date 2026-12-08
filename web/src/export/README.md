@@ -102,8 +102,11 @@ hides it while the game runs) so a game is found by more than its title:
 - **Kept once, read back:** a GIF is an `<img>` whose data: URL is the file; a `.txt` is a `<pre>` with
   its code page and line ends in `data-gm-*` attributes (`insideText.ts`, only when the rebuilt
   bytes match). Their names are in the record's `ext` (version 2) instead of the gzip data; the
-  player (`insideRead.ts` `readExternalDom`), the importer and the link-in unpacker
-  (`readExternalHtml`) read the bytes back, byte for byte (`test/exportInside.test.ts`).
+  player (`insideRead.ts` `readExternalDom`) and the importer (`readExternalHtml`) read the
+  bytes back, byte for byte (`test/exportInside.test.ts`). Linked imports use
+  `singlePage.ts` `readSinglePageAsync` and `insideRead.ts` `readExternalHtmlAsync`, sharing
+  sliced base64 decoding with embedded data and yielding between file elements so Cancel
+  can interrupt external images and text screens (`linkIn/start.browser.test.ts`).
 - **Preview plus original:** an FLI gets a half-size animated GIF (at most 45 KB), a VOC a WAV
   `<audio preload="none">`, a CMF a line of text. The originals stay in the data. There is no ogg
   or MIDI preview (no encoder in the repo).

@@ -6,7 +6,7 @@
 import { GameFiles, IGNORED_FILE } from '../project/files';
 import { isZip, readZip } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { decodePack } from '@lewismoten/gamemaker-sandbox-archives/pack';
-import { decodeGame, readSinglePage, type SinglePageGame } from '../export/singlePage';
+import { decodeGame, readSinglePageAsync, type SinglePageGame } from '../export/singlePage';
 import { parseGame, gameTitle } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { takeCompanion, type Companion } from '../project/companion';
 import { takeFileIdDiz } from '../project/importDiz';
@@ -78,8 +78,9 @@ async function pageGame(bytes: Uint8Array, signal?: AbortSignal): Promise<{ file
   signal?.throwIfAborted();
   let game: SinglePageGame | undefined;
   try {
-    game = readSinglePage(new TextDecoder().decode(bytes));
+    game = await readSinglePageAsync(new TextDecoder().decode(bytes), signal);
   } catch (e) {
+    signal?.throwIfAborted();
     throw new LinkError((e as Error).message || 'The web page’s game is damaged.', 'invalid');
   }
   if (!game) throw new LinkError('That web page holds no game. Only pages made by “Export as one web page” carry one.', 'no-game');

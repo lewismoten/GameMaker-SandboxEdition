@@ -2092,3 +2092,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 
 - OpenAI Codex (GPT-6) fixed linked-game checking cancellation through ZIP, pack and HTML decoding and wrote the unit and Chromium regression tests (Q580).
 - OpenAI Codex (GPT-6) fixed cancellation while reading ZIP archives with many small stored entries and wrote the byte and time budget regression tests (Q581).
+- OpenAI Codex (GPT-6) added cancellable reading of linked HTML's external images and text screens and wrote the version 2 Chromium regression tests (Q582).
