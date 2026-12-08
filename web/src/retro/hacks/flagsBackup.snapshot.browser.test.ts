@@ -91,6 +91,54 @@ it.each([true, false])('round-trips the BBS caller file through FLAGS RESET BBS 
   }
 });
 
+it('keeps the live BBS caller when FLAGS /RESTORE cannot save it, then restores on retry', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const origin = 'http://127.0.0.1:6158';
+    await page.route(origin + '/', (route) => route.fulfill({ contentType: 'text/html', body: '<title>FLAGS caller test</title>' }));
+    await page.goto(origin);
+    await page.addScriptTag({ content: script });
+    const result = await page.evaluate(async () => {
+      const api = window.flagsSnapshot;
+      const key = api.BBS_ACCOUNT_KEY;
+      const restore = async () => {
+        const lines: string[] = [];
+        await api.runFlags({ screen: { print: (line: string) => lines.push(line) } } as never, ['/RESTORE']);
+        return { output: lines.join(''), caller: api.account(), snapshot: api.accountSnapshot(), stored: localStorage.getItem(key) };
+      };
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- forwarded with its storage receiver
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (name, value) {
+        if (this === localStorage && name === key) throw new DOMException('Caller file is full', 'QuotaExceededError');
+        setItem.call(this, name, value);
+      };
+      let failed;
+      let saved;
+      let live;
+      try {
+        saved = api.updateAccount((a) => ({ ...a, calls: 7 }));
+        await api.runFlags({ screen: { print: () => {} } } as never, ['/BACKUP', '/FORCE']);
+        live = api.updateAccount((a) => ({ ...a, calls: 8 }));
+        failed = await restore();
+      } finally {
+        Storage.prototype.setItem = setItem;
+      }
+      return { saved, live, failed, retry: await restore() };
+    });
+    expect(result.failed.output).toContain('Restore incomplete. Some data could not be saved.');
+    expect(result.failed.stored).toBeNull();
+    expect.soft(result.failed.caller).toEqual(result.live);
+    expect.soft(result.failed.snapshot).toBe(JSON.stringify(result.live));
+    expect(result.retry.output).toContain('Restored from FLAGS.BAK');
+    expect(result.retry.caller).toEqual(result.saved);
+    expect(result.retry.snapshot).toBe(JSON.stringify(result.saved));
+    expect(result.retry.stored).toBe(JSON.stringify(result.saved));
+  } finally {
+    await browser.close();
+  }
+});
+
 const cases = ['bill', 'achievements', 'both', 'courier'].flatMap((fault) =>
   [
     { command: 'CLEAR BILL', args: ['CLEAR', 'BILL'] },

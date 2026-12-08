@@ -87,14 +87,14 @@ export function account(seed: () => BbsAccount = newAccount): BbsAccount {
 /**
  * Puts the stored record back as it was (`raw`, as localStorage held it, or null for none) and
  * forgets this visit's copy: the guided tour's call to the board leaves the caller's file as found.
- * Reports whether storage accepted the replacement.
+ * Keeps this visit's copy and returns false if storage refuses the replacement.
  */
 export function restoreAccount(raw: string | null): boolean {
-  current = undefined;
-  unsaved = undefined;
   try {
     if (raw === null) localStorage.removeItem(BBS_ACCOUNT_KEY);
     else localStorage.setItem(BBS_ACCOUNT_KEY, raw);
+    current = undefined;
+    unsaved = undefined;
     return true;
   } catch {
     return false;
