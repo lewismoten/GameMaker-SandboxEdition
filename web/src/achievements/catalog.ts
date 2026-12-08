@@ -51,10 +51,10 @@ export function shownText(a: Achievement, unlocked: boolean): { title: string; d
 
 /** What a card says about how far along it is, or undefined when it shows no count. */
 export function progressOf(a: Achievement, r: AchievementRecord): { n: number; of: number } | undefined {
-  if (a.hidden && !r.unlocked[a.id]) return undefined;
+  if (a.hidden && !Object.hasOwn(r.unlocked, a.id)) return undefined;
   if (!a.of && !a.from) return undefined;
   const p = r.progress[a.id];
-  if (r.unlocked[a.id]) return p ? { n: Math.max(p.n, p.of), of: p.of } : undefined;
+  if (Object.hasOwn(r.unlocked, a.id)) return p ? { n: Math.max(p.n, p.of), of: p.of } : undefined;
   return p ?? (a.of ? { n: 0, of: a.of } : undefined);
 }
 

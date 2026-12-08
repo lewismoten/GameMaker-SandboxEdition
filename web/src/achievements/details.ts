@@ -32,11 +32,12 @@ function levelLine(a: Achievement, r: AchievementRecord): HTMLElement {
 }
 
 function body(a: Achievement, r: AchievementRecord, close: () => void): (HTMLElement | null)[] {
+  const earned = Object.hasOwn(r.unlocked, a.id);
   const when = r.unlocked[a.id];
-  const secret = !!a.hidden && !when;
-  const shown = shownText(a, !!when);
+  const secret = !!a.hidden && !earned;
+  const shown = shownText(a, earned);
   const p = progressOf(a, r);
-  const places = placesOf(a, !!when);
+  const places = placesOf(a, earned);
   const category = CATEGORIES.find((c) => c.id === a.category);
   const pct = p ? barPercent(p.n, p.of) : 0;
   const count = p ? `${p.n} of ${p.of}${a.unit ? ` ${a.unit}` : ''}` : '';
@@ -44,12 +45,12 @@ function body(a: Achievement, r: AchievementRecord, close: () => void): (HTMLEle
     h(
       'div',
       { class: 'ach-dlg-top' },
-      h('span', { class: `ach-dlg-icon${when ? '' : ' is-locked'}${when && a.hard ? ' is-gold' : ''}`, 'aria-hidden': 'true' }, badgeIcon(a, !!when)),
+      h('span', { class: `ach-dlg-icon${earned ? '' : ' is-locked'}${earned && a.hard ? ' is-gold' : ''}`, 'aria-hidden': 'true' }, badgeIcon(a, earned)),
       h(
         'div',
         null,
         h('h2', { id: 'ach-dlg-title', 'aria-label': secret ? 'Hidden achievement' : undefined }, shown.title),
-        h('p', { class: 'ach-dlg-status' }, when ? unlockedStatus(when) : secret ? 'Hidden until you find it' : 'Not yet unlocked'),
+        h('p', { class: 'ach-dlg-status' }, earned ? unlockedStatus(when) : secret ? 'Hidden until you find it' : 'Not yet unlocked'),
       ),
     ),
     a.level ? levelLine(a, r) : null,

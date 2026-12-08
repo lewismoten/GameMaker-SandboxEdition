@@ -127,7 +127,7 @@ export const ITEMS: readonly FlagItem[] = [
     label: 'Merit badges (achievements)',
     async show() {
       const r = await loadAchievements();
-      const n = ACHIEVEMENTS.filter((a) => r.unlocked[a.id]).length;
+      const n = ACHIEVEMENTS.filter((a) => Object.hasOwn(r.unlocked, a.id)).length;
       return `${n} of ${ACHIEVEMENTS.length} earned${r.reset ? `; last Reset ${when(r.reset.at)}` : ''}`;
     },
     async set(words) {
@@ -143,7 +143,7 @@ export const ITEMS: readonly FlagItem[] = [
       const id = words[0];
       if (!id) throw new FlagError('CLEAR ACH needs a badge id');
       const r = structuredClone(await loadAchievements());
-      if (!r.unlocked[id] && !r.progress[id] && !r.sets[id]) throw new FlagError(`Badge ${id} was not earned, so nothing to clear`);
+      if (!Object.hasOwn(r.unlocked, id) && !r.progress[id] && !r.sets[id]) throw new FlagError(`Badge ${id} was not earned, so nothing to clear`);
       delete r.unlocked[id];
       delete r.progress[id];
       delete r.sets[id];

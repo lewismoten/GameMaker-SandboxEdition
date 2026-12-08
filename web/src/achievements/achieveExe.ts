@@ -36,7 +36,7 @@ export async function runAchieveExe(ui: Ui): Promise<void> {
   try {
     for (;;) {
       const r = await loadAchievements();
-      const done = ACHIEVEMENTS.filter((a) => r.unlocked[a.id]).length;
+      const done = ACHIEVEMENTS.filter((a) => Object.hasOwn(r.unlocked, a.id)).length;
       s.fill(0, 0, 79, 24, attr(7, 0), 176);
       s.write(0, 0, TITLEATTR, toCp437(' ACHIEVE.EXE  Merit Badge Log 1.0'.padEnd(57) + 'Sandbox Software 1995 ').slice(0, 80));
       s.window(X, TOP, W, ROWS + 6, MENUATTR, SHADATTR);
@@ -59,15 +59,16 @@ export async function runAchieveExe(ui: Ui): Promise<void> {
         const at = i === cur ? CURATTR : MENUATTR;
         s.fill(X + 1, row, X + W - 2, row, i === cur && a ? CURATTR : MENUATTR);
         if (!a) continue;
+        const earned = Object.hasOwn(r.unlocked, a.id);
         const when = r.unlocked[a.id];
-        const t = shownText(a, !!when);
+        const t = shownText(a, earned);
         const p = progressOf(a, r);
-        const right = when ? dosDate(when) : p ? `${p.n}/${p.of}` : '';
+        const right = earned ? dosDate(when) : p ? `${p.n}/${p.of}` : '';
         s.write(
           X + 2,
           row,
-          i === cur ? at : when ? attr(15, 1) : attr(7, 1),
-          toCp437(`${when ? '√' : '·'} ${fit(t.title, 30)} ${fit(t.desc, 30)} ${right.padStart(8)}`),
+          i === cur ? at : earned ? attr(15, 1) : attr(7, 1),
+          toCp437(`${earned ? '√' : '·'} ${fit(t.title, 30)} ${fit(t.desc, 30)} ${right.padStart(8)}`),
         );
       }
       // more above or below
@@ -75,20 +76,21 @@ export async function runAchieveExe(ui: Ui): Promise<void> {
       if (first + ROWS < list.length) s.write(X + W - 2, TOP + 1 + ROWS, attr(14, 1), toCp437('↓'));
       // the chosen one in full
       const a = list[cur];
+      const earned = Object.hasOwn(r.unlocked, a.id);
       const when = r.unlocked[a.id];
-      const t = shownText(a, !!when);
+      const t = shownText(a, earned);
       const p = progressOf(a, r);
       s.write(X + 2, TOP + ROWS + 2, MENUATTR, 'Ä'.repeat(W - 4));
       s.fill(X + 1, TOP + ROWS + 3, X + W - 2, TOP + ROWS + 4, MENUATTR);
       s.write(X + 2, TOP + ROWS + 3, attr(15, 1), toCp437(fit(t.desc, W - 4)));
-      const state = when
+      const state = earned
         ? `Unlocked ${dosDate(when)}`
         : a.hidden
           ? 'Hidden. Keep looking.'
           : p
             ? `${p.n} of ${p.of}${a.unit ? ` ${a.unit}` : ''} so far`
             : 'Not yet.';
-      const inPart = list.filter((x) => r.unlocked[x.id]).length;
+      const inPart = list.filter((x) => Object.hasOwn(r.unlocked, x.id)).length;
       s.write(
         X + 2,
         TOP + ROWS + 4,
