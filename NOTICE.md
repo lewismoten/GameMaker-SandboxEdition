@@ -2095,3 +2095,6 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) added cancellable reading of linked HTML's external images and text screens and wrote the version 2 Chromium regression tests (Q582).
 - OpenAI Codex (gpt-6.2-astra) made linked text-screen decoding interruptible, batched cancellation checks across small screens, and wrote the regression tests (Q584).
 - OpenAI Codex (gpt-6.2-astra) fixed ZIP cancellation during directory scans and entry reads, bounded stored-file copies, and wrote the regression tests (Q585).
+- OpenAI Codex (gpt-6.2-astra) preserved literal DOS text entities across chunk boundaries and skipped unlisted images in linked-game import, and wrote the regression tests (Q587).
+- OpenAI Codex (gpt-6.2-astra) honored queued Cancel after a linked page's last external image and wrote the Chromium regression test (Q588).
+- OpenAI Codex (gpt-6.2-astra) added literal character-reference and chunk-boundary export/import regression tests (Q589).
