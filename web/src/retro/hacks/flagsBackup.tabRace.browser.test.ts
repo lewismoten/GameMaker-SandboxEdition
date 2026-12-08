@@ -1,11 +1,15 @@
-// Real IndexedDB connections in two same-origin tabs must agree on the committed FLAGS.BAK.
+// Two same-origin tabs share FLAGS.BAK in IndexedDB and the restored progress in localStorage.
 import { build } from 'esbuild';
 import { chromium, type BrowserContext, type Page } from 'playwright-core';
 import { beforeAll, expect, it } from 'vitest';
 
 declare global {
   interface Window {
-    flagsBackupTest: typeof import('./flagsBackup') & { command(args: string[]): Promise<string>; dosCommand(line: string): Promise<string> };
+    flagsBackupTest: typeof import('./flagsBackup') &
+      Pick<typeof import('../bbs/ratio'), 'account' | 'updateAccount' | 'BBS_ACCOUNT_KEY'> & {
+        command(args: string[]): Promise<string>;
+        dosCommand(line: string): Promise<string>;
+      };
     backupRace: { release: boolean; queued: boolean };
   }
 }
@@ -16,6 +20,7 @@ beforeAll(async () => {
     stdin: {
       resolveDir: 'src/retro/hacks',
       contents: `export * from './flagsBackup';
+        export { account, updateAccount, BBS_ACCOUNT_KEY } from '../bbs/ratio';
         import { runFlags } from './flags';
         import { Shell } from '../dos/shell';
         import { FileSystem, liveFolder } from '../dos/vfs';
@@ -70,6 +75,25 @@ async function reload(page: Page): Promise<void> {
   await page.reload();
   await page.addScriptTag({ content: script });
 }
+
+it.each([7, null])('uses the restored caller for the next BBS call in another tab (backed-up calls: %s)', async (calls) => {
+  await withTabs(async (a, b) => {
+    if (calls !== null) await a.evaluate((calls) => window.flagsBackupTest.updateAccount((a) => ({ ...a, calls })), calls);
+    expect(await command(a, ['/BACKUP'])).toContain('Saved C:');
+    await a.evaluate(() => window.flagsBackupTest.updateAccount((a) => ({ ...a, calls: 12 })));
+    expect(await b.evaluate(() => window.flagsBackupTest.account().calls)).toBe(12);
+
+    expect(await command(a, ['/RESTORE'])).toContain('Restored from FLAGS.BAK');
+    await b.waitForFunction((calls) => {
+      const raw = localStorage.getItem(window.flagsBackupTest.BBS_ACCOUNT_KEY);
+      return raw === null ? calls === null : JSON.parse(raw).calls === calls;
+    }, calls);
+    const next = await b.evaluate(() => window.flagsBackupTest.updateAccount((a) => ({ ...a, calls: a.calls + 1 })));
+    expect(next.calls).toBe((calls ?? 0) + 1);
+    await expect.poll(() => a.evaluate(() => localStorage.getItem(window.flagsBackupTest.BBS_ACCOUNT_KEY))).toBe(JSON.stringify(next));
+    expect(await a.evaluate(() => window.flagsBackupTest.account())).toEqual(next);
+  });
+});
 
 it('refuses a backup created by another tab after DIR saw no file', async () => {
   await withTabs(async (a, b) => {

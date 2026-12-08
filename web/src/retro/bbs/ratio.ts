@@ -57,11 +57,18 @@ export function kb(bytes: number): string {
 
 export const BBS_ACCOUNT_KEY = 'gm-bbs-sandbox-user';
 
-/** The stored record, or undefined when there is none (or storage is blocked). */
-function loadAccount(): BbsAccount | undefined {
+/** Null means the caller file is absent. Undefined means storage could not be read. */
+function storedAccount(): string | null | undefined {
   try {
-    const raw = localStorage.getItem(BBS_ACCOUNT_KEY);
-    if (!raw) return undefined;
+    return localStorage.getItem(BBS_ACCOUNT_KEY);
+  } catch {
+    return undefined;
+  }
+}
+
+function parseAccount(raw: string | null): BbsAccount | undefined {
+  if (!raw) return undefined;
+  try {
     const v = JSON.parse(raw) as Partial<BbsAccount>;
     const a = newAccount();
     for (const k of Object.keys(a) as (keyof BbsAccount)[]) if (typeof v[k] === 'number' && v[k] >= 0) a[k] = v[k];
@@ -73,15 +80,23 @@ function loadAccount(): BbsAccount | undefined {
 
 let current: BbsAccount | undefined;
 let unsaved: BbsAccount | undefined;
+let cachedRaw: string | null = null;
+
+function refreshAccount(raw: string | null | undefined): void {
+  if (unsaved || raw === undefined || raw === cachedRaw) return;
+  current = parseAccount(raw);
+  cachedRaw = raw;
+}
 
 /** FLAGS keeps visit-only changes, or reads storage without starting a caller record. */
 export function accountSnapshot(): string | null {
   return unsaved ? JSON.stringify(unsaved) : localStorage.getItem(BBS_ACCOUNT_KEY);
 }
 
-/** The caller's record this visit (loaded once; `seed` makes the first one). */
+/** The latest caller, including visit-only changes. `seed` makes the first record. */
 export function account(seed: () => BbsAccount = newAccount): BbsAccount {
-  return (current ??= loadAccount() ?? seed());
+  refreshAccount(storedAccount());
+  return (current ??= seed());
 }
 
 /**
@@ -95,18 +110,10 @@ export function restoreAccount(raw: string | null): boolean {
     else localStorage.setItem(BBS_ACCOUNT_KEY, raw);
     current = undefined;
     unsaved = undefined;
+    cachedRaw = null;
     return true;
   } catch {
     return false;
-  }
-}
-
-/** The stored record as it is, for the guided tour's checkpoint. */
-function storedAccount(): string | null {
-  try {
-    return localStorage.getItem(BBS_ACCOUNT_KEY);
-  } catch {
-    return null;
   }
 }
 
@@ -117,10 +124,12 @@ function storedAccount(): string | null {
  */
 export function accountCheckpoint(): () => void {
   const raw = storedAccount();
-  const live = current ? { ...current } : loadAccount();
+  refreshAccount(raw);
+  const live = current && { ...current };
   const pending = unsaved && { ...unsaved };
   return () => {
-    const saved = restoreAccount(raw);
+    const saved = restoreAccount(raw ?? null);
+    cachedRaw = raw ?? null;
     current = live ? { ...live } : saved ? undefined : newAccount();
     // A refused rollback must not let FLAGS read the demo's stored record either.
     unsaved = pending ? { ...pending } : saved ? undefined : current;
@@ -131,7 +140,9 @@ export function accountCheckpoint(): () => void {
 export function updateAccount(change: (a: BbsAccount) => BbsAccount): BbsAccount {
   current = change(account());
   try {
-    localStorage.setItem(BBS_ACCOUNT_KEY, JSON.stringify(current));
+    const raw = JSON.stringify(current);
+    localStorage.setItem(BBS_ACCOUNT_KEY, raw);
+    cachedRaw = raw;
     unsaved = undefined;
   } catch {
     unsaved = current;

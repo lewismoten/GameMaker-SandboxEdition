@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.2-astra) found and fixed a second tab overwriting a restored BBS caller and wrote the two-tab Chromium regression test (Q610).
 - OpenAI Codex (gpt-6.1-sol) fixed FLAGS backup date labels for out-of-range timestamps and wrote the bill and badge restore regression tests (Q606).
 - OpenAI Codex (gpt-6.1-sol) fixed FLAGS reporting success and clearing related BBS state after a refused caller reset and wrote the refusal and retry regression test (Q611).
 - OpenAI Codex (gpt-6.1-sol) made unreadable FLAGS backup recovery advice accessible and extended the Chromium accessibility-tree regression tests (Q605).
