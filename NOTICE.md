@@ -2099,3 +2099,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) honored queued Cancel after a linked page's last external image and wrote the Chromium regression test (Q588).
 - OpenAI Codex (gpt-6.2-astra) added literal character-reference and chunk-boundary export/import regression tests (Q589).
 - OpenAI Codex (gpt-6.1-sol) fixed a pending ZIP CRC check that could resolve after cancellation and wrote the regression tests (Q590).
+- OpenAI Codex (gpt-6.1-sol) honored queued Cancel after a linked page's last text screen and wrote the Chromium regression tests (Q591).

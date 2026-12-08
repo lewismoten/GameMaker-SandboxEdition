@@ -227,6 +227,72 @@ test('honors a queued Cancel when a single external image is the last element in
   expect(await page.getByRole('dialog').count()).toBe(0);
 });
 
+test.for([
+  [1, 1],
+  [31, 1],
+  [32, 1],
+  [1, 61_440],
+])('honors a queued Cancel after %i final text screens of %i characters in version 2 HTML', async ([count, length], { page }) => {
+  const intact = await page.evaluate(
+    async ({ count, length }) => {
+      const gam = linked.serializeGame(linked.newGame('Cancel test'));
+      const ext: [string, string, number][] = Array.from({ length: count }, (_, i) => [`screen${i}.txt`, `gm-f-${i}`, length]);
+      const game = {
+        v: 2,
+        id: 'last-text-cancel',
+        title: 'Cancel test',
+        gam: 'game.gam',
+        enc: 'raw',
+        files: [['game.gam', gam.length]],
+        data: linked.toBase64(gam),
+        ext,
+      };
+      // Tiny screens use one budget unit each; 61,440 ASCII characters use 31 of the 32 units.
+      const html =
+        `<!doctype html><script id="gm-game" type="application/json">${linked.scriptJson(game)}</script>` +
+        ext.map(([, id]) => `<pre id="${id}" data-gm-code="cp437" data-gm-eol="lf">\n${'A'.repeat(length)}</pre>`).join('');
+      const bytes = new TextEncoder().encode(html);
+      const valid = await linked.unpackGame([['game.html', bytes]], { signal: new AbortController().signal });
+      Object.assign(window, { probe: { started: false, inflated: 0, dialogs: [] } });
+      new MutationObserver((records) => {
+        for (const record of records)
+          for (const node of record.addedNodes) {
+            if (node instanceof HTMLDialogElement) probe.dialogs.push(node.querySelector('h2')?.textContent ?? '');
+          }
+        const status = document.querySelector('[role="status"]');
+        if (!probe.started && status?.textContent === 'Checking the game…') {
+          probe.started = true;
+          const cancel = status.closest('dialog')!.querySelector<HTMLButtonElement>('button')!;
+          // Queue a real task so the reader must yield before it can service this click.
+          setTimeout(() => {
+            probe.cancelConnected = cancel.isConnected;
+            cancel.click();
+            probe.cancelFired = true;
+          }, 0);
+        }
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+      window.fetch = async () => new Response(bytes as BodyInit);
+      void linked.runLinkIn({ kind: 'open', url: 'https://files.example/game.html', mode: 'play' }, 'web').then((result) => {
+        probe.result = result;
+        probe.done = true;
+      });
+      return ext.every(([name]) => {
+        const got = valid.files.get(name);
+        return got?.length === length && got.every((b) => b === 65);
+      });
+    },
+    { count, length },
+  );
+  expect(intact).toBe(true);
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  await page.waitForFunction(() => probe.cancelFired);
+  expect(await page.evaluate(() => probe.cancelConnected)).toBe(true);
+  await page.waitForFunction(() => probe.done);
+  expect(await page.evaluate(() => probe.result)).toBeUndefined();
+  expect(await page.evaluate(() => probe.dialogs)).toEqual(['Download a game from another site?', 'Opening a game']);
+  expect(await page.getByRole('dialog').count()).toBe(0);
+});
+
 test.for(['zip', 'gmpak', 'html'] as const)('cancels %s after inflation starts without showing consent or an error', async (format, { page }) => {
   await page.evaluate(async (format) => {
     const files: [string, Uint8Array][] = [
