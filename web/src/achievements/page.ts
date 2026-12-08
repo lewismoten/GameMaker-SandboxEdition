@@ -50,10 +50,18 @@ const savePref = (k: Pref, on: boolean): void => {
 const LEAD =
   'Making games, playing them, watching walkthroughs and poking around the 1994 desk all count. They are kept in this browser, for the web pages and the desk alike. A few are hidden until you find them.';
 
-const dateOf = (t: number) => new Date(t);
-const longDate = (t: number) => dateOf(t).toLocaleDateString('en-US', { dateStyle: 'medium' } as Intl.DateTimeFormatOptions);
-// "Nov 1" and "2026" as two short lines, so the turned date fits a card no taller than one without it
-const shortDate = (t: number) => [dateOf(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), String(dateOf(t).getFullYear())];
+// Two short lines fit the date strip along the right edge of an earned badge.
+function cardDate(when: number): HTMLElement {
+  const date = new Date(when);
+  if (Number.isNaN(date.getTime())) return h('span', null, 'Date ', h('br'), 'unknown');
+  return h(
+    'time',
+    { datetime: date.toISOString(), title: date.toLocaleDateString('en-US', { dateStyle: 'medium' }) },
+    h('span', { class: 'sr-only' }, 'Unlocked '),
+    h('span', null, date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+    h('span', null, h('span', { class: 'sr-only' }, ', '), String(date.getFullYear())),
+  );
+}
 
 function bar(n: number, of: number, label: string): HTMLElement {
   const pct = barPercent(n, of);
@@ -127,19 +135,7 @@ function card(a: Achievement, r: AchievementRecord, open: () => void, dates: boo
             )
           : null,
       ),
-      // earned only, and only the date, along the card's right edge; a screen reader still hears "Unlocked <date>"
-      dates && when
-        ? h(
-            'span',
-            { class: 'ach-when' },
-            h(
-              'time',
-              { datetime: dateOf(when).toISOString(), title: longDate(when) },
-              h('span', { class: 'sr-only' }, 'Unlocked '),
-              ...shortDate(when).map((line, i) => h('span', {}, i ? h('span', { class: 'sr-only' }, ', ') : null, line)),
-            ),
-          )
-        : null,
+      dates && when ? h('span', { class: 'ach-when' }, cardDate(when)) : null,
     ),
   );
 }
