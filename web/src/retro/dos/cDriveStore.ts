@@ -39,9 +39,11 @@ function request<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBReq
   return db().then(
     (d) =>
       new Promise<T>((resolve, reject) => {
-        const req = run(d.transaction(STORE, mode).objectStore(STORE));
-        req.onsuccess = () => resolve(req.result as T);
-        req.onerror = () => reject(req.error);
+        const tx = d.transaction(STORE, mode);
+        const req = run(tx.objectStore(STORE));
+        // A successful request can still be rolled back (for example, by a quota abort).
+        tx.oncomplete = () => resolve(req.result as T);
+        tx.onabort = tx.onerror = () => reject(tx.error ?? req.error ?? new DOMException('IndexedDB transaction aborted', 'AbortError'));
       }),
   );
 }
