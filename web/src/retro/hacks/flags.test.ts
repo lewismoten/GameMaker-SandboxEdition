@@ -414,6 +414,37 @@ describe('FLAGS one step at a time (a single badge, part of a group, one bonus g
   });
   afterEach(() => vi.restoreAllMocks());
 
+  it.each([
+    [9000000000000000, 'unknown date'],
+    [-9000000000000000, 'unknown date'],
+    [0, new Date(0).toLocaleString('en-US')],
+  ])('lists and restores a backup dated %s without losing its bill or badges', async (at, label) => {
+    record.unlocked['desk-achieve'] = 11;
+    const expected = structuredClone(record);
+    localStorage.setItem('gm-hint-phone-bill', '120000');
+    await writeBak(await makeBak(at));
+    localStorage.setItem('gm-hint-phone-bill', '60000');
+    record.unlocked = {};
+    for (const entry of ITEMS) vi.spyOn(entry, 'show').mockResolvedValue(undefined);
+    const lines: string[] = [];
+    const host = { screen: { print: (line: string) => lines.push(line) } } as never;
+
+    await runFlags(host, []);
+
+    expect(lines.join('')).toContain(`FLAGS.BAK holds a backup from ${label}.`);
+    expect(lines.join('')).not.toContain('Invalid Date');
+    expect(localStorage.getItem('gm-hint-phone-bill')).toBe('60000');
+    expect(record.unlocked).toEqual({});
+    lines.length = 0;
+
+    await runFlags(host, ['/RESTORE']);
+
+    expect(lines.join('')).toContain(`Restored from FLAGS.BAK (${label}).`);
+    expect(lines.join('')).not.toContain('Invalid Date');
+    expect(localStorage.getItem('gm-hint-phone-bill')).toBe('120000');
+    expect(record).toEqual(expected);
+  });
+
   it('SET ACH earns one badge and CLEAR ACH takes back one partly done, leaving the others', async () => {
     const [a, b] = ACHIEVEMENTS;
     record.progress[b.id] = { n: 1, of: 3 };

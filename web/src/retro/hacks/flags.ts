@@ -21,6 +21,11 @@ type FlagsCmd =
 const unknownName = (name: string) => `Don't know "${name}" - FLAGS /? lists the names`;
 const unreadableBackup = `${BAK_NAME} exists but is unreadable. FLAGS /BACKUP /FORCE replaces it.`;
 
+function backupDate(at: number): string {
+  const date = new Date(at);
+  return Number.isNaN(date.getTime()) ? 'unknown date' : date.toLocaleString('en-US');
+}
+
 export function parseFlags(args: string[]): FlagsCmd {
   const words = args.flatMap((a) => a.split(/(?=\/)/)).filter(Boolean);
   const up = words.map((w) => w.toUpperCase());
@@ -90,7 +95,7 @@ export async function runFlags(h: RetroHost, args: string[], onNotice?: (message
     out();
     out(
       bak
-        ? `${BAK_NAME} holds a backup from ${new Date(bak.at).toLocaleString('en-US')}.`
+        ? `${BAK_NAME} holds a backup from ${backupDate(bak.at)}.`
         : current.text !== null
           ? unreadableBackup
           : `No ${BAK_NAME} yet. FLAGS /BACKUP makes one.`,
@@ -113,7 +118,7 @@ export async function runFlags(h: RetroHost, args: string[], onNotice?: (message
       out('Restore incomplete. Some data could not be saved.');
       return out(`${BAK_NAME} was kept. Free some space and try FLAGS /RESTORE again.`);
     }
-    return out(`Restored from ${BAK_NAME} (${new Date(bak.at).toLocaleString('en-US')}).`);
+    return out(`Restored from ${BAK_NAME} (${backupDate(bak.at)}).`);
   }
   // a change: keep a backup first when there is none
   const what = cmd.what.toUpperCase();
