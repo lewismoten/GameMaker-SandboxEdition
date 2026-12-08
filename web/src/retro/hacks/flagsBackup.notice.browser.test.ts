@@ -33,6 +33,8 @@ it.each([
   ['unreadable storage', 'Error reading FLAGS.BAK. Nothing was changed. Try again.'],
   ['successful backup followed by refusal', 'FLAGS.BAK already exists. Use FLAGS /BACKUP /FORCE to replace it.'],
   ['unusable backup', 'No usable FLAGS.BAK. Use FLAGS /BACKUP /FORCE to replace it.'],
+  ['unreadable backup listing', 'FLAGS.BAK exists but is unreadable. FLAGS /BACKUP /FORCE replaces it.'],
+  ['unreadable backup restore', 'FLAGS.BAK exists but is unreadable. FLAGS /BACKUP /FORCE replaces it.'],
 ])(
   'announces backup guard outcomes at the DOS prompt: %s',
   async (outcome, message) => {
@@ -92,19 +94,34 @@ it.each([
         await sendBackup();
       } else {
         if (outcome === 'unusable backup') await page.evaluate("import('/src/retro/hacks/flagsBackup.ts').then(m => m.writeBak('invalid backup'))");
-        await command('FLAGS SET BILL 1');
+        if (outcome.startsWith('unreadable backup')) {
+          await page.evaluate("import('/src/retro/hacks/flagsBackup.ts').then(m => m.writeBak(' '.repeat(2 * 1024 * 1024)))");
+          if (outcome === 'unreadable backup restore') {
+            await page.emulateMedia({ colorScheme: 'dark' });
+            await keys.tap();
+            await page.getByLabel('Type', { exact: true }).fill('FLAGS /RESTORE');
+            await page.getByRole('button', { name: 'Send + Enter' }).tap();
+          } else {
+            await page.emulateMedia({ colorScheme: 'light' });
+            await command('FLAGS');
+          }
+        } else {
+          await command('FLAGS SET BILL 1');
+        }
       }
 
       await expect.poll(output, { timeout: 5000 }).toContain(message);
+      expect((await output()).split(message)).toHaveLength(2);
       await expect.poll(() => status.textContent()).toBe(message);
       const cdp = await page.context().newCDPSession(page);
       const { nodes } = await cdp.send('Accessibility.getFullAXTree');
       const live = nodes.filter((n) => n.role?.value === 'status' && n.properties?.some((p) => p.name === 'live' && p.value.value === 'polite'));
       expect(nodes.filter((n) => !n.ignored && n.name?.value === message && live.some((region) => region.nodeId === n.parentId))).toHaveLength(1);
       expect(await screen.evaluate((el) => el === document.activeElement)).toBe(true);
-      if (outcome === 'successful backup followed by refusal') await keys.tap();
+      const usedKeys = outcome === 'successful backup followed by refusal' || outcome === 'unreadable backup restore';
+      if (usedKeys) await keys.tap();
       await checkNoticeLayout(page, status, message);
-      if (outcome === 'successful backup followed by refusal') await screen.focus();
+      if (usedKeys) await screen.focus();
       await command('VER');
       await expect.poll(output).toContain('DOS Version 6.22');
       await page.clock.fastForward(30000);

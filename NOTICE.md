@@ -66,6 +66,7 @@ game folder opens in the browser unchanged.
 ## Credits
 
 - OpenAI Codex (gpt-6.1-sol) fixed FLAGS reporting success and clearing related BBS state after a refused caller reset and wrote the refusal and retry regression test (Q611).
+- OpenAI Codex (gpt-6.1-sol) made unreadable FLAGS backup recovery advice accessible and extended the Chromium accessibility-tree regression tests (Q605).
 - OpenAI Codex (gpt-6.1-sol) made FLAGS report a failed achievement restore instead of a false success (Q604).
 - OpenAI Codex (gpt-6.1-sol) fixed a desk-tour BBS caller leak into the visitor's real record (Q609).
 - OpenAI Codex (gpt-6.2-astra) fixed FLAGS accepting malformed backup fields and wrote the restore and mutation regression tests (Q603).
