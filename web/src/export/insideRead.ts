@@ -49,26 +49,27 @@ function layoutOf(code: string | null | undefined, eol: string | null | undefine
 const attr = (tag: string, name: string): string | undefined => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
 
 /** Locate file elements without decoding them until the reader is ready. */
-function* externalElements(html: string): Generator<{ id: string; base64: string } | { id: string; text: string; layout: TextLayout }> {
+function* externalElements(html: string, ids: string[]): Generator<{ id: string; base64: string } | { id: string; text: string; layout: TextLayout }> {
+  const requested = new Set(ids);
   for (const m of html.matchAll(/<img\b[^>]*>/g)) {
     const id = attr(m[0], 'id');
-    if (!id?.startsWith('gm-f-')) continue;
+    if (id === undefined || !requested.has(id)) continue;
     const base64 = dataUrlBase64(attr(m[0], 'src'));
     if (base64 !== undefined) yield { id, base64 };
   }
   for (const m of html.matchAll(/<pre\b([^>]*)>([\s\S]*?)<\/pre>/g)) {
     const id = attr(m[1], 'id');
-    if (!id?.startsWith('gm-f-')) continue;
+    if (id === undefined || !requested.has(id)) continue;
     const layout = layoutOf(attr(m[1], 'data-gm-code'), attr(m[1], 'data-gm-eol'), attr(m[1], 'data-gm-eof') === '1');
     // the browser drops one newline right after <pre>
     if (layout) yield { id, text: m[2].replace(/^\n/, ''), layout };
   }
 }
 
-/** Element id -> file bytes, for every element the page keeps a game file in. */
-export function readExternalHtml(html: string): Map<string, Uint8Array> {
+/** Element id -> file bytes, for the elements requested by the manifest. */
+export function readExternalHtml(html: string, ids: string[]): Map<string, Uint8Array> {
   const out = new Map<string, Uint8Array>();
-  for (const el of externalElements(html)) {
+  for (const el of externalElements(html, ids)) {
     const bytes = 'base64' in el ? fromBase64(el.base64) : bytesFromText(unescapeText(el.text), el.layout);
     if (bytes) out.set(el.id, bytes);
   }
@@ -76,8 +77,8 @@ export function readExternalHtml(html: string): Map<string, Uint8Array> {
 }
 
 /** Linked imports give Cancel a turn within large files and across batches of small screens. */
-export async function readExternalHtmlAsync(html: string, signal?: AbortSignal): Promise<Map<string, Uint8Array>> {
-  if (!signal) return readExternalHtml(html);
+export async function readExternalHtmlAsync(html: string, ids: string[], signal?: AbortSignal): Promise<Map<string, Uint8Array>> {
+  if (!signal) return readExternalHtml(html, ids);
   signal.throwIfAborted();
   const out = new Map<string, Uint8Array>();
   const sliceBudget = 32;
@@ -87,7 +88,7 @@ export async function readExternalHtmlAsync(html: string, signal?: AbortSignal):
     signal.throwIfAborted();
     remaining = sliceBudget;
   };
-  for (const el of externalElements(html)) {
+  for (const el of externalElements(html, ids)) {
     if (remaining <= 0) await pause();
     let bytes: Uint8Array | undefined;
     if ('base64' in el) {

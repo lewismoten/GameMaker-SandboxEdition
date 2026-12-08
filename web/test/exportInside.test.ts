@@ -70,6 +70,7 @@ describe('Inside this game', () => {
   });
 
   const screen = (text: string, id = 0) => `<pre id="gm-f-${id}" data-gm-code="cp437" data-gm-eol="crlf" data-gm-eof="1">\n${text}</pre>`;
+  const batchIds = Array.from({ length: 512 }, (_, i) => `gm-f-${i}`);
 
   it('interrupts a single large linked text screen before its bytes are encoded', async () => {
     const size = 4 * 1024 * 1024;
@@ -83,7 +84,7 @@ describe('Inside this game', () => {
       abort.abort();
     }, 0);
     try {
-      await expect(readExternalHtmlAsync(html, abort.signal)).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(readExternalHtmlAsync(html, ['gm-f-0'], abort.signal)).rejects.toMatchObject({ name: 'AbortError' });
       expect(bytesAtAbort).toBeGreaterThan(0);
       expect(bytesAtAbort).toBeLessThan(size);
       expect(converted()).toBe(bytesAtAbort);
@@ -95,13 +96,13 @@ describe('Inside this game', () => {
 
   it('shares cancellation turns across 512 tiny screens and uses zero timers without a signal', async () => {
     const html = Array.from({ length: 512 }, (_, id) => screen('A', id)).join('');
-    const expected = readExternalHtml(html);
+    const expected = readExternalHtml(html, batchIds);
     expect(expected.size).toBe(512);
     const timers = vi.spyOn(globalThis, 'setTimeout');
     try {
-      expect(await readExternalHtmlAsync(html)).toEqual(expected);
+      expect(await readExternalHtmlAsync(html, batchIds)).toEqual(expected);
       expect(timers).not.toHaveBeenCalled();
-      const got = await readExternalHtmlAsync(html, new AbortController().signal);
+      const got = await readExternalHtmlAsync(html, batchIds, new AbortController().signal);
       const count = timers.mock.calls.length;
       expect(got).toEqual(expected);
       expect(count).toBeGreaterThan(0);
@@ -117,7 +118,7 @@ describe('Inside this game', () => {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 0);
     try {
-      await expect(readExternalHtmlAsync(html, abort.signal)).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(readExternalHtmlAsync(html, batchIds, abort.signal)).rejects.toMatchObject({ name: 'AbortError' });
       expect(encode.mock.calls.length).toBeGreaterThan(0);
       expect(encode.mock.calls.length).toBeLessThan(512);
     } finally {
@@ -132,13 +133,13 @@ describe('Inside this game', () => {
     for (let split = 0; split <= escaped.length; split++) {
       const prefix = 'A'.repeat(chunk - split);
       const html = screen(prefix + escaped);
-      const got = (await readExternalHtmlAsync(html, new AbortController().signal)).get('gm-f-0')!;
+      const got = (await readExternalHtmlAsync(html, ['gm-f-0'], new AbortController().signal)).get('gm-f-0')!;
       expect(sameBytes(got, Buffer.concat([Buffer.from(prefix), Buffer.from([60, 128, 130, 13, 10, 13, 10, 38, 26])]))).toBe(true);
     }
     const zeros = '0'.repeat(3 * chunk);
     for (const text of [`&#${zeros}199;&#x${zeros}e9;`, `&#${zeros}oops &#x${zeros}`, 'A'.repeat(chunk - 3) + '&#38;#x26;lt;']) {
       const html = screen(text);
-      expect(await readExternalHtmlAsync(html, new AbortController().signal)).toEqual(readExternalHtml(html));
+      expect(await readExternalHtmlAsync(html, ['gm-f-0'], new AbortController().signal)).toEqual(readExternalHtml(html, ['gm-f-0']));
     }
   });
 
@@ -159,7 +160,7 @@ describe('Inside this game', () => {
       expect(html).toContain('<details>');
       expect(html).toContain('Inside this game');
       expect(html).toContain('<dd>Pat</dd>');
-      expect(readExternalHtml(html).size).toBe(game.ext!.length);
+      expect(game.external!.size).toBe(game.ext!.length);
     });
   }
 

@@ -7,6 +7,8 @@ import {
   fromBase64,
   GAME_MARK,
   pack,
+  readSinglePage,
+  readSinglePageAsync,
   scriptJson,
   TITLE_MARK,
   toBase64,
@@ -62,8 +64,20 @@ describe('one-page export', () => {
 });
 
 describe('reading a one-page export back', () => {
+  it.each([false, true])('ignores a malformed unlisted image (manifest has a listed image: %s)', async (listed) => {
+    const game = await encodeGame({ id: 'test', title: 'Test', gam: 'game.gam' }, files.slice(0, 1));
+    game.v = 2;
+    game.ext = listed ? [['picture.gif', 'gm-f-1', 1]] : [];
+    const inside = '<img id="gm-f-stale" src="data:image/gif;base64,?"><img id="gm-f-1" src="data:image/gif;base64,QQ==">';
+    const html = fillPage(GAME_MARK, game, { inside });
+    const expected = files.slice(0, 1);
+    if (listed) expected.push(['picture.gif', Uint8Array.of(65)]);
+    for (const read of [readSinglePage(html), await readSinglePageAsync(html), await readSinglePageAsync(html, new AbortController().signal)]) {
+      expect(await decodeGame(read!)).toEqual(expected);
+    }
+  });
+
   it('finds the embedded game in a filled page', async () => {
-    const { readSinglePage } = await import('../src/export/singlePage');
     const game = await encodeGame({ id: 'x', title: 'A </script> title', gam: 'game.gam' }, files);
     const page = fillPage(`<html><head><title>${TITLE_MARK}</title></head><body>${GAME_MARK}<script>var a=1</script></body></html>`, game);
     const back = readSinglePage(page)!;
