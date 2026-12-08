@@ -88,13 +88,8 @@ export async function runFlags(h: RetroHost, args: string[], onNotice?: (message
     if (!current) return;
     const bak = parseBak(current.text);
     out();
-    out(
-      bak
-        ? `${BAK_NAME} holds a backup from ${new Date(bak.at).toLocaleString('en-US')}.`
-        : current.text !== null
-          ? unreadableBackup
-          : `No ${BAK_NAME} yet. FLAGS /BACKUP makes one.`,
-    );
+    if (!bak && current.text !== null) backupNotice(unreadableBackup);
+    else out(bak ? `${BAK_NAME} holds a backup from ${new Date(bak.at).toLocaleString('en-US')}.` : `No ${BAK_NAME} yet. FLAGS /BACKUP makes one.`);
     out('Nothing was changed. FLAGS /? tells how.');
     return;
   }
@@ -108,7 +103,7 @@ export async function runFlags(h: RetroHost, args: string[], onNotice?: (message
     const current = await read();
     if (!current) return;
     const bak = parseBak(current.text);
-    if (!bak) return out(current.text !== null ? unreadableBackup : `No usable ${BAK_NAME}. Make one with FLAGS /BACKUP.`);
+    if (!bak) return current.text !== null ? backupNotice(unreadableBackup) : out(`No usable ${BAK_NAME}. Make one with FLAGS /BACKUP.`);
     if (!(await restoreBak(bak))) {
       out('Restore incomplete. Some data could not be saved.');
       return out(`${BAK_NAME} was kept. Free some space and try FLAGS /RESTORE again.`);
