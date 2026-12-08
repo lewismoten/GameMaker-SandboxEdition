@@ -99,7 +99,7 @@ export function parseBak(text: string | null): Bak | undefined {
 
 const EVENTS = ['gm-eggs-changed', 'gm-tin-hearts-changed', 'gm-score-trophies-changed', 'gm-desk-clock', 'course-grades-changed', 'gm-chicken-changed'];
 
-/** Attempts every kept key and reports whether all localStorage writes succeeded. */
+/** Attempts every kept section and reports whether all storage writes committed. */
 export async function restoreBak(bak: Bak): Promise<boolean> {
   let restored = true;
   for (const k of BACKUP_KEYS) {
@@ -114,7 +114,11 @@ export async function restoreBak(bak: Bak): Promise<boolean> {
   if (!restoreAccount(bak.local[BBS_ACCOUNT_KEY] ?? null)) restored = false;
   const offset = Number(bak.local['gm-desk-clock']);
   if (!setDeskClock(new Date(Date.now() + (Number.isFinite(offset) ? offset : 0)))) restored = false;
-  await replaceAchievements(bak.ach);
+  try {
+    await replaceAchievements(bak.ach, { requireStored: true });
+  } catch {
+    restored = false;
+  }
   if (!restoreCourier(bak.local[COURIER_KEY] ?? null)) restored = false;
   if (typeof window !== 'undefined') for (const e of EVENTS) window.dispatchEvent(new Event(e));
   return restored;
