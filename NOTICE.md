@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) fixed a desk-tour BBS caller leak into the visitor's real record (Q609).
 - OpenAI Codex (gpt-6.2-astra) fixed FLAGS accepting malformed backup fields and wrote the restore and mutation regression tests (Q603).
 - OpenAI Codex (gpt-6.2-astra) fixed FLAGS backups for visit-only BBS caller records and wrote the Chromium regression tests (Q598).
 - OpenAI Codex (gpt-6.1-sol) rejected malformed FLAGS backup local arrays and wrote the restore and mutation regression tests (Q596).

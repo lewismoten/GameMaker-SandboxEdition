@@ -8,7 +8,7 @@
 // toward an achievement while a tour plays (achievements/store.ts).
 import { key } from '../retro/text/textInput';
 import { SPEED_KEY, lineSpeed, setLineSpeed } from '../retro/bbs/lineSpeed';
-import { restoreAccount, storedAccount } from '../retro/bbs/ratio';
+import { accountCheckpoint } from '../retro/bbs/ratio';
 import { DOOR_KEY } from '../retro/bbs/ticTacToe';
 import type { deskPc } from './deskPc';
 import { COURIER_CHANGED, COURIER_KEY } from '../courier/courierStore';
@@ -44,7 +44,7 @@ const putBack = (k: string, v: string | null) => {
 /** Listens for the tour's acts while the desk is up; returns what stops listening. */
 export function deskTour(desk: HTMLElement, pc: DeskPc): () => void {
   /** What the call found, to put back. */
-  let found: { speed: string | null; account: string | null; door: string | null; mail: string | null; downloads: Set<string> } | undefined;
+  let found: { speed: string | null; account: () => void; door: string | null; mail: string | null; downloads: Set<string> } | undefined;
   /** Bumped when the chapter is left: a script still waiting gives up. */
   let gen = 0;
   /** The acts in order: each waits for the one before. */
@@ -100,7 +100,7 @@ export function deskTour(desk: HTMLElement, pc: DeskPc): () => void {
     if (computer?.busy) return;
     found = {
       speed: stored(SPEED_KEY),
-      account: storedAccount(),
+      account: accountCheckpoint(),
       door: stored(DOOR_KEY),
       mail: stored(COURIER_KEY),
       downloads: new Set(computer?.downloads.list() ?? []),
@@ -169,7 +169,7 @@ export function deskTour(desk: HTMLElement, pc: DeskPc): () => void {
       putBack(DOOR_KEY, was.door);
       putBack(COURIER_KEY, was.mail);
       dispatchEvent(new Event(COURIER_CHANGED));
-      restoreAccount(was.account);
+      was.account();
       const speed = was.speed === 'unlimited' ? 'unlimited' : Number(was.speed);
       if (was.speed !== null && (speed === 'unlimited' || Number.isFinite(speed))) setLineSpeed(speed as Parameters<typeof setLineSpeed>[0]);
       else {

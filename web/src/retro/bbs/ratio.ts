@@ -86,7 +86,7 @@ export function account(seed: () => BbsAccount = newAccount): BbsAccount {
 
 /**
  * Puts the stored record back as it was (`raw`, as localStorage held it, or null for none) and
- * forgets this visit's copy: the guided tour's call to the board leaves the caller's file as found.
+ * forgets this visit's copy, so FLAGS loads the replacement on the next call.
  * Keeps this visit's copy and returns false if storage refuses the replacement.
  */
 export function restoreAccount(raw: string | null): boolean {
@@ -101,13 +101,30 @@ export function restoreAccount(raw: string | null): boolean {
   }
 }
 
-/** The stored record as it is, for restoreAccount. */
-export function storedAccount(): string | null {
+/** The stored record as it is, for the guided tour's checkpoint. */
+function storedAccount(): string | null {
   try {
     return localStorage.getItem(BBS_ACCOUNT_KEY);
   } catch {
     return null;
   }
+}
+
+/**
+ * Captures the live, visit-only and stored copies before the guided tour calls the board.
+ * Unlike a FLAGS restore, tour cleanup restores the live checkpoint even if storage refuses
+ * the replacement. The returned cleanup may run again after the demo program stops.
+ */
+export function accountCheckpoint(): () => void {
+  const raw = storedAccount();
+  const live = current ? { ...current } : loadAccount();
+  const pending = unsaved && { ...unsaved };
+  return () => {
+    const saved = restoreAccount(raw);
+    current = live ? { ...live } : saved ? undefined : newAccount();
+    // A refused rollback must not let FLAGS read the demo's stored record either.
+    unsaved = pending ? { ...pending } : saved ? undefined : current;
+  };
 }
 
 /** Changes the record and stores it. */
