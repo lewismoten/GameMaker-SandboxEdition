@@ -1,7 +1,7 @@
 // FLAGS /BACKUP and /RESTORE: the browser state FLAGS changes, kept as C:\DOS\FLAGS.BAK (a text
 // file in the desk PC's own IndexedDB record, so DIR, TYPE and DEL see it) and put back on request.
 // A change made while no FLAGS.BAK exists takes one first, so testing never loses real progress.
-import { idbRecord } from '../dos/cDriveStore';
+import { backupStore } from './flagsBackupStore';
 import { loadAchievements, replaceAchievements, parseRecord, type AchievementRecord } from '../../achievements/store';
 import { setDeskClock } from '../dos/deskClock';
 import { restoreAccount } from '../bbs/ratio';
@@ -18,18 +18,17 @@ interface Bak {
   ach: AchievementRecord;
 }
 
-const store = idbRecord<string>('FLAGSBAK');
-/** Kept so DIR can list the file without waiting; set when the record loads. */
-let cached: string | null | undefined;
-
 export async function readBak(): Promise<string | null> {
-  if (cached === undefined) cached = (await store.load().catch(() => undefined)) ?? null;
-  return cached;
+  return (await backupStore.load()) || null;
 }
 
 export async function writeBak(text: string | null): Promise<void> {
-  await store.save(text ?? '');
-  cached = text;
+  await backupStore.save(text ?? '');
+}
+
+/** Create or refuse against current storage in one transaction; report only its committed result. */
+export async function keepBak(force = false): Promise<{ saved: boolean; text: string }> {
+  return backupStore.keep(await makeBak(), force);
 }
 
 /** The state as FLAGS.BAK text. */

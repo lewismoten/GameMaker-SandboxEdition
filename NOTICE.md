@@ -66,6 +66,7 @@ game folder opens in the browser unchanged.
 ## Credits
 
 - OpenAI Codex (GPT-6) fixed FLAGS backup saves resolving before IndexedDB transactions commit and wrote the Chromium quota-abort regression tests.
+- OpenAI Codex (GPT-6) fixed FLAGS.BAK checks across tabs, preserved backup read failures, and added IndexedDB regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed FLAGS backup write failures and accidental backup replacement and wrote the regression tests.
 - OpenAI Codex (gpt-6.2-astra) corrected the map picture dialog’s description of an incomplete exploration.
 - OpenAI Codex (gpt-6.2-astra) fixed backup selection for saved collection progress and added browser tests for restore and dialog privacy.

@@ -21,7 +21,23 @@ import { HintBill } from '../../desk/room/phone/hintBill';
 import { deliver, loadCourier, saveCourier } from '../../courier/courierStore';
 
 // Command tests use a writable disk; storage failures are covered in flagsBackup.test.ts.
-vi.mock('../dos/cDriveStore', () => ({ idbRecord: () => ({ load: async () => undefined, save: async () => undefined }) }));
+vi.mock('./flagsBackupStore', async (original) => {
+  let stored: string | undefined;
+  return {
+    ...(await original<typeof import('./flagsBackupStore')>()),
+    backupStore: {
+      load: async () => stored,
+      save: async (text: string) => {
+        stored = text;
+      },
+      keep: async (text: string, force: boolean) => {
+        if (stored && !force) return { saved: false, text: stored };
+        stored = text;
+        return { saved: true, text };
+      },
+    },
+  };
+});
 beforeEach(async () => writeBak(null));
 
 const memory = () => {

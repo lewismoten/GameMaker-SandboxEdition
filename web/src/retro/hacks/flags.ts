@@ -7,7 +7,8 @@ import type { RetroHost } from '../host';
 import { toCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { FlagError, ITEMS } from './flagsItems';
 import { FLAGS_HELP, FLAGS_TITLE } from './flagsHelp';
-import { makeBak, parseBak, readBak, restoreBak, writeBak, BAK_NAME } from './flagsBackup';
+import { keepBak, parseBak, readBak, restoreBak, BAK_NAME } from './flagsBackup';
+import { BackupReadError } from './flagsBackupStore';
 
 type FlagsCmd =
   | { kind: 'list' }
@@ -51,13 +52,20 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
   out();
   const error = (message: string) => out(`${message}. Type FLAGS /? for help.`);
   if (cmd.kind === 'error') return error(cmd.message);
-  const backup = async () => {
+  const readError = () => out(`Error reading ${BAK_NAME}. Nothing was changed. Try again.`);
+  const read = async () => {
     try {
-      await writeBak(await makeBak());
-      return true;
+      return { text: await readBak() };
     } catch {
-      out(`Error writing ${BAK_NAME}. Nothing was changed.`);
-      return false;
+      readError();
+    }
+  };
+  const backup = async (force = false) => {
+    try {
+      return await keepBak(force);
+    } catch (error) {
+      if (error instanceof BackupReadError) readError();
+      else out(`Error writing ${BAK_NAME}. Nothing was changed.`);
     }
   };
   const list = async () => {
@@ -71,19 +79,24 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
   }
   if (cmd.kind === 'list') {
     await list();
-    const bak = parseBak(await readBak());
+    const current = await read();
+    if (!current) return;
+    const bak = parseBak(current.text);
     out();
     out(bak ? `${BAK_NAME} holds a backup from ${new Date(bak.at).toLocaleString('en-US')}.` : `No ${BAK_NAME} yet. FLAGS /BACKUP makes one.`);
     out('Nothing was changed. FLAGS /? tells how.');
     return;
   }
   if (cmd.kind === 'backup') {
-    if (!cmd.force && (await readBak())) return out(`${BAK_NAME} already exists. Use FLAGS /BACKUP /FORCE to replace it.`);
-    if (!(await backup())) return;
+    const result = await backup(cmd.force);
+    if (!result) return;
+    if (!result.saved) return out(`${BAK_NAME} already exists. Use FLAGS /BACKUP /FORCE to replace it.`);
     return out(`Saved C:\\DOS\\${BAK_NAME}. FLAGS /RESTORE puts everything back as it is now.`);
   }
   if (cmd.kind === 'restore') {
-    const bak = parseBak(await readBak());
+    const current = await read();
+    if (!current) return;
+    const bak = parseBak(current.text);
     if (!bak) return out(`No usable ${BAK_NAME}. Make one with FLAGS /BACKUP.`);
     await restoreBak(bak);
     return out(`Restored from ${BAK_NAME} (${new Date(bak.at).toLocaleString('en-US')}).`);
@@ -96,10 +109,10 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
   // Bonus games stay unnamed until one is open: before then BONUS answers like any unknown name.
   if (none?.id === 'BONUS' && (await none.show()) === undefined) return error(unknownName(cmd.what));
   if (none) return out(`${none.id} can't be ${cmd.verb === 'SET' ? 'set' : cmd.verb === 'CLEAR' ? 'cleared' : 'reset'} here. ${none.elsewhere ?? ''}`.trim());
-  const previous = await readBak();
-  if (!parseBak(previous)) {
-    if (previous) return out(`No usable ${BAK_NAME}. Use FLAGS /BACKUP /FORCE to replace it.`);
-    if (!(await backup())) return;
+  const result = await backup();
+  if (!result) return;
+  if (!parseBak(result.text)) return out(`No usable ${BAK_NAME}. Use FLAGS /BACKUP /FORCE to replace it.`);
+  if (result.saved) {
     out(`Kept ${BAK_NAME} first; FLAGS /RESTORE undoes this session.`);
   }
   let failed = false;

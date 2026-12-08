@@ -10,6 +10,7 @@ import { DOS_TIME_EVENT } from './dosTimeEvent';
 import { unlockAchievement } from '../../achievements';
 import { runBatch, type BatchHost } from './batch';
 import { isBreak } from '../text/textInput';
+import { BackupReadError } from '../hacks/flagsBackupStore';
 
 export interface ProgramLocation {
   drive: string;
@@ -82,6 +83,15 @@ export class Shell {
   }
 
   async execute(line: string, fromTour = false): Promise<void> {
+    try {
+      await this.executeCommand(line, fromTour);
+    } catch (error) {
+      if (!(error instanceof BackupReadError)) throw error;
+      this.out('Error reading FLAGS.BAK. Nothing was changed. Try again.');
+    }
+  }
+
+  private async executeCommand(line: string, fromTour: boolean): Promise<void> {
     const trimmed = line.trim();
     if (!trimmed) return;
     // "A:" alone switches drives.
