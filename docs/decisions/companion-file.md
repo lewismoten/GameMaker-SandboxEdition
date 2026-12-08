@@ -1,13 +1,9 @@
-# Editor-only data goes in the companion file
+Time format: ISO 8601 calendar dates (YYYY-MM-DD).
 
-**What:** Anything the web editor adds that DOS Game-Maker never had (terrains, stamps,
-buildings, release notes, the author's game version, the About text) lives in a small versioned
-JSON object, the companion, beside the project's files and never among them. In IndexedDB it is
-the project record's `companion` field. DOS, native and web-page exports never carry it. The
-"Game files (.zip)" backup adds it as `<game>.GMX`, and importing such a zip takes it out again.
+# Keep editor-only data in the project companion
 
-**Why:** Editor features must not change how a game saves or exports to DOS. A game made here
-should still open in the original tools, and nothing is lost when a project goes round a backup.
+Introduced 2026-10-23 (`3016aa12c`).
 
-**Where it is written down:** the header of `web/src/project/companion.ts` (the shape and the
-rules); DOS fidelity in `AGENTS.md`.
+**Decision.** Store editor-only data such as map stamps and terrains in a versioned JSON companion beside the game files in the project’s IndexedDB record. DOS, native and web-page builds omit the companion. [web/src/project/storage.ts:29](../../web/src/project/storage.ts#L29) · [AGENTS.md:160](../../AGENTS.md#L160)
+
+**Why.** An author needs those editing tools again after restoring a backup, while the original DOS tools still need to read the game files. The “Game files (.zip)” backup adds a nonempty companion as `<game>.GMX`. Import reads its contents back into the project and removes the file from the game’s file list. [web/src/project/companion.ts:150](../../web/src/project/companion.ts#L150) · [web/src/project/companion.ts:135](../../web/src/project/companion.ts#L135)

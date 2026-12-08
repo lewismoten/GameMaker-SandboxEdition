@@ -96,6 +96,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.2-astra) fixed backup selection for saved collection progress and added browser tests for restore and dialog privacy.
 - OpenAI Codex (GPT-6.1 Sol) removed undiscovered collection details from the backup dialog’s help.
 - OpenAI Codex (GPT-6) wrote the decision records for release-note fragments, Pocket firmware downloads and per-file offline copies.
+- OpenAI Codex (GPT-6) revised the contributor decision records on DOS compatibility, editor backups, Actions minutes, secret games, release notes, Pocket firmware and offline copies, and traced their references to the implementation.
 - OpenAI Codex (GPT-6) updated the contributor guide’s worktree, verification, release note, and credit instructions.
 - OpenAI Codex (GPT-6) fixed the Playing Guide dev route and added regression tests.
 - OpenAI Codex (GPT-6) fixed magazine issue links and Guide topic links and added regression tests.
