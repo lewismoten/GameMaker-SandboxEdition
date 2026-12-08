@@ -106,6 +106,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.2-astra) fixed trinket cleanup for obsolete hard links and wrote the filesystem regression test.
 - Claude (Sonnet 5.5) fixed the Quick open text excerpt so it is cropped and shown at 44x30 pixels and wrote the browser regression test.
 - OpenAI Codex (GPT-6) reproduced the dialog audit failure during a page reload, fixed its retry and wrote the browser regression test.
+- OpenAI Codex (GPT-6) removed a redundant wait for saved projects in the dialog audit.
 - OpenAI Codex (GPT-6) connected the commented-title regression test to the browser title check used for every game page and added coverage for duplicate live titles.
 - OpenAI Codex (GPT-6.2 Astra) reproduced the missed third sign in Title Demo, added the sign to the native replay audit, and tested the short and shipped recordings.
 - OpenAI Codex (gpt-6.1-terra) fixed the color lesson foreground check and wrote its regression test.

@@ -11,8 +11,8 @@ const moduleScene = (id: string, module: string, fn: string, args: unknown[] = [
     if (needsProject) {
       await page.getByText('+ New game').first().click();
       await page.getByText('Ready to play').click();
+      // New game saves the project before navigating to the editor that shows Optimize.
       await page.waitForSelector('text=Optimize', { timeout: 30000 });
-      await page.waitForTimeout(500);
     }
     // A string expression keeps vite-node from rewriting browser imports as SSR helpers.
     const openDialog = `(async () => {
