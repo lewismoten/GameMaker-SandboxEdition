@@ -1,17 +1,42 @@
 // Submit FLAGS at the real DOS prompt and check both its printed reply and its live status.
+import type { Locator, Page } from 'playwright-core';
 import { expect, it } from 'vitest';
 import { editorBrowser } from '../../../test/editorBrowser';
 
 declare const axe: typeof import('axe-core');
 
+async function checkNoticeLayout(page: Page, status: Locator, message: string) {
+  await page.addScriptTag({ path: '../node_modules/axe-core/axe.min.js' });
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 812 });
+      expect(await status.textContent()).toBe(message);
+      expect(await status.isVisible()).toBe(true);
+      const size = await status.evaluate((el) => {
+        const { left, right, top, bottom } = el.getBoundingClientRect();
+        return { left, right, top, bottom, width: el.clientWidth, textWidth: el.scrollWidth, height: el.clientHeight, textHeight: el.scrollHeight };
+      });
+      expect(size.left).toBeGreaterThanOrEqual(0);
+      expect(size.right).toBeLessThanOrEqual(width);
+      expect(size.top).toBeGreaterThanOrEqual(0);
+      expect(size.bottom).toBeLessThanOrEqual(812);
+      expect.soft(size.textWidth, `${width}px ${colorScheme}`).toBeLessThanOrEqual(size.width);
+      expect(size.textHeight).toBeLessThanOrEqual(size.height);
+      expect(await status.evaluate(async (el) => (await axe.run(el)).violations.map((v) => v.id))).toEqual([]);
+    }
+  }
+}
+
 it.each([
   ['write failure', 'Error writing FLAGS.BAK. Nothing was changed.'],
   ['unreadable storage', 'Error reading FLAGS.BAK. Nothing was changed. Try again.'],
   ['successful backup followed by refusal', 'FLAGS.BAK already exists. Use FLAGS /BACKUP /FORCE to replace it.'],
+  ['unusable backup', 'No usable FLAGS.BAK. Use FLAGS /BACKUP /FORCE to replace it.'],
 ])(
   'announces backup guard outcomes at the DOS prompt: %s',
   async (outcome, message) => {
-    const { page, close } = await editorBrowser(6165);
+    const { page, close } = await editorBrowser(6165, { hasTouch: true, isMobile: true, viewport: { width: 320, height: 812 } });
     try {
       await page.route('**/games/catalog.json', (route) => route.fulfill({ json: [] }));
       await page.goto(new URL('/dos.html?run=dos', page.url()).href);
@@ -53,32 +78,33 @@ it.each([
           };
         });
       }
-      await command('FLAGS SET BILL 1');
+      const keys = page.locator('summary[aria-label="On-screen keys"]');
       if (outcome === 'successful backup followed by refusal') {
-        await expect.poll(output).toContain('Kept FLAGS.BAK first');
+        const sendBackup = async () => {
+          await page.getByLabel('Type', { exact: true }).fill('FLAGS /BACKUP');
+          await page.getByRole('button', { name: 'Send + Enter' }).tap();
+        };
+        await keys.tap();
+        await sendBackup();
+        await expect.poll(output, { timeout: 5000 }).toContain('Saved C:\\DOS\\FLAGS.BAK');
         await page.clock.runFor(200);
         expect(await status.textContent()).toBe('');
-        await command('FLAGS /BACKUP');
+        await sendBackup();
+      } else {
+        if (outcome === 'unusable backup') await page.evaluate("import('/src/retro/hacks/flagsBackup.ts').then(m => m.writeBak('invalid backup'))");
+        await command('FLAGS SET BILL 1');
       }
 
-      await expect.poll(output).toContain(message);
+      await expect.poll(output, { timeout: 5000 }).toContain(message);
       await expect.poll(() => status.textContent()).toBe(message);
       const cdp = await page.context().newCDPSession(page);
       const { nodes } = await cdp.send('Accessibility.getFullAXTree');
       const live = nodes.filter((n) => n.role?.value === 'status' && n.properties?.some((p) => p.name === 'live' && p.value.value === 'polite'));
       expect(nodes.filter((n) => !n.ignored && n.name?.value === message && live.some((region) => region.nodeId === n.parentId))).toHaveLength(1);
-      if (outcome === 'write failure') {
-        await page.addScriptTag({ path: '../node_modules/axe-core/axe.min.js' });
-        for (const colorScheme of ['light', 'dark'] as const) {
-          await page.emulateMedia({ colorScheme });
-          for (const width of [1440, 390]) {
-            await page.setViewportSize({ width, height: 812 });
-            expect(await status.isVisible()).toBe(true);
-            expect(await status.evaluate(async (el) => (await axe.run(el)).violations.map((v) => v.id))).toEqual([]);
-          }
-        }
-      }
       expect(await screen.evaluate((el) => el === document.activeElement)).toBe(true);
+      if (outcome === 'successful backup followed by refusal') await keys.tap();
+      await checkNoticeLayout(page, status, message);
+      if (outcome === 'successful backup followed by refusal') await screen.focus();
       await command('VER');
       await expect.poll(output).toContain('DOS Version 6.22');
       await page.clock.fastForward(30000);

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { createServer as createPortServer } from 'node:net';
 import { resolve, join } from 'node:path';
 import { createServer, type InlineConfig } from 'vite';
-import { chromium } from 'playwright-core';
+import { chromium, type BrowserContextOptions } from 'playwright-core';
 
 async function reservePort() {
   // Vite treats port 0 as its default, so ask the OS for a port before starting Vite.
@@ -34,7 +34,7 @@ async function listenOnAvailablePort(config: InlineConfig) {
   }
 }
 
-export async function editorBrowser(firstPort?: number) {
+export async function editorBrowser(firstPort?: number, options?: BrowserContextOptions) {
   const root = resolve(import.meta.dirname, '..');
   const cacheDir = mkdtempSync(join(tmpdir(), 'editor-fixture-'));
   const alias = ['engine', 'tools', 'archives'].flatMap((name) => {
@@ -69,7 +69,7 @@ export async function editorBrowser(firstPort?: number) {
     if (!address || typeof address === 'string') throw new Error('Fixture port unavailable');
     const url = `http://127.0.0.1:${address.port}`;
     browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
     await page.route(url + '/', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><main id="host"></main>' }));
     await page.goto(url);
     return {
