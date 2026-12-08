@@ -1,7 +1,7 @@
 // Scene usage shared by all category cards in one Overview render.
 import { normalize } from '../../project/files';
 import type { Project } from '../core/project';
-import { sceneReferences } from '../core/uses';
+import { sceneReferenceReader } from '../core/uses';
 
 export function scenesUsing(files: readonly string[], usesOf: (file: string) => readonly { scene: number }[]): number {
   const scenes = new Set<number>();
@@ -11,11 +11,12 @@ export function scenesUsing(files: readonly string[], usesOf: (file: string) => 
 
 export function categorySceneCounter(games: readonly Project[]): (files: readonly string[]) => number {
   const byFile = new Map<string, Set<number>>();
+  const references = sceneReferenceReader();
   // Assign each scene a distinct index across all GAMs.
   let index = 0;
   for (const project of games) {
     for (const scene of project.game().scenes) {
-      for (const { file: name } of sceneReferences(project, scene.files)) {
+      for (const { file: name } of references(project, scene.files)) {
         let scenes = byFile.get(name);
         if (!scenes) byFile.set(name, (scenes = new Set()));
         scenes.add(index);
@@ -25,7 +26,8 @@ export function categorySceneCounter(games: readonly Project[]): (files: readonl
   }
   return (files) => {
     const scenes = new Set<number>();
-    for (const file of files) for (const scene of byFile.get(normalize(file)) ?? []) scenes.add(scene);
+    for (const file of files)
+      for (const project of games) for (const scene of byFile.get(project.files.resolve(file) ?? normalize(file)) ?? []) scenes.add(scene);
     return scenes.size;
   };
 }

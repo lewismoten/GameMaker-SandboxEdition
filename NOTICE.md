@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) fixed repeated container parsing, nested picture reachability and CD filename aliases in editor scene usage counts and wrote the regression tests.
 - OpenAI Codex (gpt-6.1-sol) added indirect scene usage counts through slide shows and backdrops in the editor and wrote the regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed ambiguous FLAGS backup date labels for BC years and added listing and restore receipt regression tests (Q615).
 - OpenAI Codex (gpt-6.1-sol) fixed earned badge checks for restored Unix epoch unlock dates and extended the FLAGS and achievements regression tests (Q614).
