@@ -40,18 +40,23 @@ export function textFromBytes(bytes: Uint8Array): { text: string; layout: TextLa
 
 /** The bytes of text in a layout (undefined if a character has no place in the code page). */
 export function bytesFromText(text: string, layout: TextLayout): Uint8Array | undefined {
-  const out: number[] = [];
+  let length = text.length + Number(layout.eof);
+  if (layout.eol === 'crlf') {
+    for (let lf = text.indexOf('\n'); lf !== -1; lf = text.indexOf('\n', lf + 1)) length++;
+  }
+  const out = new Uint8Array(length);
+  let at = 0;
   for (const c of text) {
     if (c === '\n') {
-      if (layout.eol === 'crlf') out.push(0x0d);
-      out.push(0x0a);
-    } else if (c === '\t' || (c >= ' ' && c < '\x7f')) out.push(c.charCodeAt(0));
+      if (layout.eol === 'crlf') out[at++] = 0x0d;
+      out[at++] = 0x0a;
+    } else if (c === '\t' || (c >= ' ' && c < '\x7f')) out[at++] = c.charCodeAt(0);
     else {
       const b = BACK.get(c);
       if (b === undefined) return undefined;
-      out.push(b);
+      out[at++] = b;
     }
   }
-  if (layout.eof) out.push(0x1a);
-  return Uint8Array.from(out);
+  if (layout.eof) out[at] = 0x1a;
+  return out;
 }
