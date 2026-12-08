@@ -16,7 +16,7 @@ vi.mock('../project/storage', () => ({
   },
 }));
 
-import { ACHIEVEMENTS, CATEGORIES, DESK_PROPS, LIBRARY_KINDS, MAG_FEATURES, WORLD_MAP_STYLES, achievementById, shownText } from './catalog';
+import { ACHIEVEMENTS, CATEGORIES, DESK_PROPS, LIBRARY_KINDS, MAG_FEATURES, WORLD_MAP_STYLES, achievementById, progressOf, shownText } from './catalog';
 import { GAME_SPOTS, gameSpot } from './index';
 import { SHELF_TYPES } from '../library/shelf';
 import { SECTIONS } from '../manual/magazine/issue';
@@ -38,6 +38,7 @@ import {
 } from './store';
 import { goalProgress, goalTargets, refreshGoals } from './goals';
 import { repeatProgress } from './repeatGoals';
+import { levelStanding } from './levels';
 
 const stored = () => parseRecord(saves[SAVE_ID]?.[FILE]);
 
@@ -80,6 +81,21 @@ describe('achievements store', () => {
     expect(writes.length).toBe(n);
     expect(stored().unlocked['play-first']).toBe(first);
     expect(writes.every((w) => w.id === SAVE_ID && w.quiet)).toBe(true);
+  });
+
+  it.each([false, true])('preserves saved epoch dates through unlock guards (loaded first: %s)', async (loaded) => {
+    const unlocked = { 'play-first': 0, 'heart-all': 0, 'export-all': 0 };
+    saves[SAVE_ID] = { [FILE]: new TextEncoder().encode(JSON.stringify({ unlocked, progress: { 'heart-all': { n: 24, of: 24 } } })) };
+    if (loaded) await loadAchievements();
+    unlockAchievement('play-first');
+    progress('heart-all', 24, 24);
+    for (const platform of ['web', 'dos', 'windows', 'mac', 'linux']) tally('export-all', platform);
+    await loadAchievements();
+    await achievementsWritten();
+    forgetForTests();
+    const record = await loadAchievements();
+    expect(record.unlocked).toEqual(unlocked);
+    expect(Object.hasOwn(record.unlocked, 'desk-gm')).toBe(false);
   });
 
   it('ignores unknown ids', async () => {
@@ -158,6 +174,19 @@ describe('achievements catalog', () => {
       if (a.hidden) expect(a.hint).toBeTruthy();
       if (a.items) expect(a.items.length).toBe(a.of);
     }
+  });
+
+  it('recognizes epoch unlocks in hidden progress and level standings while absent badges stay unearned', () => {
+    const hidden = { ...achievementById('desk-clock')!, of: 3 };
+    const first = achievementById('every-win-1')!;
+    const next = achievementById('every-win-3')!;
+    const record = { unlocked: { [hidden.id]: 0, [first.id]: 0 }, progress: { [hidden.id]: { n: 1, of: 3 } }, sets: {} };
+    expect(progressOf(hidden, record)).toEqual({ n: 3, of: 3 });
+    expect(progressOf(hidden, { ...record, unlocked: {} })).toBeUndefined();
+    expect(levelStanding(first, ACHIEVEMENTS, record.unlocked)).toEqual({ current: 1, next });
+    expect(levelStanding(first, ACHIEVEMENTS, {})).toEqual({ current: 0, next: first });
+    // Inherited properties cannot earn badges either.
+    expect(progressOf(hidden, { ...record, unlocked: Object.create(record.unlocked) })).toBeUndefined();
   });
 
   it('lists the desk props as hidden finds', () => {

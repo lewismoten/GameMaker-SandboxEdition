@@ -460,6 +460,16 @@ describe('FLAGS one step at a time (a single badge, part of a group, one bonus g
     expect(record).toEqual(expected);
   });
 
+  it('counts and clears a restored epoch badge while refusing to clear an absent badge', async () => {
+    await writeBak(`FLAGS.BAK 1\r\n${JSON.stringify({ at: 0, local: {}, ach: { unlocked: { 'desk-achieve': 0 } } })}`);
+    await runFlags({ screen: { print: () => undefined } } as never, ['/RESTORE']);
+    expect(await item('ACH').show()).toBe(`1 of ${ACHIEVEMENTS.length} earned`);
+    await expect(item('ACH').clear!(['desk-gm'])).rejects.toThrow('was not earned');
+    expect(record.unlocked).toEqual({ 'desk-achieve': 0 });
+    expect(await item('ACH').clear!(['desk-achieve'])).toContain('taken back');
+    expect(await item('ACH').show()).toBe(`0 of ${ACHIEVEMENTS.length} earned`);
+  });
+
   it('SET ACH earns one badge and CLEAR ACH takes back one partly done, leaving the others', async () => {
     const [a, b] = ACHIEVEMENTS;
     record.progress[b.id] = { n: 1, of: 3 };

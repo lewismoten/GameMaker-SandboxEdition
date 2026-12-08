@@ -35,7 +35,7 @@ const MAP_PIECES = new Set(['worldmap', 'levelmaps']);
 async function zineFound(): Promise<boolean> {
   try {
     const { loadAchievements } = await import('../achievements/store');
-    return !!(await loadAchievements()).unlocked['desk-zine'];
+    return Object.hasOwn((await loadAchievements()).unlocked, 'desk-zine');
   } catch {
     return false;
   }

@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) fixed earned badge checks for restored Unix epoch unlock dates and extended the FLAGS and achievements regression tests (Q614).
 - OpenAI Codex (gpt-6.2-astra) fixed the missing FLAGS backup announcement on restore and extended the Chromium accessibility regression test (Q608).
 - OpenAI Codex (gpt-6.2-astra) fixed badge cards and details for restored unlock dates outside the supported range and added a Chromium regression test (Q612).
 - OpenAI Codex (gpt-6.2-astra) fixed FLAGS accepting an out-of-range achievement reset date and tested that a refused restore preserves local progress (Q613).

@@ -81,10 +81,11 @@ function bar(n: number, of: number, label: string): HTMLElement {
 }
 
 function card(a: Achievement, r: AchievementRecord, open: () => void, dates: boolean, progress: boolean): HTMLElement {
+  const earned = Object.hasOwn(r.unlocked, a.id);
   const when = r.unlocked[a.id];
-  const shown = shownText(a, !!when);
+  const shown = shownText(a, earned);
   const p = progressOf(a, r);
-  const secret = a.hidden && !when;
+  const secret = a.hidden && !earned;
   const count = p ? `${p.n} of ${p.of}${a.unit ? ` ${a.unit}` : ''}` : '';
   return h(
     'li',
@@ -93,15 +94,15 @@ function card(a: Achievement, r: AchievementRecord, open: () => void, dates: boo
       'button',
       {
         type: 'button',
-        class: `ach-card${when ? ' is-done' : ''}${dates && when ? ' has-when' : ''}${secret ? ' is-hidden' : ''}${when && a.hard ? ' is-gold' : ''}`,
+        class: `ach-card${earned ? ' is-done' : ''}${dates && earned ? ' has-when' : ''}${secret ? ' is-hidden' : ''}${earned && a.hard ? ' is-gold' : ''}`,
         'data-id': a.id,
         'aria-haspopup': 'dialog',
         title: secret ? 'Hidden achievement: show its hint' : `${shown.title}: show the details`,
         onclick: open,
       },
-      h('span', { class: 'ach-icon', 'aria-hidden': 'true' }, badgeIcon(a, !!when)),
+      h('span', { class: 'ach-icon', 'aria-hidden': 'true' }, badgeIcon(a, earned)),
       // the state in words too, for a screen reader (the frame and the lock or check are for the eye)
-      h('span', { class: 'sr-only' }, when ? 'Unlocked. ' : 'Locked. '),
+      h('span', { class: 'sr-only' }, earned ? 'Unlocked. ' : 'Locked. '),
       h(
         'span',
         { class: 'ach-body' },
@@ -135,7 +136,7 @@ function card(a: Achievement, r: AchievementRecord, open: () => void, dates: boo
             )
           : null,
       ),
-      dates && when ? h('span', { class: 'ach-when' }, cardDate(when)) : null,
+      dates && earned ? h('span', { class: 'ach-when' }, cardDate(when)) : null,
     ),
   );
 }
@@ -224,17 +225,17 @@ export function renderAchievements(el: HTMLElement): void {
   const open = (a: Achievement) => {
     const first = record;
     // with unearned badges hidden, Previous and Next walk only the badges on screen
-    const walk = prefs.hideEarned && first ? ordered.filter((b) => first.unlocked[b.id]) : ordered;
+    const walk = prefs.hideEarned && first ? ordered.filter((b) => Object.hasOwn(first.unlocked, b.id)) : ordered;
     if (first) openDetails(walk, walk.indexOf(a), () => record ?? first, badge);
   };
   function draw(r: AchievementRecord, focusTab = false): void {
     record = r;
     const total = ACHIEVEMENTS.length;
-    const done = ACHIEVEMENTS.filter((a) => r.unlocked[a.id]).length;
+    const done = ACHIEVEMENTS.filter((a) => Object.hasOwn(r.unlocked, a.id)).length;
     const cat = CATEGORIES.find((c) => c.id === tab) ?? CATEGORIES[0];
     const all = ACHIEVEMENTS.filter((a) => a.category === cat.id);
-    const got = all.filter((a) => r.unlocked[a.id]).length;
-    const list = prefs.hideEarned ? all.filter((a) => r.unlocked[a.id]) : all;
+    const got = all.filter((a) => Object.hasOwn(r.unlocked, a.id)).length;
+    const list = prefs.hideEarned ? all.filter((a) => Object.hasOwn(r.unlocked, a.id)) : all;
     const unearned = all.length - got;
     const tabId = (id: string) => `ach-tab-${id}`;
     const focused = main.querySelector('[role="tablist"]')?.contains(document.activeElement);
@@ -278,7 +279,7 @@ export function renderAchievements(el: HTMLElement): void {
             },
           },
           h('span', { class: 'ach-tab-title' }, c.title),
-          h('span', { class: 'ach-tab-count' }, `${n.filter((a) => r.unlocked[a.id]).length} of ${n.length}`),
+          h('span', { class: 'ach-tab-count' }, `${n.filter((a) => Object.hasOwn(r.unlocked, a.id)).length} of ${n.length}`),
         );
       }),
     );

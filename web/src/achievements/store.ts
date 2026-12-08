@@ -167,9 +167,9 @@ function known(id: string): boolean {
 
 /** Unlocks an achievement (once: later calls do nothing). Unknown ids are ignored. */
 export function unlockAchievement(id: string): void {
-  if (record?.unlocked[id]) return;
+  if (record && Object.hasOwn(record.unlocked, id)) return;
   change((r) => {
-    if (r.unlocked[id] || !known(id)) return false;
+    if (Object.hasOwn(r.unlocked, id) || !known(id)) return false;
     r.unlocked[id] = Date.now();
     const of = byId?.(id)?.of;
     if (of) r.progress[id] = { n: of, of };
@@ -181,7 +181,7 @@ export function unlockAchievement(id: string): void {
 export function progress(id: string, n: number, of: number): void {
   if (!(of > 0)) return;
   const p = record?.progress[id];
-  if (record && p && p.n >= n && p.of === of && (n < of || record.unlocked[id])) return;
+  if (record && p && p.n >= n && p.of === of && (n < of || Object.hasOwn(record.unlocked, id))) return;
   change((r) => {
     if (!known(id)) return false;
     const q = r.progress[id];
@@ -192,7 +192,7 @@ export function progress(id: string, n: number, of: number): void {
       r.progress[id] = { n: of === q?.of ? Math.max(n, q.n) : n, of };
       changed = true;
     }
-    if (n >= of && !r.unlocked[id]) {
+    if (n >= of && !Object.hasOwn(r.unlocked, id)) {
       r.unlocked[id] = Date.now();
       changed = true;
     }
@@ -217,7 +217,7 @@ export function tally(id: string, item: string): void {
     if (a.of) {
       const n = a.items ? s.filter((x) => a.items!.includes(x)).length : s.length;
       r.progress[id] = { n: Math.min(n, a.of), of: a.of };
-      if (n >= a.of && !r.unlocked[id]) r.unlocked[id] = Date.now();
+      if (n >= a.of && !Object.hasOwn(r.unlocked, id)) r.unlocked[id] = Date.now();
     }
     return true;
   });

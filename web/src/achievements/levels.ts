@@ -27,6 +27,6 @@ export function levelsOf(a: Achievement, all: readonly Achievement[]): Achieveme
 /** The highest level earned in a's family (0 when none), and the next level to earn (undefined at the top). */
 export function levelStanding(a: Achievement, all: readonly Achievement[], unlocked: Record<string, number>): { current: number; next?: Achievement } {
   const fam = levelsOf(a, all);
-  const earned = fam.filter((x) => unlocked[x.id]);
-  return { current: earned.length ? Math.max(...earned.map((x) => x.level!.n)) : 0, next: fam.find((x) => !unlocked[x.id]) };
+  const earned = fam.filter((x) => Object.hasOwn(unlocked, x.id));
+  return { current: earned.length ? Math.max(...earned.map((x) => x.level!.n)) : 0, next: fam.find((x) => !Object.hasOwn(unlocked, x.id)) };
 }
