@@ -1,4 +1,4 @@
-// Caller checkpoints undo demo progress without weakening FLAGS's refused-write behavior.
+// Caller records across FLAGS restores, refused writes, and guided tour checkpoints.
 import { afterEach, expect, it, vi } from 'vitest';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -31,6 +31,20 @@ it('keeps the live caller and visit-only changes when a FLAGS restore write is r
   refuse.mockRestore();
   expect(api.restoreAccount(JSON.stringify({ ...api.newAccount(), calls: 3 }))).toBe(true);
   expect(api.account().calls).toBe(3);
+});
+
+it('keeps a visit-only caller for the next call after another tab replaces the stored caller', async () => {
+  const { api, storage } = await fixture();
+  api.updateAccount((a) => ({ ...a, calls: 12 }));
+  vi.spyOn(storage, 'setItem').mockImplementationOnce(() => {
+    throw new Error('Caller file is full');
+  });
+  const pending = api.updateAccount((a) => api.recordUpload(a, 2048));
+  storage.setItem(api.BBS_ACCOUNT_KEY, JSON.stringify({ ...api.newAccount(), calls: 7 }));
+
+  const next = api.updateAccount((a) => ({ ...a, calls: a.calls + 1 }));
+  expect(next).toEqual({ ...pending, calls: 13 });
+  expect(storage.getItem(api.BBS_ACCOUNT_KEY)).toBe(JSON.stringify(next));
 });
 
 it.each([null, 7])('restores a cold caller checkpoint after a saved demo (stored calls: %s)', async (calls) => {
