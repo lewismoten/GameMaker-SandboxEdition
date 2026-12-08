@@ -1,5 +1,7 @@
 // Real linked-game readers and dialogs: Cancel during inflation or external-file decoding ends checking.
 import { build } from 'esbuild';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { chromium, type Page } from 'playwright-core';
 import { expect, it } from 'vitest';
 import { insideGame } from '../export/insideGame';
@@ -13,7 +15,16 @@ declare const linked: Pick<typeof import('./start'), 'runLinkIn'> &
   Pick<typeof import('@lewismoten/gamemaker-sandbox-archives/pack'), 'encodePack'> &
   Pick<typeof import('../export/singlePage'), 'encodeGame' | 'scriptJson' | 'toBase64'> &
   Pick<typeof import('@lewismoten/gamemaker-sandbox-engine/formats/game'), 'newGame' | 'serializeGame'>;
-declare const probe: { started: boolean; inflated: number; release?: () => void; done?: boolean; result?: unknown; dialogs: string[] };
+declare const probe: {
+  started: boolean;
+  inflated: number;
+  release?: () => void;
+  done?: boolean;
+  result?: unknown;
+  dialogs: string[];
+  cancelConnected?: boolean;
+  cancelFired?: boolean;
+};
 
 const test = it.extend<{ page: Page }>({
   page: async ({ task: _task }, use) => {
@@ -36,20 +47,39 @@ const test = it.extend<{ page: Page }>({
       globalName: 'linked',
       format: 'iife',
     });
-    const browser = await chromium.launch();
-    try {
-      const page = await browser.newPage();
-      await page.route('https://linked.example/**', (route) =>
-        route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Linked game test</title>' }),
-      );
-      await page.goto('https://linked.example/');
-      for (const file of bundle.outputFiles) {
-        if (file.path.endsWith('.css')) await page.addStyleTag({ content: file.text });
-        else await page.addScriptTag({ content: file.text });
+    const server = createServer((_req, res) => {
+      res.setHeader('Content-Type', 'text/html');
+      res.end('<!doctype html><title>Linked game test</title>');
+    });
+    let port = 6100;
+    for (; port < 6200; port++) {
+      try {
+        await new Promise<void>((resolve, reject) => {
+          server.once('error', reject);
+          server.listen(port, '127.0.0.1', resolve);
+        });
+        break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE' || port === 6199) throw error;
+      } finally {
+        server.removeAllListeners('error');
       }
-      await use(page);
+    }
+    try {
+      const browser = await chromium.launch();
+      try {
+        const page = await browser.newPage();
+        await page.goto(`http://127.0.0.1:${port}/`);
+        for (const file of bundle.outputFiles) {
+          if (file.path.endsWith('.css')) await page.addStyleTag({ content: file.text });
+          else await page.addScriptTag({ content: file.text });
+        }
+        await use(page);
+      } finally {
+        await browser.close();
+      }
     } finally {
-      await browser.close();
+      await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
     }
   },
 });
@@ -140,6 +170,61 @@ test.for([3 * 1024 * 1024, 32 * 1024])('cancels version 2 HTML with %i-byte exte
   // Large images stop within their first file; small images stop before the second file.
   expect(result.decoded).toBeLessThanOrEqual(Math.min(size, (1024 * 1024 * 3) / 4));
   expect(result.largestSlice).toBeLessThanOrEqual(1024 * 1024);
+});
+
+test('honors a queued Cancel when a single external image is the last element in version 2 HTML', async ({ page }) => {
+  const image = Array.from(await readFile('../games/boss-phases/disk/story.gif'));
+  expect(image.length).toBeLessThan(32 * 1024);
+  const intact = await page.evaluate(async (image) => {
+    const gam = linked.serializeGame(linked.newGame('Cancel test'));
+    const game = {
+      v: 2,
+      id: 'last-image-cancel',
+      title: 'Cancel test',
+      gam: 'game.gam',
+      enc: 'raw',
+      files: [['game.gam', gam.length]],
+      data: linked.toBase64(gam),
+      ext: [['image.gif', 'gm-f-image', image.length]],
+    };
+    const html =
+      `<!doctype html><script id="gm-game" type="application/json">${linked.scriptJson(game)}</script>` +
+      `<p>Cancel test</p><img id="gm-f-image" src="data:image/gif;base64,${linked.toBase64(new Uint8Array(image))}">`;
+    const bytes = new TextEncoder().encode(html);
+    const valid = await linked.unpackGame([['game.html', bytes]], { signal: new AbortController().signal });
+    Object.assign(window, { probe: { started: false, inflated: 0, dialogs: [] } });
+    new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes) {
+          if (node instanceof HTMLDialogElement) probe.dialogs.push(node.querySelector('h2')?.textContent ?? '');
+        }
+      const status = document.querySelector('[role="status"]');
+      if (!probe.started && status?.textContent === 'Checking the game…') {
+        probe.started = true;
+        const cancel = status.closest('dialog')!.querySelector<HTMLButtonElement>('button')!;
+        // Use a browser task, as a real click cannot run during the reader's microtasks.
+        setTimeout(() => {
+          probe.cancelConnected = cancel.isConnected;
+          cancel.click();
+          probe.cancelFired = true;
+        }, 0);
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    window.fetch = async () => new Response(bytes as BodyInit);
+    void linked.runLinkIn({ kind: 'open', url: 'https://files.example/game.html', mode: 'play' }, 'web').then((result) => {
+      probe.result = result;
+      probe.done = true;
+    });
+    return Array.from(valid.files.get('image.gif')!);
+  }, image);
+  expect(intact).toEqual(image);
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  await page.waitForFunction(() => probe.cancelFired);
+  expect(await page.evaluate(() => probe.cancelConnected)).toBe(true);
+  await page.waitForFunction(() => probe.done);
+  expect(await page.evaluate(() => probe.result)).toBeUndefined();
+  expect(await page.evaluate(() => probe.dialogs)).toEqual(['Download a game from another site?', 'Opening a game']);
+  expect(await page.getByRole('dialog').count()).toBe(0);
 });
 
 test.for(['zip', 'gmpak', 'html'] as const)('cancels %s after inflation starts without showing consent or an error', async (format, { page }) => {
