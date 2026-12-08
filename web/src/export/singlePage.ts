@@ -264,7 +264,11 @@ function readPageManifest(html: string): SinglePageGame | undefined {
 /** Read a page and its external files synchronously for existing import callers. */
 export function readSinglePage(html: string): SinglePageGame | undefined {
   const game = readPageManifest(html);
-  if (game?.ext) game.external = readExternalHtml(html);
+  if (game?.ext?.length)
+    game.external = readExternalHtml(
+      html,
+      game.ext.map(([, id]) => id),
+    );
   return game;
 }
 
@@ -272,6 +276,11 @@ export function readSinglePage(html: string): SinglePageGame | undefined {
 export async function readSinglePageAsync(html: string, signal?: AbortSignal): Promise<SinglePageGame | undefined> {
   signal?.throwIfAborted();
   const game = readPageManifest(html);
-  if (game?.ext) game.external = await readExternalHtmlAsync(html, signal);
+  if (game?.ext?.length)
+    game.external = await readExternalHtmlAsync(
+      html,
+      game.ext.map(([, id]) => id),
+      signal,
+    );
   return game;
 }

@@ -1,5 +1,4 @@
-// Rebuild an exported <pre> in bounded pieces. Each entity pass sees the output of the preceding
-// pass, just as in the string reader's decimal, hexadecimal, then named replacements.
+// Rebuild an exported <pre> in bounded pieces, decoding each entity in the original HTML once.
 import { bytesFromText, type TextLayout } from './insideText';
 
 const chunkSize = 4096;
@@ -8,21 +7,27 @@ function* textChunks(text: string): Generator<string> {
   for (let i = 0; i < text.length; i += chunkSize) yield text.slice(i, i + chunkSize);
 }
 
-function replaceNumbers(text: string, radix: 10 | 16): string {
-  const pattern = radix === 10 ? /&#(\d+);/g : /&#x([\da-f]+);/gi;
-  return text.replace(pattern, (_, digits: string) => String.fromCodePoint(parseInt(digits, radix)));
+const named = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' } as const;
+
+export function unescapeText(text: string): string {
+  return text.replace(/&(?:#(\d+)|#[xX]([\da-fA-F]+)|(lt|gt|quot|apos|amp));/g, (_, decimal: string, hex: string, name: keyof typeof named) => {
+    if (decimal) return String.fromCodePoint(Number(decimal));
+    if (hex) return String.fromCodePoint(parseInt(hex, 16));
+    return named[name];
+  });
 }
 
-function* numericEntities(input: Iterable<string>, radix: 10 | 16): Generator<string> {
-  const tail = radix === 10 ? /(?:&#(\d+)|&#?)$/ : /(?:&#x([\da-f]+)|&#x?|&)$/i;
-  const leadingDigits = radix === 10 ? /^\d*/ : /^[\da-f]*/i;
+function* decodedChunks(text: string): Generator<string> {
+  const tail = /&(?:#(\d+)|#[xX]([\da-fA-F]+)|#[xX]?|[a-z]{0,4})$/;
   let prefix = '';
   let pending: string[] = [];
+  let radix = 10;
   let value = 0;
-  for (let part of input) {
+  for (let part of textChunks(text)) {
     // A numeric reference can have any number of leading zeros. Keep its spelling in pieces
     // until a semicolon confirms it, so an unfinished or malformed reference stays literal.
     if (pending.length) {
+      const leadingDigits = radix === 10 ? /^\d*/ : /^[\da-f]*/i;
       const digits = leadingDigits.exec(part)![0];
       if (digits) value = (value ? value * radix ** digits.length : 0) + parseInt(digits, radix);
       if (digits.length === part.length) {
@@ -40,43 +45,27 @@ function* numericEntities(input: Iterable<string>, radix: 10 | 16): Generator<st
     const end = tail.exec(part);
     prefix = '';
     if (end) {
-      if (end[1]) {
+      if (end[1] || end[2]) {
+        radix = end[1] ? 10 : 16;
         pending.push(end[0]);
-        value = parseInt(end[1], radix);
+        value = parseInt(end[1] || end[2], radix);
       } else prefix = end[0];
       part = part.slice(0, end.index);
     }
-    yield replaceNumbers(part, radix);
+    yield unescapeText(part);
   }
   yield* pending;
-  if (prefix) yield prefix;
-}
-
-const named = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' } as const;
-
-const replaceNames = (text: string) => text.replace(/&(lt|gt|quot|apos|amp);/g, (_, name: keyof typeof named) => named[name]);
-
-export const unescapeText = (text: string): string => replaceNames(replaceNumbers(replaceNumbers(text, 10), 16));
-
-function* namedEntities(input: Iterable<string>): Generator<string> {
-  let prefix = '';
-  for (const part of input) {
-    const text = prefix + part;
-    prefix = /&[a-z]{0,4}$/.exec(text)?.[0] ?? '';
-    yield replaceNames(text.slice(0, text.length - prefix.length));
-  }
   if (prefix) yield prefix;
 }
 
 /** Each step converts or copies at most a chunk, even when one numeric reference spans many chunks. */
 export function* htmlTextBytes(text: string, layout: TextLayout): Generator<void, Uint8Array | undefined> {
   if (text.length <= chunkSize) return bytesFromText(unescapeText(text), layout);
-  const decoded = namedEntities(numericEntities(numericEntities(textChunks(text), 10), 16));
   const chunks: Uint8Array[] = [];
   const body = { ...layout, eof: false };
   let length = 0;
   let encodable = true;
-  for (const part of decoded) {
+  for (const part of decodedChunks(text)) {
     yield;
     if (encodable && part) {
       const bytes = bytesFromText(part, body);

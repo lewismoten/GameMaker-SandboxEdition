@@ -2,8 +2,12 @@
 import { build } from 'esbuild';
 import { chromium, type Page } from 'playwright-core';
 import { expect, it } from 'vitest';
+import { insideGame } from '../export/insideGame';
+import { encodeGame, fillPage, GAME_MARK, readSinglePage, decodeGame } from '../export/singlePage';
+import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 
 declare const linked: Pick<typeof import('./start'), 'runLinkIn'> &
+  Pick<typeof import('../export/insideRead'), 'readExternalDom'> &
   Pick<typeof import('./unpack'), 'unpackGame'> &
   Pick<typeof import('@lewismoten/gamemaker-sandbox-archives/zip'), 'createZip'> &
   Pick<typeof import('@lewismoten/gamemaker-sandbox-archives/pack'), 'encodePack'> &
@@ -16,6 +20,7 @@ const test = it.extend<{ page: Page }>({
     const bundle = await build({
       stdin: {
         contents: `export { runLinkIn } from './src/linkIn/start';
+          export { readExternalDom } from './src/export/insideRead';
           export { unpackGame } from './src/linkIn/unpack';
           export { createZip } from '@lewismoten/gamemaker-sandbox-archives/zip';
           export { encodePack } from '@lewismoten/gamemaker-sandbox-archives/pack';
@@ -47,6 +52,36 @@ const test = it.extend<{ page: Page }>({
       await browser.close();
     }
   },
+});
+
+test('preserves literal DOS entity examples through the DOM, synchronous and linked page readers', async ({ page }) => {
+  const line = 'Write &lt; and &#x41; literally.\r\n';
+  const screens: [string, Uint8Array][] = [
+    ['short.txt', new TextEncoder().encode(line)],
+    ['long.txt', new TextEncoder().encode('A'.repeat(4096 - 'Write &'.length) + line)],
+  ];
+  const files: [string, Uint8Array][] = [['game.gam', serializeGame(newGame('Entities'))], ...screens];
+  const inside = insideGame(files, { title: 'Entities' });
+  const game = await encodeGame({ id: 'entities', title: 'Entities', gam: 'game.gam' }, files, inside.external);
+  const html = fillPage(GAME_MARK, game, { inside: inside.html });
+  const dom = await page.evaluate(
+    ({ html, ext }) => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const bytes = linked.readExternalDom(
+        doc,
+        ext.map(([, id]) => id),
+      );
+      return ext.map(([, id]) => Array.from(bytes.get(id)!));
+    },
+    { html, ext: inside.external },
+  );
+  expect(dom).toEqual(screens.map(([, bytes]) => Array.from(bytes)));
+  expect(await decodeGame(readSinglePage(html)!)).toEqual(files);
+  const imported = await page.evaluate(async (html) => {
+    const game = await linked.unpackGame([['game.html', new TextEncoder().encode(html)]], { signal: new AbortController().signal });
+    return ['short.txt', 'long.txt'].map((name) => Array.from(game.files.get(name)!));
+  }, html);
+  expect(imported).toEqual(dom);
 });
 
 test.for([3 * 1024 * 1024, 32 * 1024])('cancels version 2 HTML with %i-byte external images before reading the remaining files', async (size, { page }) => {
