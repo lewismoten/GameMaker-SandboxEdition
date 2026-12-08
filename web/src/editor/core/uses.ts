@@ -47,15 +47,37 @@ function slotName(project: Project, scene: number, slot: number): string {
   return names[slot] ?? `File ${slot + 1}`;
 }
 
-/** Every scene slot that names the file, as readable lines. */
-export function sceneUses(project: Project, file: string, includeGame = false): Use[] {
+/** Scene slots and one hop through their slide shows/backdrops; repeated entries share one slot use. */
+export function sceneReferences(project: Project, files: readonly string[]): { file: string; slot: number; via?: string }[] {
+  return files.flatMap((file, slot) => {
+    if (!file) return [];
+    const name = normalize(file);
+    const direct = { file: name, slot };
+    if (!/\.(lst|bkd)$/.test(name)) return [direct];
+    const embedded = [...new Set(embeddedFiles(project, name).map(normalize))].filter((child) => child && child !== name);
+    return [direct, ...embedded.map((child) => ({ file: child, slot, via: name }))];
+  });
+}
+
+/** Every scene slot that reaches the file, with indirect uses attributed to their list/backdrop. */
+export function sceneUses(project: Project, file: string, includeGame = false): FileUse[] {
+  const name = normalize(file);
+  return project.game().scenes.flatMap((scene, i) =>
+    sceneReferences(project, scene.files)
+      .filter((use) => use.file === name)
+      .map((use) => sceneUse(project, i, use.slot, includeGame, use.via)),
+  );
+}
+
+function sceneUse(project: Project, scene: number, slot: number, includeGame: boolean, via?: string): FileUse {
   const prefix = includeGame ? `${project.gam} · ` : '';
-  return project.usesOf(file).map((u) => ({
+  return {
     file: project.gam,
-    text: `${prefix}${sceneName(project, u.scene)} · ${slotName(project, u.scene, u.slot).toLowerCase()}`,
+    text: `${prefix}${sceneName(project, scene)} · ${slotName(project, scene, slot).toLowerCase()}${via ? ` via ${via}` : ''}`,
     count: 1,
-    scene: u.scene,
-  }));
+    scene,
+    ...(via ? { reference: 'indirect' } : {}),
+  };
 }
 
 function withBackdropPictures(project: Project, sources: string[]): string[] {
@@ -86,7 +108,8 @@ export function fileUses(project: Project, file: string): FileUse[] {
   const n = normalize(file);
   const matches = (name: string) => normalize(name) === n;
   const games = assetGames(project);
-  const out: FileUse[] = games.flatMap((game) => sceneUses(game, file, games.length > 1));
+  // Embedded owners below already account for these paths; do not add a second scene reference.
+  const out: FileUse[] = games.flatMap((game) => game.usesOf(file).map((use) => sceneUse(game, use.scene, use.slot, games.length > 1)));
   for (const [ext, label] of [
     ['lst', 'slide show'],
     ['bkd', 'backdrop'],

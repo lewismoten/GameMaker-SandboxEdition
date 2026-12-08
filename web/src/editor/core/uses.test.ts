@@ -10,6 +10,9 @@ import { newBlockSet, serializeBlocks } from '@lewismoten/gamemaker-sandbox-engi
 import { newMap, serializeMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { newMonsterSet, serializeMonsters } from '@lewismoten/gamemaker-sandbox-engine/formats/monster';
 import { defaultPalette, serializePalette } from '@lewismoten/gamemaker-sandbox-engine/formats/palette';
+import { serializeBackdrop, serializeSlideList } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
+import { categorySceneCounter } from '../shell/assetUsedBy';
+import { assetGames } from '../shell/gameProject';
 
 function project(): Project {
   const game = newGame('Test');
@@ -101,6 +104,85 @@ describe('uses', () => {
   it('lists the blocks that paint with a color', () => {
     expect(colorUses(project(), 'day.pal', 77).map((u) => u.text)).toEqual(['land.bbl: blocks 3–4']);
     expect(listRuns([1, 2, 3, 7, 9, 10])).toBe('1–3, 7, 9–10');
+  });
+});
+
+describe('scene uses through lists and backdrops', () => {
+  function indirectProject(): Project {
+    const game = newGame('Indirect');
+    game.scenes[0].desc = 'Opening';
+    game.scenes[0].files[0] = 'INTRO.LST';
+    game.scenes[1].files[0] = 'VIEW.BKD';
+    const files = new GameFiles([
+      ['test.gam', serializeGame(game)],
+      ['intro.lst', serializeSlideList([{ name: 'photo.gif' }, { name: 'PHOTO.GIF' }, { name: 'clip.fli' }, { name: 'story.txt' }])],
+      ['view.bkd', serializeBackdrop({ x: 0, y: 0, gif: 'PHOTO.GIF' })],
+      ['unused.lst', serializeSlideList([{ name: 'unused.gif' }])],
+      ...['photo.gif', 'clip.fli', 'story.txt', 'unused.gif'].map((file): [string, Uint8Array] => [file, new Uint8Array()]),
+    ]);
+    return new Project('t', 'Indirect', 'test.gam', files);
+  }
+
+  it('counts each containing slot once for Quick open and attributes the scene path', () => {
+    const p = indirectProject();
+    expect(sceneUses(p, 'PHOTO.GIF')).toEqual([
+      { file: 'test.gam', text: 'Opening · title graphic via intro.lst', count: 1, scene: 0, reference: 'indirect' },
+      { file: 'test.gam', text: 'Game Won · game won graphic via view.bkd', count: 1, scene: 1, reference: 'indirect' },
+    ]);
+    for (const file of ['clip.fli', 'story.txt']) {
+      expect(sceneUses(p, file)).toEqual([{ file: 'test.gam', text: 'Opening · title graphic via intro.lst', count: 1, scene: 0, reference: 'indirect' }]);
+    }
+    expect(sceneUses(p, 'unused.gif')).toEqual([]);
+  });
+
+  it('keeps Used by references on their containers without duplicating them as direct scene uses', () => {
+    const p = indirectProject();
+    expect(fileUses(p, 'photo.gif')).toEqual([
+      { file: 'intro.lst', text: 'slide show intro.lst', count: 2 },
+      { file: 'view.bkd', text: 'backdrop view.bkd', count: 1 },
+    ]);
+    for (const file of ['clip.fli', 'story.txt']) {
+      expect(fileUses(p, file)).toEqual([{ file: 'intro.lst', text: 'slide show intro.lst', count: 1 }]);
+    }
+    p.game().scenes[0].files[2] = 'photo.gif';
+    expect(sceneUses(p, 'photo.gif')).toHaveLength(3);
+    expect(fileUses(p, 'photo.gif')).toHaveLength(3);
+    expect(fileUses(p, 'photo.gif')[0]).toMatchObject({ file: 'test.gam', scene: 0 });
+  });
+
+  it('counts distinct scenes across GAMs and refreshes after a container edit without changing saved bytes', () => {
+    const p = indirectProject();
+    p.files.set('second.gam', p.files.get('test.gam')!.slice());
+    const before = p.files.entries().map(([name, bytes]) => [name, bytes.slice()]);
+    const count = categorySceneCounter(assetGames(p));
+    expect(count(['photo.gif'])).toBe(4);
+    expect(count(['clip.fli'])).toBe(2);
+    expect(count(['story.txt'])).toBe(2);
+    expect(count(['photo.gif', 'clip.fli', 'story.txt'])).toBe(4);
+    expect(count(['unused.gif'])).toBe(0);
+    expect(sceneUses(p, 'photo.gif')).toHaveLength(2);
+    expect(fileUses(p, 'photo.gif')).toHaveLength(2);
+    expect(p.files.entries()).toEqual(before);
+    expect(p.companion).toBeUndefined();
+
+    p.files.set('intro.lst', serializeSlideList([{ name: 'replacement.gif' }]));
+    const refreshed = categorySceneCounter(assetGames(p));
+    expect(refreshed(['photo.gif'])).toBe(2);
+    expect(refreshed(['clip.fli', 'story.txt'])).toBe(0);
+    expect(refreshed(['replacement.gif'])).toBe(2);
+  });
+
+  it('limits traversal to one hop and tolerates missing, malformed and cyclic containers', () => {
+    const p = indirectProject();
+    p.files.set('intro.lst', serializeSlideList([{ name: 'intro.lst' }, { name: 'view.bkd' }]));
+    expect(sceneUses(p, 'intro.lst')).toHaveLength(1);
+    expect(sceneUses(p, 'view.bkd')).toHaveLength(2);
+    expect(sceneUses(p, 'photo.gif')).toHaveLength(1);
+    p.files.set('view.bkd', new Uint8Array(1));
+    expect(sceneUses(p, 'photo.gif')).toEqual([]);
+    p.files.delete('intro.lst');
+    expect(sceneUses(p, 'view.bkd')).toHaveLength(1);
+    expect(categorySceneCounter([p])(['photo.gif'])).toBe(0);
   });
 });
 
