@@ -158,7 +158,7 @@ export function createMapPicture(editor: Context) {
                 playersNote = `Scene ${l.group.scenes.join(', ')} · ${l.area.w}×${l.area.h} blocks: what the player sees${
                   l.unrolled ? ', laid out as the player goes past the map’s edge' : ''
                 }${joins ? ' (dashed edges join up)' : ''}, with where you arrive and the ways out.${
-                  found.complete ? '' : ' The level is big: the bot ran out of time, so a corner it never reached may be left off.'
+                  found.complete ? '' : ' The bot stopped exploring early. The picture may leave out places you can reach.'
                 }`;
                 posterWide = wide;
                 if (mode === 'players') setShot(img);
