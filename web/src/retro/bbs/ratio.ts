@@ -55,12 +55,12 @@ export function kb(bytes: number): string {
   return `${Math.ceil(bytes / 1024).toLocaleString('en-US')}K`;
 }
 
-const KEY = 'gm-bbs-sandbox-user';
+export const BBS_ACCOUNT_KEY = 'gm-bbs-sandbox-user';
 
 /** The stored record, or undefined when there is none (or storage is blocked). */
 function loadAccount(): BbsAccount | undefined {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(BBS_ACCOUNT_KEY);
     if (!raw) return undefined;
     const v = JSON.parse(raw) as Partial<BbsAccount>;
     const a = newAccount();
@@ -71,15 +71,13 @@ function loadAccount(): BbsAccount | undefined {
   }
 }
 
-function saveAccount(a: BbsAccount): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(a));
-  } catch {
-    // storage blocked: this visit only
-  }
-}
-
 let current: BbsAccount | undefined;
+let unsaved: BbsAccount | undefined;
+
+/** FLAGS keeps visit-only changes, or reads storage without starting a caller record. */
+export function accountSnapshot(): string | null {
+  return unsaved ? JSON.stringify(unsaved) : localStorage.getItem(BBS_ACCOUNT_KEY);
+}
 
 /** The caller's record this visit (loaded once; `seed` makes the first one). */
 export function account(seed: () => BbsAccount = newAccount): BbsAccount {
@@ -93,9 +91,10 @@ export function account(seed: () => BbsAccount = newAccount): BbsAccount {
  */
 export function restoreAccount(raw: string | null): boolean {
   current = undefined;
+  unsaved = undefined;
   try {
-    if (raw === null) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, raw);
+    if (raw === null) localStorage.removeItem(BBS_ACCOUNT_KEY);
+    else localStorage.setItem(BBS_ACCOUNT_KEY, raw);
     return true;
   } catch {
     return false;
@@ -105,7 +104,7 @@ export function restoreAccount(raw: string | null): boolean {
 /** The stored record as it is, for restoreAccount. */
 export function storedAccount(): string | null {
   try {
-    return localStorage.getItem(KEY);
+    return localStorage.getItem(BBS_ACCOUNT_KEY);
   } catch {
     return null;
   }
@@ -114,6 +113,11 @@ export function storedAccount(): string | null {
 /** Changes the record and stores it. */
 export function updateAccount(change: (a: BbsAccount) => BbsAccount): BbsAccount {
   current = change(account());
-  saveAccount(current);
+  try {
+    localStorage.setItem(BBS_ACCOUNT_KEY, JSON.stringify(current));
+    unsaved = undefined;
+  } catch {
+    unsaved = current;
+  }
   return current;
 }

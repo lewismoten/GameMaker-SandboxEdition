@@ -4,7 +4,7 @@
 import { backupStore } from './flagsBackupStore';
 import { snapshotAchievements, replaceAchievements, parseRecord, type AchievementRecord } from '../../achievements/store';
 import { setDeskClock } from '../dos/deskClock';
-import { restoreAccount } from '../bbs/ratio';
+import { accountSnapshot, BBS_ACCOUNT_KEY, restoreAccount } from '../bbs/ratio';
 import { BACKUP_KEYS } from './flagsBackupKeys';
 import { COURIER_KEY, courierSnapshot, restoreCourier } from '../../courier/courierStore';
 import { file, type DosNode } from '../dos/vfs';
@@ -31,11 +31,17 @@ export async function keepBak(force = false): Promise<{ saved: boolean; text: st
   return backupStore.keep(await makeBak(), force);
 }
 
+function snapshotValue(key: string): string | null {
+  if (key === BBS_ACCOUNT_KEY) return accountSnapshot();
+  if (key === COURIER_KEY) return courierSnapshot();
+  return localStorage.getItem(key);
+}
+
 /** The state as FLAGS.BAK text; any unreadable input rejects the entire snapshot. */
 export async function makeBak(at = Date.now()): Promise<string> {
   const local: Record<string, string> = {};
   for (const k of BACKUP_KEYS) {
-    const v = k === COURIER_KEY ? courierSnapshot() : localStorage.getItem(k);
+    const v = snapshotValue(k);
     if (v !== null) local[k] = v;
   }
   const bak: Bak = { at, local, ach: await snapshotAchievements() };
@@ -67,7 +73,7 @@ const EVENTS = ['gm-eggs-changed', 'gm-tin-hearts-changed', 'gm-score-trophies-c
 export async function restoreBak(bak: Bak): Promise<boolean> {
   let restored = true;
   for (const k of BACKUP_KEYS) {
-    if (k === COURIER_KEY) continue; // the owner's visit-only record must be replaced too
+    if (k === COURIER_KEY || k === BBS_ACCOUNT_KEY) continue; // these owners replace their visit-only records too
     try {
       if (k in bak.local) localStorage.setItem(k, bak.local[k]);
       else localStorage.removeItem(k);
@@ -75,7 +81,7 @@ export async function restoreBak(bak: Bak): Promise<boolean> {
       restored = false;
     }
   }
-  if (!restoreAccount(bak.local['gm-bbs-sandbox-user'] ?? null)) restored = false;
+  if (!restoreAccount(bak.local[BBS_ACCOUNT_KEY] ?? null)) restored = false;
   const offset = Number(bak.local['gm-desk-clock']);
   if (!setDeskClock(new Date(Date.now() + (Number.isFinite(offset) ? offset : 0)))) restored = false;
   await replaceAchievements(bak.ach);
