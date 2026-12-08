@@ -299,7 +299,7 @@ export const ITEMS: readonly FlagItem[] = [
       return `${a.calls} calls, ${filePoints(a)} file points; ${signups} callback sign-ups`;
     },
     async reset() {
-      restoreAccount(null);
+      if (!restoreAccount(null)) throw new FlagError('Could not reset the BBS caller file. Please try again');
       drop('gm-bbs-signups', 'gm-bbs-door-tictactoe');
       return 'You are a new caller again: calls, file points, sign-ups and the door game cleared.';
     },
