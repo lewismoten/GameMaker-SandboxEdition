@@ -12,7 +12,7 @@ import { makeBak, parseBak, readBak, restoreBak, writeBak, BAK_NAME } from './fl
 type FlagsCmd =
   | { kind: 'list' }
   | { kind: 'help' }
-  | { kind: 'backup' }
+  | { kind: 'backup'; force: boolean }
   | { kind: 'restore' }
   | { kind: 'do'; verb: 'SET' | 'CLEAR' | 'RESET'; what: string; words: string[] }
   | { kind: 'error'; message: string };
@@ -26,8 +26,9 @@ export function parseFlags(args: string[]): FlagsCmd {
   if (!words.length) return { kind: 'list' };
   const sw = up.filter((w) => w.startsWith('/'));
   if (sw.length) {
-    if (sw.length > 1 || up.length > 1) return { kind: 'error', message: 'Use /BACKUP or /RESTORE alone' };
-    if (sw[0] === '/BACKUP') return { kind: 'backup' };
+    if (up.length === 2 && up.includes('/BACKUP') && up.includes('/FORCE')) return { kind: 'backup', force: true };
+    if (sw.length > 1 || up.length > 1) return { kind: 'error', message: 'Use /BACKUP [/FORCE] or /RESTORE alone' };
+    if (sw[0] === '/BACKUP') return { kind: 'backup', force: false };
     if (sw[0] === '/RESTORE') return { kind: 'restore' };
     return { kind: 'error', message: `Invalid switch - ${sw[0]}` };
   }
@@ -50,6 +51,15 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
   out();
   const error = (message: string) => out(`${message}. Type FLAGS /? for help.`);
   if (cmd.kind === 'error') return error(cmd.message);
+  const backup = async () => {
+    try {
+      await writeBak(await makeBak());
+      return true;
+    } catch {
+      out(`Error writing ${BAK_NAME}. Nothing was changed.`);
+      return false;
+    }
+  };
   const list = async () => {
     for (const i of ITEMS) {
       const v = await i.show();
@@ -68,7 +78,8 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
     return;
   }
   if (cmd.kind === 'backup') {
-    await writeBak(await makeBak());
+    if (!cmd.force && (await readBak())) return out(`${BAK_NAME} already exists. Use FLAGS /BACKUP /FORCE to replace it.`);
+    if (!(await backup())) return;
     return out(`Saved C:\\DOS\\${BAK_NAME}. FLAGS /RESTORE puts everything back as it is now.`);
   }
   if (cmd.kind === 'restore') {
@@ -85,8 +96,10 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
   // Bonus games stay unnamed until one is open: before then BONUS answers like any unknown name.
   if (none?.id === 'BONUS' && (await none.show()) === undefined) return error(unknownName(cmd.what));
   if (none) return out(`${none.id} can't be ${cmd.verb === 'SET' ? 'set' : cmd.verb === 'CLEAR' ? 'cleared' : 'reset'} here. ${none.elsewhere ?? ''}`.trim());
-  if (!parseBak(await readBak())) {
-    await writeBak(await makeBak());
+  const previous = await readBak();
+  if (!parseBak(previous)) {
+    if (previous) return out(`No usable ${BAK_NAME}. Use FLAGS /BACKUP /FORCE to replace it.`);
+    if (!(await backup())) return;
     out(`Kept ${BAK_NAME} first; FLAGS /RESTORE undoes this session.`);
   }
   let failed = false;

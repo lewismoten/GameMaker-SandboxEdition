@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) fixed FLAGS backup write failures and accidental backup replacement and wrote the regression tests.
 - OpenAI Codex (gpt-6.2-astra) corrected the map picture dialog’s description of an incomplete exploration.
 - OpenAI Codex (gpt-6.2-astra) fixed backup selection for saved collection progress and added browser tests for restore and dialog privacy.
 - OpenAI Codex (GPT-6.1 Sol) removed undiscovered collection details from the backup dialog’s help.

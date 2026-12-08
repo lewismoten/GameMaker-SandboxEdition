@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flagLine, parseFlags, runFlags } from './flags';
 import { BACKUP_KEYS, FlagError, HINT_CENTS_PER_MINUTE, ITEMS, overridesForCount, parseCount, parseTier } from './flagsItems';
-import { makeBak, parseBak, restoreBak } from './flagsBackup';
+import { makeBak, parseBak, restoreBak, writeBak } from './flagsBackup';
 import { courseScope, parseGradeWord, withGrades } from './flagsDesk';
 import { FLAGS_DIZ, FLAGS_NFO } from './flagsText';
 import { FLAGS_HELP } from './flagsHelp';
@@ -20,6 +20,10 @@ import * as secretGames from '../../project/secretGames';
 import { HintBill } from '../../desk/room/phone/hintBill';
 import { deliver, loadCourier, saveCourier } from '../../courier/courierStore';
 
+// Command tests use a writable disk; storage failures are covered in flagsBackup.test.ts.
+vi.mock('../dos/cDriveStore', () => ({ idbRecord: () => ({ load: async () => undefined, save: async () => undefined }) }));
+beforeEach(async () => writeBak(null));
+
 const memory = () => {
   const m = new Map<string, string>();
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
@@ -30,8 +34,12 @@ describe('FLAGS command line', () => {
   it('lists with no words, helps with /?, backs up and restores', () => {
     expect(parseFlags([])).toEqual({ kind: 'list' });
     expect(parseFlags(['/?'])).toEqual({ kind: 'help' });
-    expect(parseFlags(['/backup'])).toEqual({ kind: 'backup' });
+    expect(parseFlags(['/backup'])).toEqual({ kind: 'backup', force: false });
     expect(parseFlags(['/RESTORE'])).toEqual({ kind: 'restore' });
+  });
+  it('allows /FORCE only with /BACKUP, including joined switches', () => {
+    for (const args of [['/backup', '/force'], ['/force', '/backup'], ['/backup/force']]) expect(parseFlags(args)).toEqual({ kind: 'backup', force: true });
+    for (const bad of [['/FORCE'], ['/RESTORE', '/FORCE'], ['/BACKUP', '/BACKUP'], ['/BACKUP', '/FORCE', 'SET']]) expect(parseFlags(bad).kind).toBe('error');
   });
   it('reads SET, CLEAR and RESET with their words', () => {
     expect(parseFlags(['set', 'hearts', '3'])).toEqual({ kind: 'do', verb: 'SET', what: 'hearts', words: ['3'] });

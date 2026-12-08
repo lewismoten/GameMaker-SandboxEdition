@@ -22,6 +22,7 @@ export const FLAGS_HELP = [
   'FLAGS SET <what> [value]  Sets it.    FLAGS CLEAR <what> [value]',
   'FLAGS RESET <what>|ALL    Back to a new visitor.',
   'FLAGS /BACKUP | /RESTORE  Keep or put back it all in C:\\DOS\\FLAGS.BAK.',
+  'FLAGS /BACKUP /FORCE     Replace an existing FLAGS.BAK.',
   '  SET ACH <id>         earn a badge      CLEAR ACH <id>  take it back',
   '  SET EGGS 3|ALL|NONE  felt eggs found   HEARTS: same, for tin hearts',
   '  SET TROPHY BEST 3    tier 0-5 or name  (TOTAL too); CLEAR goes back',
@@ -32,6 +33,7 @@ export const FLAGS_HELP = [
   '  SET CHICKEN LADY|SIR; SET TOUR 2026-10-01 (last What is new visit)',
   ...names(),
   'The first change makes FLAGS.BAK itself, so /RESTORE undoes a session.',
+  'If the backup cannot be written, nothing is changed.',
   "Only this browser's pretend PC changes; saved games are never written",
   '(SAVEHACK and BACKUP do those). A testing aid, not a cheat code.',
 ];

@@ -20,6 +20,8 @@ Entry points: `retro/computer.ts` runs them from the DOS prompt; `retro/bbs/ware
 
 Must not: import anything under `src/desk/`. The PC is shared with `dos.html`, and `dosPage/boundary.test.ts` walks every import reachable from `retro/computer.ts` and fails on a path into `desk/`.
 
-Tests: `fastPlay.test.ts`, `flags.test.ts`, `patchingText.test.ts`, `playHackDisk.test.ts`, `playHackGroups.test.ts`, `reggie.test.ts`, `roomFix.test.ts`.
+FLAGS stops before changing progress if its automatic backup cannot be written. `/BACKUP` refuses an existing FLAGS.BAK; `/BACKUP /FORCE` explicitly replaces it. An unusable existing file also stops automatic backup until it is explicitly replaced or deleted.
+
+Tests: `fastPlay.test.ts`, `flags.test.ts`, `flagsBackup.test.ts`, `patchingText.test.ts`, `playHackDisk.test.ts`, `playHackGroups.test.ts`, `reggie.test.ts`, `roomFix.test.ts`.
 
 Check: `cd web && npx vitest run src/retro/hacks`.
