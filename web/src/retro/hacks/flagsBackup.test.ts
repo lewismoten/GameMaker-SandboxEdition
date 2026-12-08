@@ -92,6 +92,24 @@ describe('FLAGS backup protection', () => {
     expect(lines.join('')).toContain('No usable FLAGS.BAK. Use FLAGS /BACKUP /FORCE to replace it.');
   });
 
+  it.each([['/RESTORE'], ['CLEAR', 'BILL']])('refuses %s when the backup local field is an array', async (...args) => {
+    const previous = `FLAGS.BAK 1\r\n${JSON.stringify({ at: 1, local: [], ach: {} })}\r\n`;
+    await writeBak(previous);
+    store.save.mockClear();
+    const replace = vi.spyOn(achievementStore, 'replaceAchievements').mockResolvedValue();
+    localStorage.setItem('gm-hint-phone-bill', '120000');
+
+    await runFlags(host, args);
+
+    expect.soft(lines.join('')).toContain('No usable FLAGS.BAK.');
+    expect.soft(lines.join('')).not.toMatch(/Restored from FLAGS.BAK|Done\./);
+    expect.soft(localStorage.getItem('gm-hint-phone-bill')).toBe('120000');
+    expect.soft(replace).not.toHaveBeenCalled();
+    expect(await readBak()).toBe(previous);
+    expect(store.save).not.toHaveBeenCalled();
+    expect(parseBak(previous)).toBeUndefined();
+  });
+
   it.each(['valid', 'unrecognized'])('refuses to overwrite an existing %s file', async (kind) => {
     const previous = kind === 'valid' ? await makeBak(5) : 'Keep this old file';
     await writeBak(previous);
