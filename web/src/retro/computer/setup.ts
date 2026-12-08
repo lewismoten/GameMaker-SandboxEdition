@@ -22,6 +22,8 @@ export interface ComputerOptions {
   /** Hosts with independent CPU/disk costs supply the physical TURBO switch and CPU label. */
   turbo?: () => boolean;
   cpuName?: () => string;
+  /** Shows a brief, screen-reader-announced notice alongside the text-mode output. */
+  onNotice?: (message: string) => void;
   /** The monitor shows something else: 'gfx' (today's editors) wants the whole window. */
   onModeChange?: (mode: MonitorMode) => void;
   /** The disks changed (a download, a new game); `insert` names one to put in drive A:. */

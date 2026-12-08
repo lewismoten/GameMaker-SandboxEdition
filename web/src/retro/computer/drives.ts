@@ -71,6 +71,7 @@ export abstract class ComputerDrives {
     this.keys.attach(this.textEl);
     this.shell = new Shell({
       screen: this.screen,
+      onNotice: opts.onNotice,
       keys: this.keys,
       fs: this.fs,
       run: (ref, args, at, fromTour) => this.run(ref, args, at, fromTour),

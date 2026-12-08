@@ -31,8 +31,9 @@ and opens fresh browser contexts for each scenario. It uses the port Vite actual
 bound, including when another checkout already occupies the preferred port.
 
 `editorBrowser.ts` supplies a minimal DOM fixture for real editor integration
-regressions. It starts its own loopback Vite server on an OS-assigned port (never
-5173), uses bundled Playwright Chromium, and resolves SDK exports to this
+regressions. It starts its own loopback Vite server on an OS-assigned port by
+default. A test can supply a starting port to try up to three consecutive ports.
+It uses bundled Playwright Chromium and resolves SDK exports to this
 checkout's source. No game builds, installed browser channel, or app-shell assets
 are needed. The caller must close the fixture in `finally`; close also removes its
 temporary Vite cache. The smoke test verifies that the server is stopped.

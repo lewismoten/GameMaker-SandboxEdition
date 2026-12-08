@@ -45,14 +45,18 @@ export function parseFlags(args: string[]): FlagsCmd {
 /** One item's line: its name, then its text in a column one past the longest name (COURIER and CHICKEN ran into theirs). */
 export const flagLine = (id: string, text: string): string => `  ${id.padEnd(Math.max(...ITEMS.map((i) => i.id.length)) + 1)}${text}`;
 
-export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
+export async function runFlags(h: RetroHost, args: string[], onNotice?: (message: string) => void): Promise<void> {
   const out = (text = '') => h.screen.print(`${toCp437(text)}\n`);
+  const backupNotice = (message: string) => {
+    out(message);
+    onNotice?.(message);
+  };
   const cmd = parseFlags(args);
   out(FLAGS_TITLE);
   out();
   const error = (message: string) => out(`${message}. Type FLAGS /? for help.`);
   if (cmd.kind === 'error') return error(cmd.message);
-  const readError = () => out(`Error reading ${BAK_NAME}. Nothing was changed. Try again.`);
+  const readError = () => backupNotice(`Error reading ${BAK_NAME}. Nothing was changed. Try again.`);
   const read = async () => {
     try {
       return { text: await readBak() };
@@ -65,7 +69,7 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
       return await keepBak(force);
     } catch (error) {
       if (error instanceof BackupReadError) readError();
-      else out(`Error writing ${BAK_NAME}. Nothing was changed.`);
+      else backupNotice(`Error writing ${BAK_NAME}. Nothing was changed.`);
     }
   };
   const list = async () => {
@@ -90,7 +94,7 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
   if (cmd.kind === 'backup') {
     const result = await backup(cmd.force);
     if (!result) return;
-    if (!result.saved) return out(`${BAK_NAME} already exists. Use FLAGS /BACKUP /FORCE to replace it.`);
+    if (!result.saved) return backupNotice(`${BAK_NAME} already exists. Use FLAGS /BACKUP /FORCE to replace it.`);
     return out(`Saved C:\\DOS\\${BAK_NAME}. FLAGS /RESTORE puts everything back as it is now.`);
   }
   if (cmd.kind === 'restore') {
@@ -114,7 +118,7 @@ export async function runFlags(h: RetroHost, args: string[]): Promise<void> {
   if (none) return out(`${none.id} can't be ${cmd.verb === 'SET' ? 'set' : cmd.verb === 'CLEAR' ? 'cleared' : 'reset'} here. ${none.elsewhere ?? ''}`.trim());
   const result = await backup();
   if (!result) return;
-  if (!parseBak(result.text)) return out(`No usable ${BAK_NAME}. Use FLAGS /BACKUP /FORCE to replace it.`);
+  if (!parseBak(result.text)) return backupNotice(`No usable ${BAK_NAME}. Use FLAGS /BACKUP /FORCE to replace it.`);
   if (result.saved) {
     out(`Kept ${BAK_NAME} first; FLAGS /RESTORE undoes this session.`);
   }

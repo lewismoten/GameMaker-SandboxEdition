@@ -73,6 +73,7 @@ export function deskPc(scene: Scene, hooks: PcHooks) {
     (pcLoad ??= pcCode().then(({ Computer }) => {
       computer = new Computer(crt, {
         speed,
+        onNotice: (message) => toast(message, 'error', { repeat: true }),
         turbo: () => turbo,
         cpuName: () => {
           const cpu = CPU_CHOICES.find((c) => c.id === machine.cpu)!;

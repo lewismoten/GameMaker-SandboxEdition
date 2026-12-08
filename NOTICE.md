@@ -68,6 +68,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.2-astra) fixed FLAGS backups for visit-only BBS caller records and wrote the Chromium regression tests (Q598).
 - OpenAI Codex (gpt-6.1-sol) rejected malformed FLAGS backup local arrays and wrote the restore and mutation regression tests (Q596).
 - OpenAI Codex (gpt-6.1-sol) fixed FLAGS restore reporting success after localStorage write failures and wrote the partial-restore and retry regression tests (Q597).
+- OpenAI Codex (gpt-6.2-astra) made FLAGS backup failures and refusals accessible and wrote the Chromium announcement regression test (Q599).
 - OpenAI Codex (gpt-6.1-sol) fixed DOS file deletion failures ending the command prompt and wrote the Chromium regression test (Q595).
 - OpenAI Codex (GPT-6) fixed FLAGS backup saves resolving before IndexedDB transactions commit and wrote the Chromium quota-abort regression tests.
 - OpenAI Codex (GPT-6) fixed FLAGS.BAK checks across tabs, preserved backup read failures, and added IndexedDB regression tests.

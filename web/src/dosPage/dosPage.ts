@@ -16,7 +16,7 @@
 //                        game sent by another site lands here, with &linked=1: see linkIn/)
 import { setPretendUnregistered } from '../retro/gmReg/tourPretend';
 import './dosPage.css';
-import { h, clear } from '../editor/core/ui';
+import { h, clear, toastMs } from '../editor/core/ui';
 import { Computer } from '../retro/computer';
 import { regSideLater } from '../retro/gmReg/regSideLater';
 import { soundBlaster, setSoundBlaster } from '../retro/computer/soundBlaster';
@@ -45,9 +45,20 @@ let pc: Computer | undefined;
 let booting: Promise<void> | undefined;
 
 const status = h('p', { class: 'dos-status', role: 'status', 'aria-live': 'polite' });
+let statusTimer: number;
 /** A short line under the controls (and read out by screen readers). */
 function say(text: string): void {
+  clearTimeout(statusTimer);
   status.textContent = text;
+}
+
+function briefNotice(text: string): void {
+  // Give the live region a fresh change even when the player retries the same command.
+  say('');
+  statusTimer = window.setTimeout(() => {
+    say(text);
+    statusTimer = window.setTimeout(() => say(''), toastMs(text, 'error'));
+  }, 50);
 }
 
 const hint = h('p', { class: 'dos-off' }, 'The PC is switched off. Press Power.');
@@ -111,6 +122,7 @@ function makePc(): Computer {
     speed,
     quickBoot: true,
     view: 'dos',
+    onNotice: briefNotice,
     onDisksChanged: (insert) => void disks.refresh(insert),
     // drive A:'s light, on the Disks button
     onDriveAccess: (drive) => drive === 'A' && disks.light(),

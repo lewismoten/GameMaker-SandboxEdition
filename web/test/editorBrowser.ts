@@ -20,8 +20,9 @@ async function reservePort() {
 }
 
 async function listenOnAvailablePort(config: InlineConfig) {
+  const firstPort = config.server?.port;
   for (let attempt = 1; ; attempt++) {
-    const port = await reservePort();
+    const port = firstPort === undefined ? await reservePort() : firstPort + attempt - 1;
     const server = await createServer({ ...config, server: { ...config.server, port } });
     try {
       await server.listen();
@@ -33,7 +34,7 @@ async function listenOnAvailablePort(config: InlineConfig) {
   }
 }
 
-export async function editorBrowser() {
+export async function editorBrowser(firstPort?: number) {
   const root = resolve(import.meta.dirname, '..');
   const cacheDir = mkdtempSync(join(tmpdir(), 'editor-fixture-'));
   const alias = ['engine', 'tools', 'archives'].flatMap((name) => {
@@ -62,7 +63,7 @@ export async function editorBrowser() {
       cacheDir,
       resolve: { alias },
       optimizeDeps: { noDiscovery: true, entries: [] },
-      server: { host: '127.0.0.1', strictPort: true },
+      server: { host: '127.0.0.1', port: firstPort, strictPort: true },
     });
     const address = server.httpServer!.address();
     if (!address || typeof address === 'string') throw new Error('Fixture port unavailable');
