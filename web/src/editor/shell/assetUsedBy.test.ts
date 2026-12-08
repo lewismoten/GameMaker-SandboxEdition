@@ -5,7 +5,7 @@ import { GameFiles } from '../../project/files';
 import { fileUses } from '../core/uses';
 import { assetGames } from './gameProject';
 import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { categorySceneCounter, scenesUsing, usedByShort, usedByText } from './assetUsedBy';
 
 describe('Overview used-by line', () => {
@@ -48,6 +48,47 @@ it('reads each scene slot once across Overview categories', () => {
   expect(categoryScenesUsing(['hero.gif', 'unused.gif'])).toBe(1);
   expect(categoryScenesUsing(['main.pal'])).toBe(1);
   expect(reads).toBe(slots.length);
+});
+
+it('resolves picture aliases within the directory that owns each scene', () => {
+  const game = newGame();
+  game.scenes[0].files[0] = 'a_j.gif';
+  const files = new GameFiles([
+    ['main.gam', serializeGame(game)],
+    ['a_j.gif', new Uint8Array()],
+  ]);
+  const bothNames = files.copy();
+  bothNames.set('a-j.gif', new Uint8Array());
+  const a = new Project('a', 'Alias only', 'main.gam', files);
+  const b = new Project('b', 'Both names', 'main.gam', bothNames);
+  expect(categorySceneCounter([a])(['a-j.gif'])).toBe(1);
+  expect(categorySceneCounter([b])(['a-j.gif'])).toBe(0);
+  const count = categorySceneCounter([a, b]);
+  expect(count(['a-j.gif'])).toBe(1);
+  expect(count(['a_j.gif', 'a-j.gif'])).toBe(2);
+});
+
+it('resolves a shared picture once and visits each matching scene once across 16 GAMs', () => {
+  const game = newGame();
+  game.scenes[0].files[0] = 'a.gif';
+  const bytes = serializeGame(game);
+  const files = new GameFiles([['a.gif', new Uint8Array()]]);
+  for (let i = 0; i < 16; i++) files.set(`g${i}.gam`, bytes);
+  const project = new Project('test', 'Shared directory', 'g0.gam', files);
+  const count = categorySceneCounter(assetGames(project));
+
+  const resolve = vi.spyOn(files, 'resolve');
+  const add = vi.spyOn(Set.prototype, 'add');
+  let work;
+  try {
+    work = { scenes: count(['a.gif']), lookups: resolve.mock.calls.length, insertions: add.mock.calls.length };
+  } finally {
+    add.mockRestore();
+    resolve.mockRestore();
+  }
+  expect(work.scenes).toBe(16);
+  expect(work.lookups).toBe(1);
+  expect(work.insertions).toBeLessThanOrEqual(16);
 });
 
 it('counts shared picture scenes separately in each GAM and links their actual owners', () => {
