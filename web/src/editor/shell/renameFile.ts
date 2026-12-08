@@ -1,5 +1,5 @@
 // Renaming a file in the workspace: confirm what keeps the old name, then move the file and its scene slots.
-import { normalize } from '../../project/files';
+import { referenceName } from '../../project/files';
 import type { Project } from '../core/project';
 import { renameMessage } from './usedBy';
 
@@ -7,19 +7,16 @@ import { renameMessage } from './usedBy';
 export async function renameFile(project: Project, file: string, name: string, confirm: (message: string) => Promise<boolean>): Promise<boolean> {
   const left = renameMessage(project, file, name);
   if (left && !(await confirm(left))) return false;
-  project.files.set(name, project.files.get(file)!);
-  project.files.delete(file);
-  project.renameExtras(file, name);
-  // Point the scenes that used the old name at the new one.
-  const game = project.game();
-  let changed = false;
-  for (const s of game.scenes)
-    s.files.forEach((f, i) => {
-      if (normalize(f) === file) {
-        s.files[i] = name;
-        changed = true;
-      }
-    });
-  if (changed) project.saveGame(game);
+  const stored = referenceName(project.files, file);
+  // Moving the file can change which spelling a scene slot resolves to.
+  const slots = project.usesOf(stored);
+  project.files.set(name, project.files.get(stored)!);
+  project.files.delete(stored);
+  project.renameExtras(stored, name);
+  if (slots.length) {
+    const game = project.game();
+    for (const { scene, slot } of slots) game.scenes[scene].files[slot] = name;
+    project.saveGame(game);
+  }
   return true;
 }
