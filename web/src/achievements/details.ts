@@ -12,7 +12,11 @@ import { placesOf } from './where';
 import { ACHIEVEMENTS } from './catalog';
 import { levelStanding } from './levels';
 
-const longDate = (t: number) => new Date(t).toLocaleDateString('en-US', { dateStyle: 'long' } as Intl.DateTimeFormatOptions);
+function unlockedStatus(when: number) {
+  const date = new Date(when);
+  if (Number.isNaN(date.getTime())) return 'Unlocked, date unknown';
+  return ['Unlocked ', h('time', { datetime: date.toISOString() }, date.toLocaleDateString('en-US', { dateStyle: 'long' }))];
+}
 
 /** "Level 2 of 3", the level the family is at now, and the goal of the next one. */
 function levelLine(a: Achievement, r: AchievementRecord): HTMLElement {
@@ -45,15 +49,7 @@ function body(a: Achievement, r: AchievementRecord, close: () => void): (HTMLEle
         'div',
         null,
         h('h2', { id: 'ach-dlg-title', 'aria-label': secret ? 'Hidden achievement' : undefined }, shown.title),
-        h(
-          'p',
-          { class: 'ach-dlg-status' },
-          when
-            ? ['Unlocked ', h('time', { datetime: new Date(when).toISOString() }, longDate(when))]
-            : secret
-              ? 'Hidden until you find it'
-              : 'Not yet unlocked',
-        ),
+        h('p', { class: 'ach-dlg-status' }, when ? unlockedStatus(when) : secret ? 'Hidden until you find it' : 'Not yet unlocked'),
       ),
     ),
     a.level ? levelLine(a, r) : null,
