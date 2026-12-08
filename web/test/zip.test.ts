@@ -188,3 +188,31 @@ it('honors cancellation between listing and reading a ZIP entry', async () => {
   await expect(entries[0].read()).rejects.toMatchObject({ name: 'AbortError' });
   await expect(readZip(bytes, { maxEntries: 1, maxBytes: 10, signal: abort.signal })).rejects.toMatchObject({ name: 'AbortError' });
 });
+
+it.each([
+  { api: 'lazy', corrupt: false },
+  { api: 'lazy', corrupt: true },
+  { api: 'eager', corrupt: true },
+])('honors cancellation while the $api stored entry read is pending (corrupt=$corrupt)', async ({ api, corrupt }) => {
+  const bytes = await createZip([{ name: 'one', data: Uint8Array.of(42), store: true }]);
+  if (corrupt) bytes[33] ^= 1;
+  const abort = new AbortController();
+  const limits = { maxEntries: 1, maxBytes: 1, signal: abort.signal };
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  try {
+    // A small stored read reaches the CRC await before returning its pending promise.
+    const pending = api === 'lazy' ? listZip(bytes, limits)[0].read() : readZip(bytes, limits);
+    abort.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it.each(['lazy', 'eager'])('reports an uncanceled CRC mismatch through the %s ZIP API', async (api) => {
+  const bytes = await createZip([{ name: 'one', data: Uint8Array.of(42), store: true }]);
+  bytes[33] ^= 1;
+  const limits = { maxEntries: 1, maxBytes: 1, signal: new AbortController().signal };
+  const pending = api === 'lazy' ? listZip(bytes, limits)[0].read() : readZip(bytes, limits);
+  await expect(pending).rejects.toThrow('The ZIP entry one is damaged (CRC-32 mismatch)');
+});

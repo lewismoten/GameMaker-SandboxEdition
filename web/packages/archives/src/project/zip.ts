@@ -346,8 +346,9 @@ function* readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: Zi
           throw e;
         }
       } else return undefined;
-      if ((await crc32Yielding(data, limits.signal, method === 0 ? body : undefined)) !== expectedCrc)
-        throw new Error(`The ZIP entry ${name} is damaged (CRC-32 mismatch)`);
+      const actualCrc = await crc32Yielding(data, limits.signal, method === 0 ? body : undefined);
+      limits.signal?.throwIfAborted();
+      if (actualCrc !== expectedCrc) throw new Error(`The ZIP entry ${name} is damaged (CRC-32 mismatch)`);
       return data;
     };
     out.push({ name, size: unpacked, supported: method === 0 || method === 8, read });
