@@ -433,6 +433,7 @@ describe('FLAGS one step at a time (a single badge, part of a group, one bonus g
     [9000000000000000, 'unknown date'],
     [-9000000000000000, 'unknown date'],
     [0, new Date(0).toLocaleString('en-US')],
+    [1798761600000, new Date(1798761600000).toLocaleString('en-US')],
   ])('lists and restores a backup dated %s without losing its bill or badges', async (at, label) => {
     record.unlocked['desk-achieve'] = 11;
     const expected = structuredClone(record);
@@ -458,6 +459,29 @@ describe('FLAGS one step at a time (a single badge, part of a group, one bonus g
     expect(lines.join('')).not.toContain('Invalid Date');
     expect(localStorage.getItem('gm-hint-phone-bill')).toBe('120000');
     expect(record).toEqual(expected);
+  });
+
+  it.each([
+    { name: 'listing', args: [], label: /FLAGS\.BAK holds a backup from (.+)\./ },
+    { name: 'restore receipt', args: ['/RESTORE'], label: /Restored from FLAGS\.BAK \((.+)\)\./ },
+  ])('distinguishes 1 BC from AD 1 in the $name', async ({ args, label }) => {
+    vi.stubEnv('TZ', 'UTC');
+    try {
+      for (const entry of ITEMS) vi.spyOn(entry, 'show').mockResolvedValue(undefined);
+      const labels: string[] = [];
+      for (const at of [-62167219200000, -62135596800000]) {
+        await writeBak(await makeBak(at));
+        const lines: string[] = [];
+        await runFlags({ screen: { print: (line: string) => lines.push(line) } } as never, args);
+        const match = lines.join('').match(label);
+        expect(match).not.toBeNull();
+        labels.push(match![1]);
+      }
+      expect(labels[0]).not.toBe(labels[1]);
+      expect(labels).toEqual(['1/1/1 BC, 12:00:00 AM', '1/1/1, 12:00:00 AM']);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('SET ACH earns one badge and CLEAR ACH takes back one partly done, leaving the others', async () => {

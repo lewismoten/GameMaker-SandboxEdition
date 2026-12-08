@@ -23,7 +23,8 @@ const unreadableBackup = `${BAK_NAME} exists but is unreadable. FLAGS /BACKUP /F
 
 function backupDate(at: number): string {
   const date = new Date(at);
-  return Number.isNaN(date.getTime()) ? 'unknown date' : date.toLocaleString('en-US');
+  if (Number.isNaN(date.getTime())) return 'unknown date';
+  return date.toLocaleString('en-US', date.getFullYear() <= 0 ? { era: 'short' } : undefined);
 }
 
 export function parseFlags(args: string[]): FlagsCmd {
