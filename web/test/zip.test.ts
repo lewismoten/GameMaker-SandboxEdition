@@ -1,5 +1,5 @@
 // Tests: Reading and writing zip files (the archives package).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createZip, listZip, readZip, isZip, crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 
 describe('zip', () => {
@@ -86,4 +86,29 @@ describe('zip', () => {
     }
     await expect(readZip(zip)).rejects.toThrow('The ZIP entry game/level.map is damaged (CRC-32 mismatch)');
   });
+});
+
+it('cancels an in-progress CRC check of a large stored ZIP entry', async () => {
+  const bytes = await createZip([{ name: 'large.fli', data: new Uint8Array(3 * 1024 * 1024), store: true }]);
+  const abort = new AbortController();
+  vi.useFakeTimers();
+  try {
+    const pending = readZip(bytes, { maxEntries: 1, maxBytes: 4 * 1024 * 1024, signal: abort.signal });
+    const canceled = expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(vi.getTimerCount()).toBe(1);
+    abort.abort();
+    await vi.runAllTimersAsync();
+    await canceled;
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('honors cancellation between listing and reading a ZIP entry', async () => {
+  const bytes = await createZip([{ name: 'file.txt', data: Uint8Array.of(1) }]);
+  const abort = new AbortController();
+  const entries = listZip(bytes, { maxEntries: 1, maxBytes: 10, signal: abort.signal });
+  abort.abort();
+  await expect(entries[0].read()).rejects.toMatchObject({ name: 'AbortError' });
+  await expect(readZip(bytes, { maxEntries: 1, maxBytes: 10, signal: abort.signal })).rejects.toMatchObject({ name: 'AbortError' });
 });

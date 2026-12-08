@@ -115,7 +115,7 @@ console.log(entries.map((e) => `${e.name} ${e.data.length}`).join(', '), listing
 ```
 
 ZIP creation uses deflate when available and smaller; otherwise it stores entries. It shares the reader's CRC code and adds no dependency. Consumers that only import unpacking can tree-shake the writer. Entry data is returned in memory; this package writes nothing to the filesystem. `/zip` (also `/project/zip`) exports `DEFAULT_ZIP_LIMITS`: **8192 entries, 256 MiB**
-unpacked. `listZip(bytes, limits?)` and `readZip(bytes, limits?)` use it when limits are
+unpacked. `listZip(bytes, limits?)` and `readZip(bytes, limits?)` accept an optional `signal` in the limits object to cancel entry inflation and CRC checks. They use the default limits when limits are
 omitted. Directory totals are checked before reading; inflation is capped at each entry's
 declared size. These differ from `unpackGame`/`unpackGames` defaults of **128 MiB**.
 `DEFAULT_ZIP_LIMITS` is not re-exported at the package root. `createZip` has no limits option.

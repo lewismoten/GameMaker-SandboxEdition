@@ -75,12 +75,14 @@ export async function runLinkIn(req: LinkRequest, fallback: Target): Promise<Des
       mode = got.game.mode ?? mode;
     }
     wait.say('Checking the game…');
-    const game = await unpackGame(files, { name: req.kind === 'receive' ? name : undefined, gam });
+    const game = await unpackGame(files, { name: req.kind === 'receive' ? name : undefined, gam, signal: abort.signal });
+    abort.signal.throwIfAborted();
     if (req.kind === 'open' && /^(game|index)$/i.test(game.title) && name) game.title = name;
     wait.close();
     const where = target ?? fallback;
     const shareware = await sharewareOf(game);
     const existing = !shareware && mode === 'edit' ? await heldEditCopy(game, origin) : undefined;
+    abort.signal.throwIfAborted();
     const choice = await askToOpen({
       from: originLabel(origin),
       via: req.kind === 'open' ? 'link' : 'page',
@@ -106,6 +108,11 @@ export async function runLinkIn(req: LinkRequest, fallback: Target): Promise<Des
     return { target: where, mode, project };
   } catch (e) {
     wait.close();
+    // Cancel wins even when a damaged file or an uninterruptible read fails afterward.
+    if (abort.signal.aborted) {
+      replyError(sender, new LinkError('Canceled.', 'declined'));
+      return undefined;
+    }
     replyError(sender, e);
     const err = e instanceof LinkError ? e : new LinkError('Something went wrong opening the game.', 'invalid');
     if (err.reason !== 'declined') await showLinkError(err.message, { cors: err.reason === 'cors' });

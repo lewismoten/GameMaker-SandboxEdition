@@ -59,13 +59,16 @@ export function crc32(data: Uint8Array): number {
 const CRC_SLICE = 1 << 20;
 
 /** The same CRC-32, in 1 MiB slices with a hand-back to the event loop between them, so a large entry does not freeze the page. */
-async function crc32Yielding(data: Uint8Array): Promise<number> {
+async function crc32Yielding(data: Uint8Array, signal?: AbortSignal): Promise<number> {
+  signal?.throwIfAborted();
   if (data.length <= CRC_SLICE) return crc32(data);
   let c = 0xffffffff;
   for (let at = 0; at < data.length; at += CRC_SLICE) {
+    signal?.throwIfAborted();
     c = crcRun(c, data, at, Math.min(data.length, at + CRC_SLICE));
     await new Promise<void>((done) => setTimeout(done, 0));
   }
+  signal?.throwIfAborted();
   return (c ^ 0xffffffff) >>> 0;
 }
 
@@ -174,6 +177,8 @@ export interface ZipLimits {
   maxEntries: number;
   /** Unpacked bytes in all, as the directory says and as actually inflated. */
   maxBytes: number;
+  /** Stops entry reads, including in-flight inflation and CRC checks. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -185,20 +190,40 @@ export interface ZipLimits {
 export const DEFAULT_ZIP_LIMITS: ZipLimits = { maxEntries: 8192, maxBytes: 256 * 1024 * 1024 };
 
 /** Inflates at most `cap` bytes; a stream that would give more throws (a zip bomb, or a lying directory). */
-async function inflateCapped(data: Uint8Array, cap: number): Promise<Uint8Array> {
+async function inflateCapped(data: Uint8Array, cap: number, signal?: AbortSignal): Promise<Uint8Array> {
+  signal?.throwIfAborted();
   const reader = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
   const parts: Uint8Array[] = [];
   let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > cap) {
-      await reader.cancel();
-      throw new Error('A file in the ZIP is bigger than its directory says');
+  const canceled = () => {
+    void reader.cancel().catch(() => undefined);
+  };
+  signal?.addEventListener('abort', canceled, { once: true });
+  let yielded = 0;
+  try {
+    for (;;) {
+      signal?.throwIfAborted();
+      const { done, value } = await reader.read();
+      signal?.throwIfAborted();
+      if (done) break;
+      total += value.length;
+      if (total > cap) throw new Error('A file in the ZIP is bigger than its directory says');
+      parts.push(value);
+      // A ready stream can resolve reads as microtasks; let the Cancel click run too.
+      if (signal && total - yielded >= CRC_SLICE) {
+        yielded = total;
+        await new Promise<void>((done) => setTimeout(done, 0));
+      }
     }
-    parts.push(value);
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw error;
+  } finally {
+    signal?.removeEventListener('abort', canceled);
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
   }
+  signal?.throwIfAborted();
   if (total !== cap) throw new Error('A file in the ZIP is shorter than its directory says');
   const out = new Uint8Array(total);
   let at = 0;
@@ -226,6 +251,7 @@ export interface ZipListing {
  * .gam files first and reads the rest only for the games picked (project/importScan.ts).
  */
 export function listZip(bytes: Uint8Array, limits: ZipLimits = DEFAULT_ZIP_LIMITS): ZipListing[] {
+  limits.signal?.throwIfAborted();
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let damage: Error | undefined;
   // A stored ZIP can have its own end record before ours, and a comment can contain one
@@ -290,6 +316,7 @@ function readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: Zip
     if (name.endsWith('/')) continue;
     if ((declared += unpacked) > limits.maxBytes) throw new Error(`The ZIP unpacks to more than ${limits.maxBytes} bytes`);
     const read = async (): Promise<Uint8Array | undefined> => {
+      limits.signal?.throwIfAborted();
       if (headers.some(([a, b]) => a < start + size && b > start)) throw new Error('ZIP data overlaps a local header');
       const body = bytes.subarray(start, start + size);
       let data: Uint8Array;
@@ -301,13 +328,13 @@ function readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: Zip
       } else if (method === 8) {
         // The stream's own errors are TypeErrors with little or no message; say what is wrong.
         try {
-          data = await inflateCapped(body, unpacked);
+          data = await inflateCapped(body, unpacked, limits.signal);
         } catch (e) {
           if (e instanceof TypeError) throw new Error(`The ZIP entry ${name} is damaged (its compressed data does not unpack)`, { cause: e });
           throw e;
         }
       } else return undefined;
-      if ((await crc32Yielding(data)) !== expectedCrc) throw new Error(`The ZIP entry ${name} is damaged (CRC-32 mismatch)`);
+      if ((await crc32Yielding(data, limits.signal)) !== expectedCrc) throw new Error(`The ZIP entry ${name} is damaged (CRC-32 mismatch)`);
       return data;
     };
     out.push({ name, size: unpacked, supported: method === 0 || method === 8, read });

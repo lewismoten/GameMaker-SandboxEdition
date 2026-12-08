@@ -31,20 +31,39 @@ const looksHtml = (name: string, b: Uint8Array) =>
   );
 
 /** Gunzips at most MAX_TOTAL_BYTES. */
-async function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
+async function gunzip(bytes: Uint8Array, signal?: AbortSignal): Promise<Uint8Array> {
+  signal?.throwIfAborted();
   const reader = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
   const parts: Uint8Array[] = [];
   let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > MAX_TOTAL_BYTES) {
-      await reader.cancel();
-      throw new LinkError('The game unpacks to more than the limit allows.', 'too-big');
+  const canceled = () => {
+    void reader.cancel().catch(() => undefined);
+  };
+  signal?.addEventListener('abort', canceled, { once: true });
+  let yielded = 0;
+  try {
+    for (;;) {
+      signal?.throwIfAborted();
+      const { done, value } = await reader.read();
+      signal?.throwIfAborted();
+      if (done) break;
+      total += value.length;
+      if (total > MAX_TOTAL_BYTES) throw new LinkError('The game unpacks to more than the limit allows.', 'too-big');
+      parts.push(value);
+      if (signal && total - yielded >= 1024 * 1024) {
+        yielded = total;
+        await new Promise<void>((done) => setTimeout(done, 0));
+      }
     }
-    parts.push(value);
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw error;
+  } finally {
+    signal?.removeEventListener('abort', canceled);
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
   }
+  signal?.throwIfAborted();
   const out = new Uint8Array(total);
   let at = 0;
   for (const p of parts) {
@@ -55,7 +74,8 @@ async function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
 }
 
 /** The game inside a page made by "Export as one web page", unpacked within the limits. */
-async function pageGame(bytes: Uint8Array): Promise<{ files: [string, Uint8Array][]; title?: string; gam?: string }> {
+async function pageGame(bytes: Uint8Array, signal?: AbortSignal): Promise<{ files: [string, Uint8Array][]; title?: string; gam?: string }> {
+  signal?.throwIfAborted();
   let game: SinglePageGame | undefined;
   try {
     game = readSinglePage(new TextDecoder().decode(bytes));
@@ -74,31 +94,39 @@ async function pageGame(bytes: Uint8Array): Promise<{ files: [string, Uint8Array
     throw new LinkError('The game is bigger than the limit allows.', 'too-big');
   try {
     return {
-      files: await decodeGame(game, game.external, { maxFiles: MAX_FILES, maxBytes: MAX_TOTAL_BYTES }),
+      files: await decodeGame(game, game.external, { maxFiles: MAX_FILES, maxBytes: MAX_TOTAL_BYTES, signal }),
       title: typeof game.title === 'string' ? game.title : undefined,
       gam: typeof game.gam === 'string' ? game.gam : undefined,
     };
   } catch (e) {
+    signal?.throwIfAborted();
     if (e instanceof LinkError) throw e;
     throw new LinkError('The web page’s game is damaged.', 'invalid');
   }
 }
 
 /** One file that holds a whole game (a zip, a pack, an exported page), opened up; undefined when it is just a file. */
-async function container(name: string, bytes: Uint8Array): Promise<{ files: [string, Uint8Array][]; title?: string; gam?: string } | undefined> {
+async function container(
+  name: string,
+  bytes: Uint8Array,
+  signal?: AbortSignal,
+): Promise<{ files: [string, Uint8Array][]; title?: string; gam?: string } | undefined> {
   if (isZip(bytes)) {
-    const entries = await readZip(bytes, { maxEntries: MAX_FILES, maxBytes: MAX_TOTAL_BYTES }).catch((e: Error) => {
+    const entries = await readZip(bytes, { maxEntries: MAX_FILES, maxBytes: MAX_TOTAL_BYTES, signal }).catch((e: Error) => {
+      signal?.throwIfAborted();
       throw new LinkError(`The .zip file could not be read (${e.message}).`, /more than/.test(e.message) ? 'too-big' : 'invalid');
     });
     return { files: entries.map((e) => [e.name, e.data]) };
   }
   if (/\.gmpak$/i.test(name) || PACK(bytes) || (GZIP(bytes) && !/\.(gam|gif|fli|cmf|voc)$/i.test(name))) {
     const raw = GZIP(bytes)
-      ? await gunzip(bytes).catch((e: unknown) => {
+      ? await gunzip(bytes, signal).catch((e: unknown) => {
+          signal?.throwIfAborted();
           if (e instanceof LinkError) throw e;
           throw new LinkError('The game pack is damaged (it does not unzip).', 'invalid');
         })
       : bytes;
+    signal?.throwIfAborted();
     if (!PACK(raw)) return undefined;
     try {
       return { files: decodePack(raw) };
@@ -106,7 +134,7 @@ async function container(name: string, bytes: Uint8Array): Promise<{ files: [str
       throw new LinkError('The game pack is damaged or cut short.', 'invalid');
     }
   }
-  if (looksHtml(name, bytes)) return pageGame(bytes);
+  if (looksHtml(name, bytes)) return pageGame(bytes, signal);
   return undefined;
 }
 
@@ -114,13 +142,15 @@ async function container(name: string, bytes: Uint8Array): Promise<{ files: [str
  * The game in these files, checked: a .gam that reads, within the limits, with DOS programs
  * left out. `name` is the sender's name for it, `gam` the .gam it says to play.
  */
-export async function unpackGame(input: [string, Uint8Array][], opts: { name?: string; gam?: string } = {}): Promise<UnpackedGame> {
+export async function unpackGame(input: [string, Uint8Array][], opts: { name?: string; gam?: string; signal?: AbortSignal } = {}): Promise<UnpackedGame> {
+  opts.signal?.throwIfAborted();
   checkLimits(input);
   let list = input;
   let title = opts.name;
   let preferred = opts.gam;
   if (input.length === 1) {
-    const inner = await container(input[0][0], input[0][1]);
+    const inner = await container(input[0][0], input[0][1], opts.signal);
+    opts.signal?.throwIfAborted();
     if (inner) {
       list = inner.files;
       title ??= cleanName(inner.title);

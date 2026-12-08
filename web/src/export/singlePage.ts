@@ -74,6 +74,7 @@ function withExternal(blobFiles: [string, Uint8Array][], ext: External[] | undef
 }
 
 interface DecodeLimits {
+  signal?: AbortSignal;
   maxFiles: number;
   maxBytes: number;
 }
@@ -131,22 +132,61 @@ export function fromBase64(text: string): Uint8Array {
   return out;
 }
 
-async function transform(data: Uint8Array, stream: CompressionStream | DecompressionStream, maxBytes = Infinity): Promise<Uint8Array> {
+/** Decode large linked pages in slices so a Cancel click can interrupt base64 work too. */
+async function decodeBase64(text: string, signal?: AbortSignal): Promise<Uint8Array> {
+  signal?.throwIfAborted();
+  if (!signal) return fromBase64(text);
+  // atob accepts ASCII whitespace; remove it before choosing quartet boundaries.
+  const clean = text.replace(/[\t\n\f\r ]/g, '');
+  const slice = 1024 * 1024; // a multiple of four base64 characters
+  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let at = 0;
+  for (let i = 0; i < clean.length; i += slice) {
+    signal.throwIfAborted();
+    const part = clean.slice(i, i + slice);
+    if (i + slice < clean.length && part.includes('=')) throw new Error('Invalid base64 padding');
+    const bytes = fromBase64(part);
+    out.set(bytes, at);
+    at += bytes.length;
+    if (i + slice < clean.length) await new Promise<void>((done) => setTimeout(done, 0));
+  }
+  signal.throwIfAborted();
+  return out.subarray(0, at);
+}
+
+async function transform(data: Uint8Array, stream: CompressionStream | DecompressionStream, maxBytes = Infinity, signal?: AbortSignal): Promise<Uint8Array> {
+  signal?.throwIfAborted();
   const reader = new Blob([data as BlobPart]).stream().pipeThrough(stream).getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
+  const canceled = () => {
+    void reader.cancel().catch(() => undefined);
+  };
+  signal?.addEventListener('abort', canceled, { once: true });
+  let yielded = 0;
   try {
     for (;;) {
+      signal?.throwIfAborted();
       const { done, value } = await reader.read();
+      signal?.throwIfAborted();
       if (done) break;
       total += value.length;
       if (total > maxBytes) throw new Error('The page game expands beyond its declared size.');
       chunks.push(value);
+      if (signal && total - yielded >= 1024 * 1024) {
+        yielded = total;
+        await new Promise<void>((done) => setTimeout(done, 0));
+      }
     }
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw error;
   } finally {
+    signal?.removeEventListener('abort', canceled);
     await reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
+  signal?.throwIfAborted();
   const out = new Uint8Array(total);
   let at = 0;
   for (const chunk of chunks) {
@@ -183,14 +223,16 @@ export async function decodeGame(
   external: Map<string, Uint8Array> | undefined = game.external,
   limits = DECODE_LIMITS,
 ): Promise<[string, Uint8Array][]> {
+  limits.signal?.throwIfAborted();
   const expected = manifestSize(game.files, game.ext, limits);
   if (game.enc !== 'raw' && game.enc !== 'gzip') throw new Error('Unsupported page encoding');
   if (typeof game.data !== 'string' || game.data.length > Math.ceil((limits.maxBytes + 1024 * 1024) / 3) * 4) throw new Error('The page data is too large');
-  let blob = fromBase64(game.data);
+  let blob = await decodeBase64(game.data, limits.signal);
   if (game.enc === 'gzip') {
     if (typeof DecompressionStream === 'undefined') throw new Error('This browser is too old to open the game (no DecompressionStream).');
-    blob = await transform(blob, new DecompressionStream('gzip'), expected);
+    blob = await transform(blob, new DecompressionStream('gzip'), expected, limits.signal);
   }
+  limits.signal?.throwIfAborted();
   return withExternal(unpack(game.files, blob), game.ext, external);
 }
 
