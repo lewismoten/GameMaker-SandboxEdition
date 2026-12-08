@@ -4,7 +4,7 @@ import { GameFiles } from '../../project/files';
 import { emptyCompanion } from '../../project/companion';
 import { normalizeScene, sceneFiles } from '../editors/animation/scene/sceneModel';
 import { Project } from './project';
-import { blockUses, colorUses, embeddedFiles, fileUses, listRuns, partners, sceneUses } from './uses';
+import { blockUses, colorUses, embeddedFiles, fileUses, listRuns, partners, sceneUsageIndex, sceneUses } from './uses';
 import { newGame, emptyScene, serializeGame, ADVTYPE } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { newBlockSet, serializeBlocks } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { newMap, serializeMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
@@ -172,17 +172,116 @@ describe('scene uses through lists and backdrops', () => {
     expect(refreshed(['replacement.gif'])).toBe(2);
   });
 
-  it('limits traversal to one hop and tolerates missing, malformed and cyclic containers', () => {
+  it('follows a list through a backdrop to its picture while keeping Used by on the immediate owner', () => {
+    const p = indirectProject();
+    p.game().scenes[1].files[0] = '';
+    p.files.set('intro.lst', serializeSlideList([{ name: 'view.bkd' }, { name: 'view.bkd' }]));
+    expect(sceneUses(p, 'photo.gif')).toEqual([{ file: 'test.gam', text: 'Opening · title graphic via intro.lst', count: 1, scene: 0, reference: 'indirect' }]);
+    expect(categorySceneCounter([p])(['photo.gif', 'view.bkd'])).toBe(1);
+    expect(fileUses(p, 'photo.gif')).toEqual([{ file: 'view.bkd', text: 'backdrop view.bkd', count: 1 }]);
+  });
+
+  it('tolerates missing, malformed and cyclic containers', () => {
     const p = indirectProject();
     p.files.set('intro.lst', serializeSlideList([{ name: 'intro.lst' }, { name: 'view.bkd' }]));
     expect(sceneUses(p, 'intro.lst')).toHaveLength(1);
     expect(sceneUses(p, 'view.bkd')).toHaveLength(2);
-    expect(sceneUses(p, 'photo.gif')).toHaveLength(1);
+    expect(sceneUses(p, 'photo.gif')).toHaveLength(2);
     p.files.set('view.bkd', new Uint8Array(1));
     expect(sceneUses(p, 'photo.gif')).toEqual([]);
     p.files.delete('intro.lst');
     expect(sceneUses(p, 'view.bkd')).toHaveLength(1);
     expect(categorySceneCounter([p])(['photo.gif'])).toBe(0);
+  });
+
+  it('visits nested lists once per slot even with mutual cycles and converging paths', () => {
+    const p = indirectProject();
+    p.game().scenes[1].files[0] = '';
+    p.files.set('intro.lst', serializeSlideList([{ name: 'inner.lst' }, { name: 'view.bkd' }]));
+    p.files.set('inner.lst', serializeSlideList([{ name: 'INTRO.LST' }, { name: 'view.bkd' }, { name: 'photo.gif' }]));
+    expect(sceneUses(p, 'photo.gif')).toHaveLength(1);
+    expect(sceneUses(p, 'intro.lst')).toHaveLength(1);
+    expect(categorySceneCounter([p])(['inner.lst', 'view.bkd', 'photo.gif'])).toBe(1);
+  });
+
+  it('bounds nested lists to the playback depth limit without truncating a shorter path', () => {
+    const p = indirectProject();
+    p.game().scenes[0].files[0] = 'n0.lst';
+    p.game().scenes[1].files[0] = '';
+    for (let i = 0; i < 65; i++) p.files.set(`n${i}.lst`, serializeSlideList([{ name: i === 64 ? 'photo.gif' : `n${i + 1}.lst` }]));
+    expect(sceneUses(p, 'n63.lst')).toHaveLength(1);
+    expect(sceneUses(p, 'n64.lst')).toEqual([]);
+    expect(sceneUses(p, 'photo.gif')).toEqual([]);
+    p.files.set('n0.lst', serializeSlideList([{ name: 'n1.lst' }, { name: 'n64.lst' }]));
+    expect(sceneUses(p, 'photo.gif')).toHaveLength(1);
+  });
+
+  it.each(['list', 'backdrop'] as const)('resolves CD aliases in a %s and prefers exact names when both exist', (kind) => {
+    const p = indirectProject();
+    p.game().scenes[1].files[0] = '';
+    p.game().scenes[0].files[0] = kind === 'list' ? 'A-J.LST' : 'A-J.BKD';
+    p.files.set('a_j.lst', serializeSlideList(kind === 'list' ? [{ name: 'a-j.gif' }, { name: 'A_J.GIF' }] : [{ name: 'a-j.bkd' }]));
+    p.files.set('a_j.bkd', serializeBackdrop({ x: 0, y: 0, gif: 'a-j.gif' }));
+    p.files.set('a_j.gif', new Uint8Array());
+    expect(sceneUses(p, 'a_j.gif')).toHaveLength(1);
+    expect(sceneUses(p, 'a-j.gif')).toHaveLength(1);
+    expect(categorySceneCounter([p])(['a_j.gif'])).toBe(1);
+
+    p.files.set('a-j.gif', new Uint8Array());
+    expect(sceneUses(p, 'a-j.gif')).toHaveLength(1);
+    expect(sceneUses(p, 'a_j.gif')).toHaveLength(kind === 'list' ? 1 : 0);
+    expect(categorySceneCounter([p])(['a_j.gif'])).toBe(kind === 'list' ? 1 : 0);
+    expect(categorySceneCounter([p])(['a-j.gif'])).toBe(1);
+
+    p.files.delete('a-j.gif');
+    p.files.delete('a_j.gif');
+    expect(sceneUses(p, 'a-j.gif')).toHaveLength(1);
+    expect(sceneUses(p, 'a_j.gif')).toHaveLength(kind === 'list' ? 1 : 0);
+    expect(categorySceneCounter([p])(['a-j.gif'])).toBe(1);
+  });
+
+  it('shares one parse for 60 Quick open rows across 48 scenes and refreshes on the next render', () => {
+    const game = newGame('Shared list');
+    for (let i = 0; i < 48; i++) {
+      const scene = emptyScene(ADVTYPE);
+      scene.files[9] = 'intro.lst';
+      game.scenes.push(scene);
+    }
+    const files = new GameFiles([
+      ['test.gam', serializeGame(game)],
+      ['intro.lst', serializeSlideList(Array.from({ length: 2000 }, (_, i) => ({ name: `p${i}.gif` })))],
+    ]);
+    const p = new Project('t', 'Shared list', 'test.gam', files);
+    const get = vi.spyOn(files, 'get');
+    const listReads = () => get.mock.calls.filter(([file]) => file === 'intro.lst').length;
+    const usesOf = sceneUsageIndex(p);
+    for (let i = 0; i < 60; i++) expect(usesOf(`a${i}.gif`)).toEqual([]);
+    expect(usesOf('p1999.gif')).toHaveLength(48);
+    expect(listReads()).toBe(1);
+
+    get.mockClear();
+    files.set('second.gam', files.get('test.gam')!.slice());
+    const count = categorySceneCounter(assetGames(p));
+    expect(count(['p1999.gif'])).toBe(96);
+    expect(listReads()).toBe(1);
+
+    files.set('intro.lst', serializeSlideList([{ name: 'replacement.gif' }]));
+    const refreshed = sceneUsageIndex(p);
+    expect(refreshed('p1999.gif')).toEqual([]);
+    expect(refreshed('replacement.gif')).toHaveLength(48);
+    expect(categorySceneCounter(assetGames(p))(['replacement.gif'])).toBe(96);
+    get.mockRestore();
+  });
+
+  it('keeps container expansions separate for independent projects with identical filenames', () => {
+    const p = indirectProject();
+    const other = indirectProject();
+    other.files.set('intro.lst', serializeSlideList([{ name: 'other.gif' }]));
+    other.files.set('view.bkd', serializeBackdrop({ x: 0, y: 0, gif: 'other.gif' }));
+    const count = categorySceneCounter([p, other]);
+    expect(count(['photo.gif'])).toBe(2);
+    expect(count(['other.gif'])).toBe(2);
+    expect(sceneUsageIndex(p)('other.gif')).toEqual([]);
   });
 });
 

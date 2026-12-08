@@ -1,6 +1,6 @@
 // "What uses this?": which scenes use a file, where a block appears (maps, monsters, the hero,
 // other blocks), and which blocks paint with a palette color. Read only: nothing is changed.
-import { normalize } from '../../project/files';
+import { normalize, type GameFiles } from '../../project/files';
 import { fromCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { parseBlocks, BLOCK_COUNTS, BLOCK_SIZE, MONBL, type BlockKind } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { parseMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
@@ -47,26 +47,79 @@ function slotName(project: Project, scene: number, slot: number): string {
   return names[slot] ?? `File ${slot + 1}`;
 }
 
-/** Scene slots and one hop through their slide shows/backdrops; repeated entries share one slot use. */
-export function sceneReferences(project: Project, files: readonly string[]): { file: string; slot: number; via?: string }[] {
-  return files.flatMap((file, slot) => {
-    if (!file) return [];
-    const name = normalize(file);
-    const direct = { file: name, slot };
-    if (!/\.(lst|bkd)$/.test(name)) return [direct];
-    const embedded = [...new Set(embeddedFiles(project, name).map(normalize))].filter((child) => child && child !== name);
-    return [direct, ...embedded.map((child) => ({ file: child, slot, via: name }))];
+interface SceneReference {
+  file: string;
+  slot: number;
+  via?: string;
+}
+
+/** One render's container expansions, shared across scenes and GAMs in the same directory. */
+export function sceneReferenceReader(): (project: Project, files: readonly string[]) => SceneReference[] {
+  const directories = new WeakMap<GameFiles, { children: Map<string, string[]>; reachable: Map<string, string[]> }>();
+  return (project, files) => {
+    let cache = directories.get(project.files);
+    if (!cache) directories.set(project.files, (cache = { children: new Map(), reachable: new Map() }));
+    const canonical = (name: string) => project.files.resolve(name) ?? normalize(name);
+    const childrenOf = (name: string) => {
+      let children = cache.children.get(name);
+      if (!children) {
+        children = [...new Set(embeddedFiles(project, name).filter(Boolean).map(canonical))];
+        cache.children.set(name, children);
+      }
+      return children;
+    };
+    const expand = (root: string) => {
+      const cached = cache.reachable.get(root);
+      if (cached) return cached;
+      const seen = new Set([root]);
+      const scheduled = new Set([root]);
+      const pending = [{ name: root, depth: 0 }];
+      // Breadth first visits each file at its shallowest depth. Match ShowGraphic's
+      // 64-file path limit; a backdrop's picture is a terminal load, not ShowGraphic.
+      for (let i = 0; i < pending.length; i++) {
+        const { name, depth } = pending[i];
+        const backdrop = name.endsWith('.bkd');
+        if (!backdrop && (!name.endsWith('.lst') || depth >= 63)) continue;
+        for (const child of childrenOf(name)) {
+          if (!child) continue;
+          seen.add(child);
+          if (!backdrop && !scheduled.has(child)) {
+            scheduled.add(child);
+            pending.push({ name: child, depth: depth + 1 });
+          }
+        }
+      }
+      seen.delete(root);
+      const reachable = [...seen];
+      cache.reachable.set(root, reachable);
+      return reachable;
+    };
+    return files.flatMap((file, slot) => {
+      if (!file) return [];
+      const name = canonical(file);
+      return [{ file: name, slot }, ...expand(name).map((child) => ({ file: child, slot, via: name }))];
+    });
+  };
+}
+
+/** Index scene slots once for a render, then query each Quick open row without rescanning. */
+export function sceneUsageIndex(project: Project, includeGame = false): (file: string) => FileUse[] {
+  const references = sceneReferenceReader();
+  const byFile = new Map<string, { scene: number; slot: number; via?: string }[]>();
+  project.game().scenes.forEach((scene, i) => {
+    for (const { file, slot, via } of references(project, scene.files)) {
+      let uses = byFile.get(file);
+      if (!uses) byFile.set(file, (uses = []));
+      uses.push({ scene: i, slot, via });
+    }
   });
+  return (file) =>
+    (byFile.get(project.files.resolve(file) ?? normalize(file)) ?? []).map((use) => sceneUse(project, use.scene, use.slot, includeGame, use.via));
 }
 
 /** Every scene slot that reaches the file, with indirect uses attributed to their list/backdrop. */
 export function sceneUses(project: Project, file: string, includeGame = false): FileUse[] {
-  const name = normalize(file);
-  return project.game().scenes.flatMap((scene, i) =>
-    sceneReferences(project, scene.files)
-      .filter((use) => use.file === name)
-      .map((use) => sceneUse(project, i, use.slot, includeGame, use.via)),
-  );
+  return sceneUsageIndex(project, includeGame)(file);
 }
 
 function sceneUse(project: Project, scene: number, slot: number, includeGame: boolean, via?: string): FileUse {
