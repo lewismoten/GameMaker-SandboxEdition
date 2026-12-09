@@ -295,8 +295,10 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     void select(next.id, true).then(() => catNav.querySelector<HTMLElement>(`#lib-tab-${next.id}`)?.focus());
   });
 
+  let selectionGeneration = 0;
   /** Shows a collection; remembered when the visitor picked it. */
   const select = async (c: Category, picked = false) => {
+    const generation = ++selectionGeneration;
     // a Bizarre tab remembered from a catalog that had one: its games are with the shareware now
     if (c === 'bizarre' && !hasBizarreTab(lib.catalog)) c = 'cd';
     // a Special tab remembered from a day one was out: none is listed now
@@ -324,14 +326,17 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     historyBtn.hidden = c !== 'imported' || !importHistory().length;
     // games deleted in the last 7 days (deletedShelf.ts) can come back from My games and Imported
     if (!isOwn(c)) recentBtn.hidden = true;
-    else
-      await shelfList()
-        .then((l) => (recentBtn.hidden = !isOwn(filters.current) || !l.length))
-        .catch(() => undefined);
+    else {
+      const recent = await shelfList().catch(() => undefined);
+      if (generation !== selectionGeneration) return;
+      if (recent) recentBtn.hidden = !recent.length;
+    }
     if (c !== 'mine') damagedBtn.hidden = true;
     else
       void listDamagedCopies()
-        .then((l) => (damagedBtn.hidden = filters.current !== 'mine' || !l.length))
+        .then((l) => {
+          if (generation === selectionGeneration) damagedBtn.hidden = !l.length;
+        })
         .catch(() => undefined);
     // the Starters' "How do I…?" questions, loaded when that tab is first shown
     howDoI.hidden = c !== 'starter';
@@ -342,7 +347,7 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     filters.levelBox.hidden = c !== 'starter';
     transcriptBtn.hidden = c !== 'starter';
     const finished = c === 'starter' ? await loadFinished() : new Set<string>();
-    if (filters.current !== c) return; // another collection was chosen while the record loaded
+    if (generation !== selectionGeneration) return;
     newGameBtn.hidden = c === 'community';
     communityBtn.hidden = c !== 'community';
     const cards = libraryCards(
