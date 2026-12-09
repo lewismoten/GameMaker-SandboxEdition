@@ -314,42 +314,47 @@ it.each(['restore', 'list refresh'])('keeps the tabbed-to game focused after the
   }
 });
 
+async function openRestoreRows(page: Page) {
+  await page.evaluate(`(async () => {
+    await import('/src/editor/shell/editor.css');
+    await import('/src/editor/shell/home.css');
+    await import('/src/editor/shell/dialogsPhone.css');
+    const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+    const { listProjects } = await import('/src/project/storage.ts');
+    const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+    const now = Date.now();
+    for (const [index, id] of ['A', 'B', 'C'].entries()) {
+      const record = { id, name: id, gam: '', files: {}, updated: 1 };
+      await keepDeleted(browserShelf, { id, record, imported: false }, now - index);
+    }
+    const read = browserShelf.get;
+    const pending = new Promise(resolve => { window.releaseRestore = resolve; });
+    browserShelf.get = async id => {
+      if (id === 'A') {
+        window.restorePending = true;
+        await pending;
+      }
+      return read(id);
+    };
+    window.readSaved = async () => (await listProjects()).map(game => game.id).sort();
+    window.readShelf = async () => (await browserShelf.all()).map(game => game.id);
+    window.clicks = [];
+    document.addEventListener('click', event => {
+      const id = event.target instanceof HTMLButtonElement ? event.target.dataset.gameId : undefined;
+      if (id) window.clicks.push(id);
+    });
+    void showRecentlyDeleted(() => {});
+  })()`);
+  const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+  const first = dialog.getByRole('button', { name: 'Restore A', exact: true });
+  const second = dialog.getByRole('button', { name: 'Restore B', exact: true });
+  return { first, second };
+}
+
 it.each(['Space', 'mouse'])('finishes a %s press on Restore B across the redraw after restoring A', async (input) => {
   const { page, close } = await editorBrowser();
   try {
-    await page.evaluate(`(async () => {
-      await import('/src/editor/shell/editor.css');
-      await import('/src/editor/shell/home.css');
-      await import('/src/editor/shell/dialogsPhone.css');
-      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
-      const { listProjects } = await import('/src/project/storage.ts');
-      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
-      const now = Date.now();
-      for (const [index, id] of ['A', 'B', 'C'].entries()) {
-        const record = { id, name: id, gam: '', files: {}, updated: 1 };
-        await keepDeleted(browserShelf, { id, record, imported: false }, now - index);
-      }
-      const read = browserShelf.get;
-      const pending = new Promise(resolve => { window.releaseRestore = resolve; });
-      browserShelf.get = async id => {
-        if (id === 'A') {
-          window.restorePending = true;
-          await pending;
-        }
-        return read(id);
-      };
-      window.readSaved = async () => (await listProjects()).map(game => game.id).sort();
-      window.readShelf = async () => (await browserShelf.all()).map(game => game.id);
-      window.clicks = [];
-      document.addEventListener('click', event => {
-        const id = event.target instanceof HTMLButtonElement ? event.target.dataset.gameId : undefined;
-        if (id) window.clicks.push(id);
-      });
-      void showRecentlyDeleted(() => {});
-    })()`);
-    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
-    const first = dialog.getByRole('button', { name: 'Restore A', exact: true });
-    const second = dialog.getByRole('button', { name: 'Restore B', exact: true });
+    const { first, second } = await openRestoreRows(page);
     await first.click();
     await page.waitForFunction('window.restorePending === true');
     const before = await second.boundingBox();
@@ -375,6 +380,30 @@ it.each(['Space', 'mouse'])('finishes a %s press on Restore B across the redraw 
     await second.waitFor({ state: 'detached' });
     expect(await page.evaluate('window.readSaved()')).toEqual(['A', 'B']);
     expect(await page.evaluate('window.readShelf()')).toEqual(['C']);
+  } finally {
+    await close();
+  }
+});
+
+it.each([false, true])('cancels a Restore press dragged outside the dialog (concurrent redraw: %s)', async (redraw) => {
+  const { page, close } = await editorBrowser();
+  try {
+    const { first, second } = await openRestoreRows(page);
+    if (redraw) {
+      await first.click();
+      await page.waitForFunction('window.restorePending === true');
+    }
+    await second.hover();
+    await page.mouse.down();
+    if (redraw) {
+      await page.evaluate('window.releaseRestore()');
+      await first.waitFor({ state: 'detached' });
+    }
+    await page.mouse.move(10, 10);
+    await page.mouse.up();
+    expect(await page.evaluate('window.clicks')).toEqual(redraw ? ['A'] : []);
+    expect(await page.evaluate('window.readShelf()')).toEqual(redraw ? ['B', 'C'] : ['A', 'B', 'C']);
+    expect(await page.evaluate('window.readSaved()')).toEqual(redraw ? ['A'] : []);
   } finally {
     await close();
   }
