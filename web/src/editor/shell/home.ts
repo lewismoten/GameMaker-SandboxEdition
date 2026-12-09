@@ -137,13 +137,13 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
       hidden: true,
       onclick: async () => {
         const { showRecentlyDeleted } = await import('./recentlyDeletedDialog');
-        let destination: { element: Element; tileKey?: string; tabId?: string } | undefined;
+        let destination: { element: Element; tileKey?: string; tileControl?: 'select' | 'more'; tabId?: string } | undefined;
         const watch = new AbortController();
         let restoredId: string | undefined;
         try {
           restoredId = await showRecentlyDeleted(refreshProjects, () => {
             // A pending refresh replaces the library tiles and tabs. Remember the latest
-            // choice while its button is still attached to the library.
+            // choice and tile control while its button is still attached to the library.
             document.addEventListener(
               'focusin',
               (event) => {
@@ -152,6 +152,7 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
                 destination = {
                   element,
                   tileKey: tiles.contains(element) ? element.closest<HTMLElement>('.game-tile')?.dataset.key : undefined,
+                  tileControl: element.closest('.tile-more') ? 'more' : 'select',
                   tabId: catNav.contains(element) ? element.id : undefined,
                 };
               },
@@ -164,13 +165,13 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
         if (life.aborted) return;
         if (destination && destination.element !== recentBtn) {
           if (document.activeElement !== document.body) return;
-          // The import tile is reused, so its control can be connected again after losing focus.
+          // A reused tile's exact control can be connected again after losing focus.
           if (destination.element.isConnected) {
-            if (dropTile.contains(destination.element) && destination.element instanceof HTMLElement) destination.element.focus();
+            if (tiles.contains(destination.element) && destination.element instanceof HTMLElement) destination.element.focus();
             return;
           }
-          const { tileKey, tabId } = destination;
-          const tile = tileKey === undefined ? null : visibleTileButton(tileKey);
+          const { tileKey, tileControl, tabId } = destination;
+          const tile = tileKey === undefined ? null : visibleTileButton(tileKey, tileControl);
           const tab = tabId ? catNav.querySelector<HTMLElement>(`#${CSS.escape(tabId)}`) : null;
           (tile ?? tab ?? search).focus();
         } else if (recentBtn.hidden) {
@@ -205,7 +206,8 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
   packWatch.observe(tiles);
   atEnd(() => packWatch.disconnect()); // or it holds this page for good
 
-  const visibleTileButton = (key: string) => tiles.querySelector<HTMLElement>(`.game-tile:not([hidden])[data-key="${CSS.escape(key)}"] .tile-select`);
+  const visibleTileButton = (key: string, control: 'select' | 'more' = 'select') =>
+    tiles.querySelector<HTMLElement>(`.game-tile:not([hidden])[data-key="${CSS.escape(key)}"] .tile-${control}`);
 
   const markSelected = () => {
     const key = top.game?.key;

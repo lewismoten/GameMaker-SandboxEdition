@@ -192,6 +192,33 @@ it.each([
   }
 });
 
+it.each(['restore', 'home refresh'])('keeps More focused and opens its actions after a pending %s', async (phase) => {
+  const { page, close } = await editorBrowser();
+  try {
+    const finishRestore = await dismissDuringRestore(page, phase);
+    const tile = page.locator('[data-key="my:existing"]');
+    await tile.locator('.tile-select').focus();
+    await page.keyboard.press('Tab');
+    const more = tile.locator('.tile-more');
+    const original = await more.elementHandle();
+    expect(await more.evaluate((el) => el === document.activeElement)).toBe(true);
+    const hash = await page.evaluate(() => location.hash);
+    await finishRestore();
+    // Shelf counts no longer delay tile replacement; a held restore still does.
+    expect(await original?.evaluate((el) => el.isConnected)).toBe(phase === 'home refresh');
+    // Keep going on a focus failure to expose what Enter would actually activate.
+    expect.soft(await page.evaluate(() => document.activeElement?.className)).toBe('tile-more');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => location.hash)).toBe(hash);
+    const actions = page.getByRole('dialog', { name: 'Actions for Existing game', exact: true });
+    await actions.waitFor({ state: 'visible' });
+    expect(await more.getAttribute('aria-expanded')).toBe('true');
+    expect(await actions.getByRole('button', { name: 'Rename…', exact: true }).isVisible()).toBe(true);
+  } finally {
+    await close();
+  }
+});
+
 it.each(['.lib-drop-pick', '.lib-drop-folder'])('keeps focus on the reused import control %s after a pending restore', async (selector) => {
   const { page, close } = await editorBrowser();
   try {
