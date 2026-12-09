@@ -13,7 +13,10 @@ for (const profile of profiles) {
   it(`keeps ${tab} focused through loading redraws at ${width} in ${theme}`, options, () => checkCollectionFocus(profile));
 }
 
-async function checkCollectionFocus({ width, theme, tab }: (typeof profiles)[number]) {
+it('reactivates the original collection with Space after focusing it without selecting it', () =>
+  checkCollectionFocus({ width: 1440, theme: 'light', tab: 'starter' }, true));
+
+async function checkCollectionFocus({ width, theme, tab }: (typeof profiles)[number], refocusOriginal = false) {
   const { page, close } = await editorBrowser(undefined, { viewport: { width, height: 900 }, colorScheme: theme as 'light' | 'dark' });
   let releaseProjects!: () => void;
   let releaseCatalog!: () => void;
@@ -62,6 +65,15 @@ async function checkCollectionFocus({ width, theme, tab }: (typeof profiles)[num
     await activations.evaluate((clicks) => (clicks.count = 0));
     expect(await button.getAttribute('aria-selected')).toBe('true');
     expect(await button.evaluate((el) => el === document.activeElement)).toBe(true);
+    if (refocusOriginal) {
+      await page.locator('#lib-tab-community').click();
+      // Focus alone must leave the other collection selected until Space clicks.
+      await original.focus();
+      expect(await original.evaluate((el) => el === document.activeElement)).toBe(true);
+      expect(await original.getAttribute('aria-selected')).toBe('false');
+    }
+    const selectedWhileHeld = refocusOriginal ? 'community' : tab;
+    expect(await page.getByRole('tab', { selected: true }).getAttribute('id')).toBe(`lib-tab-${selectedWhileHeld}`);
     await page.keyboard.down('Space');
     releaseCatalog();
     await page.evaluate('window.homeReady');
@@ -69,10 +81,13 @@ async function checkCollectionFocus({ width, theme, tab }: (typeof profiles)[num
     expect(await button.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await original.evaluate((el) => el.isConnected && el === document.activeElement)).toBe(true);
     expect(await activations.evaluate((clicks) => clicks.count)).toBe(0);
+    expect(await page.getByRole('tab', { selected: true }).getAttribute('id')).toBe(`lib-tab-${selectedWhileHeld}`);
+    expect(await page.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(`lib-tab-${selectedWhileHeld}`);
     await page.keyboard.up('Space');
     expect(await activations.evaluate((clicks) => clicks.count)).toBe(1);
     expect(await button.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await page.getByRole('tab', { selected: true }).getAttribute('id')).toBe(`lib-tab-${tab}`);
+    expect(await page.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(`lib-tab-${tab}`);
     expect(await page.locator('[role=tab][tabindex="0"]').count()).toBe(1);
     if (tab === 'mine') {
       await page.addScriptTag({ content: axeSource });
