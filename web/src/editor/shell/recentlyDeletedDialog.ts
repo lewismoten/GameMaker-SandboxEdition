@@ -25,9 +25,12 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
       info.textContent = list.length
         ? `A deleted game stays here for 7 days, with its files, notes and checkpoints, then goes for good. ${list.length === 1 ? 'This game takes' : `These ${list.length} games take`} ${sizeText(total)} in this browser.`
         : 'Nothing was deleted in the last 7 days.';
+      // Capture focus after the async work, before removing rows or disabling Empty now.
+      const focused = document.activeElement;
+      const focusedId = focused instanceof HTMLButtonElement && body.contains(focused) ? focused.dataset.gameId : undefined;
+      const moveFocus =
+        fromRow && (focusedId !== undefined || focused === fromRow.button || focused === body.closest('dialog') || (focused === empty && !list.length));
       empty.disabled = !list.length;
-      // Check after the async work, before replacing the button that may still own focus.
-      const moveFocus = fromRow && (document.activeElement === fromRow.button || document.activeElement === body.closest('dialog'));
       body.replaceChildren(
         ...list.map((g, index) =>
           h(
@@ -47,6 +50,7 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
               'button',
               {
                 type: 'button',
+                dataset: { gameId: g.id },
                 'aria-label': `Restore ${g.name}`,
                 onkeydown: (event: KeyboardEvent) => {
                   if (event.key === 'Enter' && event.repeat) event.preventDefault();
@@ -66,7 +70,7 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
         ),
       );
       if (fromRow && moveFocus) {
-        const sameRow = list.findIndex((g) => g.id === fromRow.id);
+        const sameRow = list.findIndex((g) => g.id === (focusedId ?? fromRow.id));
         const index = sameRow >= 0 ? sameRow : Math.min(fromRow.index, list.length - 1);
         const restore = body.children[index]?.querySelector('button');
         (restore ?? closeButton).focus();

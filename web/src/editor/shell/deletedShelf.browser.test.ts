@@ -94,6 +94,98 @@ it.each(['restore', 'list refresh'])('keeps focus on Close when the user moves t
   }
 });
 
+it.each(['restore', 'list refresh'])('keeps the tabbed-to game focused after the pending %s redraw', async (phase) => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { listProjects } = await import('/src/project/storage.ts');
+      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+      const now = Date.now();
+      for (const [index, name] of ['First', 'Second', 'Third'].entries()) {
+        const record = { id: name, name, gam: '', files: {}, updated: 1 };
+        await keepDeleted(browserShelf, { id: name, record, imported: false }, now - index);
+      }
+      window.readSaved = async () => (await listProjects()).map(game => game.name).sort();
+      window.readShelf = async () => (await browserShelf.all()).map(game => game.name).sort();
+      void showRecentlyDeleted(() => {});
+    })()`);
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    await dialog.getByText('These 3 games take 0 bytes in this browser.').waitFor();
+    await page.evaluate(`(async () => {
+      const { browserShelf } = await import('/src/project/recentlyDeleted.ts');
+      const method = ${JSON.stringify(phase === 'restore' ? 'get' : 'all')};
+      const read = browserShelf[method];
+      const pending = new Promise(resolve => { window.releaseShelfRead = resolve; });
+      browserShelf[method] = async (...args) => {
+        window.shelfReadPending = true;
+        await pending;
+        return read(...args);
+      };
+    })()`);
+    const first = dialog.getByRole('button', { name: 'Restore First' });
+    const third = dialog.getByRole('button', { name: 'Restore Third' });
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction('window.shelfReadPending === true');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    expect(await third.evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.evaluate('window.releaseShelfRead()');
+    await first.waitFor({ state: 'detached' });
+    await dialog.getByText('These 2 games take 0 bytes in this browser.').waitFor();
+    expect(await third.evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.keyboard.press('Enter');
+    await third.waitFor({ state: 'detached' });
+    await dialog.getByText('This game takes 0 bytes in this browser.').waitFor();
+    expect(await page.evaluate('window.readSaved()')).toEqual(['First', 'Third']);
+    expect(await page.evaluate('window.readShelf()')).toEqual(['Second']);
+  } finally {
+    await close();
+  }
+});
+
+it.each(['restore', 'list refresh'])('moves focus from Empty now to Close after the last pending %s', async (phase) => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+      const record = { id: 'First', name: 'First', gam: '', files: {}, updated: 1 };
+      await keepDeleted(browserShelf, { id: 'First', record, imported: false });
+      void showRecentlyDeleted(() => {});
+    })()`);
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    await dialog.getByText('This game takes 0 bytes in this browser.').waitFor();
+    await page.evaluate(`(async () => {
+      const { browserShelf } = await import('/src/project/recentlyDeleted.ts');
+      const method = ${JSON.stringify(phase === 'restore' ? 'get' : 'all')};
+      const read = browserShelf[method];
+      const pending = new Promise(resolve => { window.releaseShelfRead = resolve; });
+      browserShelf[method] = async (...args) => {
+        window.shelfReadPending = true;
+        await pending;
+        return read(...args);
+      };
+    })()`);
+    await dialog.getByRole('button', { name: 'Restore First' }).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction('window.shelfReadPending === true');
+    const empty = dialog.getByRole('button', { name: 'Empty now', exact: true });
+    await page.keyboard.press('Tab');
+    expect(await empty.evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.evaluate('window.releaseShelfRead()');
+    await dialog.getByText('Nothing was deleted in the last 7 days.').waitFor();
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    expect(await empty.isDisabled()).toBe(true);
+    expect(await dialog.getByText('Close', { exact: true }).evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({ state: 'hidden' });
+  } finally {
+    await close();
+  }
+});
+
 it('requires releasing Enter before repeating Restore, restoring another game or closing Recently deleted', async () => {
   const { page, close } = await editorBrowser();
   try {
