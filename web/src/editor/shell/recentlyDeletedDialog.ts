@@ -12,10 +12,17 @@ function sizeText(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function restoreRow(id: string) {
+function restoreRow(id: string, scrollContainer: HTMLElement) {
   const name = h('strong');
   const details = h('small');
-  const presses = new Map<number, DOMRect>();
+  const presses = new Map<number, { bounds: DOMRect; x: number; y: number }>();
+  const cancelOutside = (pointerId: number, bounds: DOMRect, x: number, y: number) => {
+    if (x < bounds.left || x >= bounds.right || y < bounds.top || y >= bounds.bottom) button.releasePointerCapture(pointerId);
+  };
+  const checkScrolledPresses = () => {
+    // Scrolling moves the row without moving the pointer; use the button's current bounds.
+    for (const [pointerId, press] of presses) cancelOutside(pointerId, button.getBoundingClientRect(), press.x, press.y);
+  };
   const button = h(
     'button',
     {
@@ -25,17 +32,21 @@ function restoreRow(id: string) {
         // Keep the release/click on this button when another restore recenters the dialog.
         if (event.button !== 0) return;
         button.setPointerCapture(event.pointerId);
-        presses.set(event.pointerId, button.getBoundingClientRect());
+        if (!presses.size) scrollContainer.addEventListener('scroll', checkScrolledPresses);
+        presses.set(event.pointerId, { bounds: button.getBoundingClientRect(), x: event.clientX, y: event.clientY });
       },
       onpointermove: (event: PointerEvent) => {
-        const bounds = presses.get(event.pointerId);
-        if (!bounds) return;
+        const press = presses.get(event.pointerId);
+        if (!press) return;
+        press.x = event.clientX;
+        press.y = event.clientY;
         // Test movement against the pressed bounds so a redraw moving the edge cannot cancel.
-        if (event.clientX < bounds.left || event.clientX >= bounds.right || event.clientY < bounds.top || event.clientY >= bounds.bottom) {
-          button.releasePointerCapture(event.pointerId);
-        }
+        cancelOutside(event.pointerId, press.bounds, press.x, press.y);
       },
-      onlostpointercapture: (event: PointerEvent) => presses.delete(event.pointerId),
+      onlostpointercapture: (event: PointerEvent) => {
+        presses.delete(event.pointerId);
+        if (!presses.size) scrollContainer.removeEventListener('scroll', checkScrolledPresses);
+      },
       onkeydown: (event: KeyboardEvent) => {
         if (event.key === 'Enter' && event.repeat) event.preventDefault();
         else keepEnterOnButton(event);
@@ -106,7 +117,7 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
       list.forEach((g, index) => {
         let row = rows.get(g.id);
         if (!row) {
-          row = restoreRow(g.id);
+          row = restoreRow(g.id, body);
           rows.set(g.id, row);
         }
         row.name.textContent = g.name;
