@@ -195,6 +195,11 @@
     grid-column: 1 / -1;
   }
 
+  /* At the widest landscape tray, perspective makes the board's front edge about 30% wider. */
+  .kb-tray .keyboard {
+    width: 78%;
+  }
+
   .pc > .monitor,
   .pc > .monitor-stand {
     grid-column: 1;

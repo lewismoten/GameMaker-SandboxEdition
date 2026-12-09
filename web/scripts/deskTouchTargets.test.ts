@@ -97,3 +97,35 @@ it('keeps the desk controls at their drawn sizes on a mouse at 1440px', async ()
     await context.close();
   }
 }, 120_000);
+
+it('keeps both front corners of the tilted keyboard visible and hittable at 844×390', async () => {
+  const viewport = { width: 844, height: 390 };
+  const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${inject('appBase')}/#/desk`, { waitUntil: 'commit' });
+    const board = page.locator('.kb-tray .keyboard');
+    await board.scrollIntoViewIfNeeded();
+    for (const [code, label] of [
+      ['ControlLeft', 'Ctrl'],
+      ['NumpadEnter', 'Ent'],
+    ]) {
+      const key = board.locator(`.key[data-code="${code}"]`);
+      const measured = await key.evaluate((el) => {
+        const onScreen = (r: DOMRect) => r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+        const cap = el.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return {
+          label: range.toString(),
+          capVisible: onScreen(cap),
+          labelVisible: onScreen(range.getBoundingClientRect()),
+          centerHitsKey: el.contains(document.elementFromPoint(cap.x + cap.width / 2, cap.y + cap.height / 2)),
+        };
+      });
+      expect.soft(measured, code).toEqual({ label, capVisible: true, labelVisible: true, centerHitsKey: true });
+    }
+  } finally {
+    await context.close();
+  }
+}, 120_000);
