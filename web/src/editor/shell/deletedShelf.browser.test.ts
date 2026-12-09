@@ -192,6 +192,31 @@ it.each([
   }
 });
 
+it.each(['.lib-drop-pick', '.lib-drop-folder'])('keeps focus on the reused import control %s after a pending restore', async (selector) => {
+  const { page, close } = await editorBrowser();
+  try {
+    const finishRestore = await dismissDuringRestore(page, 'restore');
+    const target = page.locator(selector);
+    await target.focus();
+    const original = await target.elementHandle();
+    expect(await target.evaluate((el) => el === document.activeElement)).toBe(true);
+    await page.evaluate(`(() => {
+      const tile = document.querySelector('.lib-drop-tile');
+      window.importTileDetached = false;
+      new MutationObserver(records => {
+        if (records.some(record => [...record.removedNodes].includes(tile))) window.importTileDetached = true;
+      }).observe(tile.parentElement, { childList: true });
+    })()`);
+    await finishRestore();
+    expect(await page.evaluate('window.importTileDetached')).toBe(true);
+    expect(await original?.evaluate((el) => el.isConnected)).toBe(true);
+    expect(await target.evaluate((el, original) => el === original, original)).toBe(true);
+    expect(await target.evaluate((el) => el === document.activeElement)).toBe(true);
+  } finally {
+    await close();
+  }
+});
+
 it('returns focus to search when the focused game disappears during a pending restore', async () => {
   const { page, close } = await editorBrowser();
   try {

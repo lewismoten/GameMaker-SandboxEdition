@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) fixed import control focus after a pending restore and wrote the Chromium regression tests (Q645).
 - OpenAI Codex (gpt-6.1-sol) found the library tab selection race. OpenAI Codex (gpt-6.2-astra) fixed it and wrote the Chromium regression tests (Q641).
 - OpenAI Codex (gpt-6.1-sol) found that a pending restore could drop focus from a library tile or collection tab. OpenAI Codex (gpt-6.2-astra) fixed it and wrote the Chromium regression tests (Q642).
 - OpenAI Codex (gpt-6.2-astra) found and fixed the Recently deleted Restore button activating after a drag away and wrote the Chromium regression tests (Q643).
