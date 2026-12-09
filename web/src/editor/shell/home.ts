@@ -129,6 +129,7 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     { type: 'button', class: 'lib-remove-all', hidden: true, onclick: () => void import('./transcriptDialog').then((m) => m.showTranscript()) },
     'Transcript',
   );
+  let activeShelfDialog: AbortController | undefined;
   const recentBtn = h(
     'button',
     {
@@ -136,9 +137,10 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
       class: 'lib-remove-all',
       hidden: true,
       onclick: async () => {
-        const { showRecentlyDeleted } = await import('./recentlyDeletedDialog');
-        let destination: { element: Element; tileKey?: string; tileControl?: 'select' | 'more'; tabId?: string } | undefined;
+        if (activeShelfDialog) return;
         const watch = new AbortController();
+        activeShelfDialog = watch;
+        let destination: { element: Element; tileKey?: string; tileControl?: 'select' | 'more'; tabId?: string } | undefined;
         let restoredId: string | undefined;
         const refreshAfterShelfChange = async () => {
           await refreshProjects();
@@ -146,7 +148,11 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
           await recentButtonReady;
         };
         try {
+          const { showRecentlyDeleted } = await import('./recentlyDeletedDialog');
+          if (life.aborted) return;
           restoredId = await showRecentlyDeleted(refreshAfterShelfChange, () => {
+            // The launcher can reopen the shelf while this dialog's restore finishes.
+            activeShelfDialog = undefined;
             // A pending refresh replaces the library tiles and tabs. Remember the latest
             // choice and tile control while its button is still attached to the library.
             document.addEventListener(
@@ -165,6 +171,7 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
             );
           });
         } finally {
+          if (activeShelfDialog === watch) activeShelfDialog = undefined;
           watch.abort();
         }
         if (life.aborted) return;

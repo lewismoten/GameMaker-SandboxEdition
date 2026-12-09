@@ -53,6 +53,60 @@ it('updates the count and moves focus to the remaining Restore button and then C
   }
 });
 
+it('opens one Recently deleted dialog when Enter is pressed twice during loading', async () => {
+  const { page, close } = await editorBrowser(undefined, { viewport: { width: 320, height: 812 } });
+  let releaseImport!: () => void;
+  const loading = new Promise<void>((resolve) => (releaseImport = resolve));
+  try {
+    await page.evaluate(`(async () => {
+      await import('/src/editor/shell/editor.css');
+      await import('/src/editor/shell/dialogsPhone.css');
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { renderHome } = await import('/src/editor/shell/home.ts');
+      const record = { id: 'a', name: 'Game A', gam: '', files: { 'note.txt': Uint8Array.of(65, 66) }, updated: 1 };
+      await keepDeleted(browserShelf, { id: record.id, record, imported: false });
+      window.readShelf = async () => (await browserShelf.all()).map(game => game.id);
+      history.replaceState(null, '', '#/?tab=mine');
+      await renderHome(document.querySelector('#host'), { openProject() {} });
+    })()`);
+    const chunk = '**/editor/shell/recentlyDeletedDialog.ts';
+    await page.route(chunk, async (route) => {
+      await loading;
+      await route.continue();
+    });
+    const launcher = page.locator('#library').getByRole('button', { name: 'Recently deleted…' });
+    await launcher.focus();
+    await Promise.all([page.waitForRequest(chunk), page.keyboard.press('Enter')]);
+    await page.keyboard.press('Enter');
+    // Hold the first shelf read too, so the button can be checked before any rows arrive.
+    await page.evaluate(`(async () => {
+      const { browserShelf } = await import('/src/project/recentlyDeleted.ts');
+      const read = browserShelf.all;
+      const held = new Promise(resolve => { window.releaseShelfRead = resolve; });
+      browserShelf.all = async () => { await held; return read(); };
+    })()`);
+    releaseImport();
+
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted', exact: true });
+    const empty = dialog.getByRole('button', { name: 'Empty now' });
+    await dialog.waitFor();
+    expect(await page.locator('dialog[open]').count()).toBe(1);
+    expect(await empty.isDisabled()).toBe(true);
+    await page.evaluate('window.releaseShelfRead()');
+    await dialog.getByText('This game takes 2 bytes in this browser.').waitFor();
+    expect(await dialog.getByRole('button', { name: 'Restore Game A' }).isVisible()).toBe(true);
+    expect(await empty.isEnabled()).toBe(true);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    expect(await page.locator('dialog[open]').count()).toBe(0);
+    expect(await launcher.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await page.evaluate('window.readShelf()')).toEqual(['a']);
+  } finally {
+    releaseImport();
+    await close();
+  }
+});
+
 it.each(['', 'existing'])('returns focus to the library after closing the last restore with search %j', async (search) => {
   const { page, close } = await editorBrowser();
   try {

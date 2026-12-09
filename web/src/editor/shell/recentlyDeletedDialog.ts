@@ -70,7 +70,7 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
     const body = h('div', { class: 'rd-list' });
     const rows = new Map<string, ReturnType<typeof restoreRow>>();
     const info = h('p', { 'aria-live': 'polite' });
-    const empty = h('button', { type: 'button', class: 'danger' }, 'Empty now');
+    const empty = h('button', { type: 'button', class: 'danger', disabled: true }, 'Empty now');
     const closeButton = h('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => close(undefined) }, 'Close');
     const focusCloseIfEmptyUnavailable = (unavailable: boolean, afterConfirmation = false) => {
       const focused = document.activeElement;
