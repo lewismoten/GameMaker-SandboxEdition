@@ -36,7 +36,8 @@ const store: DeletedStore = {
   },
   clear: async () => map.clear(),
   put: async (g) => void map.set(g.id, g),
-  remove: async (id) => void map.delete(id),
+  finishDelete: async () => {},
+  remove: async (id) => map.delete(id),
 };
 beforeEach(() => (map = new Map()));
 

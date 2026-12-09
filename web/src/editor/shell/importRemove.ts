@@ -4,12 +4,12 @@
 // room, with Cancel the default, then deletes each as the home page's Delete does, with
 // progress and Cancel. Each leaves a record of its fingerprint, rating and note (imported/).
 import { h, modal, toast } from '../core/ui';
-import { deleteProject, listProjects, loadProject } from '../../project/storage';
+import { listProjects, loadProject } from '../../project/storage';
 import { forgetOrigin, isImported, setImported } from './homeOrigin';
 import { undoToast } from './homeProjectActions';
 import { forgetBatch, importedToRemove } from './importBatch';
 import { working } from './importChooser';
-import { bringBack, shelve } from './deletedShelf';
+import { bringBack, deleteToShelf } from './deletedShelf';
 import { forgetUsed } from '../../project/projectUse';
 import { fingerprintOfFiles, type Fingerprint } from '../../imported/fingerprint';
 import { allNotes, ratingOf, type Rating } from '../../imported/gameNotes';
@@ -114,11 +114,10 @@ export async function removeImported(refresh: () => unknown, batch?: string): Pr
         for (const [i, p] of chosen.entries()) {
           if (signal.aborted) return;
           tell(i, n, `Game ${i + 1} of ${n}: ${p.name}`);
-          if (!(await shelve(p.id))) {
+          if (!(await deleteToShelf(p.id))) {
             kept.push(p.name);
             continue;
           }
-          await deleteProject(p.id);
           forgetOrigin(p.id);
           setImported(p.id, false);
           forgetBatch([p.id]);

@@ -2,10 +2,10 @@
 // make a duplicate, download it (download.ts), rate an imported one and note it (imported/
 // noteDialog.ts), or delete it (with a few seconds to undo).
 import { h, promptText, toast } from '../core/ui';
-import { deleteProject, listProjects, loadProject, newId, saveProject } from '../../project/storage';
+import { listProjects, loadProject, newId, saveProject } from '../../project/storage';
 import { projectDownloadItem } from './projectExport';
 import { forgetOrigin, isImported, originId, rememberOrigin, setImported } from './homeOrigin';
-import { bringBack, shelve } from './deletedShelf';
+import { bringBack, deleteToShelf } from './deletedShelf';
 import { forgetUsed } from '../../project/projectUse';
 
 type ProjectSummary = Awaited<ReturnType<typeof listProjects>>[number];
@@ -61,8 +61,7 @@ async function remove(p: ProjectSummary, refresh: () => Promise<void>): Promise<
   const imported = isImported(p.id);
   // kept 7 days (Recently deleted…), whatever the Undo below does; no shelf copy, no delete
   // (as Remove all imported does, importRemove.ts)
-  if (!(await shelve(p.id))) return toast(`Kept “${p.name}” because an Undo copy could not be saved.`, 'error');
-  await deleteProject(p.id);
+  if (!(await deleteToShelf(p.id))) return toast(`Kept “${p.name}” because an Undo copy could not be saved.`, 'error');
   forgetOrigin(p.id);
   setImported(p.id, false);
   forgetUsed(p.id);

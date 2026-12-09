@@ -2,14 +2,13 @@
 // (project/damagedCopies.ts). They are not games in the list; here each can become one again
 // (Keep as a game) or go to Recently deleted (Delete), one by one or all at once.
 import { confirmDialog, h, modal, toast } from '../core/ui';
-import { deleteProject, listDamagedCopies, listProjects, restoreDamagedCopy } from '../../project/storage';
+import { listDamagedCopies, listProjects, restoreDamagedCopy } from '../../project/storage';
 import { originalOf } from '../../project/damagedCopies';
-import { shelve } from './deletedShelf';
+import { deleteToShelf } from './deletedShelf';
 
 /** Sends a kept copy to Recently deleted; it is only deleted once the shelf holds it, and throws otherwise. */
 async function letGo(copyId: string): Promise<void> {
-  if (!(await shelve(copyId))) throw new Error('The copy could not be put in Recently deleted.');
-  await deleteProject(copyId);
+  if (!(await deleteToShelf(copyId))) throw new Error('The copy could not be put in Recently deleted.');
 }
 
 /** Shows the kept copies; `refresh` redraws the home page's lists after one changes. */
