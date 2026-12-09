@@ -456,6 +456,40 @@ it.each(['Space', 'mouse'])('finishes a %s press on Restore B across the redraw 
   }
 });
 
+it('restores B once after a six-pixel move inside its button and a stationary release after A moves the row', async () => {
+  const { page, close } = await editorBrowser();
+  try {
+    const { first, second } = await openRestoreRows(page);
+    await first.click();
+    await page.waitForFunction('window.restorePending === true');
+    const { x, y } = await second.evaluate((button) => {
+      const rect = button.getBoundingClientRect();
+      return { x: Math.floor(rect.left + rect.width / 2), y: Math.floor(rect.top + rect.height / 2) };
+    });
+    const hitsButton = (clientX: number) => second.evaluate((button, point) => button.contains(document.elementFromPoint(point.x, point.y)), { x: clientX, y });
+    await page.mouse.move(x, y);
+    expect(await hitsButton(x)).toBe(true);
+    await page.mouse.down();
+    await page.mouse.move(x + 6, y);
+    expect(await hitsButton(x + 6)).toBe(true);
+
+    await page.evaluate('window.releaseRestore()');
+    await first.waitFor({ state: 'detached' });
+    expect(await hitsButton(x + 6)).toBe(false);
+    expect(await page.evaluate('window.clicks')).toEqual(['A']);
+    expect(await page.evaluate('window.readSaved()')).toEqual(['A']);
+    expect(await page.evaluate('window.readShelf()')).toEqual(['B', 'C']);
+
+    await page.mouse.up();
+    expect(await page.evaluate('window.clicks')).toEqual(['A', 'B']);
+    await second.waitFor({ state: 'detached' });
+    expect(await page.evaluate('window.readSaved()')).toEqual(['A', 'B']);
+    expect(await page.evaluate('window.readShelf()')).toEqual(['C']);
+  } finally {
+    await close();
+  }
+});
+
 it('cancels Restore when the mouse moves three pixels across the button edge', async () => {
   const { page, close } = await editorBrowser();
   try {
