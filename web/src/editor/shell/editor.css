@@ -687,6 +687,28 @@ table.data td input[type='number'] {
   }
 }
 
+/* Narrow players cannot fit the toolbar beside the five system keys. Keep it on a
+   separate row, and give the speed picker a full row when the remaining width is tight. */
+@container editor-player (max-height: 320px) and (max-width: 600px) {
+  .player-host.gm-player.has-touch.touch-landscape .gm-corner {
+    flex-wrap: wrap;
+  }
+
+  .player-host.gm-player.has-touch.touch-landscape .gm-corner .gm-speed {
+    flex: 1 0 100%;
+    order: 2;
+    box-sizing: border-box;
+  }
+}
+
+@container editor-player (max-height: 320px) and (max-width: 480px) {
+  .player-host.gm-player.has-touch.touch-landscape .gm-corner {
+    top: calc(60px + env(safe-area-inset-top));
+    left: auto;
+    width: min(270px, calc(100% - 20px));
+  }
+}
+
 dialog.modal {
   min-width: min(420px, 92vw);
   padding: 20px;
