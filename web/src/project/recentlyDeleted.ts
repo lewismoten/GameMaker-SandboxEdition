@@ -4,7 +4,7 @@
 // "gamemaker-web", like the save backups (project/saveData/backups.ts): no version change to wait on.
 // A copy of a secret game is kept too, but is listed only while what reveals that game is open
 // (project/secretGames.ts), and is counted and emptied silently otherwise. No DOM.
-import type { ProjectRecord } from './storage';
+import { newId, type ProjectRecord } from './storage';
 import { isOldSecret, secretVisible } from './secretGames';
 
 export const KEEP_MS = 7 * 24 * 3600 * 1000;
@@ -12,6 +12,10 @@ export const KEEP_MS = 7 * 24 * 3600 * 1000;
 export interface DeletedGame {
   /** The project's id, which it comes back under. */
   id: string;
+  /** Identifies this deletion if the same game is shelved again. Older entries use deletedAt. */
+  entryId?: string;
+  /** Set while a normal Delete still has to remove the live record. Kept in the listing metadata. */
+  deleting?: boolean;
   name: string;
   /** Date.now() when deleted. */
   deletedAt: number;
@@ -35,7 +39,9 @@ export interface DeletedStore {
   purge(now: number): Promise<void>;
   clear(): Promise<void>;
   put(g: DeletedGame): Promise<void>;
-  remove(id: string): Promise<void>;
+  finishDelete(id: string, entryId: string): Promise<void>;
+  /** When given a shelf entry, leave a later deletion of the same game alone. */
+  remove(id: string, expected?: DeletedSummary): Promise<boolean>;
 }
 
 /** Days left before it is emptied (at least 1 while it is still kept). */
@@ -52,7 +58,7 @@ function summary({ record: _record, ...metadata }: DeletedGame): DeletedSummary 
 
 /** Keeps a deleted game (and empties the ones whose week is up). */
 export async function keepDeleted(store: DeletedStore, g: Omit<DeletedGame, 'bytes' | 'deletedAt' | 'name'>, now = Date.now()): Promise<void> {
-  await store.put({ ...g, name: g.record.name, deletedAt: now, bytes: bytesOf(g.record) });
+  await store.put({ ...g, entryId: g.entryId ?? newId(), name: g.record.name, deletedAt: now, bytes: bytesOf(g.record) });
   await store.purge(now);
 }
 
@@ -67,14 +73,16 @@ export async function listDeleted(store: DeletedStore, open: number, now = Date.
 }
 
 /** Forgets a game without restoring it (it was brought back another way). */
-export const discardDeleted = (store: DeletedStore, id: string): Promise<void> => store.remove(id);
+export async function discardDeleted(store: DeletedStore, id: string): Promise<void> {
+  await store.remove(id);
+}
 
 /** Brings a game back: `put` writes its record as it was; the shelf then lets it go. Undefined when it isn't kept. */
 export async function restoreDeleted(store: DeletedStore, id: string, put: (g: DeletedGame) => Promise<void>): Promise<DeletedGame | undefined> {
   const g = await store.get(id);
   if (!g) return undefined;
   await put(g);
-  await store.remove(id);
+  await store.remove(id, g);
   return g;
 }
 
@@ -134,6 +142,21 @@ function run<T>(mode: IDBTransactionMode, go: (tx: IDBTransaction) => () => T): 
   );
 }
 
+/** A delayed restore must never change a new shelf entry created by another tab. */
+function changeEntry(id: string, expected: string | number | undefined, change: (tx: IDBTransaction, current: DeletedSummary) => void): Promise<boolean> {
+  return run('readwrite', (tx) => {
+    const req = tx.objectStore(METADATA).get(id) as IDBRequest<DeletedSummary | undefined>;
+    let changed = false;
+    req.onsuccess = () => {
+      const current = req.result;
+      if (!current || (expected !== undefined && (current.entryId ?? current.deletedAt) !== expected)) return;
+      change(tx, current);
+      changed = true;
+    };
+    return () => changed;
+  });
+}
+
 /** The browser's own shelf: records and metadata change in the same transaction. */
 export const browserShelf: DeletedStore = {
   all: () =>
@@ -144,19 +167,23 @@ export const browserShelf: DeletedStore = {
   get: (id) =>
     run('readonly', (tx) => {
       const req = tx.objectStore(STORE).get(id) as IDBRequest<DeletedGame | undefined>;
-      return () => req.result;
+      const metadata = tx.objectStore(METADATA).get(id) as IDBRequest<DeletedSummary | undefined>;
+      return () => req.result && (metadata.result?.deleting ? { ...req.result, deleting: true } : req.result);
     }),
   put: (g) =>
     run('readwrite', (tx) => {
-      tx.objectStore(STORE).put(g);
+      const { deleting: _deleting, ...snapshot } = g;
+      tx.objectStore(STORE).put(snapshot);
       tx.objectStore(METADATA).put(summary(g));
       return () => undefined;
     }),
-  remove: (id) =>
-    run('readwrite', (tx) => {
+  finishDelete: async (id, entryId) => {
+    await changeEntry(id, entryId, (tx, metadata) => tx.objectStore(METADATA).put({ ...metadata, deleting: false }));
+  },
+  remove: (id, expected) =>
+    changeEntry(id, expected?.entryId ?? expected?.deletedAt, (tx) => {
       tx.objectStore(STORE).delete(id);
       tx.objectStore(METADATA).delete(id);
-      return () => undefined;
     }),
   purge: (now) =>
     run('readwrite', (tx) => {

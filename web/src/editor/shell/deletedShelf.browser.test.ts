@@ -53,6 +53,60 @@ it('updates the count and moves focus to the remaining Restore button and then C
   }
 });
 
+it('opens one Recently deleted dialog when Enter is pressed twice during loading', async () => {
+  const { page, close } = await editorBrowser(undefined, { viewport: { width: 320, height: 812 } });
+  let releaseImport!: () => void;
+  const loading = new Promise<void>((resolve) => (releaseImport = resolve));
+  try {
+    await page.evaluate(`(async () => {
+      await import('/src/editor/shell/editor.css');
+      await import('/src/editor/shell/dialogsPhone.css');
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { renderHome } = await import('/src/editor/shell/home.ts');
+      const record = { id: 'a', name: 'Game A', gam: '', files: { 'note.txt': Uint8Array.of(65, 66) }, updated: 1 };
+      await keepDeleted(browserShelf, { id: record.id, record, imported: false });
+      window.readShelf = async () => (await browserShelf.all()).map(game => game.id);
+      history.replaceState(null, '', '#/?tab=mine');
+      await renderHome(document.querySelector('#host'), { openProject() {} });
+    })()`);
+    const chunk = '**/editor/shell/recentlyDeletedDialog.ts';
+    await page.route(chunk, async (route) => {
+      await loading;
+      await route.continue();
+    });
+    const launcher = page.locator('#library').getByRole('button', { name: 'Recently deleted…' });
+    await launcher.focus();
+    await Promise.all([page.waitForRequest(chunk), page.keyboard.press('Enter')]);
+    await page.keyboard.press('Enter');
+    // Hold the first shelf read too, so the button can be checked before any rows arrive.
+    await page.evaluate(`(async () => {
+      const { browserShelf } = await import('/src/project/recentlyDeleted.ts');
+      const read = browserShelf.all;
+      const held = new Promise(resolve => { window.releaseShelfRead = resolve; });
+      browserShelf.all = async () => { await held; return read(); };
+    })()`);
+    releaseImport();
+
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted', exact: true });
+    const empty = dialog.getByRole('button', { name: 'Empty now' });
+    await dialog.waitFor();
+    expect(await page.locator('dialog[open]').count()).toBe(1);
+    expect(await empty.isDisabled()).toBe(true);
+    await page.evaluate('window.releaseShelfRead()');
+    await dialog.getByText('This game takes 2 bytes in this browser.').waitFor();
+    expect(await dialog.getByRole('button', { name: 'Restore Game A' }).isVisible()).toBe(true);
+    expect(await empty.isEnabled()).toBe(true);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    expect(await page.locator('dialog[open]').count()).toBe(0);
+    expect(await launcher.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await page.evaluate('window.readShelf()')).toEqual(['a']);
+  } finally {
+    releaseImport();
+    await close();
+  }
+});
+
 it.each(['', 'existing'])('returns focus to the library after closing the last restore with search %j', async (search) => {
   const { page, close } = await editorBrowser();
   try {
@@ -609,7 +663,10 @@ it.each(['restore', 'list refresh'])('moves focus to Close when another tab rest
     for (let index = 0; index < 5; index++) await page.keyboard.press('Tab');
     expect(await dialog.getByRole('button', { name: 'Restore F', exact: true }).evaluate((button) => button === document.activeElement)).toBe(true);
     // Calling production bringBack against the same IndexedDB simulates the second tab.
-    expect(await page.evaluate(`import('/src/editor/shell/deletedShelf.ts').then(({ bringBack }) => bringBack('F'))`)).toBe('F');
+    expect(await page.evaluate(`import('/src/editor/shell/deletedShelf.ts').then(({ bringBack }) => bringBack('F'))`)).toEqual({
+      name: 'F',
+      alreadyRestored: false,
+    });
     await page.evaluate('window.releaseShelfRead()');
     await first.waitFor({ state: 'detached' });
     await dialog.getByText('These 5 games take 0 bytes in this browser.').waitFor();
@@ -820,6 +877,111 @@ it('keeps focus on the same game when Restore fails and the shelf order changes'
   }
 });
 
+it.each([false, true])('recovers after reloading before shelf removal with later edits %s', async (edit) => {
+  const { page, close } = await editorBrowser();
+  try {
+    const openShelf = () =>
+      page.evaluate(`import('/src/editor/shell/recentlyDeletedDialog.ts').then(({ showRecentlyDeleted }) => { void showRecentlyDeleted(() => {}); })`);
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      for (const id of ['First', 'Second']) {
+        const record = { id, name: id, gam: '', files: { 'note.txt': Uint8Array.of(65, 66) }, updated: 1, companion: { releaseNotes: { '1.0': 'Original' } } };
+        await keepDeleted(browserShelf, { id, record, imported: false });
+      }
+      browserShelf.remove = () => {
+        window.removalPending = true;
+        return new Promise(() => {});
+      };
+    })()`);
+    await openShelf();
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    const restore = dialog.getByRole('button', { name: 'Restore First' });
+    await restore.click();
+    await page.waitForFunction('window.removalPending');
+    const readRecord = () => page.evaluate(`import('/src/project/storage.ts').then(({ loadRecord }) => loadRecord('First'))`);
+    if (edit)
+      await page.evaluate(
+        `import('/src/project/storage.ts').then(({ updateCompanion }) => updateCompanion('First', () => ({ releaseNotes: { '1.0': 'Edited' } })))`,
+      );
+    const before = await readRecord();
+    expect(before).toMatchObject({ id: 'First', updated: 1 });
+    await page.reload();
+    await openShelf();
+    const readCopy = () => page.evaluate(`import('/src/project/recentlyDeleted.ts').then(({ browserShelf }) => browserShelf.get('First'))`);
+    if (edit) {
+      await restore.click();
+      await page.locator('.toast.error').getByText('The saved game differs from the deleted copy. Both were kept.', { exact: true }).first().waitFor();
+      expect(await readCopy()).toMatchObject({ record: { companion: { releaseNotes: { '1.0': 'Original' } } } });
+      expect(await restore.isVisible()).toBe(true);
+    } else {
+      await dialog.getByText('This game takes 2 bytes in this browser.').waitFor();
+      await page.getByText('“First” was already restored. Removed it from Recently deleted.', { exact: true }).first().waitFor();
+      expect(await restore.count()).toBe(0);
+      expect(await readCopy()).toBeUndefined();
+    }
+    expect(await dialog.getByRole('button', { name: 'Restore Second' }).isVisible()).toBe(true);
+    expect(await page.evaluate(`import('/src/project/storage.ts').then(async ({ listProjects }) => (await listProjects()).map(game => game.id))`)).toEqual([
+      'First',
+    ]);
+    expect(await readRecord()).toEqual(before);
+  } finally {
+    await close();
+  }
+});
+
+it('finishes a matching restore on retry and preserves a backup while Delete is pending', async () => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { addRecord } = await import('/src/project/storage.ts');
+      const { deleteToShelf } = await import('/src/editor/shell/deletedShelf.ts');
+      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+      const record = { id: 'saved', name: 'Saved', gam: '', files: {}, updated: 1 };
+      await keepDeleted(browserShelf, { id: record.id, record, imported: false });
+      window.addSaved = () => addRecord(record);
+      window.deleteAgain = async () => {
+        const purge = browserShelf.purge;
+        browserShelf.purge = async (now) => {
+          browserShelf.purge = purge;
+          await new Promise(resolve => { window.resumeDelete = resolve; });
+          await purge(now);
+        };
+        await deleteToShelf(record.id);
+      };
+      window.readCopy = () => browserShelf.get(record.id);
+      window.openShelf = () => { void showRecentlyDeleted(() => {}); };
+      window.openShelf();
+    })()`);
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    const restore = dialog.getByRole('button', { name: 'Restore Saved' });
+    await restore.waitFor();
+    await page.evaluate('window.addSaved()');
+    await restore.click();
+    await dialog.getByText('Nothing was deleted in the last 7 days.').waitFor();
+    await page.getByText('“Saved” was already restored. Removed it from Recently deleted.', { exact: true }).first().waitFor();
+    expect(await page.evaluate('window.readCopy()')).toBeUndefined();
+    expect(await page.evaluate(`import('/src/editor/shell/deletedShelf.ts').then(({ bringBack }) => bringBack('saved'))`)).toEqual({
+      name: 'Saved',
+      alreadyRestored: true,
+    });
+
+    await dialog.getByText('Close', { exact: true }).click();
+    await page.evaluate('void (window.deletion = window.deleteAgain())');
+    await page.waitForFunction('!!window.resumeDelete');
+    await page.evaluate('window.openShelf()');
+    await restore.click();
+    await page.locator('.toast.error').getByText('The game is still saved. Its deleted copy was kept.', { exact: true }).first().waitFor();
+    await page.evaluate('window.resumeDelete(); window.deletion');
+    expect(await page.evaluate('window.readCopy()')).toMatchObject({ id: 'saved' });
+    await restore.click();
+    await dialog.getByText('Nothing was deleted in the last 7 days.').waitFor();
+    expect(await page.evaluate(`import('/src/project/storage.ts').then(({ loadRecord }) => loadRecord('saved'))`)).toMatchObject({ id: 'saved' });
+  } finally {
+    await close();
+  }
+});
+
 it.each(['Restore', 'Undo with an emptied shelf'])('%s preserves edits saved under the deleted game’s ID', async (action) => {
   const { page, close } = await editorBrowser();
   try {
@@ -860,7 +1022,11 @@ it.each(['Restore', 'Undo with an emptied shelf'])('%s preserves edits saved und
       await page.evaluate('window.emptyShelf()');
       await undo.click();
     }
-    await page.locator('.toast.error').getByText('This game is already saved in this browser. Its saved version was kept.', { exact: true }).first().waitFor();
+    const message =
+      action === 'Restore'
+        ? 'The saved game differs from the deleted copy. Both were kept.'
+        : 'This game is already saved in this browser. Its saved version was kept.';
+    await page.locator('.toast.error').getByText(message, { exact: true }).first().waitFor();
     expect(await page.evaluate('window.readGame()')).toEqual(edited);
     expect(await page.evaluate("window.readGame().then(record => Array.from(record.files['note.txt']))")).toEqual([99, 100]);
     if (action === 'Restore') expect(await page.evaluate('window.readShelf()')).toEqual(kept);

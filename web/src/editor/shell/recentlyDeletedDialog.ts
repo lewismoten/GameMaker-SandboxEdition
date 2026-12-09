@@ -72,7 +72,7 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
     const body = h('div', { class: 'rd-list' });
     const rows = new Map<string, ReturnType<typeof restoreRow>>();
     const info = h('p', { 'aria-live': 'polite' });
-    const empty = h('button', { type: 'button', class: 'danger' }, 'Empty now');
+    const empty = h('button', { type: 'button', class: 'danger', disabled: true }, 'Empty now');
     const closeButton = h('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => close(undefined) }, 'Close');
     const focusCloseIfEmptyUnavailable = (unavailable: boolean, afterConfirmation = false) => {
       const focused = document.activeElement;
@@ -116,10 +116,10 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
           restoringIds.add(g.id);
           return run(async () => {
             const dialogHadFocus = document.activeElement === body.closest('dialog');
-            const name = await bringBack(g.id);
-            if (name !== undefined) {
+            const result = await bringBack(g.id);
+            if (result) {
               restoredId = g.id;
-              toast(`Brought back “${name}”.`);
+              if (!result.alreadyRestored) toast(`Brought back “${result.name}”.`);
             }
             await refresh();
             // A reopened shelf has its own rows and focus, even when this restore started here.
