@@ -46,8 +46,8 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
                 type: 'button',
                 'aria-label': `Restore ${g.name}`,
                 onclick: async () => {
-                  const name = await bringBack(g.id).catch(() => undefined);
-                  toast(name ? `Brought back “${name}”.` : 'That game could not be brought back.', name ? 'info' : 'error');
+                  const name = await bringBack(g.id);
+                  if (name) toast(`Brought back “${name}”.`);
                   await refresh();
                   await draw();
                 },

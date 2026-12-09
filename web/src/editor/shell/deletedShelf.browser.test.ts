@@ -46,3 +46,52 @@ it('describes two games and then one as games are restored from Recently deleted
     await close();
   }
 });
+
+it.each(['Restore', 'Undo with an emptied shelf'])('%s preserves edits saved under the deleted game’s ID', async (action) => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { Project } = await import('/src/editor/core/project.ts');
+      const { listProjects, loadProject, loadRecord, saveProject } = await import('/src/project/storage.ts');
+      const { browserShelf } = await import('/src/project/recentlyDeleted.ts');
+      const { projectMenuItems } = await import('/src/editor/shell/homeProjectActions.ts');
+      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+      await Project.create('Reload probe').saveNow();
+      const [game] = await listProjects();
+      const { record, files } = await loadProject(game.id);
+      window.readGame = () => loadRecord(game.id);
+      window.readShelf = () => browserShelf.get(game.id);
+      window.emptyShelf = () => browserShelf.clear();
+      window.openShelf = () => { void showRecentlyDeleted(() => {}); };
+      window.saveEdit = async () => {
+        files.set('note.txt', Uint8Array.of(99, 100));
+        await saveProject(game.id, game.name, record.gam, files);
+      };
+      document.body.append(...projectMenuItems(game, async () => {}).filter(Boolean));
+    })()`);
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    const undo = page.getByRole('button', { name: 'Undo', exact: true });
+    await undo.waitFor();
+    expect(await page.evaluate('window.readGame()')).toBeUndefined();
+    const kept = await page.evaluate('window.readShelf()');
+    expect(kept).toMatchObject({ name: 'Reload probe' });
+
+    // Delete finished normally. Saving the open copy under its old ID seeds the same durable
+    // state as reloading after the shelf commit and editing the still-present game.
+    await page.evaluate('window.saveEdit()');
+    const edited = await page.evaluate('window.readGame()');
+    if (action === 'Restore') {
+      await page.evaluate('window.openShelf()');
+      await page.getByRole('dialog', { name: 'Recently deleted' }).getByRole('button', { name: 'Restore Reload probe' }).click();
+    } else {
+      await page.evaluate('window.emptyShelf()');
+      await undo.click();
+    }
+    await page.locator('.toast.error').getByText('This game is already saved in this browser. Its saved version was kept.', { exact: true }).first().waitFor();
+    expect(await page.evaluate('window.readGame()')).toEqual(edited);
+    expect(await page.evaluate("window.readGame().then(record => Array.from(record.files['note.txt']))")).toEqual([99, 100]);
+    if (action === 'Restore') expect(await page.evaluate('window.readShelf()')).toEqual(kept);
+  } finally {
+    await close();
+  }
+});

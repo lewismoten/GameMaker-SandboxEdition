@@ -19,7 +19,7 @@ vi.mock('../../project/storage', () => ({
     if (id === 'b') throw new Error('Read failed');
     return { id, name: 'First', files: {} };
   },
-  putRecord: spies.restore,
+  addRecord: spies.restore,
   deleteProject: spies.remove,
 }));
 vi.mock('../../project/recentlyDeleted', async (original) => {
