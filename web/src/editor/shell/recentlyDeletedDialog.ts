@@ -112,10 +112,10 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
         row.button.onclick = () =>
           run(async () => {
             const dialogHadFocus = document.activeElement === body.closest('dialog');
-            const name = await bringBack(g.id);
-            if (name !== undefined) {
+            const result = await bringBack(g.id);
+            if (result) {
               restoredId = g.id;
-              toast(`Brought back “${name}”.`);
+              if (!result.alreadyRestored) toast(`Brought back “${result.name}”.`);
             }
             await refresh();
             // A reopened shelf has its own rows and focus, even when this restore started here.

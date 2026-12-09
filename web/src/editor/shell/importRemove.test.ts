@@ -12,7 +12,8 @@ const spies = vi.hoisted(() => ({
   restore: vi.fn(),
   undo: vi.fn<(message: string, undo: () => Promise<void>) => void>(),
 }));
-vi.mock('../../project/storage', () => ({
+vi.mock('../../project/storage', async (original) => ({
+  ...(await original<typeof import('../../project/storage')>()),
   listProjects: async () => batch,
   loadProject: async () => undefined,
   loadRecord: async (id: string) => {
@@ -27,7 +28,15 @@ vi.mock('../../project/recentlyDeleted', async (original) => {
   const kept = new Map<string, DeletedGame>();
   return {
     ...actual,
-    browserShelf: { put: (g: DeletedGame) => kept.set(g.id, g), get: (id: string) => kept.get(id), purge: () => {}, remove: (id: string) => kept.delete(id) },
+    browserShelf: {
+      put: (g: DeletedGame) => kept.set(g.id, g),
+      get: (id: string) => kept.get(id),
+      purge: () => {},
+      finishDelete: async (id: string) => {
+        kept.get(id)!.deleting = false;
+      },
+      remove: (id: string) => kept.delete(id),
+    },
   };
 });
 vi.mock('./homeOrigin', () => ({ isImported: () => true, originId: vi.fn(), rememberOrigin: vi.fn(), setImported: vi.fn(), forgetOrigin: vi.fn() }));
