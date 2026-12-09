@@ -12,10 +12,30 @@ function sizeText(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
+function restoreRow(id: string) {
+  const name = h('strong');
+  const details = h('small');
+  const button = h(
+    'button',
+    {
+      type: 'button',
+      dataset: { gameId: id },
+      onkeydown: (event: KeyboardEvent) => {
+        if (event.key === 'Enter' && event.repeat) event.preventDefault();
+        else keepEnterOnButton(event);
+      },
+    },
+    'Restore',
+  );
+  const element = h('div', { class: 'rd-item' }, h('div', { class: 'rd-what' }, name, details), button);
+  return { element, name, details, button };
+}
+
 /** Shows the shelf; `refresh` redraws the home page's lists after a game comes back or the shelf is emptied. */
 export async function showRecentlyDeleted(refresh: () => unknown): Promise<void> {
   await modal<void>('Recently deleted', (close) => {
     const body = h('div', { class: 'rd-list' });
+    const rows = new Map<string, ReturnType<typeof restoreRow>>();
     const info = h('p', { 'aria-live': 'polite' });
     const empty = h('button', { type: 'button', class: 'danger' }, 'Empty now');
     const closeButton = h('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => close(undefined) }, 'Close');
@@ -31,44 +51,33 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
       const moveFocus =
         focusedId !== undefined || (fromRow && ((fromRow.dialogHadFocus && focused === body.closest('dialog')) || (focused === empty && !list.length)));
       empty.disabled = !list.length;
-      body.replaceChildren(
-        ...list.map((g, index) =>
-          h(
-            'div',
-            { class: 'rd-item' },
-            h(
-              'div',
-              { class: 'rd-what' },
-              h('strong', null, g.name),
-              h(
-                'small',
-                null,
-                `Deleted ${new Date(g.deletedAt).toLocaleDateString()} · ${sizeText(g.bytes)} · ${daysLeft(g)} ${daysLeft(g) === 1 ? 'day' : 'days'} left${g.imported ? ' · was under Imported' : ''}`,
-              ),
-            ),
-            h(
-              'button',
-              {
-                type: 'button',
-                dataset: { gameId: g.id },
-                'aria-label': `Restore ${g.name}`,
-                onkeydown: (event: KeyboardEvent) => {
-                  if (event.key === 'Enter' && event.repeat) event.preventDefault();
-                  else keepEnterOnButton(event);
-                },
-                onclick: async () => {
-                  const dialogHadFocus = document.activeElement === body.closest('dialog');
-                  const name = await bringBack(g.id);
-                  if (name) toast(`Brought back “${name}”.`);
-                  await refresh();
-                  await draw({ id: g.id, index, dialogHadFocus });
-                },
-              },
-              'Restore',
-            ),
-          ),
-        ),
-      );
+      // Remove departed rows first so an index shift never detaches a button mid-press.
+      const ids = new Set(list.map((g) => g.id));
+      for (const [id, row] of rows) {
+        if (ids.has(id)) continue;
+        row.element.remove();
+        rows.delete(id);
+      }
+      list.forEach((g, index) => {
+        let row = rows.get(g.id);
+        if (!row) {
+          row = restoreRow(g.id);
+          rows.set(g.id, row);
+        }
+        row.name.textContent = g.name;
+        const days = daysLeft(g);
+        row.details.textContent = `Deleted ${new Date(g.deletedAt).toLocaleDateString()} · ${sizeText(g.bytes)} · ${days} ${days === 1 ? 'day' : 'days'} left${g.imported ? ' · was under Imported' : ''}`;
+        row.button.setAttribute('aria-label', `Restore ${g.name}`);
+        row.button.onclick = async () => {
+          const dialogHadFocus = document.activeElement === body.closest('dialog');
+          const name = await bringBack(g.id);
+          if (name) toast(`Brought back “${name}”.`);
+          await refresh();
+          await draw({ id: g.id, index, dialogHadFocus });
+        };
+        const current = body.children.item(index);
+        if (current !== row.element) body.insertBefore(row.element, current);
+      });
       if (moveFocus) {
         const focusId = focusedId ?? fromRow?.id;
         let index = list.findIndex((g) => g.id === focusId);
