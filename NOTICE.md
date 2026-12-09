@@ -74,7 +74,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6) fixed late catalog reads moving collection-tab focus and canceling held Space presses, and wrote the Chromium regression tests (Q663).
 - OpenAI Codex (GPT-6) fixed the direction pad overlapping system keys in short editor players and wrote Chromium regression tests (Q669).
 - OpenAI Codex (GPT-6) fixed overlapping phone player controls and wrote browser regression tests (Q670).
-- OpenAI Codex (gpt-6.1-sol) fixed overlapping controls in short editor players, positioned the desk sound-card note clear of phone keys, and extended the phone keyboard layout to landscape, with browser verification.
+- OpenAI Codex (gpt-6.1-sol) and Claude Sonnet 4.5 fixed overlapping controls in short editor players, positioned the desk sound-card note clear of phone keys, and extended the phone keyboard layout to landscape, with browser verification.
 - OpenAI Codex (GPT-6) strengthened the held-Space collection-tab activation regression test and verified its detach/reinsert negative control (Q660).
 - OpenAI Codex (GPT-6) preserved collection tab focus while the home catalog loads and wrote the Chromium regression tests (Q659).
 - OpenAI Codex (gpt-6.2-astra) fixed repeated launcher activations opening two Recently deleted dialogs and wrote the Chromium regression test (Q652).
