@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) preserved collection tab focus while the home catalog loads and wrote the Chromium regression tests (Q659).
 - OpenAI Codex (gpt-6.2-astra) fixed repeated launcher activations opening two Recently deleted dialogs and wrote the Chromium regression test (Q652).
 - OpenAI Codex (gpt-6.2-astra) fixed recovery after a reload interrupts a Recently deleted restore and wrote the Chromium regression tests (Q650).
 - OpenAI Codex (gpt-6.2-astra) fixed short drags off a Restore button still restoring the game and wrote the Chromium regression test (Q647).
