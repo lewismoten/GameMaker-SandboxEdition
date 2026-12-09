@@ -258,6 +258,69 @@ it.each(['restore', 'list refresh'])('moves focus from Empty now to Close after 
   }
 });
 
+it('focuses footer Close after confirming a bulk Empty now from the keyboard', async () => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+      for (const name of ['First', 'Second']) {
+        const record = { id: name, name, gam: '', files: {}, updated: 1 };
+        await keepDeleted(browserShelf, { id: name, record, imported: false });
+      }
+      void showRecentlyDeleted(() => {});
+    })()`);
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted', exact: true });
+    await dialog.getByText('These 2 games take 0 bytes in this browser.').waitFor();
+    const empty = dialog.getByRole('button', { name: 'Empty now' });
+    await empty.focus();
+    await page.keyboard.press('Enter');
+    const confirmation = page.getByRole('dialog', { name: 'Empty Recently deleted' });
+    await confirmation.getByRole('button', { name: 'Empty now' }).focus();
+    await page.keyboard.press('Enter');
+    await dialog.getByText('Nothing was deleted in the last 7 days.').waitFor();
+    expect(await empty.isDisabled()).toBe(true);
+    expect(await dialog.getByText('Close', { exact: true }).evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({ state: 'hidden' });
+  } finally {
+    await close();
+  }
+});
+
+it.each(['Enter', 'Escape'])('focuses footer Close when %s dismisses a confirmation whose opener became disabled', async (key) => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+      const record = { id: 'First', name: 'First', gam: '', files: {}, updated: 1 };
+      await keepDeleted(browserShelf, { id: record.id, record, imported: false });
+      const pending = new Promise(resolve => { window.finishRefresh = resolve; });
+      void showRecentlyDeleted(() => pending);
+    })()`);
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted', exact: true });
+    await dialog.getByRole('button', { name: 'Restore First' }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    const confirmation = page.getByRole('dialog', { name: 'Empty Recently deleted' });
+    const confirm = confirmation.getByRole('button', { name: 'Empty now' });
+    await confirm.focus();
+    await page.evaluate('window.finishRefresh()');
+    // The outer dialog is inert while the focused confirmation button is still present.
+    await page.getByText('Nothing was deleted in the last 7 days.').waitFor();
+    expect(await confirm.evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.keyboard.press(key);
+    await confirmation.waitFor({ state: 'detached' });
+    expect(await dialog.getByText('Close', { exact: true }).evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({ state: 'hidden' });
+  } finally {
+    await close();
+  }
+});
+
 it('requires releasing Enter before repeating Restore, restoring another game or closing Recently deleted', async () => {
   const { page, close } = await editorBrowser();
   try {
