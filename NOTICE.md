@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) extended the Chromium checks for the Library TV and Guide spine and for keyboard focus in the player’s speed picker.
 - OpenAI Codex (GPT-6) fixed missing slide show and backdrop owners in the editor's rename and delete warnings and wrote the owner-count and playback regression tests (Q623).
 - OpenAI Codex (GPT-6) fixed phantom picture counts from cyclic slide show backdrop references and added playback and converging-path regression tests (Q624).
 - OpenAI Codex (gpt-6.2-astra) fixed the editor's handling of slide show filename extensions in scene usage counts and tested those counts against player requests (Q622).

@@ -51,6 +51,7 @@ it.each([
       await videos.waitFor();
       await page.keyboard.press('Escape');
       await videos.waitFor({ state: 'hidden' });
+      expect(await tv.evaluate((el) => document.activeElement === el)).toBe(true);
 
       if (phone) {
         await page.getByRole('button', { name: /The stacks: open the shelf/ }).tap();
@@ -76,7 +77,9 @@ it.each([
           return misses;
         });
         expect(obscuredPoints).toEqual([]);
-        await spine.click();
+        // Click the formerly intercepted edge, even if another element covers it.
+        const bounds = (await spine.boundingBox())!;
+        await page.mouse.click(bounds.x + 2, bounds.y + bounds.height / 2);
       }
       await page.waitForURL('**/#/programmers-guide');
       await page.getByRole('heading', { name: /Programmer’s Guide/, level: 1 }).waitFor();
@@ -263,8 +266,13 @@ it.each(['normal', 'skip Play', 'skip Bypass setup'] as const)(
       for (let n = 0; n < 20 && !(await focused()); n++) await page.keyboard.press('Tab');
       expect(await focused()).toBe(true);
       expect(await picker.inputValue()).toBe('today');
-      for (const preset of ['486', '386', '286']) {
-        await page.keyboard.press('ArrowDown');
+      for (const [key, preset] of [
+        ['ArrowDown', '486'],
+        ['ArrowDown', '386'],
+        ['ArrowDown', '286'],
+        ['ArrowUp', '386'],
+      ]) {
+        await page.keyboard.press(key);
         expect(await picker.inputValue()).toBe(preset);
         expect(await focused()).toBe(true);
         expect(await play.isVisible()).toBe(true);
