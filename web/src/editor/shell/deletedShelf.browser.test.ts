@@ -642,6 +642,47 @@ it('cancels Restore when the mouse moves three pixels across the button edge', a
   }
 });
 
+it.each([
+  { gesture: 'a stationary touch press', move: 0, restored: true },
+  { gesture: 'a one-pixel touch move inside the button', move: -1, restored: true },
+  { gesture: 'a three-pixel touch drag across the button edge', move: 3, restored: false },
+])('handles $gesture on Restore', async ({ move, restored }) => {
+  const { page, close } = await editorBrowser(undefined, { hasTouch: true });
+  try {
+    const { second } = await openRestoreRows(page);
+    const { x, y } = await second.evaluate((button) => {
+      const rect = button.getBoundingClientRect();
+      return { x: Math.ceil(rect.right) - 1, y: Math.floor(rect.top + rect.height / 2) };
+    });
+    const hitsButton = (clientX: number) => second.evaluate((button, point) => button.contains(document.elementFromPoint(point.x, point.y)), { x: clientX, y });
+    expect(await hitsButton(x)).toBe(true);
+    await page.evaluate(`{
+      const button = document.querySelector('[data-game-id="B"]');
+      const restore = button.onclick;
+      button.onclick = event => (window.restoreFinished = restore.call(button, event));
+    }`);
+    const touch = await page.context().newCDPSession(page);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    if (move) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + move, y }] });
+    expect(await hitsButton(x + move)).toBe(restored);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    // Chromium still clicks the original touch target after capture is released outside it.
+    expect(await page.evaluate('window.clicks')).toEqual(['B']);
+    await page.evaluate('window.restoreFinished');
+    expect(await page.evaluate('window.readSaved()')).toEqual(restored ? ['B'] : []);
+    expect(await page.evaluate('window.readShelf()')).toEqual(restored ? ['A', 'C'] : ['A', 'B', 'C']);
+    if (!restored) {
+      // Canceling a gesture must not prevent the next deliberate tap on the same button.
+      await second.tap();
+      await page.evaluate('window.restoreFinished');
+      expect(await page.evaluate('window.readSaved()')).toEqual(['B']);
+      expect(await page.evaluate('window.readShelf()')).toEqual(['A', 'C']);
+    }
+  } finally {
+    await close();
+  }
+});
+
 it.each([false, true])('cancels a Restore press dragged outside the dialog (concurrent redraw: %s)', async (redraw) => {
   const { page, close } = await editorBrowser();
   try {

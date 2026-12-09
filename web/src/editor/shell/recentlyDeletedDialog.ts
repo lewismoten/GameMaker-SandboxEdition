@@ -16,6 +16,7 @@ function restoreRow(id: string) {
   const name = h('strong');
   const details = h('small');
   const presses = new Map<number, DOMRect>();
+  let canceledTouchPress = false;
   const button = h(
     'button',
     {
@@ -24,6 +25,7 @@ function restoreRow(id: string) {
       onpointerdown: (event: PointerEvent) => {
         // Keep the release/click on this button when another restore recenters the dialog.
         if (event.button !== 0) return;
+        canceledTouchPress = false;
         button.setPointerCapture(event.pointerId);
         presses.set(event.pointerId, button.getBoundingClientRect());
       },
@@ -32,6 +34,8 @@ function restoreRow(id: string) {
         if (!bounds) return;
         // Test movement against the pressed bounds so a redraw moving the edge cannot cancel.
         if (event.clientX < bounds.left || event.clientX >= bounds.right || event.clientY < bounds.top || event.clientY >= bounds.bottom) {
+          // Touch can still click its original target after losing capture; remember the cancel.
+          if (event.pointerType === 'touch') canceledTouchPress = true;
           button.releasePointerCapture(event.pointerId);
         }
       },
@@ -44,7 +48,15 @@ function restoreRow(id: string) {
     'Restore',
   );
   const element = h('div', { class: 'rd-item' }, h('div', { class: 'rd-what' }, name, details), button);
-  return { element, name, details, button };
+  return {
+    element,
+    name,
+    details,
+    button,
+    get canceledTouchPress() {
+      return canceledTouchPress;
+    },
+  };
 }
 
 type DrawShelf = (fromRow?: { id: string; index: number; dialogHadFocus: boolean }, completedRestoreId?: string) => Promise<void>;
@@ -113,7 +125,9 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
         const days = daysLeft(g);
         row.details.textContent = `Deleted ${new Date(g.deletedAt).toLocaleDateString()} · ${sizeText(g.bytes)} · ${days} ${days === 1 ? 'day' : 'days'} left${g.imported ? ' · was under Imported' : ''}`;
         row.button.setAttribute('aria-label', `Restore ${g.name}`);
-        row.button.onclick = () => {
+        row.button.onclick = (event) => {
+          // Keyboard activation has detail 0 and remains available after a canceled touch.
+          if (row.canceledTouchPress && event.detail > 0) return;
           if (restoringIds.has(g.id)) return;
           restoringIds.add(g.id);
           return run(async () => {
