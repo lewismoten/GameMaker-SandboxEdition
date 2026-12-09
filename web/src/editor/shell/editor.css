@@ -666,12 +666,25 @@ table.data td input[type='number'] {
 }
 
 .player-host {
+  container: editor-player / size;
   width: 100%;
   aspect-ratio: 4 / 3;
   max-height: calc(100vh - 160px);
   background: #000;
   border-radius: 8px;
   overflow: hidden;
+}
+
+/* A short inline player has room for one system-key row above the pad. The standalone
+   player's taller two-column arrangement would put Enter and the toggle under the pad. */
+@container editor-player (max-height: 320px) {
+  .player-host.gm-player.touch-landscape .gm-sys {
+    display: flex;
+  }
+
+  .player-host.gm-player.has-touch.touch-landscape .gm-corner {
+    left: calc(10px + env(safe-area-inset-left) + 52px * 5 + 6px * 4 + 8px);
+  }
 }
 
 dialog.modal {

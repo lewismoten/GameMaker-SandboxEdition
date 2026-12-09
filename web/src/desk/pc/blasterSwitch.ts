@@ -64,7 +64,7 @@ function blasterNote(sw: HTMLElement): { open(text: string): void; focusFirst():
   const closeBtn = h('button', { type: 'button', class: 'sb-note-close', 'aria-label': 'Close', title: 'Close (Esc)' }, '×');
   const panel = h(
     'div',
-    { class: 'sb-note', role: 'region', 'aria-label': 'Sound Boaster', hidden: true },
+    { class: `sb-note${sw.classList.contains('sb-mobile-switch') ? ' sb-note-mobile' : ''}`, role: 'region', 'aria-label': 'Sound Boaster', hidden: true },
     text,
     h('div', { class: 'sb-note-buttons' }, closeBtn),
   );
@@ -130,7 +130,12 @@ function blasterNote(sw: HTMLElement): { open(text: string): void; focusFirst():
 
   return {
     open(message) {
-      if (!panel.isConnected) document.body.append(panel, live);
+      if (!panel.isConnected) {
+        // The phone note takes its own space after the switch, clear of both keyboards.
+        if (sw.classList.contains('sb-mobile-switch')) sw.after(panel);
+        else document.body.append(panel);
+        document.body.append(live);
+      }
       text.textContent = message;
       panel.hidden = false;
       place();

@@ -50,11 +50,11 @@ function overlaps(boxes: Box[], gap = 0): string[] {
   return found;
 }
 
-it.each([390, 375, 360, 320, 1440].flatMap((width) => (['light', 'dark'] as const).map((theme) => ({ width, theme }))))(
+it.each([390, 375, 360, 320, 667, 844, 1440].flatMap((width) => (['light', 'dark'] as const).map((theme) => ({ width, theme }))))(
   'prints every template word apart and whole at $width px ($theme)',
   async ({ width, theme }) => {
     const context = await browser.newContext({
-      viewport: { width, height: ({ 390: 844, 375: 812, 360: 740, 320: 568 } as Record<number, number>)[width] ?? 900 },
+      viewport: { width, height: ({ 390: 844, 375: 812, 360: 740, 320: 568, 667: 375, 844: 390 } as Record<number, number>)[width] ?? 900 },
     });
     try {
       await forceTheme(context, theme);
@@ -87,7 +87,24 @@ it.each([390, 375, 360, 320, 1440].flatMap((width) => (['light', 'dark'] as cons
         ),
       ).toEqual([]);
       // on a phone the words print without a padded target, so their buttons can't cover a neighbor either
-      if (width < 600) expect(overlaps(words.flatMap((w) => (w.button ? [w.button] : [])))).toEqual([]);
+      if (width <= 960) {
+        expect(overlaps(words.flatMap((w) => (w.button ? [w.button] : [])))).toEqual([]);
+        expect(await template.evaluate((el) => el instanceof HTMLElement && el.inert)).toBe(true);
+        // The decorative template has a full-size replacement, including its function keys.
+        const strip = page.getByRole('group', { name: 'Keys to press on the PC' });
+        await strip.getByRole('button', { name: 'F2–F10', exact: true }).click();
+        expect(await strip.locator('button[data-code]').count()).toBe(16);
+        for (const key of await strip.locator('button[data-code]').all()) {
+          await key.scrollIntoViewIfNeeded();
+          expect(
+            await key.evaluate((el) => {
+              const r = el.getBoundingClientRect();
+              return r.width >= 24 && r.height >= 44 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+            }),
+          ).toBe(true);
+        }
+        await template.scrollIntoViewIfNeeded();
+      }
       // every word is whole: inside each scrolling or clipping box around the template, and on screen
       const cut = words.flatMap(({ text }) =>
         clips

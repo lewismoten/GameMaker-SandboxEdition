@@ -135,6 +135,19 @@
   display: none;
 }
 
+/* The phone has no spare overlay area between the key strip and the scaled keyboard.
+   Reserve the note's own row after the switch, keeping its full-size close target. */
+.sb-note-mobile {
+  position: static;
+  order: 2;
+  align-self: center;
+  flex: none;
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 32px));
+  max-width: none;
+  margin-bottom: 10px;
+}
+
 .sb-note-text {
   margin: 0;
 }
