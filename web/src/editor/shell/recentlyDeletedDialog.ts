@@ -49,6 +49,8 @@ function restoreRow(id: string) {
 
 type DrawShelf = (fromRow?: { id: string; index: number; dialogHadFocus: boolean }) => Promise<void>;
 let drawVisibleShelf: DrawShelf | undefined;
+// A restore can still be reading the shelf when its dialog is closed and reopened.
+const restoringIds = new Set<string>();
 
 /** Shows the shelf; `refresh` redraws the home page's lists after a game comes back or the shelf is emptied.
  * Calls `onDismiss` when the dialog closes, then waits for pending work before returning the
@@ -109,8 +111,10 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
         const days = daysLeft(g);
         row.details.textContent = `Deleted ${new Date(g.deletedAt).toLocaleDateString()} · ${sizeText(g.bytes)} · ${days} ${days === 1 ? 'day' : 'days'} left${g.imported ? ' · was under Imported' : ''}`;
         row.button.setAttribute('aria-label', `Restore ${g.name}`);
-        row.button.onclick = () =>
-          run(async () => {
+        row.button.onclick = () => {
+          if (restoringIds.has(g.id)) return;
+          restoringIds.add(g.id);
+          return run(async () => {
             const dialogHadFocus = document.activeElement === body.closest('dialog');
             const result = await bringBack(g.id);
             if (result) {
@@ -120,7 +124,8 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
             await refresh();
             // A reopened shelf has its own rows and focus, even when this restore started here.
             await drawVisibleShelf?.(drawVisibleShelf === draw ? { id: g.id, index, dialogHadFocus } : undefined);
-          });
+          }).finally(() => restoringIds.delete(g.id));
+        };
         const current = body.children.item(index);
         if (current !== row.element) body.insertBefore(row.element, current);
       });

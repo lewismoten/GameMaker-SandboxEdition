@@ -142,7 +142,7 @@ it.each(['', 'existing'])('returns focus to the library after closing the last r
   }
 });
 
-async function dismissDuringRestore(page: Page, phase: string, search = '') {
+async function startPendingRestore(page: Page, phase: string, search = '') {
   await page.evaluate(`(async () => {
     await import('/src/editor/shell/editor.css');
     await import('/src/editor/shell/dialogsPhone.css');
@@ -167,8 +167,9 @@ async function dismissDuringRestore(page: Page, phase: string, search = '') {
     const method = ${JSON.stringify(phase === 'restore' ? 'get' : 'all')};
     const read = browserShelf[method];
     const pending = new Promise(resolve => { window.releaseShelfRead = resolve; });
+    window.shelfReads = 0;
     browserShelf[method] = async (...args) => {
-      window.shelfReadPending = true;
+      window.shelfReads++;
       await pending;
       return read(...args);
     };
@@ -179,7 +180,12 @@ async function dismissDuringRestore(page: Page, phase: string, search = '') {
   })()`);
   await restore.focus();
   await page.keyboard.press('Enter');
-  await page.waitForFunction('window.shelfReadPending === true');
+  await page.waitForFunction('window.shelfReads > 0');
+  return { library, launcher, dialog, restore };
+}
+
+async function dismissDuringRestore(page: Page, phase: string, search = '') {
+  const { library, launcher, dialog } = await startPendingRestore(page, phase, search);
   // From the last Restore button, Tab reaches Empty now and then footer Close.
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
@@ -208,6 +214,29 @@ it('removes the restored game from Recently deleted when reopened during the las
     expect(await restore.count()).toBe(0);
     expect(await dialog.getByText('Nothing was deleted in the last 7 days.').isVisible()).toBe(true);
     expect(await dialog.getByRole('button', { name: 'Empty now' }).isDisabled()).toBe(true);
+  } finally {
+    await close();
+  }
+});
+
+it('ignores a second Restore for the same game after reopening Recently deleted', async () => {
+  const { page, close } = await editorBrowser();
+  try {
+    const { launcher, dialog, restore } = await startPendingRestore(page, 'restore');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    await launcher.press('Enter');
+    await restore.press('Enter');
+    const readsBeforeRelease = await page.evaluate('window.shelfReads');
+    await page.evaluate('window.releaseShelfRead(); window.restoreFinished');
+
+    await dialog.getByText('Nothing was deleted in the last 7 days.').waitFor();
+    const savedIds = await page.evaluate(
+      "import('/src/project/storage.ts').then(async ({ listProjects }) => (await listProjects()).map(game => game.id).sort())",
+    );
+    expect(savedIds).toEqual(['existing', 'restored']);
+    expect(await dialog.locator('.toast > span[aria-hidden="true"]').allTextContents()).toEqual(['Brought back “Restored game”.']);
+    expect(readsBeforeRelease).toBe(1);
   } finally {
     await close();
   }
