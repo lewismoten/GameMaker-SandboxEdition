@@ -52,6 +52,48 @@ it('updates the count and moves focus to the remaining Restore button and then C
   }
 });
 
+it.each(['restore', 'list refresh'])('keeps focus on Close when the user moves there during the pending %s', async (phase) => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+      for (const name of ['First', 'Second']) {
+        const record = { id: name, name, gam: '', files: { 'note.txt': Uint8Array.of(65, 66) }, updated: 1 };
+        await keepDeleted(browserShelf, { id: name, record, imported: false });
+      }
+      void showRecentlyDeleted(() => {});
+    })()`);
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    await dialog.getByText('These 2 games take 4 bytes in this browser.').waitFor();
+    await page.evaluate(`(async () => {
+      const { browserShelf } = await import('/src/project/recentlyDeleted.ts');
+      const method = ${JSON.stringify(phase === 'restore' ? 'get' : 'all')};
+      const read = browserShelf[method];
+      const pending = new Promise(resolve => { window.releaseShelfRead = resolve; });
+      browserShelf[method] = async (...args) => {
+        window.shelfReadPending = true;
+        await pending;
+        return read(...args);
+      };
+    })()`);
+    const first = dialog.getByRole('button', { name: 'Restore First' });
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction('window.shelfReadPending === true');
+    const closeButton = dialog.getByText('Close', { exact: true });
+    await closeButton.focus();
+    expect(await closeButton.evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.evaluate('window.releaseShelfRead()');
+    await first.waitFor({ state: 'detached' });
+    await dialog.getByText('This game takes 2 bytes in this browser.').waitFor();
+    expect(await closeButton.evaluate((button) => button === document.activeElement)).toBe(true);
+    expect(await dialog.getByRole('button', { name: 'Restore Second' }).evaluate((button) => button === document.activeElement)).toBe(false);
+  } finally {
+    await close();
+  }
+});
+
 it('keeps focus on the same game when Restore fails and the shelf order changes', async () => {
   const { page, close } = await editorBrowser();
   try {

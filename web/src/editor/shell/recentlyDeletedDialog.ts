@@ -19,13 +19,15 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
     const info = h('p', { 'aria-live': 'polite' });
     const empty = h('button', { type: 'button', class: 'danger' }, 'Empty now');
     const closeButton = h('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => close(undefined) }, 'Close');
-    const draw = async (fromRow?: { id: string; index: number }) => {
+    const draw = async (fromRow?: { id: string; index: number; button: HTMLButtonElement }) => {
       const list = await shelfList();
       const total = list.reduce((sum, g) => sum + g.bytes, 0);
       info.textContent = list.length
         ? `A deleted game stays here for 7 days, with its files, notes and checkpoints, then goes for good. ${list.length === 1 ? 'This game takes' : `These ${list.length} games take`} ${sizeText(total)} in this browser.`
         : 'Nothing was deleted in the last 7 days.';
       empty.disabled = !list.length;
+      // Check after the async work, before replacing the button that may still own focus.
+      const moveFocus = fromRow && (document.activeElement === fromRow.button || document.activeElement === body.closest('dialog'));
       body.replaceChildren(
         ...list.map((g, index) =>
           h(
@@ -46,11 +48,12 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
               {
                 type: 'button',
                 'aria-label': `Restore ${g.name}`,
-                onclick: async () => {
+                onclick: async (event: Event) => {
+                  const button = event.currentTarget as HTMLButtonElement;
                   const name = await bringBack(g.id);
                   if (name) toast(`Brought back “${name}”.`);
                   await refresh();
-                  await draw({ id: g.id, index });
+                  await draw({ id: g.id, index, button });
                 },
               },
               'Restore',
@@ -58,7 +61,7 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
           ),
         ),
       );
-      if (fromRow) {
+      if (fromRow && moveFocus) {
         const sameRow = list.findIndex((g) => g.id === fromRow.id);
         const index = sameRow >= 0 ? sameRow : Math.min(fromRow.index, list.length - 1);
         const restore = body.children[index]?.querySelector('button');
