@@ -86,14 +86,21 @@ it.each(profiles)('keeps $tab focused through loading redraws at $width in $them
   }
 });
 
-it.each([1440, 390].flatMap((width) => ['light', 'dark'].map((theme) => ({ width, theme }))))(
-  'keeps Imported focused during Space when an earlier Starters read finishes at $width in $theme',
-  async ({ width, theme }) => {
+it.each([1440, 390].flatMap((width) => ['light', 'dark'].flatMap((theme) => ['arrows', 'search shortcut'].map((via) => ({ width, theme, via })))))(
+  'keeps Imported focused during Space after $via starts a Starters read at $width in $theme',
+  async ({ width, theme, via }) => {
     const { page, close } = await editorBrowser(undefined, { viewport: { width, height: 900 }, colorScheme: theme as 'light' | 'dark' });
     let releaseCatalog!: () => void;
     const catalog = new Promise<void>((resolve) => (releaseCatalog = resolve));
     try {
-      await page.route('**/games/index.json', (route) => route.fulfill({ json: [] }));
+      await page.route('**/games/index.json', (route) =>
+        route.fulfill({
+          json:
+            via === 'search shortcut'
+              ? [{ id: 'focus-probe', title: 'Focus probe', kind: 'gameware', original: {}, series: 'starter', gam: 'PROBE.GAM', files: [] }]
+              : [],
+        }),
+      );
       await page.route('**/achievements/catalog.ts', async (route) => {
         await catalog;
         await route.continue();
@@ -104,7 +111,7 @@ it.each([1440, 390].flatMap((width) => ['light', 'dark'].map((theme) => ({ width
         await import('/src/editor/shell/editor.css');
         document.querySelector('#host').outerHTML = '<div id="app" class="modern"><div id="host" class="content"></div></div>';
         const { renderHome } = await import('/src/editor/shell/home.ts');
-        history.replaceState(null, '', '#/?tab=sandbox');
+        history.replaceState(null, '', '#/?tab=${via === 'arrows' ? 'sandbox' : 'imported'}');
         await renderHome(document.querySelector('#host'), { openProject() {} });
       })()`);
       const tabs = page.getByRole('tablist', { name: 'Game collections' });
@@ -121,13 +128,23 @@ it.each([1440, 390].flatMap((width) => ['light', 'dark'].map((theme) => ({ width
         el.addEventListener('click', (event) => targets.push((event.target as HTMLElement).closest('button')!.id));
         return targets;
       });
-      await page.locator('#lib-tab-sandbox').focus();
+      if (via === 'arrows') await page.locator('#lib-tab-sandbox').focus();
+      else {
+        await page.getByRole('searchbox', { name: 'Find a game' }).fill('focus-probe');
+        await page.getByRole('button', { name: 'Starters has 1 →', exact: true }).focus();
+      }
       const catalogRequested = page.waitForRequest('**/achievements/catalog.ts');
-      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press(via === 'arrows' ? 'ArrowLeft' : 'Enter');
       await catalogRequested;
       expect(await page.getByRole('tab', { selected: true }).getAttribute('id')).toBe('lib-tab-starter');
-      await page.keyboard.press('ArrowLeft');
       const imported = page.locator('#lib-tab-imported');
+      if (via === 'arrows') await page.keyboard.press('ArrowLeft');
+      else {
+        await imported.focus();
+        await page.keyboard.press('Enter');
+        expect(await clicks.jsonValue()).toEqual(['lib-tab-imported']);
+        await clicks.evaluate((targets) => (targets.length = 0));
+      }
       expect(await imported.evaluate((el) => el === document.activeElement)).toBe(true);
       expect(await imported.getAttribute('aria-selected')).toBe('true');
       await page.locator('.lib-drop-tile').waitFor({ state: 'visible' });
@@ -150,7 +167,7 @@ it.each([1440, 390].flatMap((width) => ['light', 'dark'].map((theme) => ({ width
       expect(await clicks.jsonValue()).toEqual(['lib-tab-imported']);
       expect(await imported.evaluate((el) => el === document.activeElement)).toBe(true);
       expect(await page.getByRole('tab', { selected: true }).getAttribute('id')).toBe('lib-tab-imported');
-      expect(await keyFocus.jsonValue()).toEqual(['lib-tab-starter', 'lib-tab-imported']);
+      expect(await keyFocus.jsonValue()).toEqual(via === 'arrows' ? ['lib-tab-starter', 'lib-tab-imported'] : []);
     } finally {
       releaseCatalog();
       await close();

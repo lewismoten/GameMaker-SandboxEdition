@@ -34,11 +34,13 @@ export function homeFilters(
   tiles: HTMLElement,
   {
     select,
+    selectAndFocus,
     atEnd,
     announce,
     pack,
   }: {
     select: (c: Category, picked?: boolean) => Promise<void>;
+    selectAndFocus: (c: Category) => void;
     atEnd: (f: () => void) => void;
     announce: (text: string) => void;
     pack: () => void;
@@ -163,13 +165,7 @@ export function homeFilters(
         'div',
         { class: 'meta lib-none' },
         `No game in ${CATEGORIES.find((c) => c.id === current)!.name} matches “${search.value.trim()}”.`,
-        ...elsewhere.map(({ c, n }) =>
-          h(
-            'button',
-            { type: 'button', class: 'lib-elsewhere', onclick: () => void select(c.id, true).then(() => document.getElementById(`lib-tab-${c.id}`)?.focus()) },
-            `${c.name} has ${n} →`,
-          ),
-        ),
+        ...elsewhere.map(({ c, n }) => h('button', { type: 'button', class: 'lib-elsewhere', onclick: () => selectAndFocus(c.id) }, `${c.name} has ${n} →`)),
       ),
     );
   };
