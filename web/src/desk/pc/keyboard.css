@@ -113,9 +113,9 @@
     margin: 10px 0 0;
   }
 
-  /* below the disk's Play / Design bar, which hangs under the case */
-  .pc:has(.drive-actions:not([hidden])) > .key-strip {
-    margin-top: 58px;
+  /* Leave room below the case for the disk's Play / Design bar. */
+  .pc > .case:has(.drive-actions:not([hidden])) {
+    margin-bottom: 48px;
   }
 
   .key-strip .ks-key {
@@ -173,6 +173,37 @@
     display: block;
     font-size: 10px;
     font-weight: 500;
+  }
+}
+
+/* On a landscape phone the keys share the monitor's row, above the case. */
+@media (max-width: 960px) and (orientation: landscape) {
+  .desk-scene > .pc {
+    display: grid;
+    width: min(820px, 100%);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+    justify-items: center;
+  }
+
+  .pc > * {
+    grid-column: 1 / -1;
+  }
+
+  .pc > .monitor,
+  .pc > .monitor-stand {
+    grid-column: 1;
+  }
+
+  .pc > .key-strip {
+    grid-area: 1 / 2;
+    align-self: center;
+    margin: 0;
+  }
+
+  .key-strip .ks-key {
+    flex-basis: auto;
+    white-space: nowrap;
   }
 }
 
