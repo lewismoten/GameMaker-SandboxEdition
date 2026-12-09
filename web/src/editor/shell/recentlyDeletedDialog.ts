@@ -47,11 +47,15 @@ function restoreRow(id: string) {
   return { element, name, details, button };
 }
 
+type DrawShelf = (fromRow?: { id: string; index: number; dialogHadFocus: boolean }) => Promise<void>;
+let drawVisibleShelf: DrawShelf | undefined;
+
 /** Shows the shelf; `refresh` redraws the home page's lists after a game comes back or the shelf is emptied.
  * Calls `onDismiss` when the dialog closes, then waits for pending work before returning the
  * last restored game's ID, so the caller can refocus its tile after the home refresh. */
 export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: () => void): Promise<string | undefined> {
   let restoredId: string | undefined;
+  let draw: DrawShelf | undefined;
   const pending = new Set<Promise<void>>();
   const run = async (work: () => Promise<void>) => {
     const operation = work();
@@ -73,8 +77,11 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
       // Closing a confirmation leaves focus on the page if its opener was disabled meanwhile.
       if (unavailable && (focused === empty || (afterConfirmation && focused === document.body))) closeButton.focus();
     };
-    const draw = async (fromRow?: { id: string; index: number; dialogHadFocus: boolean }) => {
+    let latestDraw = 0;
+    draw = async (fromRow) => {
+      const request = ++latestDraw;
       const list = await shelfList();
+      if (draw !== drawVisibleShelf || request !== latestDraw) return;
       const total = list.reduce((sum, g) => sum + g.bytes, 0);
       info.textContent = list.length
         ? `A deleted game stays here for 7 days, with its files, notes and checkpoints, then goes for good. ${list.length === 1 ? 'This game takes' : `These ${list.length} games take`} ${sizeText(total)} in this browser.`
@@ -111,7 +118,8 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
               toast(`Brought back “${name}”.`);
             }
             await refresh();
-            await draw({ id: g.id, index, dialogHadFocus });
+            // A reopened shelf has its own rows and focus, even when this restore started here.
+            await drawVisibleShelf?.(drawVisibleShelf === draw ? { id: g.id, index, dialogHadFocus } : undefined);
           });
         const current = body.children.item(index);
         if (current !== row.element) body.insertBefore(row.element, current);
@@ -138,11 +146,13 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
         await emptyDeleted(browserShelf);
         toast('Emptied Recently deleted.');
         await refresh(); // the page's button hides at once
-        await draw();
+        await drawVisibleShelf?.();
       });
+    drawVisibleShelf = draw;
     void draw();
     return [info, body, h('div', { class: 'buttons' }, empty, closeButton)];
   });
+  if (drawVisibleShelf === draw) drawVisibleShelf = undefined;
   onDismiss?.();
   await Promise.all(pending);
   return restoredId;

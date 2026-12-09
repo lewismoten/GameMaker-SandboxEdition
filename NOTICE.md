@@ -66,6 +66,7 @@ game folder opens in the browser unchanged.
 ## Credits
 
 - OpenAI Codex (gpt-6.2-astra) fixed short drags off a Restore button still restoring the game and wrote the Chromium regression test (Q647).
+- OpenAI Codex (gpt-6.2-astra) fixed the stale Restore button after reopening Recently deleted and wrote the Chromium regression test (Q649).
 - OpenAI Codex (GPT-6) preserved game tile More-button focus after a pending restore and wrote the Chromium regression tests (Q646).
 - OpenAI Codex (GPT-6) fixed import control focus after a pending restore and wrote the Chromium regression tests (Q645).
 - OpenAI Codex (gpt-6.1-sol) found the library tab selection race. OpenAI Codex (gpt-6.2-astra) fixed it and wrote the Chromium regression tests (Q641).

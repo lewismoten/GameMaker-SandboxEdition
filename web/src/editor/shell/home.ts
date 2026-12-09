@@ -140,8 +140,13 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
         let destination: { element: Element; tileKey?: string; tileControl?: 'select' | 'more'; tabId?: string } | undefined;
         const watch = new AbortController();
         let restoredId: string | undefined;
+        const refreshAfterShelfChange = async () => {
+          await refreshProjects();
+          // Focus recovery below needs the launcher's new visibility after the shelf changes.
+          await recentButtonReady;
+        };
         try {
-          restoredId = await showRecentlyDeleted(refreshProjects, () => {
+          restoredId = await showRecentlyDeleted(refreshAfterShelfChange, () => {
             // A pending refresh replaces the library tiles and tabs. Remember the latest
             // choice and tile control while its button is still attached to the library.
             document.addEventListener(
@@ -316,6 +321,7 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
   });
 
   let selectionGeneration = 0;
+  let recentButtonReady: Promise<void> | undefined;
   /** Shows a collection; remembered when the visitor picked it. */
   const select = async (c: Category, picked = false) => {
     const generation = ++selectionGeneration;
@@ -346,13 +352,16 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     historyBtn.hidden = c !== 'imported' || !importHistory().length;
     // games deleted in the last 7 days (deletedShelf.ts) can come back from My games and Imported
     // Keep the current button available until its new count is ready.
-    if (!isOwn(c)) recentBtn.hidden = true;
-    if (isOwn(c))
-      void shelfList()
+    if (!isOwn(c)) {
+      recentBtn.hidden = true;
+      recentButtonReady = undefined;
+    } else {
+      recentButtonReady = shelfList()
         .then((recent) => {
           if (generation === selectionGeneration && !life.aborted) recentBtn.hidden = !recent.length;
         })
         .catch(() => undefined);
+    }
     if (c !== 'mine') damagedBtn.hidden = true;
     else
       void listDamagedCopies()
