@@ -67,7 +67,7 @@ game folder opens in the browser unchanged.
 
 - OpenAI Codex (gpt-6.2-astra) found and fixed the CRT scrolling out of view when opening the function keys on narrow landscape phones and extended the Chromium regression test (Q674).
 - OpenAI Codex (gpt-6.2-astra) found the clipped corners of the illustrated keyboard on landscape phones, adjusted the board width, and wrote the Chromium hit-test regression (Q675).
-- OpenAI Codex (GPT-6) fixed the desk keyboard layout on landscape phones and wrote the powered-on CRT regression test (Q667).
+- OpenAI Codex (gpt-6.2-astra) fixed the desk keyboard layout on landscape phones and wrote the powered-on CRT regression test (Q667).
 - OpenAI Codex (gpt-6.2-astra) fixed undersized printed keyboard labels on short phone screens and added a Chromium regression test for their rendered height and spacing (Q666).
 - OpenAI Codex (gpt-6.1-sol) fixed opposite sound-card notes remaining open across desk layout changes and wrote the Chromium regression tests (Q668).
 - OpenAI Codex (GPT-6) fixed search collection shortcuts stealing focus and canceling held Space presses after a catalog read, and wrote the Chromium regression tests (Q671).
