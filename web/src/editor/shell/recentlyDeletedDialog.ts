@@ -28,9 +28,12 @@ function restoreRow(id: string) {
         presses.set(event.pointerId, { x: event.clientX, y: event.clientY });
       },
       onpointermove: (event: PointerEvent) => {
-        const start = presses.get(event.pointerId);
-        // After a drag, let the release location determine whether the button gets clicked.
-        if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) button.releasePointerCapture(event.pointerId);
+        const last = presses.get(event.pointerId);
+        // A redraw can move the button away from a stationary pointer.
+        if (!last || (event.clientX === last.x && event.clientY === last.y)) return;
+        last.x = event.clientX;
+        last.y = event.clientY;
+        if (!button.contains(document.elementFromPoint(last.x, last.y))) button.releasePointerCapture(event.pointerId);
       },
       onlostpointercapture: (event: PointerEvent) => presses.delete(event.pointerId),
       onkeydown: (event: KeyboardEvent) => {

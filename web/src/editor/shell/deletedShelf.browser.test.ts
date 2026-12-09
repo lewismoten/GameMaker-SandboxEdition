@@ -437,6 +437,29 @@ it.each(['Space', 'mouse'])('finishes a %s press on Restore B across the redraw 
   }
 });
 
+it('cancels Restore when the mouse moves three pixels across the button edge', async () => {
+  const { page, close } = await editorBrowser();
+  try {
+    const { second } = await openRestoreRows(page);
+    const { x, y } = await second.evaluate((button) => {
+      const rect = button.getBoundingClientRect();
+      return { x: Math.ceil(rect.right) - 1, y: Math.floor(rect.top + rect.height / 2) };
+    });
+    const hitsButton = (clientX: number) => second.evaluate((button, point) => button.contains(document.elementFromPoint(point.x, point.y)), { x: clientX, y });
+    await page.mouse.move(x, y);
+    expect(await hitsButton(x)).toBe(true);
+    await page.mouse.down();
+    await page.mouse.move(x + 3, y);
+    expect(await hitsButton(x + 3)).toBe(false);
+    await page.mouse.up();
+    expect(await page.evaluate('window.clicks')).toEqual([]);
+    expect(await page.evaluate('window.readSaved()')).toEqual([]);
+    expect(await page.evaluate('window.readShelf()')).toEqual(['A', 'B', 'C']);
+  } finally {
+    await close();
+  }
+});
+
 it.each([false, true])('cancels a Restore press dragged outside the dialog (concurrent redraw: %s)', async (redraw) => {
   const { page, close } = await editorBrowser();
   try {
