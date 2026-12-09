@@ -9,6 +9,13 @@ export function tileArrowKeys(tiles: HTMLElement, collection: () => string = () 
   let roving: HTMLElement | undefined;
   const items = () => [...tiles.querySelectorAll<HTMLElement>(ITEM)];
 
+  // Tab from the current keyboard stop reaches that project's More button.
+  const setTabStop = (el: HTMLElement, active: boolean) => {
+    el.tabIndex = active ? 0 : -1;
+    const more = el.closest('.game-tile')?.querySelector<HTMLButtonElement>('.tile-more');
+    if (more) more.tabIndex = el.tabIndex;
+  };
+
   const sync = () => {
     const all = items();
     if (!all.length) return;
@@ -17,10 +24,8 @@ export function tileArrowKeys(tiles: HTMLElement, collection: () => string = () 
     const where = collection();
     let position = 0;
     for (const el of all) {
-      el.tabIndex = el === roving ? 0 : -1;
+      setTabStop(el, el === roving);
       if (!el.classList.contains('tile-select')) continue;
-      const more = el.parentElement?.querySelector<HTMLButtonElement>('.tile-more');
-      if (more) more.tabIndex = el.getAttribute('aria-current') === 'true' ? 0 : -1;
       // said after the tile's own words, so its name still starts with what is on screen
       let pos = el.querySelector<HTMLElement>('.tile-pos');
       if (!pos) {
@@ -45,8 +50,8 @@ export function tileArrowKeys(tiles: HTMLElement, collection: () => string = () 
   tiles.addEventListener('focusin', (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>('.tile-select, .lib-drop-pick');
     if (t && t !== roving) {
-      if (roving) roving.tabIndex = -1;
-      t.tabIndex = 0;
+      if (roving) setTabStop(roving, false);
+      setTabStop(t, true);
       roving = t;
     }
   });

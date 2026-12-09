@@ -52,6 +52,41 @@ it('updates the count and moves focus to the remaining Restore button and then C
   }
 });
 
+it.each(['', 'existing'])('returns focus to the library after closing the last restore with search %j', async (search) => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { addRecord } = await import('/src/project/storage.ts');
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { renderHome } = await import('/src/editor/shell/home.ts');
+      const record = { id: 'restored', name: 'Restored game', gam: '', files: {}, updated: 1 };
+      await addRecord({ ...record, id: 'existing', name: 'Existing game' });
+      await keepDeleted(browserShelf, { id: record.id, record, imported: false });
+      history.replaceState(null, '', '#/?tab=mine&q=' + ${JSON.stringify(search)});
+      await renderHome(document.querySelector('#host'), { openProject() {} });
+    })()`);
+    const library = page.locator('#library');
+    const launcher = library.getByRole('button', { name: 'Recently deleted…' });
+    await launcher.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    await dialog.getByRole('button', { name: 'Restore Restored game' }).focus();
+    await page.keyboard.press('Enter');
+    await dialog.getByText('Nothing was deleted in the last 7 days.').waitFor();
+    await launcher.waitFor({ state: 'hidden' });
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({ state: 'detached' });
+    const tile = library.locator('[data-key="my:restored"]');
+    const target = search ? library.getByRole('tab', { selected: true }) : tile.locator('.tile-select');
+    expect(await target.evaluate((el) => el === document.activeElement)).toBe(true);
+    await page.keyboard.press('Tab');
+    const next = search ? library.getByRole('searchbox') : tile.locator('.tile-more');
+    expect(await next.evaluate((el) => el === document.activeElement)).toBe(true);
+  } finally {
+    await close();
+  }
+});
+
 it.each([
   ['Close', 'restore'],
   ['Close', 'list refresh'],

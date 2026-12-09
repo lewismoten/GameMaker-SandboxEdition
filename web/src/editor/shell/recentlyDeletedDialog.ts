@@ -31,8 +31,10 @@ function restoreRow(id: string) {
   return { element, name, details, button };
 }
 
-/** Shows the shelf; `refresh` redraws the home page's lists after a game comes back or the shelf is emptied. */
-export async function showRecentlyDeleted(refresh: () => unknown): Promise<void> {
+/** Shows the shelf; `refresh` redraws the home page's lists after a game comes back or the shelf is emptied.
+ * Returns the last restored game's ID on dismissal, so the caller can refocus its tile. */
+export async function showRecentlyDeleted(refresh: () => unknown): Promise<string | undefined> {
+  let restoredId: string | undefined;
   await modal<void>('Recently deleted', (close) => {
     const body = h('div', { class: 'rd-list' });
     const rows = new Map<string, ReturnType<typeof restoreRow>>();
@@ -76,7 +78,10 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
         row.button.onclick = async () => {
           const dialogHadFocus = document.activeElement === body.closest('dialog');
           const name = await bringBack(g.id);
-          if (name) toast(`Brought back “${name}”.`);
+          if (name !== undefined) {
+            restoredId = g.id;
+            toast(`Brought back “${name}”.`);
+          }
           await refresh();
           await draw({ id: g.id, index, dialogHadFocus });
         };
@@ -109,4 +114,5 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
     void draw();
     return [info, body, h('div', { class: 'buttons' }, empty, closeButton)];
   });
+  return restoredId;
 }
