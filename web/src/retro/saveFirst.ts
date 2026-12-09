@@ -29,6 +29,7 @@ export function askSaveFirst(d: OpenDesigner, readOnly = false): Promise<string 
     const error = h('p', { class: 'sf-error', role: 'alert' });
     const done = (answer: string | null) => {
       window.removeEventListener('keydown', onKey, true);
+      overlay.close();
       overlay.remove();
       if (opener?.isConnected) opener.focus({ preventScroll: true });
       resolve(answer);
@@ -46,13 +47,21 @@ export function askSaveFirst(d: OpenDesigner, readOnly = false): Promise<string 
       e.stopImmediatePropagation(); // not for the PC underneath
       if (e.key === 'Escape') done(null);
       else if (e.key === 'Enter' && (e.target === input || e.target === document.body)) save();
-      else return;
+      else if (e.key === 'Tab') {
+        // Native modality makes the page inert. Wrap at the ends to keep Tab out of the browser toolbar too.
+        const controls = overlay.querySelectorAll<HTMLElement>('input:not(:disabled), button:not(:disabled)');
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (e.shiftKey && e.target === first) last.focus();
+        else if (!e.shiftKey && e.target === last) first.focus();
+        else return;
+      } else return;
       e.preventDefault();
     };
     const where = d.work.projectName ?? folderText(d);
     const overlay = h(
-      'div',
-      { class: 'desk-overlay save-first', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sf-title' },
+      'dialog',
+      { class: 'desk-overlay save-first', 'aria-labelledby': 'sf-title' },
       h(
         'div',
         { class: 'sf-box' },
@@ -73,8 +82,13 @@ export function askSaveFirst(d: OpenDesigner, readOnly = false): Promise<string 
       ),
     );
     overlay.addEventListener('click', (e) => e.target === overlay && done(null));
+    overlay.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      done(null);
+    });
     window.addEventListener('keydown', onKey, true);
     document.body.append(overlay);
+    overlay.showModal();
     (current ? overlay.querySelector<HTMLButtonElement>('button.primary') : input)?.focus();
     if (!current) input.select();
   });
