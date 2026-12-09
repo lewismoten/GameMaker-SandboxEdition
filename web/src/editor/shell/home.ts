@@ -137,8 +137,25 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
       hidden: true,
       onclick: async () => {
         const { showRecentlyDeleted } = await import('./recentlyDeletedDialog');
-        const restoredId = await showRecentlyDeleted(refreshProjects);
-        if (recentBtn.hidden) {
+        let focusMoved = false;
+        const watch = new AbortController();
+        let restoredId: string | undefined;
+        try {
+          restoredId = await showRecentlyDeleted(refreshProjects, () => {
+            // Native dismissal returns focus to the launcher. Preserve any later user choice
+            // while pending restores finish, even if that chosen control is later redrawn.
+            document.addEventListener(
+              'focusin',
+              (event) => {
+                if (event.target !== recentBtn) focusMoved = true;
+              },
+              { signal: watch.signal },
+            );
+          });
+        } finally {
+          watch.abort();
+        }
+        if (!life.aborted && !focusMoved && recentBtn.hidden) {
           const tile = restoredId === undefined ? null : visibleTileButton(`my:${restoredId}`);
           (tile ?? catNav.querySelector<HTMLElement>('[aria-selected="true"]'))?.focus();
         }
@@ -308,7 +325,7 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     // games deleted in the last 7 days (deletedShelf.ts) can come back from My games and Imported
     if (!isOwn(c)) recentBtn.hidden = true;
     else
-      void shelfList()
+      await shelfList()
         .then((l) => (recentBtn.hidden = !isOwn(filters.current) || !l.length))
         .catch(() => undefined);
     if (c !== 'mine') damagedBtn.hidden = true;

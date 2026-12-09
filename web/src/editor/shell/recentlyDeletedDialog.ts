@@ -36,9 +36,20 @@ function restoreRow(id: string) {
 }
 
 /** Shows the shelf; `refresh` redraws the home page's lists after a game comes back or the shelf is emptied.
- * Returns the last restored game's ID on dismissal, so the caller can refocus its tile. */
-export async function showRecentlyDeleted(refresh: () => unknown): Promise<string | undefined> {
+ * Calls `onDismiss` when the dialog closes, then waits for pending work before returning the
+ * last restored game's ID, so the caller can refocus its tile after the home refresh. */
+export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: () => void): Promise<string | undefined> {
   let restoredId: string | undefined;
+  const pending = new Set<Promise<void>>();
+  const run = async (work: () => Promise<void>) => {
+    const operation = work();
+    pending.add(operation);
+    try {
+      await operation;
+    } finally {
+      pending.delete(operation);
+    }
+  };
   await modal<void>('Recently deleted', (close) => {
     const body = h('div', { class: 'rd-list' });
     const rows = new Map<string, ReturnType<typeof restoreRow>>();
@@ -79,16 +90,17 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<strin
         const days = daysLeft(g);
         row.details.textContent = `Deleted ${new Date(g.deletedAt).toLocaleDateString()} · ${sizeText(g.bytes)} · ${days} ${days === 1 ? 'day' : 'days'} left${g.imported ? ' · was under Imported' : ''}`;
         row.button.setAttribute('aria-label', `Restore ${g.name}`);
-        row.button.onclick = async () => {
-          const dialogHadFocus = document.activeElement === body.closest('dialog');
-          const name = await bringBack(g.id);
-          if (name !== undefined) {
-            restoredId = g.id;
-            toast(`Brought back “${name}”.`);
-          }
-          await refresh();
-          await draw({ id: g.id, index, dialogHadFocus });
-        };
+        row.button.onclick = () =>
+          run(async () => {
+            const dialogHadFocus = document.activeElement === body.closest('dialog');
+            const name = await bringBack(g.id);
+            if (name !== undefined) {
+              restoredId = g.id;
+              toast(`Brought back “${name}”.`);
+            }
+            await refresh();
+            await draw({ id: g.id, index, dialogHadFocus });
+          });
         const current = body.children.item(index);
         if (current !== row.element) body.insertBefore(row.element, current);
       });
@@ -102,21 +114,24 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<strin
         (restore ?? closeButton).focus();
       }
     };
-    empty.onclick = async () => {
-      const confirmed = await confirmDialog(
-        'Empty Recently deleted',
-        'These games will be gone for good, with their files, notes and checkpoints.',
-        'Empty now',
-      );
-      focusCloseIfEmptyUnavailable(empty.disabled, true);
-      if (!confirmed) return;
-      await emptyDeleted(browserShelf);
-      toast('Emptied Recently deleted.');
-      await refresh(); // the page's button hides at once
-      await draw();
-    };
+    empty.onclick = () =>
+      run(async () => {
+        const confirmed = await confirmDialog(
+          'Empty Recently deleted',
+          'These games will be gone for good, with their files, notes and checkpoints.',
+          'Empty now',
+        );
+        focusCloseIfEmptyUnavailable(empty.disabled, true);
+        if (!confirmed) return;
+        await emptyDeleted(browserShelf);
+        toast('Emptied Recently deleted.');
+        await refresh(); // the page's button hides at once
+        await draw();
+      });
     void draw();
     return [info, body, h('div', { class: 'buttons' }, empty, closeButton)];
   });
+  onDismiss?.();
+  await Promise.all(pending);
   return restoredId;
 }
