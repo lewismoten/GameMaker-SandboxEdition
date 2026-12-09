@@ -6,7 +6,14 @@ import { editorBrowser } from '../../../test/editorBrowser';
 const profiles = [1440, 390].flatMap((width) => ['light', 'dark'].flatMap((theme) => ['mine', 'starter', 'community'].map((tab) => ({ width, theme, tab }))));
 const axeSource = readFileSync('../node_modules/axe-core/axe.min.js', 'utf8');
 
-it.each(profiles)('keeps $tab focused through loading redraws at $width in $theme', async ({ width, theme, tab }) => {
+for (const profile of profiles) {
+  const { width, theme, tab } = profile;
+  // My games runs axe after starting a fresh Vite server and Chromium browser.
+  const options = tab === 'mine' ? { timeout: 15_000 } : {};
+  it(`keeps ${tab} focused through loading redraws at ${width} in ${theme}`, options, () => checkCollectionFocus(profile));
+}
+
+async function checkCollectionFocus({ width, theme, tab }: (typeof profiles)[number]) {
   const { page, close } = await editorBrowser(undefined, { viewport: { width, height: 900 }, colorScheme: theme as 'light' | 'dark' });
   let releaseProjects!: () => void;
   let releaseCatalog!: () => void;
@@ -84,7 +91,7 @@ it.each(profiles)('keeps $tab focused through loading redraws at $width in $them
     releaseCatalog();
     await close();
   }
-});
+}
 
 it.each([1440, 390].flatMap((width) => ['light', 'dark'].flatMap((theme) => ['arrows', 'search shortcut'].map((via) => ({ width, theme, via })))))(
   'keeps Imported focused during Space after $via starts a Starters read at $width in $theme',
