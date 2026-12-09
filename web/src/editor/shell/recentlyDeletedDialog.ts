@@ -20,6 +20,10 @@ function restoreRow(id: string) {
     {
       type: 'button',
       dataset: { gameId: id },
+      onpointerdown: (event: PointerEvent) => {
+        // Keep the release/click on this button when another restore recenters the dialog.
+        if (event.button === 0) button.setPointerCapture(event.pointerId);
+      },
       onkeydown: (event: KeyboardEvent) => {
         if (event.key === 'Enter' && event.repeat) event.preventDefault();
         else keepEnterOnButton(event);
