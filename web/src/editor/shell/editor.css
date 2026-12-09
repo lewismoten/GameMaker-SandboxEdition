@@ -675,6 +675,11 @@ table.data td input[type='number'] {
   overflow: hidden;
 }
 
+/* Leave a full system-key row, 10px of clearance and the bottom pad inside short hosts. */
+.player-host.has-touch.touch-landscape {
+  min-height: calc(10px + 44px + 10px + clamp(120px, 36vmin, 168px) + 14px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+}
+
 /* A short inline player has room for one system-key row above the pad. The standalone
    player's taller two-column arrangement would put Enter and the toggle under the pad. */
 @container editor-player (max-height: 320px) {
