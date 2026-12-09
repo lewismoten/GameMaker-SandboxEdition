@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) guarded Recently deleted against a held Enter restoring another game or closing the dialog and wrote the Chromium regression test (Q629).
 - OpenAI Codex (GPT-6) fixed keyboard focus after restoring games in Recently deleted and wrote the Chromium regression tests (Q628).
 - OpenAI Codex (GPT-6) extended the Chromium checks for the Library TV and Guide spine and for keyboard focus in the player’s speed picker.
 - OpenAI Codex (GPT-6) fixed missing slide show and backdrop owners in the editor's rename and delete warnings and wrote the owner-count and playback regression tests (Q623).

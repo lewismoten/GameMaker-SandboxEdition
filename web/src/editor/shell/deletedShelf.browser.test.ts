@@ -52,6 +52,57 @@ it('updates the count and moves focus to the remaining Restore button and then C
   }
 });
 
+it('requires releasing Enter before restoring another game or closing Recently deleted', async () => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { listProjects } = await import('/src/project/storage.ts');
+      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+      const now = Date.now();
+      for (const [index, name] of ['First', 'Second'].entries()) {
+        const record = { id: name, name, gam: '', files: {}, updated: 1 };
+        await keepDeleted(browserShelf, { id: name, record, imported: false }, now - index);
+      }
+      window.readSaved = async () => (await listProjects()).map(game => game.name);
+      window.readShelf = async () => (await browserShelf.all()).map(game => game.name);
+      // Clicks fire synchronously, so an unintended async restore cannot escape the assertions.
+      window.restoreClicks = [];
+      document.addEventListener('click', event => {
+        const label = event.target.closest('button')?.getAttribute('aria-label');
+        if (label?.startsWith('Restore ')) window.restoreClicks.push(label);
+      });
+      void showRecentlyDeleted(() => {});
+    })()`);
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    await dialog.getByRole('button', { name: 'Restore First' }).focus();
+    await page.keyboard.down('Enter');
+    await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Restore Second');
+
+    await page.keyboard.down('Enter'); // repeat: true, with no intervening keyup
+    expect(await page.evaluate('window.restoreClicks')).toEqual(['Restore First']);
+    expect(await page.evaluate('window.readSaved()')).toEqual(['First']);
+    expect(await page.evaluate('window.readShelf()')).toEqual(['Second']);
+    expect(await dialog.isVisible()).toBe(true);
+
+    await page.keyboard.up('Enter');
+    await page.keyboard.down('Enter');
+    await dialog.getByText('Nothing was deleted in the last 7 days.').waitFor();
+    expect(await dialog.getByText('Close', { exact: true }).evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.keyboard.down('Enter');
+    expect(await dialog.isVisible()).toBe(true);
+    expect(await page.evaluate('window.restoreClicks')).toEqual(['Restore First', 'Restore Second']);
+    expect(await page.evaluate('window.readSaved()')).toEqual(['First', 'Second']);
+    expect(await page.evaluate('window.readShelf()')).toEqual([]);
+
+    await page.keyboard.up('Enter');
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({ state: 'hidden' });
+  } finally {
+    await close();
+  }
+});
+
 it('keeps focus on the same game when Restore fails and the shelf order changes', async () => {
   const { page, close } = await editorBrowser();
   try {
