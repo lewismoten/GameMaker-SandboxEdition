@@ -157,7 +157,7 @@ function stargazingHill(w: World): StarterMap {
   g.fill(1, 0, L0.width - 2, L0.ceiling + 1, 'B');
   for (const x of [24, 42]) g.put(x, GROUND - 1, 'b');
   const m = new StarterMap(w.book, g.rows());
-  paintNight(m, L0.width, L0.tunnel, L0.ceiling + 1);
+  paintNight(m, w.book, L0.width, L0.tunnel, L0.ceiling + 1);
   signAt(m, w, 5, 'gaze');
   signAt(m, w, 43, 'gate');
   // on white notebook paper: the hill drawn in pencil, giant pencils for the end walls (their tips just under
