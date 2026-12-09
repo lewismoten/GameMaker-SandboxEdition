@@ -212,6 +212,42 @@
   }
 }
 
+/* Page between the two banks of keys when they won't fit beside the monitor
+   together. Both banks use the same grid, with the toggle in the same place. */
+@media (max-width: 560px) and (orientation: landscape) {
+  .desk-scene > .pc {
+    grid-template-rows: max-content 1fr;
+  }
+
+  .pc > .monitor-stand {
+    align-self: stretch;
+    height: auto;
+    min-height: 22px;
+  }
+
+  .pc > .key-strip {
+    grid-row: 1 / span 2;
+    display: grid;
+    justify-self: stretch;
+    grid-template-columns: repeat(auto-fit, minmax(42px, 1fr));
+    gap: 4px;
+  }
+
+  .key-strip:has(.ks-more[aria-expanded='true']) > [data-code] {
+    display: none;
+  }
+
+  .key-strip .ks-fn:not([hidden]) {
+    display: contents;
+  }
+
+  .key-strip .ks-more {
+    grid-column: 1 / -1;
+    justify-self: center;
+    order: 1;
+  }
+}
+
 /* On a short desk the PC shrinks with the viewport height. Give the brand a
    tab above the labels when the template has too little room beside Setup. */
 .keyboard .key-template {

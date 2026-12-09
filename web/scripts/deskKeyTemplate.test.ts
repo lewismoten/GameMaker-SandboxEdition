@@ -125,8 +125,10 @@ it.each(viewports.flatMap((viewport) => (['light', 'dark'] as const).map((theme)
 );
 
 it.each([
-  { width: 844, height: 390 },
+  { width: 320, height: 240 },
+  { width: 480, height: 320 },
   { width: 568, height: 320 },
+  { width: 844, height: 390 },
 ])(
   'can press desk keys while watching the powered-on CRT at $width × $height',
   async (viewport) => {
@@ -156,12 +158,23 @@ it.each([
         return box;
       };
       const screen = await visibleBox(crt);
-      for (const key of [strip.locator('[data-code="ArrowRight"]'), strip.getByRole('button', { name: 'F2–F10' }), strip.locator('[data-code="F10"]')]) {
+      const tapKey = async (key: Locator) => {
         const box = await visibleBox(key);
         await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-        expect(await crt.boundingBox()).toEqual(screen);
-      }
-      expect(await pressed.jsonValue()).toEqual(['ArrowRight', 'F10']);
+        // Allow layout and scroll anchoring to settle before checking both CRT edges.
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        expect(await visibleBox(crt)).toEqual(screen);
+      };
+      const more = strip.getByRole('button', { name: 'F2–F10' });
+      const right = strip.locator('[data-code="ArrowRight"]');
+      await tapKey(right);
+      await tapKey(more);
+      expect(await more.getAttribute('aria-expanded')).toBe('true');
+      await tapKey(strip.locator('[data-code="F10"]'));
+      await tapKey(more);
+      expect(await more.getAttribute('aria-expanded')).toBe('false');
+      await tapKey(right);
+      expect(await pressed.jsonValue()).toEqual(['ArrowRight', 'F10', 'ArrowRight']);
     } finally {
       await context.close();
     }
