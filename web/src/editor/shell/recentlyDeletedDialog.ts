@@ -15,7 +15,7 @@ function sizeText(n: number): string {
 function restoreRow(id: string) {
   const name = h('strong');
   const details = h('small');
-  const presses = new Map<number, { x: number; y: number }>();
+  const presses = new Map<number, DOMRect>();
   const button = h(
     'button',
     {
@@ -25,15 +25,15 @@ function restoreRow(id: string) {
         // Keep the release/click on this button when another restore recenters the dialog.
         if (event.button !== 0) return;
         button.setPointerCapture(event.pointerId);
-        presses.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        presses.set(event.pointerId, button.getBoundingClientRect());
       },
       onpointermove: (event: PointerEvent) => {
-        const last = presses.get(event.pointerId);
-        // A redraw can move the button away from a stationary pointer.
-        if (!last || (event.clientX === last.x && event.clientY === last.y)) return;
-        last.x = event.clientX;
-        last.y = event.clientY;
-        if (!button.contains(document.elementFromPoint(last.x, last.y))) button.releasePointerCapture(event.pointerId);
+        const bounds = presses.get(event.pointerId);
+        if (!bounds) return;
+        // Test movement against the pressed bounds so a redraw moving the edge cannot cancel.
+        if (event.clientX < bounds.left || event.clientX >= bounds.right || event.clientY < bounds.top || event.clientY >= bounds.bottom) {
+          button.releasePointerCapture(event.pointerId);
+        }
       },
       onlostpointercapture: (event: PointerEvent) => presses.delete(event.pointerId),
       onkeydown: (event: KeyboardEvent) => {
