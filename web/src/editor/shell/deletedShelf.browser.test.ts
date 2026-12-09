@@ -619,6 +619,81 @@ it('restores B once after a six-pixel move inside its button and a stationary re
   }
 });
 
+it.each(['wheel', 'scroll', 'none'])('handles a stationary Restore hold with %s scrolling', async (scroll) => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      await import('/src/editor/shell/editor.css');
+      await import('/src/editor/shell/home.css');
+      await import('/src/editor/shell/dialogsPhone.css');
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { listProjects } = await import('/src/project/storage.ts');
+      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+      const now = Date.now();
+      const ids = Array.from({ length: 20 }, (_, index) => String.fromCharCode(65 + index));
+      for (const [index, id] of ids.entries()) {
+        const record = { id, name: id, gam: '', files: {}, updated: 1 };
+        await keepDeleted(browserShelf, { id, record, imported: false }, now - index);
+      }
+      window.readSaved = async () => (await listProjects()).map(game => game.id).sort();
+      window.readShelf = async () => (await browserShelf.all()).map(game => game.id);
+      window.clicks = [];
+      document.addEventListener('click', event => {
+        const id = event.target instanceof HTMLButtonElement ? event.target.dataset.gameId : undefined;
+        if (id) window.clicks.push(id);
+      });
+      void showRecentlyDeleted(() => {});
+    })()`);
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    const first = dialog.getByRole('button', { name: 'Restore A', exact: true });
+    const second = dialog.getByRole('button', { name: 'Restore B', exact: true });
+    const shelfBefore = await page.evaluate<string[]>('window.readShelf()');
+    const before = await first.boundingBox();
+    const next = await second.boundingBox();
+    expect(before).not.toBeNull();
+    expect(next).not.toBeNull();
+    const x = Math.floor(before!.x + before!.width / 2);
+    const y = Math.floor(before!.y + before!.height / 2);
+    const distance = next!.y - before!.y;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.evaluate(`window.heldPointerMoves = 0; document.addEventListener('pointermove', () => window.heldPointerMoves++);`);
+    if (scroll !== 'none') {
+      if (scroll === 'wheel') await page.mouse.wheel(0, distance);
+      else
+        await dialog.locator('.rd-list').evaluate(
+          (list, delta) =>
+            new Promise<void>((resolve) => {
+              list.addEventListener('scroll', () => resolve(), { once: true });
+              list.scrollTop += delta;
+            }),
+          distance,
+        );
+      // B occupies A's old position without any pointer movement during the hold.
+      await page.waitForFunction(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('aria-label') === 'Restore B', { x, y });
+    }
+    await page.mouse.up();
+    expect(await page.evaluate('window.heldPointerMoves')).toBe(0);
+    if (scroll === 'none') {
+      await first.waitFor({ state: 'detached' });
+      expect(await page.evaluate('window.clicks')).toEqual(['A']);
+      expect(await page.evaluate('window.readSaved()')).toEqual(['A']);
+      expect(await page.evaluate('window.readShelf()')).toEqual(shelfBefore.filter((id: string) => id !== 'A'));
+    } else {
+      expect(await page.evaluate('window.clicks')).toEqual([]);
+      expect(await page.evaluate('window.readSaved()')).toEqual([]);
+      expect(await page.evaluate('window.readShelf()')).toEqual(shelfBefore);
+      await second.click();
+      await second.waitFor({ state: 'detached' });
+      expect(await page.evaluate('window.clicks')).toEqual(['B']);
+      expect(await page.evaluate('window.readSaved()')).toEqual(['B']);
+      expect(await page.evaluate('window.readShelf()')).toEqual(shelfBefore.filter((id: string) => id !== 'B'));
+    }
+  } finally {
+    await close();
+  }
+});
+
 it('cancels Restore when the mouse moves three pixels across the button edge', async () => {
   const { page, close } = await editorBrowser();
   try {
