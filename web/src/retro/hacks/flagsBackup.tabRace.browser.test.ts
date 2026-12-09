@@ -81,7 +81,7 @@ it.each([7, null])('uses the restored caller for the next BBS call in another ta
     if (calls !== null) await a.evaluate((calls) => window.flagsBackupTest.updateAccount((a) => ({ ...a, calls })), calls);
     expect(await command(a, ['/BACKUP'])).toContain('Saved C:');
     await a.evaluate(() => window.flagsBackupTest.updateAccount((a) => ({ ...a, calls: 12 })));
-    expect(await b.evaluate(() => window.flagsBackupTest.account().calls)).toBe(12);
+    await expect.poll(() => b.evaluate(() => window.flagsBackupTest.account().calls)).toBe(12);
 
     expect(await command(a, ['/RESTORE'])).toContain('Restored from FLAGS.BAK');
     await b.waitForFunction((calls) => {

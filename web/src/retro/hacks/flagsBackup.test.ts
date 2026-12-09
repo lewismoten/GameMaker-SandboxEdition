@@ -70,6 +70,34 @@ describe('FLAGS backup protection', () => {
     expect(await readBak()).toBeNull();
   });
 
+  it('restores the original flags after a failed automatic backup and a refused second /BACKUP', async () => {
+    const billKey = 'gm-hint-phone-bill';
+    localStorage.setItem(billKey, '120000');
+    vi.spyOn(achievementStore, 'replaceAchievements').mockResolvedValue();
+    store.save.mockRejectedValueOnce(new Error('Quota exceeded'));
+
+    await runFlags(host, ['SET', 'BILL', '1']);
+    expect(lines.join('')).toContain('Error writing FLAGS.BAK. Nothing was changed.');
+    expect(localStorage.getItem(billKey)).toBe('120000');
+    expect(await readBak()).toBeNull();
+
+    await runFlags(host, ['/BACKUP']);
+    const original = await readBak();
+    expect(parseBak(original)?.local[billKey]).toBe('120000');
+    await runFlags(host, ['SET', 'BILL', '1']);
+    expect(localStorage.getItem(billKey)).toBe('60000');
+
+    lines.length = 0;
+    await runFlags(host, ['/BACKUP']);
+    expect(lines.join('')).toContain('FLAGS.BAK already exists. Use FLAGS /BACKUP /FORCE to replace it.');
+    expect(await readBak()).toBe(original);
+    expect(localStorage.getItem(billKey)).toBe('60000');
+
+    await runFlags(host, ['/RESTORE']);
+    expect(lines.join('')).toContain('Restored from FLAGS.BAK');
+    expect(localStorage.getItem(billKey)).toBe('120000');
+  });
+
   it.each(['setItem', 'removeItem'] as const)('reports a partial restore after a mid-restore %s failure and allows retry', async (method) => {
     vi.spyOn(achievementStore, 'replaceAchievements').mockResolvedValue();
     const keys = ['gm-reg-mail', 'gm-reg-reply', 'gm-hint-phone-bill'];
