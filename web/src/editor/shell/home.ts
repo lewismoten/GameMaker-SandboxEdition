@@ -135,7 +135,14 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
       type: 'button',
       class: 'lib-remove-all',
       hidden: true,
-      onclick: () => void import('./recentlyDeletedDialog').then((m) => m.showRecentlyDeleted(refreshProjects)),
+      onclick: async () => {
+        const { showRecentlyDeleted } = await import('./recentlyDeletedDialog');
+        const restoredId = await showRecentlyDeleted(refreshProjects);
+        if (recentBtn.hidden) {
+          const tile = restoredId === undefined ? null : visibleTileButton(`my:${restoredId}`);
+          (tile ?? catNav.querySelector<HTMLElement>('[aria-selected="true"]'))?.focus();
+        }
+      },
     },
     'Recently deleted…',
   );
@@ -162,6 +169,8 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
   const packWatch = new ResizeObserver(() => pack());
   packWatch.observe(tiles);
   atEnd(() => packWatch.disconnect()); // or it holds this page for good
+
+  const visibleTileButton = (key: string) => tiles.querySelector<HTMLElement>(`.game-tile:not([hidden])[data-key="${CSS.escape(key)}"] .tile-select`);
 
   const markSelected = () => {
     const key = top.game?.key;
@@ -478,7 +487,7 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
       redraw = 0;
       // the tile with the keyboard on it keeps it
       const key = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('.game-tile')?.dataset.key;
-      void select(filters.current).then(() => key && tiles.querySelector<HTMLElement>(`.game-tile[data-key="${CSS.escape(key)}"] .tile-select`)?.focus());
+      void select(filters.current).then(() => key && visibleTileButton(key)?.focus());
     });
   };
   addEventListener(NOTES_CHANGED, onNotes, { signal: life });
