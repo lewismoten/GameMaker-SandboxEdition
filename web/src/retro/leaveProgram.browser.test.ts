@@ -60,6 +60,7 @@ test.for([false, true])('saves the designer palette when leaving Sample (already
   })()`);
   const dialog = page.getByRole('dialog', { name: 'Save your changes first?' });
   const prompt = await dialog.innerText();
+  expect(prompt).toContain('Game-Maker will close first, so the PC can play a game or change disks.');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   expect(await page.evaluate('window.leaving')).toBe(true);
   const stored = await page.evaluate<Record<string, number[]>>(`(async () => {
