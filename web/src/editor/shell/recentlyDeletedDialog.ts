@@ -47,7 +47,7 @@ function restoreRow(id: string) {
   return { element, name, details, button };
 }
 
-type DrawShelf = (fromRow?: { id: string; index: number; dialogHadFocus: boolean }) => Promise<void>;
+type DrawShelf = (fromRow?: { id: string; index: number; dialogHadFocus: boolean }, completedRestoreId?: string) => Promise<void>;
 let drawVisibleShelf: DrawShelf | undefined;
 // A restore can still be reading the shelf when its dialog is closed and reopened.
 const restoringIds = new Set<string>();
@@ -80,7 +80,9 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
       if (unavailable && (focused === empty || (afterConfirmation && focused === document.body))) closeButton.focus();
     };
     let latestDraw = 0;
-    draw = async (fromRow) => {
+    draw = async (fromRow, completedRestoreId) => {
+      // A restore started in a dismissed dialog also supplies this dialog's close destination.
+      if (completedRestoreId !== undefined) restoredId = completedRestoreId;
       const request = ++latestDraw;
       const list = await shelfList();
       if (draw !== drawVisibleShelf || request !== latestDraw) return;
@@ -123,7 +125,7 @@ export async function showRecentlyDeleted(refresh: () => unknown, onDismiss?: ()
             }
             await refresh();
             // A reopened shelf has its own rows and focus, even when this restore started here.
-            await drawVisibleShelf?.(drawVisibleShelf === draw ? { id: g.id, index, dialogHadFocus } : undefined);
+            await drawVisibleShelf?.(drawVisibleShelf === draw ? { id: g.id, index, dialogHadFocus } : undefined, result ? g.id : undefined);
           }).finally(() => restoringIds.delete(g.id));
         };
         const current = body.children.item(index);

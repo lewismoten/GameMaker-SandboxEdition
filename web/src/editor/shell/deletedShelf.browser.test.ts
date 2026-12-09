@@ -201,19 +201,31 @@ async function dismissDuringRestore(page: Page, phase: string, search = '') {
   };
 }
 
-it('removes the restored game from Recently deleted when reopened during the last restore', async () => {
+it.each(['', 'existing'])('updates the reopened shelf and returns focus after the last restore with search %j', async (search) => {
   const { page, close } = await editorBrowser();
   try {
-    const finishRestore = await dismissDuringRestore(page, 'restore');
-    await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    const { library, launcher, dialog } = await startPendingRestore(page, 'restore', search);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    await launcher.press('Enter');
     const restore = dialog.getByRole('button', { name: 'Restore Restored game' });
     await restore.waitFor();
-    await finishRestore();
+    await page.evaluate('window.releaseShelfRead(); window.restoreFinished');
+    await dialog.getByText('Nothing was deleted in the last 7 days.').waitFor();
+    await launcher.waitFor({ state: 'hidden' });
     expect(await page.evaluate("import('/src/project/recentlyDeleted.ts').then(({ browserShelf }) => browserShelf.all())")).toEqual([]);
     expect(await restore.count()).toBe(0);
     expect(await dialog.getByText('Nothing was deleted in the last 7 days.').isVisible()).toBe(true);
     expect(await dialog.getByRole('button', { name: 'Empty now' }).isDisabled()).toBe(true);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    const tile = library.locator('[data-key="my:restored"]');
+    const target = search ? library.getByRole('tab', { selected: true }) : tile.locator('.tile-select');
+    expect(await target.isVisible()).toBe(true);
+    expect(await target.evaluate((el) => el === document.activeElement)).toBe(true);
+    await page.keyboard.press('Tab');
+    const next = search ? library.getByRole('searchbox') : tile.locator('.tile-more');
+    expect(await next.evaluate((el) => el === document.activeElement)).toBe(true);
   } finally {
     await close();
   }
