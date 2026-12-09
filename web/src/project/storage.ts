@@ -247,6 +247,17 @@ export async function loadRecord(id: string): Promise<ProjectRecord | undefined>
   return request<ProjectRecord | undefined>(PROJECTS, 'readwrite', (s) => s.get(id), repairName);
 }
 
+/** Project IDs only, so a shelf listing reads file bytes only for a possible duplicate. */
+export async function savedProjectIds(): Promise<Set<IDBValidKey>> {
+  return new Set(await request(PROJECTS, 'readonly', (s) => s.getAllKeys()));
+}
+
+/** Compares the raw saved record, including its bytes and checkpoints, without repairing or writing it. */
+export async function matchesSavedRecord(record: ProjectRecord): Promise<boolean> {
+  const saved = await request<ProjectRecord | undefined>(PROJECTS, 'readonly', (s) => s.get(record.id));
+  return sameStoredValue(saved, record, true);
+}
+
 /**
  * Changes only the stored project's companion: `change` gets the companion stored now and returns
  * the one to keep, read and written in one transaction, so files another tab saved meanwhile stay.
