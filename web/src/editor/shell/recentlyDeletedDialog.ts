@@ -39,6 +39,11 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
     const info = h('p', { 'aria-live': 'polite' });
     const empty = h('button', { type: 'button', class: 'danger' }, 'Empty now');
     const closeButton = h('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => close(undefined) }, 'Close');
+    const focusCloseIfEmptyUnavailable = (unavailable: boolean, afterConfirmation = false) => {
+      const focused = document.activeElement;
+      // Closing a confirmation leaves focus on the page if its opener was disabled meanwhile.
+      if (unavailable && (focused === empty || (afterConfirmation && focused === document.body))) closeButton.focus();
+    };
     const draw = async (fromRow?: { id: string; index: number; dialogHadFocus: boolean }) => {
       const list = await shelfList();
       const total = list.reduce((sum, g) => sum + g.bytes, 0);
@@ -48,8 +53,8 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
       // Capture focus after the async work, before removing rows or disabling Empty now.
       const focused = document.activeElement;
       const focusedId = focused instanceof HTMLButtonElement && body.contains(focused) ? focused.dataset.gameId : undefined;
-      const moveFocus =
-        focusedId !== undefined || (fromRow && ((fromRow.dialogHadFocus && focused === body.closest('dialog')) || (focused === empty && !list.length)));
+      const moveFocus = focusedId !== undefined || (fromRow?.dialogHadFocus && focused === body.closest('dialog'));
+      focusCloseIfEmptyUnavailable(!list.length);
       empty.disabled = !list.length;
       // Remove departed rows first so an index shift never detaches a button mid-press.
       const ids = new Set(list.map((g) => g.id));
@@ -89,7 +94,13 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
       }
     };
     empty.onclick = async () => {
-      if (!(await confirmDialog('Empty Recently deleted', 'These games will be gone for good, with their files, notes and checkpoints.', 'Empty now'))) return;
+      const confirmed = await confirmDialog(
+        'Empty Recently deleted',
+        'These games will be gone for good, with their files, notes and checkpoints.',
+        'Empty now',
+      );
+      focusCloseIfEmptyUnavailable(empty.disabled, true);
+      if (!confirmed) return;
       await emptyDeleted(browserShelf);
       toast('Emptied Recently deleted.');
       await refresh(); // the page's button hides at once
