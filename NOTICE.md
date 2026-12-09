@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) fixed opposite sound-card notes remaining open across desk layout changes and wrote the Chromium regression tests (Q668).
 - OpenAI Codex (GPT-6) fixed search collection shortcuts stealing focus and canceling held Space presses after a catalog read, and wrote the Chromium regression tests (Q671).
 - OpenAI Codex (GPT-6) fixed late catalog reads moving collection-tab focus and canceling held Space presses, and wrote the Chromium regression tests (Q663).
 - OpenAI Codex (GPT-6) fixed the direction pad overlapping system keys in short editor players and wrote Chromium regression tests (Q669).
