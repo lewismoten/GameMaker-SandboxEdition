@@ -205,7 +205,18 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     },
     'Damaged copies…',
   );
-  const filters = homeFilters(lib, search, tiles, { select: (c, picked) => select(c, picked), atEnd, announce: (text) => announce(text), pack: () => pack() });
+  /** Focus follows the choice now; an older catalog read must never move it later. */
+  const selectAndFocus = (c: Category) => {
+    void select(c, true);
+    catNav.querySelector<HTMLElement>(`#lib-tab-${c}`)?.focus();
+  };
+  const filters = homeFilters(lib, search, tiles, {
+    select: (c, picked) => select(c, picked),
+    selectAndFocus,
+    atEnd,
+    announce: (text) => announce(text),
+    pack: () => pack(),
+  });
   // a polite live region: choosing a game says so once, for screen readers
   const live = h('p', { class: 'vh', role: 'status', 'aria-live': 'polite' });
   const announce = (text: string) => {
@@ -337,9 +348,7 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     const cats = lib.shownCats();
     const i = cats.findIndex((c) => c.id === filters.current);
     const next = cats[Math.max(0, Math.min(cats.length - 1, Math.abs(step) > 1 ? (step < 0 ? 0 : 99) : (i + step + cats.length) % cats.length))];
-    void select(next.id, true);
-    // Focus follows the key now; an older catalog read must never move it later.
-    catNav.querySelector<HTMLElement>(`#lib-tab-${next.id}`)?.focus();
+    selectAndFocus(next.id);
   });
 
   let selectionGeneration = 0;
@@ -410,10 +419,7 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
       {
         choose,
         more: (game, anchor) => void import('./homeTileMenu').then((m) => m.homeTileMenu(anchor, game, refreshProjects)),
-        browse: (to) => {
-          void select(to, true);
-          catNav.querySelector<HTMLElement>(`#lib-tab-${to}`)?.focus();
-        },
+        browse: selectAndFocus,
         newGame: () => void homeImport().then((m) => m.newGame(nav)),
       },
       { finished, filter: filters.doneFilter, grades: c === 'starter' ? loadGrades() : {}, level: filters.level },

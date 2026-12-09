@@ -25,6 +25,7 @@ it.each([true, false])('validates the saved tag only after loading (matching gam
   const select = vi.fn(async () => {});
   const filters = homeFilters(lib, document.createElement('input'), document.createElement('div'), {
     select,
+    selectAndFocus: vi.fn(),
     atEnd: vi.fn(),
     announce: vi.fn(),
     pack: vi.fn(),
