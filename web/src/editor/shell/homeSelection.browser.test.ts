@@ -2,6 +2,76 @@
 import { expect, it } from 'vitest';
 import { editorBrowser } from '../../../test/editorBrowser';
 
+it('updates the selected collection while its shelf read is pending and ignores it after switching back', async () => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { renderHome } = await import('/src/editor/shell/home.ts');
+      history.replaceState(null, '', '#/?tab=starter');
+      await renderHome(document.querySelector('#host'), { openProject() {} });
+      const { browserShelf } = await import('/src/project/recentlyDeleted.ts');
+      window.readStarted = new Promise(started => {
+        browserShelf.all = () => {
+          browserShelf.all = async () => [];
+          started();
+          return new Promise(resolve => { window.finishHeldRead = () => resolve([{ id: 'old', name: 'Old game' }]); });
+        };
+      });
+    })()`);
+
+    expect(await page.getByRole('button', { name: 'Transcript', exact: true }).isVisible()).toBe(true);
+    await page.locator('#lib-tab-mine').click();
+    await page.evaluate('window.readStarted');
+    expect(await page.locator('#lib-tab-mine').getAttribute('aria-selected')).toBe('true');
+    await page.locator('.lib-drop-tile').waitFor({ state: 'visible' });
+    expect(
+      await page
+        .locator('button')
+        .filter({ hasText: /^Transcript$/ })
+        .isVisible(),
+    ).toBe(false);
+    expect(await page.getByRole('dialog', { name: 'Transcript' }).count()).toBe(0);
+
+    await page.evaluate('new Promise(resolve => { window.finishHeldRead(); setTimeout(resolve, 0); })');
+    await page.getByRole('button', { name: 'Recently deleted…' }).waitFor({ state: 'visible' });
+    expect(await page.locator('#lib-tab-mine').getAttribute('aria-selected')).toBe('true');
+    await page.locator('.lib-drop-tile').waitFor({ state: 'visible' });
+    expect(
+      await page
+        .locator('button')
+        .filter({ hasText: /^Transcript$/ })
+        .isVisible(),
+    ).toBe(false);
+
+    // A second pending My games read must not change Starters after switching back.
+    await page.locator('#lib-tab-starter').click();
+    await page.evaluate(`(async () => {
+      const { browserShelf } = await import('/src/project/recentlyDeleted.ts');
+      window.readStarted = new Promise(started => {
+        browserShelf.all = () => {
+          started();
+          return new Promise(resolve => { window.finishHeldRead = () => resolve([{ id: 'old', name: 'Old game' }]); });
+        };
+      });
+    })()`);
+    await page.locator('#lib-tab-mine').click();
+    await page.evaluate('window.readStarted');
+    await page.locator('#lib-tab-starter').click();
+    expect(await page.getByRole('button', { name: 'Transcript', exact: true }).isVisible()).toBe(true);
+    await page.evaluate('new Promise(resolve => { window.finishHeldRead(); setTimeout(resolve, 0); })');
+    expect(await page.locator('#lib-tab-starter').getAttribute('aria-selected')).toBe('true');
+    expect(await page.locator('.lib-drop-tile').count()).toBe(0);
+    expect(
+      await page
+        .locator('button')
+        .filter({ hasText: /^Recently deleted…$/ })
+        .isVisible(),
+    ).toBe(false);
+  } finally {
+    await close();
+  }
+});
+
 it.each(['starter', 'mine'])('keeps the latest %s controls when an older My games shelf read finishes', async (tab) => {
   const { page, close } = await editorBrowser();
   try {
@@ -39,7 +109,7 @@ it.each(['starter', 'mine'])('keeps the latest %s controls when an older My game
     const before = await controls();
     const starter = tab === 'starter';
     expect(before).toEqual({ selected: `lib-tab-${tab}`, questions: starter, transcript: starter, completion: starter, level: starter, recent: false });
-    await page.evaluate('window.finishOldRead(); window.firstRender');
+    await page.evaluate('new Promise(resolve => { window.finishOldRead(); setTimeout(resolve, 0); })');
     expect(await controls()).toEqual(before);
   } finally {
     await close();
