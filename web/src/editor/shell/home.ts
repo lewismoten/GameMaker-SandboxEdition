@@ -137,17 +137,23 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
       hidden: true,
       onclick: async () => {
         const { showRecentlyDeleted } = await import('./recentlyDeletedDialog');
-        let focusMoved = false;
+        let destination: { element: Element; tileKey?: string; tabId?: string } | undefined;
         const watch = new AbortController();
         let restoredId: string | undefined;
         try {
           restoredId = await showRecentlyDeleted(refreshProjects, () => {
-            // Native dismissal returns focus to the launcher. Preserve any later user choice
-            // while pending restores finish, even if that chosen control is later redrawn.
+            // A pending refresh replaces the library tiles and tabs. Remember the latest
+            // choice while its button is still attached to the library.
             document.addEventListener(
               'focusin',
               (event) => {
-                if (event.target !== recentBtn) focusMoved = true;
+                const element = event.target;
+                if (!(element instanceof Element)) return;
+                destination = {
+                  element,
+                  tileKey: tiles.contains(element) ? element.closest<HTMLElement>('.game-tile')?.dataset.key : undefined,
+                  tabId: catNav.contains(element) ? element.id : undefined,
+                };
               },
               { signal: watch.signal },
             );
@@ -155,7 +161,14 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
         } finally {
           watch.abort();
         }
-        if (!life.aborted && !focusMoved && recentBtn.hidden) {
+        if (life.aborted) return;
+        if (destination && destination.element !== recentBtn) {
+          if (document.activeElement !== document.body || destination.element.isConnected) return;
+          const { tileKey, tabId } = destination;
+          const tile = tileKey === undefined ? null : visibleTileButton(tileKey);
+          const tab = tabId ? catNav.querySelector<HTMLElement>(`#${CSS.escape(tabId)}`) : null;
+          (tile ?? tab ?? search).focus();
+        } else if (recentBtn.hidden) {
           const tile = restoredId === undefined ? null : visibleTileButton(`my:${restoredId}`);
           (tile ?? catNav.querySelector<HTMLElement>('[aria-selected="true"]'))?.focus();
         }

@@ -1,4 +1,5 @@
 // Single-game Delete and the Recently deleted dialog, with a fresh browser database per test.
+import type { Page } from 'playwright-core';
 import { expect, it } from 'vitest';
 import { editorBrowser } from '../../../test/editorBrowser';
 
@@ -87,6 +88,58 @@ it.each(['', 'existing'])('returns focus to the library after closing the last r
   }
 });
 
+async function dismissDuringRestore(page: Page, phase: string, search = '') {
+  await page.evaluate(`(async () => {
+    await import('/src/editor/shell/editor.css');
+    await import('/src/editor/shell/dialogsPhone.css');
+    const { addRecord } = await import('/src/project/storage.ts');
+    const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+    const { renderHome } = await import('/src/editor/shell/home.ts');
+    const record = { id: 'restored', name: 'Restored game', gam: '', files: {}, updated: 1 };
+    await addRecord({ ...record, id: 'existing', name: 'Existing game' });
+    await keepDeleted(browserShelf, { id: record.id, record, imported: false });
+    history.replaceState(null, '', '#/?tab=mine&q=' + ${JSON.stringify(search)});
+    await renderHome(document.querySelector('#host'), { openProject() {} });
+  })()`);
+  const library = page.locator('#library');
+  const launcher = library.getByRole('button', { name: 'Recently deleted…' });
+  await launcher.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+  const restore = dialog.getByRole('button', { name: 'Restore Restored game' });
+  await restore.waitFor();
+  const restoredRow = await dialog.locator('.rd-item').elementHandle();
+  await page.evaluate(`(async () => {
+    const { browserShelf } = await import('/src/project/recentlyDeleted.ts');
+    const method = ${JSON.stringify(phase === 'restore' ? 'get' : 'all')};
+    const read = browserShelf[method];
+    const pending = new Promise(resolve => { window.releaseShelfRead = resolve; });
+    browserShelf[method] = async (...args) => {
+      window.shelfReadPending = true;
+      await pending;
+      return read(...args);
+    };
+  })()`);
+  await restore.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction('window.shelfReadPending === true');
+  // From the last Restore button, Tab reaches Empty now and then footer Close.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  expect(await dialog.getByText('Close', { exact: true }).evaluate((el) => el === document.activeElement)).toBe(true);
+  await page.keyboard.press('Enter');
+  await dialog.waitFor({ state: 'detached' });
+  expect(await launcher.evaluate((el) => el === document.activeElement)).toBe(true);
+  return async () => {
+    await page.evaluate('window.releaseShelfRead()');
+    await launcher.waitFor({ state: 'hidden' });
+    const tile = library.locator('[data-key="my:restored"]');
+    await tile.waitFor({ state: 'attached' });
+    // The detached dialog's row disappears only after the restore, home refresh and final draw finish.
+    await page.waitForFunction((row) => row?.parentElement === null, restoredRow);
+  };
+}
+
 it.each([
   ['restore', '', false],
   ['restore', 'existing', false],
@@ -97,55 +150,12 @@ it.each([
 ])('repairs focus after closing during pending %s with search %j and user movement %j', async (phase, search, moveFocus) => {
   const { page, close } = await editorBrowser();
   try {
-    await page.evaluate(`(async () => {
-      await import('/src/editor/shell/editor.css');
-      await import('/src/editor/shell/dialogsPhone.css');
-      const { addRecord } = await import('/src/project/storage.ts');
-      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
-      const { renderHome } = await import('/src/editor/shell/home.ts');
-      const record = { id: 'restored', name: 'Restored game', gam: '', files: {}, updated: 1 };
-      await addRecord({ ...record, id: 'existing', name: 'Existing game' });
-      await keepDeleted(browserShelf, { id: record.id, record, imported: false });
-      history.replaceState(null, '', '#/?tab=mine&q=' + ${JSON.stringify(search)});
-      await renderHome(document.querySelector('#host'), { openProject() {} });
-    })()`);
+    const finishRestore = await dismissDuringRestore(page, phase, search);
     const library = page.locator('#library');
-    const launcher = library.getByRole('button', { name: 'Recently deleted…' });
-    await launcher.focus();
-    await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
-    const restore = dialog.getByRole('button', { name: 'Restore Restored game' });
-    await restore.waitFor();
-    const restoredRow = await dialog.locator('.rd-item').elementHandle();
-    await page.evaluate(`(async () => {
-      const { browserShelf } = await import('/src/project/recentlyDeleted.ts');
-      const method = ${JSON.stringify(phase === 'restore' ? 'get' : 'all')};
-      const read = browserShelf[method];
-      const pending = new Promise(resolve => { window.releaseShelfRead = resolve; });
-      browserShelf[method] = async (...args) => {
-        window.shelfReadPending = true;
-        await pending;
-        return read(...args);
-      };
-    })()`);
-    await restore.focus();
-    await page.keyboard.press('Enter');
-    await page.waitForFunction('window.shelfReadPending === true');
-    // From the last Restore button, Tab reaches Empty now and then footer Close.
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    expect(await dialog.getByText('Close', { exact: true }).evaluate((el) => el === document.activeElement)).toBe(true);
-    await page.keyboard.press('Enter');
-    await dialog.waitFor({ state: 'detached' });
-    expect(await launcher.evaluate((el) => el === document.activeElement)).toBe(true);
     const searchbox = library.getByRole('searchbox');
     if (moveFocus) await searchbox.focus();
-    await page.evaluate('window.releaseShelfRead()');
-    await launcher.waitFor({ state: 'hidden' });
+    await finishRestore();
     const tile = library.locator('[data-key="my:restored"]');
-    await tile.waitFor({ state: 'attached' });
-    // The detached dialog's row disappears only after the restore, home refresh and final draw finish.
-    await page.waitForFunction((row) => row?.parentElement === null, restoredRow);
     const target = moveFocus ? searchbox : search ? library.getByRole('tab', { selected: true }) : tile.locator('.tile-select');
     await page.waitForFunction(() => {
       const active = document.activeElement;
@@ -156,6 +166,42 @@ it.each([
     await page.keyboard.press('Tab');
     const next = moveFocus ? library.getByRole('button', { name: '+ New game', exact: true }) : search ? searchbox : tile.locator('.tile-more');
     expect(await next.evaluate((el) => el === document.activeElement)).toBe(true);
+  } finally {
+    await close();
+  }
+});
+
+it.each([
+  ['existing tile', '[data-key="my:existing"] .tile-select', '[data-key="my:existing"] .tile-more'],
+  ['category tab', '#lib-tab-cd', '.lib-search'],
+])('keeps the same %s focused when the pending restore replaces it', async (_name, selector, next) => {
+  const { page, close } = await editorBrowser();
+  try {
+    const finishRestore = await dismissDuringRestore(page, 'restore');
+    const target = page.locator('#library').locator(selector);
+    await target.focus();
+    const original = await target.elementHandle();
+    expect(await target.evaluate((el) => el === document.activeElement)).toBe(true);
+    await finishRestore();
+    expect(await original?.evaluate((el) => el.isConnected)).toBe(false);
+    expect(await target.evaluate((el) => el === document.activeElement)).toBe(true);
+    await page.keyboard.press('Tab');
+    expect(await page.locator(next).evaluate((el) => el === document.activeElement)).toBe(true);
+  } finally {
+    await close();
+  }
+});
+
+it('returns focus to search when the focused game disappears during a pending restore', async () => {
+  const { page, close } = await editorBrowser();
+  try {
+    const finishRestore = await dismissDuringRestore(page, 'restore');
+    const existing = page.locator('[data-key="my:existing"] .tile-select');
+    await existing.focus();
+    await page.evaluate("import('/src/project/storage.ts').then(({ deleteProject }) => deleteProject('existing'))");
+    await finishRestore();
+    expect(await existing.count()).toBe(0);
+    expect(await page.getByRole('searchbox').evaluate((el) => el === document.activeElement)).toBe(true);
   } finally {
     await close();
   }
