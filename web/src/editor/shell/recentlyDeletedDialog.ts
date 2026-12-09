@@ -1,7 +1,7 @@
 // "Recently deleted…" on My games and Imported: the games deleted in the last 7 days, each with
 // when it went, its size and the days left, a Restore button that brings it back exactly as it
 // was, and Empty now to let them all go. The dialog says how much room they take in this browser.
-import { confirmDialog, h, modal, toast } from '../core/ui';
+import { confirmDialog, h, keepEnterOnButton, modal, toast } from '../core/ui';
 import { browserShelf, daysLeft, emptyDeleted } from '../../project/recentlyDeleted';
 import { bringBack, shelfList } from './deletedShelf';
 
@@ -48,6 +48,7 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
               {
                 type: 'button',
                 'aria-label': `Restore ${g.name}`,
+                onkeydown: keepEnterOnButton,
                 onclick: async (event: Event) => {
                   const button = event.currentTarget as HTMLButtonElement;
                   const name = await bringBack(g.id);
