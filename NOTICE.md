@@ -66,7 +66,7 @@ game folder opens in the browser unchanged.
 ## Credits
 
 - OpenAI Codex (GPT-6) fixed the desk keyboard layout on landscape phones and wrote the powered-on CRT regression test (Q667).
-- OpenAI Codex (GPT-6) fixed undersized printed keyboard labels on short phone screens and added a Chromium regression test for their rendered height and spacing (Q666).
+- OpenAI Codex (gpt-6.2-astra) fixed undersized printed keyboard labels on short phone screens and added a Chromium regression test for their rendered height and spacing (Q666).
 - OpenAI Codex (gpt-6.1-sol) fixed opposite sound-card notes remaining open across desk layout changes and wrote the Chromium regression tests (Q668).
 - OpenAI Codex (GPT-6) fixed search collection shortcuts stealing focus and canceling held Space presses after a catalog read, and wrote the Chromium regression tests (Q671).
 - OpenAI Codex (GPT-6) fixed late catalog reads moving collection-tab focus and canceling held Space presses, and wrote the Chromium regression tests (Q663).
