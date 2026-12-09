@@ -288,7 +288,7 @@ it.each([
 it.each([
   ['existing tile', '[data-key="my:existing"] .tile-select', '[data-key="my:existing"] .tile-more'],
   ['category tab', '#lib-tab-cd', '.lib-search'],
-])('keeps the same %s focused when the pending restore replaces it', async (_name, selector, next) => {
+])('keeps the same %s focused when the pending restore redraws the library', async (name, selector, next) => {
   const { page, close } = await editorBrowser();
   try {
     const finishRestore = await dismissDuringRestore(page, 'restore');
@@ -297,7 +297,7 @@ it.each([
     const original = await target.elementHandle();
     expect(await target.evaluate((el) => el === document.activeElement)).toBe(true);
     await finishRestore();
-    expect(await original?.evaluate((el) => el.isConnected)).toBe(false);
+    expect(await original?.evaluate((el) => el.isConnected)).toBe(name === 'category tab');
     expect(await target.evaluate((el) => el === document.activeElement)).toBe(true);
     await page.keyboard.press('Tab');
     expect(await page.locator(next).evaluate((el) => el === document.activeElement)).toBe(true);

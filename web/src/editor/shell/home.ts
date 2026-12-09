@@ -277,29 +277,35 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
 
   // The collections are tabs: arrow keys move between them, Tab goes on to the games.
   const renderCats = () => {
+    const focusedId = catNav.contains(document.activeElement) ? document.activeElement?.id : undefined;
     // Graduations open from the Starters tab's own section, so they don't count as Starters.
     const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, lib.gamesOf(c.id).filter((g) => !isCeremony(g.entry?.id ?? '')).length]));
-    clear(
-      catNav,
-      ...lib.shownCats().map((c) =>
-        h(
-          'button',
-          {
-            id: `lib-tab-${c.id}`,
-            class: `lib-cat${c.id === filters.current ? ' active' : ''}`,
-            type: 'button',
-            role: 'tab',
-            'aria-selected': String(c.id === filters.current),
-            'aria-controls': 'lib-panel',
-            tabindex: c.id === filters.current ? 0 : -1,
-            title: c.lead,
-            onclick: () => void select(c.id, true),
-          },
-          icon(c.icon),
-          h('span', { class: 'lib-cat-name' }, c.name),
-          h('span', { class: 'lib-cat-count' }, String(counts[c.id]), h('span', { class: 'vh' }, ` game${counts[c.id] === 1 ? '' : 's'}`)),
-        ),
-      ),
+    const children = [
+      ...lib.shownCats().map((c) => {
+        const button =
+          catNav.querySelector<HTMLButtonElement>(`#lib-tab-${c.id}`) ??
+          h(
+            'button',
+            {
+              id: `lib-tab-${c.id}`,
+              class: 'lib-cat',
+              type: 'button',
+              role: 'tab',
+              'aria-controls': 'lib-panel',
+              title: c.lead,
+              onclick: () => void select(c.id, true),
+            },
+            icon(c.icon),
+            h('span', { class: 'lib-cat-name' }, c.name),
+            h('span', { class: 'lib-cat-count' }),
+          );
+        const selected = c.id === filters.current;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-selected', String(selected));
+        button.tabIndex = selected ? 0 : -1;
+        clear(button.querySelector('.lib-cat-count')!, String(counts[c.id]), h('span', { class: 'vh' }, ` game${counts[c.id] === 1 ? '' : 's'}`));
+        return button;
+      }),
       // until the catalog is in, Bizarre's tab may be coming: its place is kept so the rows below don't drop
       ...(lib.catalog.length || lib.catalogError
         ? []
@@ -312,7 +318,14 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
               h('span', { class: 'lib-cat-count' }, '00'),
             ),
           ]),
-    );
+    ];
+    // Keep surviving buttons attached, including during a keyboard press while loading.
+    for (const child of [...catNav.children]) if (!children.includes(child as HTMLElement)) child.remove();
+    children.forEach((child, index) => {
+      const current = catNav.children.item(index);
+      if (current !== child) catNav.insertBefore(child, current);
+    });
+    if (focusedId) (catNav.querySelector<HTMLElement>(`#${CSS.escape(focusedId)}`) ?? catNav.querySelector<HTMLElement>('[aria-selected="true"]'))?.focus();
   };
   // Arrow keys move between the tiles (Tab stops once per tile); Home and End go to the ends.
   tileArrowKeys(tiles, () => CATEGORIES.find((c) => c.id === filters.current)?.name ?? '');
