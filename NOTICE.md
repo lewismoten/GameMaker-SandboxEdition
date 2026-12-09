@@ -73,6 +73,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.2-astra) fixed duplicate restores of the same game after reopening Recently deleted and wrote the Chromium regression test (Q653).
 - OpenAI Codex (gpt-6.2-astra) fixed small mouse moves canceling a held Restore press after Recently deleted recenters and wrote the Chromium regression test (Q656).
 - OpenAI Codex (gpt-6.2-astra) fixed focus returning to the restored game after closing a reopened Recently deleted dialog and wrote the Chromium regression tests (Q654).
+- OpenAI Codex (GPT-6) fixed canceled touch drags still restoring games in Recently deleted and wrote the Chromium regression test (Q655).
 - OpenAI Codex (GPT-6) preserved game tile More-button focus after a pending restore and wrote the Chromium regression tests (Q646).
 - OpenAI Codex (GPT-6) fixed import control focus after a pending restore and wrote the Chromium regression tests (Q645).
 - OpenAI Codex (gpt-6.1-sol) found the library tab selection race. OpenAI Codex (gpt-6.2-astra) fixed it and wrote the Chromium regression tests (Q641).
