@@ -77,6 +77,48 @@ test.for([false, true])('saves the designer palette when leaving Sample (already
   expect(prompt).toContain(stale ? 'new copy' : 'My edited Sample');
 });
 
+test.for(['sample.pal', ''])('keeps keyboard focus in the save prompt (current file %j)', async (curfile, { page }) => {
+  await page.evaluate(`(async () => {
+    const { askSaveFirst } = await import('/src/retro/saveFirst.ts');
+    const { WorkArea } = await import('/src/retro/dos/workArea.ts');
+    const work = new WorkArea(pc);
+    work.curfile = ${JSON.stringify(curfile)};
+    const opener = document.body.appendChild(document.createElement('button'));
+    opener.textContent = 'Change disk';
+    opener.focus();
+    window.pageKeys = [];
+    document.addEventListener('keydown', e => pageKeys.push(e.key), true);
+    window.answer = askSaveFirst({ work, title: 'Palette Designer', saved: false, contents: () => [{ ext: 'pal' }] });
+  })()`);
+  const dialog = page.getByRole('dialog', { name: 'Save your changes first?' });
+  const controls = [
+    dialog.getByRole('button', { name: 'Save', exact: true }),
+    dialog.getByRole('button', { name: 'Don’t save' }),
+    dialog.getByRole('button', { name: 'Keep designing' }),
+  ];
+  if (!curfile) controls.unshift(dialog.getByRole('textbox', { name: 'File name' }));
+  const focused = (el: Element) => el === document.activeElement;
+  expect(await controls[0].evaluate(focused)).toBe(true);
+  for (const key of ['Tab', 'Shift+Tab']) {
+    const order = key === 'Tab' ? [...controls.slice(1), controls[0]] : [...controls].reverse();
+    for (const control of [...order, ...order]) {
+      await page.keyboard.press(key);
+      expect(await control.evaluate(focused), `${key} should focus ${control.toString()}`).toBe(true);
+    }
+  }
+  const opener = page.getByText('Change disk', { exact: true });
+  await opener.focus();
+  expect(await controls[0].evaluate(focused)).toBe(true);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate('window.answer')).toBeNull();
+  expect(await dialog.count()).toBe(0);
+  expect(await opener.evaluate(focused)).toBe(true);
+  expect(await page.evaluate('window.pageKeys')).toEqual([]);
+  await page.keyboard.press('ArrowDown');
+  expect(await page.evaluate('window.pageKeys')).toEqual(['ArrowDown']);
+});
+
 test.for([false, true])('opens verified Sample after receiving Tutor as sample.gam (legacy receipt %s)', async (legacy, { page }) => {
   await page.evaluate(`(async () => {
     const { keepGame } = await import('/src/linkIn/keep.ts');

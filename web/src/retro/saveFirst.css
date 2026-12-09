@@ -1,4 +1,18 @@
 /* "Save your changes first?" on the desk and the DOS page (retro/saveFirst.ts) */
+dialog.save-first {
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+}
+
+/* The desk and DOS overlays already paint the dimmed background. */
+.save-first::backdrop {
+  background: transparent;
+}
+
 .save-first .sf-box {
   width: min(440px, calc(100vw - 32px));
   padding: 20px 22px;
