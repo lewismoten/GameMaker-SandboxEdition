@@ -15,6 +15,7 @@ function sizeText(n: number): string {
 function restoreRow(id: string) {
   const name = h('strong');
   const details = h('small');
+  const presses = new Map<number, { x: number; y: number }>();
   const button = h(
     'button',
     {
@@ -22,8 +23,16 @@ function restoreRow(id: string) {
       dataset: { gameId: id },
       onpointerdown: (event: PointerEvent) => {
         // Keep the release/click on this button when another restore recenters the dialog.
-        if (event.button === 0) button.setPointerCapture(event.pointerId);
+        if (event.button !== 0) return;
+        button.setPointerCapture(event.pointerId);
+        presses.set(event.pointerId, { x: event.clientX, y: event.clientY });
       },
+      onpointermove: (event: PointerEvent) => {
+        const start = presses.get(event.pointerId);
+        // After a drag, let the release location determine whether the button gets clicked.
+        if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) button.releasePointerCapture(event.pointerId);
+      },
+      onlostpointercapture: (event: PointerEvent) => presses.delete(event.pointerId),
       onkeydown: (event: KeyboardEvent) => {
         if (event.key === 'Enter' && event.repeat) event.preventDefault();
         else keepEnterOnButton(event);

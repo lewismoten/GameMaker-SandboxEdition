@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.2-astra) found and fixed the Recently deleted Restore button activating after a drag away and wrote the Chromium regression tests (Q643).
 - OpenAI Codex (GPT-6) fixed stationary mouse releases losing Recently deleted Restore clicks when another restore recenters the dialog and extended the production-styled Chromium regression tests (Q639).
 - OpenAI Codex (GPT-6) fixed keyboard focus after closing Recently deleted during a pending restore and wrote the Chromium regression tests (Q640).
 - OpenAI Codex (gpt-6.2-astra) preserved in-progress Space presses and mouse clicks on Recently deleted Restore buttons during redraws and wrote the Chromium regression tests (Q636).
