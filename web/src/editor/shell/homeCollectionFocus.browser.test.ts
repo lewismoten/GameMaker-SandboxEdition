@@ -45,7 +45,14 @@ it.each(profiles)('keeps $tab focused through loading redraws at $width in $them
 
     // Enter also redraws the tabs; hold Space across the final catalog redraw to
     // check that the focused button survives an in-progress keyboard activation.
+    const activations = await original.evaluateHandle((el) => {
+      const clicks = { count: 0 };
+      el.addEventListener('click', () => clicks.count++);
+      return clicks;
+    });
     await page.keyboard.press('Enter');
+    expect(await activations.evaluate((clicks) => clicks.count)).toBe(1);
+    await activations.evaluate((clicks) => (clicks.count = 0));
     expect(await button.getAttribute('aria-selected')).toBe('true');
     expect(await button.evaluate((el) => el === document.activeElement)).toBe(true);
     await page.keyboard.down('Space');
@@ -54,7 +61,9 @@ it.each(profiles)('keeps $tab focused through loading redraws at $width in $them
     expect(await page.locator('#lib-tab-cd .lib-cat-count').textContent()).toBe('1 game');
     expect(await button.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await original.evaluate((el) => el.isConnected && el === document.activeElement)).toBe(true);
+    expect(await activations.evaluate((clicks) => clicks.count)).toBe(0);
     await page.keyboard.up('Space');
+    expect(await activations.evaluate((clicks) => clicks.count)).toBe(1);
     expect(await button.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await page.getByRole('tab', { selected: true }).getAttribute('id')).toBe(`lib-tab-${tab}`);
     expect(await page.locator('[role=tab][tabindex="0"]').count()).toBe(1);
