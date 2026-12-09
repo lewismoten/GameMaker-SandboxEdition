@@ -101,8 +101,6 @@ it('keeps phone player controls at their tap points', async () => {
         '.gm-osk-toggle',
         '.gm-speed select',
       ]) {
-        // The separately tracked short-player D-pad collision predates this fix.
-        if (width === 568 && selector === '.gm-sys button:nth-child(2)') continue;
         expect(await hit(page, selector), `${width}x${height} ${selector}`).toBe('self');
       }
       expect((await page.locator('.gm-speed select').boundingBox())!.width).toBeGreaterThanOrEqual(24);

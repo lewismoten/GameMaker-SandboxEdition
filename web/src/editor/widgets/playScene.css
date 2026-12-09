@@ -6,3 +6,51 @@ dialog.ps {
 .ps-host {
   max-height: calc(100vh - 260px);
 }
+
+/* On a short landscape screen, put the notes beside the game instead of taking its height.
+   Only the instructions may scroll; the player, status and Done stay in view together. */
+@media (max-height: 480px) and (min-width: 560px) {
+  dialog.ps[open] {
+    display: flex;
+    flex-direction: column;
+    width: calc(100vw - 8px);
+    height: calc(100dvh - 8px);
+    max-height: none;
+    padding: 8px;
+  }
+
+  dialog.ps .modal-head {
+    margin: 0 0 4px;
+  }
+
+  dialog.ps > .stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 160px;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    flex: 1;
+    min-height: 0;
+    gap: 8px;
+  }
+
+  dialog.ps .ps-host {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  dialog.ps .hint,
+  dialog.ps .meta {
+    grid-column: 2;
+    margin: 0;
+  }
+
+  dialog.ps .hint {
+    overflow: auto;
+  }
+
+  dialog.ps .toolbar {
+    grid-column: 2;
+  }
+}
