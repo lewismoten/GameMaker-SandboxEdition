@@ -337,7 +337,9 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     const cats = lib.shownCats();
     const i = cats.findIndex((c) => c.id === filters.current);
     const next = cats[Math.max(0, Math.min(cats.length - 1, Math.abs(step) > 1 ? (step < 0 ? 0 : 99) : (i + step + cats.length) % cats.length))];
-    void select(next.id, true).then(() => catNav.querySelector<HTMLElement>(`#lib-tab-${next.id}`)?.focus());
+    void select(next.id, true);
+    // Focus follows the key now; an older catalog read must never move it later.
+    catNav.querySelector<HTMLElement>(`#lib-tab-${next.id}`)?.focus();
   });
 
   let selectionGeneration = 0;
@@ -408,7 +410,10 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
       {
         choose,
         more: (game, anchor) => void import('./homeTileMenu').then((m) => m.homeTileMenu(anchor, game, refreshProjects)),
-        browse: (to) => void select(to, true).then(() => document.getElementById(`lib-tab-${to}`)?.focus()),
+        browse: (to) => {
+          void select(to, true);
+          catNav.querySelector<HTMLElement>(`#lib-tab-${to}`)?.focus();
+        },
         newGame: () => void homeImport().then((m) => m.newGame(nav)),
       },
       { finished, filter: filters.doneFilter, grades: c === 'starter' ? loadGrades() : {}, level: filters.level },

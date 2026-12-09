@@ -86,6 +86,78 @@ it.each(profiles)('keeps $tab focused through loading redraws at $width in $them
   }
 });
 
+it.each([1440, 390].flatMap((width) => ['light', 'dark'].map((theme) => ({ width, theme }))))(
+  'keeps Imported focused during Space when an earlier Starters read finishes at $width in $theme',
+  async ({ width, theme }) => {
+    const { page, close } = await editorBrowser(undefined, { viewport: { width, height: 900 }, colorScheme: theme as 'light' | 'dark' });
+    let releaseCatalog!: () => void;
+    const catalog = new Promise<void>((resolve) => (releaseCatalog = resolve));
+    try {
+      await page.route('**/games/index.json', (route) => route.fulfill({ json: [] }));
+      await page.route('**/achievements/catalog.ts', async (route) => {
+        await catalog;
+        await route.continue();
+      });
+      await page.evaluate(`(async () => {
+        localStorage.setItem('gm-theme', ${JSON.stringify(theme)});
+        document.documentElement.dataset.theme = ${JSON.stringify(theme)};
+        await import('/src/editor/shell/editor.css');
+        document.querySelector('#host').outerHTML = '<div id="app" class="modern"><div id="host" class="content"></div></div>';
+        const { renderHome } = await import('/src/editor/shell/home.ts');
+        history.replaceState(null, '', '#/?tab=sandbox');
+        await renderHome(document.querySelector('#host'), { openProject() {} });
+      })()`);
+      const tabs = page.getByRole('tablist', { name: 'Game collections' });
+      const keyFocus = await tabs.evaluateHandle((el) => {
+        const focused: string[] = [];
+        // Registered after Home's handler: observe focus before the keydown returns.
+        el.addEventListener('keydown', (event) => {
+          if ((event as KeyboardEvent).key === 'ArrowLeft') focused.push(document.activeElement?.id ?? '');
+        });
+        return focused;
+      });
+      const clicks = await tabs.evaluateHandle((el) => {
+        const targets: string[] = [];
+        el.addEventListener('click', (event) => targets.push((event.target as HTMLElement).closest('button')!.id));
+        return targets;
+      });
+      await page.locator('#lib-tab-sandbox').focus();
+      const catalogRequested = page.waitForRequest('**/achievements/catalog.ts');
+      await page.keyboard.press('ArrowLeft');
+      await catalogRequested;
+      expect(await page.getByRole('tab', { selected: true }).getAttribute('id')).toBe('lib-tab-starter');
+      await page.keyboard.press('ArrowLeft');
+      const imported = page.locator('#lib-tab-imported');
+      expect(await imported.evaluate((el) => el === document.activeElement)).toBe(true);
+      expect(await imported.getAttribute('aria-selected')).toBe('true');
+      await page.locator('.lib-drop-tile').waitFor({ state: 'visible' });
+      const originalPanel = await page.getByRole('tabpanel').evaluateHandle((el) => [...el.children]);
+
+      await page.keyboard.down('Space');
+      releaseCatalog();
+      await page.evaluate(`(async () => {
+        const { loadFinished } = await import('/src/editor/shell/homeDone.ts');
+        await loadFinished();
+        // Let selection continuations and any completion focus callback run.
+        await new Promise(resolve => setTimeout(resolve, 0));
+      })()`);
+      expect(await imported.evaluate((el) => el === document.activeElement)).toBe(true);
+      expect(await imported.getAttribute('aria-selected')).toBe('true');
+      expect(await page.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('lib-tab-imported');
+      expect(await originalPanel.evaluate((children) => children.every((el, i) => el === document.querySelector('[role=tabpanel]')!.children[i]))).toBe(true);
+      expect(await clicks.jsonValue()).toEqual([]);
+      await page.keyboard.up('Space');
+      expect(await clicks.jsonValue()).toEqual(['lib-tab-imported']);
+      expect(await imported.evaluate((el) => el === document.activeElement)).toBe(true);
+      expect(await page.getByRole('tab', { selected: true }).getAttribute('id')).toBe('lib-tab-imported');
+      expect(await keyFocus.jsonValue()).toEqual(['lib-tab-starter', 'lib-tab-imported']);
+    } finally {
+      releaseCatalog();
+      await close();
+    }
+  },
+);
+
 it('focuses the selected tab when the focused collection disappears, and leaves search focus alone', async () => {
   const { page, close } = await editorBrowser();
   let populated = true;
