@@ -124,7 +124,19 @@ function blasterNote(sw: HTMLElement): { open(text: string): void; focusFirst():
     close();
     sw.focus();
   });
-  window.addEventListener('resize', () => panel.hidden || place(), { signal: deskLifetime() });
+  window.addEventListener(
+    'resize',
+    () => {
+      if (panel.hidden) return;
+      const mobile = window.matchMedia('(max-width: 960px)').matches;
+      if (mobile !== sw.classList.contains('sb-mobile-switch')) {
+        // The outgoing layout's note must not outlive its switch or retain keyboard focus.
+        close();
+        document.querySelector<HTMLElement>(mobile ? '.sb-mobile-switch' : '.sb-switch:not(.sb-mobile-switch)')?.focus();
+      } else place();
+    },
+    { signal: deskLifetime() },
+  );
   // the panel waits on the page's body once opened: it goes with this desk
   deskLifetime().addEventListener('abort', () => (panel.remove(), live.remove()));
 
