@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-sol) added collection-tab regression coverage for Space activation after focusing a previously activated tab without selecting it (Q662).
 - OpenAI Codex (gpt-6.2-astra) found and fixed the CRT scrolling out of view when opening the function keys on narrow landscape phones and extended the Chromium regression test (Q674).
 - OpenAI Codex (gpt-6.2-astra) found the clipped corners of the illustrated keyboard on landscape phones, adjusted the board width, and wrote the Chromium hit-test regression (Q675).
 - OpenAI Codex (gpt-6.2-astra) fixed the desk keyboard layout on landscape phones and wrote the powered-on CRT regression test (Q667).
