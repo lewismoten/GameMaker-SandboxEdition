@@ -26,7 +26,7 @@ it('keeps the saved game and explains why when the shelf write fails', async () 
   }
 });
 
-it('describes two games and then one as games are restored from Recently deleted', async () => {
+it('updates the count and moves focus to the remaining Restore button and then Close', async () => {
   const { page, close } = await editorBrowser();
   try {
     await page.evaluate(`(async () => {
@@ -40,8 +40,41 @@ it('describes two games and then one as games are restored from Recently deleted
     })()`);
     const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
     await dialog.getByText('These 2 games take 4 bytes in this browser.').waitFor();
-    await dialog.getByRole('button', { name: 'Restore First' }).click();
+    await dialog.getByRole('button', { name: 'Restore First' }).focus();
+    await page.keyboard.press('Enter');
     await dialog.getByText('This game takes 2 bytes in this browser.').waitFor();
+    expect(await dialog.getByRole('button', { name: 'Restore Second' }).evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.keyboard.press('Enter');
+    await dialog.getByText('Nothing was deleted in the last 7 days.').waitFor();
+    expect(await dialog.getByText('Close', { exact: true }).evaluate((button) => button === document.activeElement)).toBe(true);
+  } finally {
+    await close();
+  }
+});
+
+it('keeps focus on the same game when Restore fails and the shelf order changes', async () => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+      const keep = (name, time) => keepDeleted(browserShelf, {
+        id: name, record: { id: name, name, gam: '', files: {}, updated: 1 }, imported: false
+      }, time);
+      const now = Date.now();
+      await keep('First', now - 1);
+      browserShelf.get = async () => {
+        await keep('Newer', now);
+        throw new Error('Shelf read failed');
+      };
+      void showRecentlyDeleted(() => {});
+    })()`);
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    const first = dialog.getByRole('button', { name: 'Restore First' });
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await dialog.getByRole('button', { name: 'Restore Newer' }).waitFor();
+    expect(await first.evaluate((button) => button === document.activeElement)).toBe(true);
   } finally {
     await close();
   }

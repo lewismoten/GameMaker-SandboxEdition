@@ -18,7 +18,8 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
     const body = h('div', { class: 'rd-list' });
     const info = h('p', { 'aria-live': 'polite' });
     const empty = h('button', { type: 'button', class: 'danger' }, 'Empty now');
-    const draw = async () => {
+    const closeButton = h('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => close(undefined) }, 'Close');
+    const draw = async (fromRow?: { id: string; index: number }) => {
       const list = await shelfList();
       const total = list.reduce((sum, g) => sum + g.bytes, 0);
       info.textContent = list.length
@@ -26,7 +27,7 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
         : 'Nothing was deleted in the last 7 days.';
       empty.disabled = !list.length;
       body.replaceChildren(
-        ...list.map((g) =>
+        ...list.map((g, index) =>
           h(
             'div',
             { class: 'rd-item' },
@@ -49,7 +50,7 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
                   const name = await bringBack(g.id).catch(() => undefined);
                   toast(name ? `Brought back “${name}”.` : 'That game could not be brought back.', name ? 'info' : 'error');
                   await refresh();
-                  await draw();
+                  await draw({ id: g.id, index });
                 },
               },
               'Restore',
@@ -57,6 +58,12 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
           ),
         ),
       );
+      if (fromRow) {
+        const sameRow = list.findIndex((g) => g.id === fromRow.id);
+        const index = sameRow >= 0 ? sameRow : Math.min(fromRow.index, list.length - 1);
+        const restore = body.children[index]?.querySelector('button');
+        (restore ?? closeButton).focus();
+      }
     };
     empty.onclick = async () => {
       if (!(await confirmDialog('Empty Recently deleted', 'These games will be gone for good, with their files, notes and checkpoints.', 'Empty now'))) return;
@@ -66,10 +73,6 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
       await draw();
     };
     void draw();
-    return [
-      info,
-      body,
-      h('div', { class: 'buttons' }, empty, h('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => close(undefined) }, 'Close')),
-    ];
+    return [info, body, h('div', { class: 'buttons' }, empty, closeButton)];
   });
 }
