@@ -1,6 +1,5 @@
-// The desk keyboard's printed key template (desk/pc/keyboard.ts): no two words on it overlap,
-// and none is cut off, on a phone and on a desktop, in both site themes.
-import type { Browser } from 'playwright-core';
+// The desk keyboard's printed template stays legible, and its landscape touch keys work in sight of the CRT.
+import type { Browser, Locator } from 'playwright-core';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { assertTheme, forceTheme } from './forceTheme';
 import { launch } from './perfLib';
@@ -113,6 +112,51 @@ it.each([390, 375, 360, 320, 667, 844, 1440].flatMap((width) => (['light', 'dark
       );
       expect(cut).toEqual([]);
       if (process.env.GM_KEY_TEMPLATE_SHOTS) await template.screenshot({ path: `${process.env.GM_KEY_TEMPLATE_SHOTS}/key-template-${width}-${theme}.png` });
+    } finally {
+      await context.close();
+    }
+  },
+  120_000,
+);
+
+it.each([
+  { width: 844, height: 390 },
+  { width: 568, height: 320 },
+])(
+  'can press desk keys while watching the powered-on CRT at $width × $height',
+  async (viewport) => {
+    const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${inject('appBase')}/#/desk`, { waitUntil: 'commit' });
+      await page.getByRole('button', { name: 'Power', exact: true }).tap();
+      const crt = page.locator('.desk[data-power="on"] .crt');
+      await crt.locator('canvas.crt-text').waitFor();
+      const pressed = await crt.evaluateHandle((screen: HTMLElement) => {
+        const codes: string[] = [];
+        screen.addEventListener('keydown', (event) => codes.push(event.code), true);
+        return codes;
+      });
+
+      // Start at the monitor once. Coordinate taps cannot scroll a key into view for us.
+      await crt.evaluate((el) => el.closest('.monitor')!.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      const strip = page.getByRole('group', { name: 'Keys to press on the PC' });
+      const visibleBox = async (control: Locator) => {
+        const box = (await control.boundingBox())!;
+        expect(box, String(control)).toBeTruthy();
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+        return box;
+      };
+      const screen = await visibleBox(crt);
+      for (const key of [strip.locator('[data-code="ArrowRight"]'), strip.getByRole('button', { name: 'F2–F10' }), strip.locator('[data-code="F10"]')]) {
+        const box = await visibleBox(key);
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        expect(await crt.boundingBox()).toEqual(screen);
+      }
+      expect(await pressed.jsonValue()).toEqual(['ArrowRight', 'F10']);
     } finally {
       await context.close();
     }
