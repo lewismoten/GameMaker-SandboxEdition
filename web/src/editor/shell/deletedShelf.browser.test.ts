@@ -94,7 +94,7 @@ it.each(['restore', 'list refresh'])('keeps focus on Close when the user moves t
   }
 });
 
-it('requires releasing Enter before restoring another game or closing Recently deleted', async () => {
+it('requires releasing Enter before repeating Restore, restoring another game or closing Recently deleted', async () => {
   const { page, close } = await editorBrowser();
   try {
     await page.evaluate(`(async () => {
@@ -114,11 +114,24 @@ it('requires releasing Enter before restoring another game or closing Recently d
         const label = event.target.closest('button')?.getAttribute('aria-label');
         if (label?.startsWith('Restore ')) window.restoreClicks.push(label);
       });
-      void showRecentlyDeleted(() => {});
+      window.refreshCalls = 0;
+      const pending = new Promise(resolve => { window.releaseRefresh = resolve; });
+      void showRecentlyDeleted(() => {
+        window.refreshCalls++;
+        return pending;
+      });
     })()`);
     const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
-    await dialog.getByRole('button', { name: 'Restore First' }).focus();
+    const first = dialog.getByRole('button', { name: 'Restore First' });
+    await first.focus();
     await page.keyboard.down('Enter');
+    await page.waitForFunction('window.refreshCalls === 1');
+    expect(await first.evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.keyboard.down('Enter');
+    expect(await page.evaluate('window.restoreClicks')).toEqual(['Restore First']);
+    expect(await page.evaluate('window.refreshCalls')).toBe(1);
+    expect(await dialog.locator('.toast.error').count()).toBe(0);
+    await page.evaluate('window.releaseRefresh()');
     await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Restore Second');
 
     await page.keyboard.down('Enter'); // repeat: true, with no intervening keyup

@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6.2-astra) fixed repeated Enter clicks on the same Restore button in Recently deleted and extended the Chromium regression test (Q631).
 - OpenAI Codex (GPT-6.2-astra) preserved focus moved by the user during Recently deleted restores and wrote the Chromium regression tests (Q630).
 - OpenAI Codex (GPT-6.2-astra) guarded Recently deleted against a held Enter restoring another game or closing the dialog and wrote the Chromium regression test (Q629).
 - OpenAI Codex (GPT-6) fixed keyboard focus after restoring games in Recently deleted and wrote the Chromium regression tests (Q628).
