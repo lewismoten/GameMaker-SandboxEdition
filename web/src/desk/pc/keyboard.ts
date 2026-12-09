@@ -321,7 +321,7 @@ export function keyboard(onClick: () => void): { board: HTMLElement; strip: HTML
     fnRow,
   );
   // where the strip shows, the template's words are print only (a tap on one presses the key under it)
-  const phone = matchMedia('(max-width: 600px)');
+  const phone = matchMedia('(max-width: 960px)');
   const printOnly = () => (template.inert = phone.matches);
   printOnly();
   phone.addEventListener('change', printOnly);
