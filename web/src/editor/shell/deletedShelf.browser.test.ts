@@ -198,6 +198,9 @@ it.each(['Space', 'mouse'])('finishes a %s press on Restore B across the redraw 
   const { page, close } = await editorBrowser();
   try {
     await page.evaluate(`(async () => {
+      await import('/src/editor/shell/editor.css');
+      await import('/src/editor/shell/home.css');
+      await import('/src/editor/shell/dialogsPhone.css');
       const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
       const { listProjects } = await import('/src/project/storage.ts');
       const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
@@ -219,7 +222,7 @@ it.each(['Space', 'mouse'])('finishes a %s press on Restore B across the redraw 
       window.readShelf = async () => (await browserShelf.all()).map(game => game.id);
       window.clicks = [];
       document.addEventListener('click', event => {
-        const id = event.target.closest('button')?.dataset.gameId;
+        const id = event.target instanceof HTMLButtonElement ? event.target.dataset.gameId : undefined;
         if (id) window.clicks.push(id);
       });
       void showRecentlyDeleted(() => {});
@@ -229,18 +232,23 @@ it.each(['Space', 'mouse'])('finishes a %s press on Restore B across the redraw 
     const second = dialog.getByRole('button', { name: 'Restore B', exact: true });
     await first.click();
     await page.waitForFunction('window.restorePending === true');
+    const before = await second.boundingBox();
+    expect(before).not.toBeNull();
     if (input === 'Space') {
       await second.focus();
       await page.keyboard.down('Space');
     } else {
-      await second.hover();
+      await page.mouse.move(before!.x + before!.width / 2, before!.y + before!.height / 2);
       await page.mouse.down();
     }
     await page.evaluate('window.releaseRestore()');
     await first.waitFor({ state: 'detached' });
     if (input === 'Space') await page.keyboard.up('Space');
     else {
-      await second.hover(); // Follow B when A's removal shifts the list.
+      // Production CSS recenters the shorter dialog; release at the original coordinates.
+      const after = await second.boundingBox();
+      expect(after).not.toBeNull();
+      expect(after!.y).not.toBe(before!.y);
       await page.mouse.up();
     }
     expect(await page.evaluate('window.clicks')).toEqual(['A', 'B']);
