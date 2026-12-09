@@ -159,6 +159,64 @@ it.each(['restore', 'list refresh'])('keeps the tabbed-to game focused after the
   }
 });
 
+it.each(['Space', 'mouse'])('finishes a %s press on Restore B across the redraw after restoring A', async (input) => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { listProjects } = await import('/src/project/storage.ts');
+      const { showRecentlyDeleted } = await import('/src/editor/shell/recentlyDeletedDialog.ts');
+      const now = Date.now();
+      for (const [index, id] of ['A', 'B', 'C'].entries()) {
+        const record = { id, name: id, gam: '', files: {}, updated: 1 };
+        await keepDeleted(browserShelf, { id, record, imported: false }, now - index);
+      }
+      const read = browserShelf.get;
+      const pending = new Promise(resolve => { window.releaseRestore = resolve; });
+      browserShelf.get = async id => {
+        if (id === 'A') {
+          window.restorePending = true;
+          await pending;
+        }
+        return read(id);
+      };
+      window.readSaved = async () => (await listProjects()).map(game => game.id).sort();
+      window.readShelf = async () => (await browserShelf.all()).map(game => game.id);
+      window.clicks = [];
+      document.addEventListener('click', event => {
+        const id = event.target.closest('button')?.dataset.gameId;
+        if (id) window.clicks.push(id);
+      });
+      void showRecentlyDeleted(() => {});
+    })()`);
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    const first = dialog.getByRole('button', { name: 'Restore A', exact: true });
+    const second = dialog.getByRole('button', { name: 'Restore B', exact: true });
+    await first.click();
+    await page.waitForFunction('window.restorePending === true');
+    if (input === 'Space') {
+      await second.focus();
+      await page.keyboard.down('Space');
+    } else {
+      await second.hover();
+      await page.mouse.down();
+    }
+    await page.evaluate('window.releaseRestore()');
+    await first.waitFor({ state: 'detached' });
+    if (input === 'Space') await page.keyboard.up('Space');
+    else {
+      await second.hover(); // Follow B when A's removal shifts the list.
+      await page.mouse.up();
+    }
+    expect(await page.evaluate('window.clicks')).toEqual(['A', 'B']);
+    await second.waitFor({ state: 'detached' });
+    expect(await page.evaluate('window.readSaved()')).toEqual(['A', 'B']);
+    expect(await page.evaluate('window.readShelf()')).toEqual(['C']);
+  } finally {
+    await close();
+  }
+});
+
 it.each(['restore', 'list refresh'])('moves focus to Close when another tab restores the focused game during the pending %s', async (phase) => {
   const { page, close } = await editorBrowser();
   try {
