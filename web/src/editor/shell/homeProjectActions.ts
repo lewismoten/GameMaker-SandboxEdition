@@ -70,11 +70,7 @@ async function remove(p: ProjectSummary, refresh: () => Promise<void>): Promise<
   if (imported) (await noteMoves()).noteRemoval(p, stored.record.files);
   await refresh();
   undoToast(`Deleted “${p.name}”. It stays under Recently deleted for 7 days.`, async () => {
-    if (await bringBack(p.id)) return refresh();
-    await saveProject(p.id, stored.record.name, stored.record.gam, stored.files, stored.record.companion);
-    rememberOrigin(p.id, origin);
-    setImported(p.id, imported);
-    if (imported) (await noteMoves()).undoRemoval(p.id);
+    await bringBack(p.id, { record: stored.record, origin, imported });
     await refresh();
   });
 }

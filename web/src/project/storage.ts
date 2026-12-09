@@ -298,9 +298,9 @@ export async function updateCheckpoints(id: string, update: (record: ProjectReco
   });
 }
 
-/** Puts a record back exactly as it was kept (its last-saved time, companion and checkpoints included). */
-export async function putRecord(record: ProjectRecord): Promise<void> {
-  await request(PROJECTS, 'readwrite', (s) => s.put(record));
+/** Restores the whole record. IndexedDB rejects the insert if another save already occupies its ID. */
+export async function addRecord(record: ProjectRecord): Promise<void> {
+  await request(PROJECTS, 'readwrite', (s) => s.add(record));
 }
 
 export async function deleteProject(id: string): Promise<void> {

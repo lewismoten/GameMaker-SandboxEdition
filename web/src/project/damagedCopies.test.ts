@@ -68,7 +68,7 @@ describe('healthy records read back with no damage', () => {
       checkpoint: { name: 'old', made: 1, files: { 'game.gam': new Uint8Array(4) } },
     });
     const back = structuredClone(rows.get('notes')!);
-    await run(storage.putRecord({ ...(back as object), id: 'restored' } as never));
+    await run(storage.addRecord({ ...(back as object), id: 'restored' } as never));
     const imported = new GameFiles();
     imported.set('quest.gam', gamNamingAMissingFile());
     await run(storage.saveProject('imported', 'Imported', 'quest.gam', imported));
