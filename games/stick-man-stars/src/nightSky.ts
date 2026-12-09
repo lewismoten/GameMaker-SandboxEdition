@@ -10,6 +10,62 @@ import { TWINK, SHOOT } from './monsters';
 import { STAR7 } from './paper';
 
 const VARIANTS = 4;
+const CONSTELLATIONS = [
+  [
+    [3, 4],
+    [5, 4],
+    [7, 5],
+    [9, 6],
+    [12, 6],
+    [12, 4],
+    [9, 4],
+    [9, 6],
+  ],
+  [
+    [29, 4],
+    [31, 6],
+    [33, 4],
+    [35, 6],
+    [37, 4],
+  ],
+  [
+    [39, 6],
+    [41, 5],
+    [43, 4],
+  ],
+] as const;
+
+/** Tile the connecting pencil strokes so they remain ordinary passable background blocks. */
+function constellationTiles(book: Book, pal: Pal): Map<string, string> {
+  const lines = new Pixels(61 * 20, 8 * 20, skyOf(pal));
+  for (const stars of CONSTELLATIONS)
+    for (let i = 1; i < stars.length; i++) {
+      const [x0, y0] = stars[i - 1];
+      const [x1, y1] = stars[i];
+      lines.line(x0 * 20 + 10, y0 * 20 + 10, x1 * 20 + 10, y1 * 20 + 10, pal.c('brick', 1));
+    }
+  const stars = new Set(CONSTELLATIONS.flatMap((group) => group.map(([x, y]) => `${x},${y}`)));
+  const tiles = new Map<string, string>();
+  const pictures = new Map<string, string>();
+  for (let y = 4; y < 8; y++)
+    for (let x = 1; x < 50; x++) {
+      const p = new Pixels(20, 20, skyOf(pal));
+      for (let py = 0; py < 20; py++) for (let px = 0; px < 20; px++) p.set(px, py, lines.get(x * 20 + px, y * 20 + py));
+      if (stars.has(`${x},${y}`)) p.blit(book.pics.get('cstar')!, 0, 0, skyOf(pal));
+      if (p.px.every((color) => color === skyOf(pal))) continue;
+      const key = Array.from(p.px).join(',');
+      let name = pictures.get(key);
+      if (!name) {
+        name = `constellation${pictures.size}`;
+        pictures.set(key, name);
+        book.add(name, p, { grav: PULL.down });
+      }
+      tiles.set(`${x},${y}`, name);
+    }
+  return tiles;
+}
+
+const NIGHT_TILES = new WeakMap<Book, Map<string, string>>();
 
 /** A small seeded integer hash (no Math.random: the same sky every build). */
 function hash(a: number, b: number, c: number): number {
@@ -43,6 +99,7 @@ export function addNightBlocks(book: Book, pal: Pal): void {
   STAR7.forEach((row, dy) => [...row].forEach((ch, dx) => ch === '#' && c.rect(7 + dx, 7 + dy, 1, 1, pal.c('gold', 4))));
   c.set(10, 9, pal.c('gold', 5));
   book.add('cstar', outline(c, ink, { transparent: skyOf(pal) }), air);
+  NIGHT_TILES.set(book, constellationTiles(book, pal));
   // the full moon, colored in yellow crayon (a few strokes miss) with a few craters, outlined in pencil
   const m = sky();
   m.disc(10, 10, 8.4, pal.c('gold', 4));
@@ -75,32 +132,14 @@ export function addNightBlocks(book: Book, pal: Pal): void {
 
 /** Dots, three constellations, the moon, the blanket and the telescope, and the monsters that twinkle and streak. */
 /** `top`: the first row of sky under the ceiling. */
-export function paintNight(m: StarterMap, width: number, skip: readonly [number, number], top = 1): void {
+export function paintNight(m: StarterMap, book: Book, width: number, skip: readonly [number, number], top = 1): void {
   for (let x = 1; x < width - 1; x++)
     for (let y = top; y < 8; y++) if (x < skip[0] || x > skip[1]) if (hash(x, y, 7) % 100 < 45) m.set(x, y, `dots${hash(x, y, 9) % VARIANTS}`);
   // The screen shows rows 4 to 7 over his head when he stands (and the jump reaches row 5), so the sky art lives there.
-  const dipper = [
-    [3, 4],
-    [5, 4],
-    [7, 5],
-    [9, 6],
-    [12, 6],
-    [12, 4],
-    [9, 4],
-  ];
-  const cassiopeia = [
-    [29, 4],
-    [31, 6],
-    [33, 4],
-    [35, 6],
-    [37, 4],
-  ];
-  const belt = [
-    [39, 6],
-    [41, 5],
-    [43, 4],
-  ];
-  for (const [x, y] of [...dipper, ...cassiopeia, ...belt]) m.set(x, y, 'cstar');
+  for (const [position, name] of NIGHT_TILES.get(book)!) {
+    const [x, y] = position.split(',').map(Number);
+    m.set(x, y, name);
+  }
   m.set(24, 4, 'moon');
   m.set(10, 9, 'blanketL').set(11, 9, 'blanketR').set(13, 9, 'telescope');
   const twinkles = [

@@ -55,6 +55,8 @@ Shed lighting artwork revised by OpenAI Codex.
 
 Revised path and lantern signs by OpenAI Codex.
 
+Constellation lines by OpenAI Codex (GPT-6).
+
 Made with GAME-MAKER 3.0 from Recreational Software Designs.
 
 A Special from Sandbox Software. Every repo house on the street is made up.
