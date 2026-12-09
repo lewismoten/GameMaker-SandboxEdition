@@ -163,7 +163,12 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
         }
         if (life.aborted) return;
         if (destination && destination.element !== recentBtn) {
-          if (document.activeElement !== document.body || destination.element.isConnected) return;
+          if (document.activeElement !== document.body) return;
+          // The import tile is reused, so its control can be connected again after losing focus.
+          if (destination.element.isConnected) {
+            if (dropTile.contains(destination.element) && destination.element instanceof HTMLElement) destination.element.focus();
+            return;
+          }
           const { tileKey, tabId } = destination;
           const tile = tileKey === undefined ? null : visibleTileButton(tileKey);
           const tab = tabId ? catNav.querySelector<HTMLElement>(`#${CSS.escape(tabId)}`) : null;
@@ -338,7 +343,8 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     removeAllBtn.hidden = c !== 'imported' || !lib.own(c).length;
     historyBtn.hidden = c !== 'imported' || !importHistory().length;
     // games deleted in the last 7 days (deletedShelf.ts) can come back from My games and Imported
-    recentBtn.hidden = true;
+    // Keep the current button available until its new count is ready.
+    if (!isOwn(c)) recentBtn.hidden = true;
     if (isOwn(c))
       void shelfList()
         .then((recent) => {
