@@ -48,7 +48,10 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
               {
                 type: 'button',
                 'aria-label': `Restore ${g.name}`,
-                onkeydown: keepEnterOnButton,
+                onkeydown: (event: KeyboardEvent) => {
+                  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+                  else keepEnterOnButton(event);
+                },
                 onclick: async (event: Event) => {
                   const button = event.currentTarget as HTMLButtonElement;
                   const name = await bringBack(g.id);
