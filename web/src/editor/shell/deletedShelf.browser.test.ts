@@ -108,7 +108,6 @@ async function dismissDuringRestore(page: Page, phase: string, search = '') {
   const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
   const restore = dialog.getByRole('button', { name: 'Restore Restored game' });
   await restore.waitFor();
-  const restoredRow = await dialog.locator('.rd-item').elementHandle();
   await page.evaluate(`(async () => {
     const { browserShelf } = await import('/src/project/recentlyDeleted.ts');
     const method = ${JSON.stringify(phase === 'restore' ? 'get' : 'all')};
@@ -119,6 +118,10 @@ async function dismissDuringRestore(page: Page, phase: string, search = '') {
       await pending;
       return read(...args);
     };
+    // Keep the first button's completion promise even if the user reopens the dialog.
+    const button = document.querySelector('.rd-item button');
+    const restoreGame = button.onclick;
+    button.onclick = (event) => (window.restoreFinished = restoreGame.call(button, event));
   })()`);
   await restore.focus();
   await page.keyboard.press('Enter');
@@ -131,14 +134,30 @@ async function dismissDuringRestore(page: Page, phase: string, search = '') {
   await dialog.waitFor({ state: 'detached' });
   expect(await launcher.evaluate((el) => el === document.activeElement)).toBe(true);
   return async () => {
-    await page.evaluate('window.releaseShelfRead()');
+    await page.evaluate('window.releaseShelfRead(); window.restoreFinished');
     await launcher.waitFor({ state: 'hidden' });
     const tile = library.locator('[data-key="my:restored"]');
     await tile.waitFor({ state: 'attached' });
-    // The detached dialog's row disappears only after the restore, home refresh and final draw finish.
-    await page.waitForFunction((row) => row?.parentElement === null, restoredRow);
   };
 }
+
+it('removes the restored game from Recently deleted when reopened during the last restore', async () => {
+  const { page, close } = await editorBrowser();
+  try {
+    const finishRestore = await dismissDuringRestore(page, 'restore');
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    const restore = dialog.getByRole('button', { name: 'Restore Restored game' });
+    await restore.waitFor();
+    await finishRestore();
+    expect(await page.evaluate("import('/src/project/recentlyDeleted.ts').then(({ browserShelf }) => browserShelf.all())")).toEqual([]);
+    expect(await restore.count()).toBe(0);
+    expect(await dialog.getByText('Nothing was deleted in the last 7 days.').isVisible()).toBe(true);
+    expect(await dialog.getByRole('button', { name: 'Empty now' }).isDisabled()).toBe(true);
+  } finally {
+    await close();
+  }
+});
 
 it.each([
   ['restore', '', false],
