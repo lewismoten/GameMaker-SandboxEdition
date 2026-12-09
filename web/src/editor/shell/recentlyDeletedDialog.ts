@@ -19,7 +19,7 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
     const info = h('p', { 'aria-live': 'polite' });
     const empty = h('button', { type: 'button', class: 'danger' }, 'Empty now');
     const closeButton = h('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => close(undefined) }, 'Close');
-    const draw = async (fromRow?: { id: string; index: number; button: HTMLButtonElement }) => {
+    const draw = async (fromRow?: { id: string; index: number; dialogHadFocus: boolean }) => {
       const list = await shelfList();
       const total = list.reduce((sum, g) => sum + g.bytes, 0);
       info.textContent = list.length
@@ -29,7 +29,7 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
       const focused = document.activeElement;
       const focusedId = focused instanceof HTMLButtonElement && body.contains(focused) ? focused.dataset.gameId : undefined;
       const moveFocus =
-        fromRow && (focusedId !== undefined || focused === fromRow.button || focused === body.closest('dialog') || (focused === empty && !list.length));
+        fromRow && (focusedId !== undefined || (fromRow.dialogHadFocus && focused === body.closest('dialog')) || (focused === empty && !list.length));
       empty.disabled = !list.length;
       body.replaceChildren(
         ...list.map((g, index) =>
@@ -56,12 +56,12 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
                   if (event.key === 'Enter' && event.repeat) event.preventDefault();
                   else keepEnterOnButton(event);
                 },
-                onclick: async (event: Event) => {
-                  const button = event.currentTarget as HTMLButtonElement;
+                onclick: async () => {
+                  const dialogHadFocus = document.activeElement === body.closest('dialog');
                   const name = await bringBack(g.id);
                   if (name) toast(`Brought back “${name}”.`);
                   await refresh();
-                  await draw({ id: g.id, index, button });
+                  await draw({ id: g.id, index, dialogHadFocus });
                 },
               },
               'Restore',

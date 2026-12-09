@@ -52,7 +52,12 @@ it('updates the count and moves focus to the remaining Restore button and then C
   }
 });
 
-it.each(['restore', 'list refresh'])('keeps focus on Close when the user moves there during the pending %s', async (phase) => {
+it.each([
+  ['Close', 'restore'],
+  ['Close', 'list refresh'],
+  ['the heading', 'restore'],
+  ['the heading', 'list refresh'],
+])('keeps focus after the user moves to %s during the pending %s', async (target, phase) => {
   const { page, close } = await editorBrowser();
   try {
     await page.evaluate(`(async () => {
@@ -82,13 +87,22 @@ it.each(['restore', 'list refresh'])('keeps focus on Close when the user moves t
     await page.keyboard.press('Enter');
     await page.waitForFunction('window.shelfReadPending === true');
     const closeButton = dialog.getByText('Close', { exact: true });
-    await closeButton.focus();
-    expect(await closeButton.evaluate((button) => button === document.activeElement)).toBe(true);
+    // Chromium focuses the dialog when its non-focusable heading is clicked.
+    const expectedFocus = target === 'Close' ? closeButton : dialog;
+    if (target === 'Close') await closeButton.focus();
+    else await dialog.getByRole('heading', { name: 'Recently deleted' }).click();
+    expect(await expectedFocus.evaluate((el) => el === document.activeElement)).toBe(true);
     await page.evaluate('window.releaseShelfRead()');
     await first.waitFor({ state: 'detached' });
     await dialog.getByText('This game takes 2 bytes in this browser.').waitFor();
-    expect(await closeButton.evaluate((button) => button === document.activeElement)).toBe(true);
-    expect(await dialog.getByRole('button', { name: 'Restore Second' }).evaluate((button) => button === document.activeElement)).toBe(false);
+    expect(await expectedFocus.evaluate((el) => el === document.activeElement)).toBe(true);
+    if (target === 'the heading') {
+      await page.keyboard.press('Enter');
+      const remaining = await page.evaluate(
+        `import('/src/project/recentlyDeleted.ts').then(async ({ browserShelf }) => (await browserShelf.all()).map(g => g.id))`,
+      );
+      expect(remaining).toEqual(['Second']);
+    }
   } finally {
     await close();
   }
