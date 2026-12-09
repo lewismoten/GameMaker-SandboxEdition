@@ -72,6 +72,12 @@
 }
 
 @media (max-width: 960px) {
+  /* On short screens the PC narrows with its height. Keep enough width on the tilted
+     keyboard for its two rows of print, whose height follows the board's aspect ratio. */
+  .kb-tray .keyboard {
+    min-width: min(250px, 80vw);
+  }
+
   /* The phone template is print only. Stagger adjacent words over their keys in two rows. A
      word is nearly as tall as the tilted strip, so the strip stands taller here, up past the
      board's back edge, to hold both rows apart (scripts/deskKeyTemplate.test.ts measures them). */
@@ -89,7 +95,6 @@
     min-height: 0;
     padding: 0;
     top: -31%;
-    /* The board shrinks with a landscape phone's height; its print must shrink too. */
     font-size: min(7.5px, 4cqw);
   }
 
