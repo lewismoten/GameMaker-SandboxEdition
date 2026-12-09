@@ -49,12 +49,21 @@ function overlaps(boxes: Box[], gap = 0): string[] {
   return found;
 }
 
-it.each([390, 375, 360, 320, 667, 844, 1440].flatMap((width) => (['light', 'dark'] as const).map((theme) => ({ width, theme }))))(
-  'prints every template word apart and whole at $width px ($theme)',
-  async ({ width, theme }) => {
-    const context = await browser.newContext({
-      viewport: { width, height: ({ 390: 844, 375: 812, 360: 740, 320: 568, 667: 375, 844: 390 } as Record<number, number>)[width] ?? 900 },
-    });
+const viewports = [
+  { width: 320, height: 568 },
+  { width: 360, height: 740 },
+  { width: 375, height: 812 },
+  { width: 390, height: 844 },
+  { width: 568, height: 320 },
+  { width: 667, height: 375 },
+  { width: 844, height: 390 },
+  { width: 1440, height: 900 },
+];
+
+it.each(viewports.flatMap((viewport) => (['light', 'dark'] as const).map((theme) => ({ ...viewport, theme }))))(
+  'prints every template word apart and whole at $width×$height ($theme)',
+  async ({ width, height, theme }) => {
+    const context = await browser.newContext({ viewport: { width, height } });
     try {
       await forceTheme(context, theme);
       const page = await context.newPage();
@@ -78,13 +87,9 @@ it.each([390, 375, 360, 320, 667, 844, 1440].flatMap((width) => (['light', 'dark
         .toBe(true);
       const { words, clips } = JSON.parse(last) as ReturnType<typeof measureTemplate>;
       expect(words.map((w) => w.text.name)).toEqual(['Quit', 'Help', 'Status', 'Music', 'Sound', 'Save', 'Load', 'Joy', 'Setup', 'About', 'GAME-MAKER SE']);
-      // the printed words stand at least a pixel apart, so neighbors don't read as one word
-      expect(
-        overlaps(
-          words.map((w) => w.text),
-          1,
-        ),
-      ).toEqual([]);
+      const labels = words.map((w) => w.text);
+      for (const label of labels) expect.soft(label.bottom - label.top, label.name).toBeGreaterThanOrEqual(1);
+      expect(overlaps(labels, 1)).toEqual([]);
       // on a phone the words print without a padded target, so their buttons can't cover a neighbor either
       if (width <= 960) {
         expect(overlaps(words.flatMap((w) => (w.button ? [w.button] : [])))).toEqual([]);
