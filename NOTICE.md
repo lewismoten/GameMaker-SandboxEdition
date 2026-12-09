@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.2-astra) fixed repeated launcher activations opening two Recently deleted dialogs and wrote the Chromium regression test (Q652).
 - OpenAI Codex (gpt-6.2-astra) fixed short drags off a Restore button still restoring the game and wrote the Chromium regression test (Q647).
 - OpenAI Codex (gpt-6.2-astra) wrote the Chromium regression test for moving within a held Restore button before another restore shifts its row (Q648).
 - OpenAI Codex (gpt-6.2-astra) fixed the stale Restore button after reopening Recently deleted and wrote the Chromium regression test (Q649).
