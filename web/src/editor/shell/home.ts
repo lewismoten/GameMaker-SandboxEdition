@@ -338,12 +338,13 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
     removeAllBtn.hidden = c !== 'imported' || !lib.own(c).length;
     historyBtn.hidden = c !== 'imported' || !importHistory().length;
     // games deleted in the last 7 days (deletedShelf.ts) can come back from My games and Imported
-    if (!isOwn(c)) recentBtn.hidden = true;
-    else {
-      const recent = await shelfList().catch(() => undefined);
-      if (generation !== selectionGeneration) return;
-      if (recent) recentBtn.hidden = !recent.length;
-    }
+    recentBtn.hidden = true;
+    if (isOwn(c))
+      void shelfList()
+        .then((recent) => {
+          if (generation === selectionGeneration && !life.aborted) recentBtn.hidden = !recent.length;
+        })
+        .catch(() => undefined);
     if (c !== 'mine') damagedBtn.hidden = true;
     else
       void listDamagedCopies()
