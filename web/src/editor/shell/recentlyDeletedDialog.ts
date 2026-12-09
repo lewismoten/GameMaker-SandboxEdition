@@ -29,7 +29,7 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
       const focused = document.activeElement;
       const focusedId = focused instanceof HTMLButtonElement && body.contains(focused) ? focused.dataset.gameId : undefined;
       const moveFocus =
-        fromRow && (focusedId !== undefined || (fromRow.dialogHadFocus && focused === body.closest('dialog')) || (focused === empty && !list.length));
+        focusedId !== undefined || (fromRow && ((fromRow.dialogHadFocus && focused === body.closest('dialog')) || (focused === empty && !list.length)));
       empty.disabled = !list.length;
       body.replaceChildren(
         ...list.map((g, index) =>
@@ -69,9 +69,12 @@ export async function showRecentlyDeleted(refresh: () => unknown): Promise<void>
           ),
         ),
       );
-      if (fromRow && moveFocus) {
-        const sameRow = list.findIndex((g) => g.id === (focusedId ?? fromRow.id));
-        const index = sameRow >= 0 ? sameRow : Math.min(fromRow.index, list.length - 1);
+      if (moveFocus) {
+        const focusId = focusedId ?? fromRow?.id;
+        let index = list.findIndex((g) => g.id === focusId);
+        // Only the clicked game's removal may move focus to an adjacent Restore button.
+        // A different game restored in another tab leaves Close as the safe destination.
+        if (index < 0 && fromRow && focusId === fromRow.id) index = Math.min(fromRow.index, list.length - 1);
         const restore = body.children[index]?.querySelector('button');
         (restore ?? closeButton).focus();
       }
