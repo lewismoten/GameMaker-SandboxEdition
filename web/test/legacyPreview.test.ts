@@ -70,7 +70,7 @@ it.each([false, true])('handles delayed music after the preview budget with onLi
   const entry = { id: path, title: 'Preview', kind: 'gameware' as const, path, pack: 'budget.gmpak', gam: 'preview.gam', files: members.map(([name]) => name) };
   const game = streamHostedGame(entry, './', 4, 192 * 1024);
   await game.started;
-  await vi.waitFor(() => expect(game.files.has('title.gif')).toBe(true));
+  await vi.waitFor(() => expect(game.files.has('title.gif')).toBe(true), { interval: 1 });
   // Run the budget check while the chunk containing music is still withheld.
   await vi.runOnlyPendingTimersAsync();
   expect(game.files.has('music.cmf')).toBe(false);

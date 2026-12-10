@@ -325,7 +325,9 @@ it('rejects a DOS entry 404 while navigation is pending, even when the image req
   let diagnostic: unknown;
   const run = import('./perfTrace').catch((error: unknown) => (diagnostic = error));
   try {
-    await vi.waitFor(() => expect(diagnostic).toBeInstanceOf(Error));
+    await vi.waitFor(() => expect(pageGoto).toHaveBeenCalled(), { interval: 1 });
+    await vi.advanceTimersByTimeAsync(100);
+    await vi.waitFor(() => expect(diagnostic).toBeInstanceOf(Error), { interval: 1 });
     expect(diagnostic).toHaveProperty('message', expect.stringContaining('http://localhost/dos.html (HTTP 404)'));
     expect(Date.now() - start).toBeLessThan(1000);
     expect(navigationSettled).toBe(false);
@@ -477,7 +479,9 @@ it.each(['before', 'during'])('retries a DOS regSide import that fails %s guide 
   });
   const run = import('./perfTrace').catch((error: unknown) => error);
   try {
-    await vi.waitFor(() => expect(writeFileSync).toHaveBeenCalled());
+    await vi.waitFor(() => expect(guideReady).toHaveBeenCalled(), { interval: 1 });
+    await vi.advanceTimersByTimeAsync(100);
+    await vi.waitFor(() => expect(writeFileSync).toHaveBeenCalled(), { interval: 1 });
     expect(await run).toEqual(new Error('Trace exited successfully'));
     expect(loads).toBe(2);
     expect(Date.now() - start).toBeLessThan(1000);
@@ -528,7 +532,7 @@ it('counts the picture fetched after catalog processing and the guide fallback (
       .mockImplementationOnce((predicate) => predicate());
     galleryReady.mockImplementationOnce((predicate: () => Promise<boolean>) => predicate());
     const run = import('./perfTrace').catch((error: unknown) => error);
-    await vi.waitFor(() => expect(guideReady).toHaveBeenCalled(), { timeout: 5000 });
+    await vi.waitFor(() => expect(guideReady).toHaveBeenCalled(), { timeout: 5000, interval: 1 });
     await vi.advanceTimersByTimeAsync(6100);
     expect(writeFileSync).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1000);
@@ -640,9 +644,12 @@ it('fails fast naming an incompatible target whose gallery loader never publishe
   try {
     const run = import('./perfTrace').catch((error: unknown) => error);
     // Give the old implementation its whole timeout as well, so a red run cannot hang or leak.
-    await vi.waitFor(async () => {
-      expect(await Promise.race([run, Promise.resolve(undefined)])).toBeInstanceOf(Error);
-    });
+    await vi.waitFor(
+      async () => {
+        expect(await Promise.race([run, Promise.resolve(undefined)])).toBeInstanceOf(Error);
+      },
+      { interval: 1 },
+    );
     expect(await run).toEqual(
       expect.objectContaining({
         message: expect.stringMatching(/incompatible target http:\/\/localhost\/dos\.html.*gallery-completion hook.*matching tracer version/),
@@ -1071,7 +1078,9 @@ it.each(['early', 'late', 'no redirect extra info'])('associates the blocked sta
     return new Promise(() => {});
   });
   const run = import('./perfTrace').catch((err: unknown) => err);
-  await vi.waitFor(async () => expect(await Promise.race([run, Promise.resolve(undefined)])).toBeInstanceOf(Error));
+  await vi.waitFor(() => expect(pageGoto).toHaveBeenCalled(), { interval: 1 });
+  await vi.advanceTimersByTimeAsync(10);
+  await vi.waitFor(async () => expect(await Promise.race([run, Promise.resolve(undefined)])).toBeInstanceOf(Error), { interval: 1 });
   expect(await run).toEqual(new Error('dos.html: failed HTTP transfers: http://localhost/final.js (HTTP 404, net::ERR_BLOCKED_BY_ORB)'));
   expect(writeFileSync).not.toHaveBeenCalled();
 });
