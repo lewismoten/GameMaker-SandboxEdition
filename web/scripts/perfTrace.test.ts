@@ -234,11 +234,51 @@ it('rejects a missing DOS entry document before waiting for its guide (Q686)', a
     cdp.emit('Network.loadingFinished', { requestId: 'document', encodedDataLength: 100 });
     return { status: () => 404, url: () => 'http://localhost/dos.html' };
   });
-  await expect(import('./perfTrace')).rejects.toThrow('dos.html: http://localhost/dos.html (HTTP 404)');
+  await expect(import('./perfTrace')).rejects.toThrow('dos.html: failed HTTP transfers: http://localhost/dos.html (HTTP 404)');
   expect(Date.now() - start).toBeLessThan(1000);
   expect(guideReady).not.toHaveBeenCalled();
   expect(idleWork).not.toHaveBeenCalled();
   expect(writeFileSync).not.toHaveBeenCalled();
+});
+
+it('rejects a DOS document 404 while a stalled image keeps navigation pending (Q688)', async () => {
+  selectedPage.value = 'dos.html';
+  vi.useFakeTimers();
+  const start = Date.now();
+  let navigationSettled = false;
+  pageGoto.mockImplementationOnce(
+    () =>
+      new Promise((_resolve, reject) => {
+        setTimeout(() => {
+          request('document', 'http://localhost/dos.html', 'Document');
+          response('document', 'Document', 404);
+          cdp.emit('Network.loadingFinished', { requestId: 'document', encodedDataLength: 100 });
+          request('picture', 'http://localhost/hang.png', 'Image');
+        }, 100);
+        // The document finished, but goto still waits for the image's load event.
+        setTimeout(() => {
+          navigationSettled = true;
+          reject(new Error('page.goto: Timeout 30000ms exceeded'));
+        }, 30_000);
+      }),
+  );
+  let diagnostic: unknown;
+  const run = import('./perfTrace').catch((error: unknown) => (diagnostic = error));
+  try {
+    await vi.waitFor(() => expect(diagnostic).toBeInstanceOf(Error));
+    expect(diagnostic).toEqual(
+      new Error('dos.html: failed HTTP transfers: http://localhost/dos.html (HTTP 404); incomplete HTTP transfers: http://localhost/hang.png'),
+    );
+    expect(Date.now() - start).toBeLessThan(1000);
+    expect(navigationSettled).toBe(false);
+    expect(guideReady).not.toHaveBeenCalled();
+    expect(idleWork).not.toHaveBeenCalled();
+    expect(writeFileSync).not.toHaveBeenCalled();
+  } finally {
+    // Settle the navigation even on a failing run so it cannot leak into later tests.
+    await vi.advanceTimersByTimeAsync(30_000);
+    await run;
+  }
 });
 
 it.each(['home', 'dos.html'])('preserves the navigation timeout for %s', async (name) => {
