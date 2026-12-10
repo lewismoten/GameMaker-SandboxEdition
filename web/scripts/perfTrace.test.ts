@@ -14,7 +14,9 @@ const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady, guideLo
   pageEvaluate: vi.fn((_callback: () => unknown): unknown => ({ long: [], cls: 0 })),
   writeFileSync: vi.fn(),
 }));
-const cdp = Object.assign(new EventEmitter(), { send: async () => ({ metrics: [] }) });
+const cdp = Object.assign(new EventEmitter(), {
+  send: async (method: string) => (method === 'Page.getFrameTree' ? { frameTree: { frame: { id: 'main' } } } : { metrics: [] }),
+});
 vi.mock('node:fs', () => ({ mkdirSync: vi.fn(), writeFileSync }));
 vi.mock('./perfLib', () => ({
   arg: (name: string) => (name === 'only' ? selectedPage.value : undefined),
@@ -45,8 +47,8 @@ function request(id: string, url: string, type?: string) {
   cdp.emit('Network.requestWillBeSent', { requestId: id, request: { url }, type });
 }
 
-function response(id: string, type: string, status: number) {
-  cdp.emit('Network.responseReceived', { requestId: id, type, response: { status } });
+function response(id: string, type: string, status: number, frameId = 'main') {
+  cdp.emit('Network.responseReceived', { requestId: id, type, frameId, response: { status } });
 }
 
 beforeEach(() => {
@@ -241,7 +243,22 @@ it('rejects a missing DOS entry document before waiting for its guide (Q686)', a
   expect(writeFileSync).not.toHaveBeenCalled();
 });
 
-it('rejects a DOS document 404 while a stalled image keeps navigation pending (Q688)', async () => {
+it('counts the entry page and a missing child frame in a successful DOS trace', async () => {
+  selectedPage.value = 'dos.html';
+  pageGoto.mockImplementationOnce(async () => {
+    request('entry', 'http://localhost/dos.html', 'Document');
+    response('entry', 'Document', 200);
+    cdp.emit('Network.loadingFinished', { requestId: 'entry', encodedDataLength: 4096 });
+    request('iframe', 'http://localhost/optional', 'Document');
+    response('iframe', 'Document', 404, 'child');
+    cdp.emit('Network.loadingFinished', { requestId: 'iframe', encodedDataLength: 2048 });
+    return { status: () => 200, url: () => 'http://localhost/dos.html' };
+  });
+  await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
+  expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ page: 'dos.html', requests: 2, kb: 6 }] });
+});
+
+it('rejects a DOS entry 404 while navigation is pending, even when the image request comes later (Q688)', async () => {
   selectedPage.value = 'dos.html';
   vi.useFakeTimers();
   const start = Date.now();
@@ -253,8 +270,8 @@ it('rejects a DOS document 404 while a stalled image keeps navigation pending (Q
           request('document', 'http://localhost/dos.html', 'Document');
           response('document', 'Document', 404);
           cdp.emit('Network.loadingFinished', { requestId: 'document', encodedDataLength: 100 });
-          request('picture', 'http://localhost/hang.png', 'Image');
         }, 100);
+        setTimeout(() => request('picture', 'http://localhost/hang.png', 'Image'), 200);
         // The document finished, but goto still waits for the image's load event.
         setTimeout(() => {
           navigationSettled = true;
@@ -266,9 +283,7 @@ it('rejects a DOS document 404 while a stalled image keeps navigation pending (Q
   const run = import('./perfTrace').catch((error: unknown) => (diagnostic = error));
   try {
     await vi.waitFor(() => expect(diagnostic).toBeInstanceOf(Error));
-    expect(diagnostic).toEqual(
-      new Error('dos.html: failed HTTP transfers: http://localhost/dos.html (HTTP 404); incomplete HTTP transfers: http://localhost/hang.png'),
-    );
+    expect(diagnostic).toHaveProperty('message', expect.stringContaining('http://localhost/dos.html (HTTP 404)'));
     expect(Date.now() - start).toBeLessThan(1000);
     expect(navigationSettled).toBe(false);
     expect(guideReady).not.toHaveBeenCalled();
@@ -279,6 +294,26 @@ it('rejects a DOS document 404 while a stalled image keeps navigation pending (Q
     await vi.advanceTimersByTimeAsync(30_000);
     await run;
   }
+});
+
+it('reports a redirected DOS entry 404 alongside a transfer already in flight', async () => {
+  selectedPage.value = 'dos.html';
+  pageGoto.mockImplementationOnce(() => {
+    request('entry', 'http://localhost/dos.html', 'Document');
+    cdp.emit('Network.requestWillBeSent', {
+      requestId: 'entry',
+      request: { url: 'http://localhost/missing.html' },
+      type: 'Document',
+      redirectResponse: { status: 302, encodedDataLength: 100 },
+    });
+    request('picture', 'http://localhost/hang.png', 'Image');
+    response('entry', 'Document', 404);
+    return new Promise(() => {});
+  });
+  await expect(import('./perfTrace')).rejects.toThrow(
+    'dos.html: failed HTTP transfers: http://localhost/missing.html (HTTP 404); incomplete HTTP transfers: http://localhost/hang.png',
+  );
+  expect(writeFileSync).not.toHaveBeenCalled();
 });
 
 it.each(['home', 'dos.html'])('preserves the navigation timeout for %s', async (name) => {

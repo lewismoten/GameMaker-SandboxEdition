@@ -63,6 +63,7 @@ function topSelf(name: string, profile: CpuProfile) {
 
 async function trace(page: Page, cdp: CDPSession, name: string, url: string, ready?: string, traceDir?: string, profileDir?: string): Promise<Row> {
   const dos = name === 'dos.html';
+  const mainFrameId = dos ? (await cdp.send('Page.getFrameTree')).frameTree.frame.id : undefined;
   type Transfer = { url: string; type: string; bytes: number; complete: boolean; status?: number; failed?: string };
   const reqs = new Map<string, Transfer>();
   const redirects: Transfer[] = [];
@@ -89,9 +90,10 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
     const r = reqs.get(e.requestId);
     if (!r) return;
     r.status = e.response.status;
-    // A missing optional picture can fall back. A broken document, script or server error invalidates the DOS load,
-    // even if Chromium keeps waiting for a load event, cancels the import or finishes reading the error body.
-    if (dos && http(r) && (r.status >= 500 || (['Document', 'Script'].includes(e.type ?? r.type) && r.status >= 400))) {
+    // Chromium labels both entry pages and iframes as Document. Redirects stay in the same frame.
+    const type = e.type ?? r.type;
+    const entryDocument = type === 'Document' && e.frameId === mainFrameId;
+    if (dos && http(r) && (r.status >= 500 || (r.status >= 400 && (entryDocument || type === 'Script')))) {
       r.failed = `HTTP ${r.status}`;
       stopReadiness();
     }
