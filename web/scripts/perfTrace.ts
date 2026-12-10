@@ -61,83 +61,190 @@ function topSelf(name: string, profile: CpuProfile) {
   console.log(`\n${name}: top self time\n` + top.map(([k, ms]) => `  ${ms.toFixed(1).padStart(7)} ms  ${k}`).join('\n'));
 }
 
+class HostNetworkChanged extends Error {}
+
+type NetworkSession = Pick<CDPSession, 'on' | 'send'>;
+
+/** Playwright enables Network on its dedicated-worker session before letting the worker run.
+ * A second debugger can attach too late for a synchronous importScripts or the startup finish.
+ * The local Chromium adapter in the pinned playwright-core exposes these sessions internally.
+ * Keep that dependency here until newCDPSession accepts a dedicated Worker. */
+function observeDosTargets(page: Page, observe: (session: NetworkSession, workerId?: string, parent?: NetworkSession) => void) {
+  interface ChromiumSession extends NetworkSession {
+    _connection: { _sessions: Map<string, ChromiumSession> };
+  }
+  const local = page as Page & {
+    _connection: { toImpl(page: Page): { delegate: { _mainFrameSession: { _client: ChromiumSession } } } };
+  };
+  function observeTarget(session: ChromiumSession, workerId?: string, parent?: ChromiumSession) {
+    observe(session, workerId, parent);
+    session.on('Target.attachedToTarget', ({ sessionId, targetInfo }) => {
+      if (targetInfo.type !== 'worker' && targetInfo.type !== 'iframe') return;
+      const child = session._connection._sessions.get(sessionId);
+      if (child) observeTarget(child, targetInfo.type === 'worker' ? targetInfo.targetId : undefined, session);
+    });
+  }
+  observeTarget(local._connection.toImpl(page).delegate._mainFrameSession._client);
+}
+
 async function trace(page: Page, cdp: CDPSession, name: string, url: string, ready?: string, traceDir?: string, profileDir?: string): Promise<Row> {
   const dos = name === 'dos.html';
   const mainFrameId = dos ? (await cdp.send('Page.getFrameTree')).frameTree.frame.id : undefined;
-  type Transfer = { url: string; type: string; bytes: number; complete: boolean; status?: number; failed?: string };
+  type Transfer = { url: string; type: string; bytes: number; complete: boolean; frameId?: string; status?: number; worker: boolean; errorCode?: string };
   const reqs = new Map<string, Transfer>();
   const redirects: Transfer[] = [];
+  const redirectedFrom = new Map<string, string>();
+  const chunkedWorkerScripts = new Map<Transfer, { url: string; decoded: number; parent: NetworkSession }>();
   const http = (r: { url: string }) => /^https?:\/\//i.test(r.url);
+  const fatalStatus = (r: Transfer) =>
+    dos &&
+    r.status !== undefined &&
+    (r.status >= 500 || (r.status >= 400 && (r.worker || r.type === 'Script' || (r.type === 'Document' && r.frameId === mainFrameId))));
+  const failed = (r: Transfer) => http(r) && (fatalStatus(r) || !!r.errorCode);
   let stopReadiness!: () => void;
   const transferFailed = new Promise<void>((resolve) => (stopReadiness = resolve));
-  cdp.on('Network.requestWillBeSent', (e) => {
-    const previous = reqs.get(e.requestId);
-    if (previous && e.redirectResponse) {
-      previous.status = e.redirectResponse.status;
-      previous.bytes = e.redirectResponse.encodedDataLength;
-      previous.complete = true;
-      redirects.push(previous);
-    }
-    reqs.set(e.requestId, { url: e.request.url, type: e.type ?? '', bytes: 0, complete: false });
-  });
+  // Extra info can precede its request or arrive after a redirect. Only redirects marked
+  // redirectHasExtraInfo consume a status; the next one belongs to the current hop.
+  const extraStatuses = new Map<string, number[]>();
+  const redirectExtraCount = new Map<string, number>();
+  const blockedAwaitingStatus = new Map<string, () => void>();
+  const finalExtraStatus = (id: string) => extraStatuses.get(id)?.[redirectExtraCount.get(id) ?? 0];
+  function observeNetwork(session: NetworkSession, workerId?: string, parent?: NetworkSession) {
+    session.on('Network.requestWillBeSent', (e) => {
+      const previous = reqs.get(e.requestId);
+      if (previous && e.redirectResponse) {
+        previous.status = e.redirectResponse.status;
+        previous.bytes = e.redirectResponse.encodedDataLength;
+        previous.complete = true;
+        redirects.push(previous);
+        if (!redirectedFrom.has(e.requestId)) redirectedFrom.set(e.requestId, previous.url);
+        if (e.redirectHasExtraInfo) redirectExtraCount.set(e.requestId, (redirectExtraCount.get(e.requestId) ?? 0) + 1);
+      }
+      reqs.set(e.requestId, { url: e.request.url, type: e.type ?? '', frameId: e.frameId, bytes: 0, complete: false, worker: !!workerId });
+    });
+    session.on('Network.responseReceivedExtraInfo', (e) => {
+      const statuses = extraStatuses.get(e.requestId) ?? [];
+      statuses.push(e.statusCode);
+      extraStatuses.set(e.requestId, statuses);
+      if (finalExtraStatus(e.requestId) !== undefined) blockedAwaitingStatus.get(e.requestId)?.();
+      const r = reqs.get(e.requestId);
+      if (r && (r.errorCode || r.complete)) {
+        r.status ??= finalExtraStatus(e.requestId);
+        if (failed(r)) stopReadiness();
+      }
+    });
+    // The worker reports its startup finish under the page's request id. In Chromium the
+    // encoded total can contain only the headers, even when the whole script was delivered.
+    let startup: { url: string; headers: number; encodedLength: number; identityEncoding: boolean; received: number } | undefined;
+    session.on('Network.responseReceived', (e) => {
+      const r = reqs.get(e.requestId);
+      if (!r) return;
+      r.type = e.type ?? r.type;
+      r.frameId = e.frameId ?? r.frameId;
+      r.status = e.response.status;
+      r.bytes = Math.max(0, e.response.encodedDataLength ?? 0);
+      if (workerId === e.requestId && !e.response.fromDiskCache) {
+        const headers = Object.fromEntries(Object.entries(e.response.headers).map(([key, value]) => [key.toLowerCase(), String(value)]));
+        startup = {
+          url: redirectedFrom.get(e.requestId) ?? r.url,
+          headers: r.bytes,
+          encodedLength: Number(headers['content-length']) || 0,
+          identityEncoding: !headers['content-encoding'] || headers['content-encoding'] === 'identity',
+          received: 0,
+        };
+      }
+      if (failed(r)) stopReadiness();
+    });
+    session.on('Network.loadingFinished', (e) => {
+      const r = reqs.get(e.requestId);
+      if (r && !r.complete && !blockedAwaitingStatus.has(e.requestId)) {
+        r.status ??= finalExtraStatus(e.requestId);
+        r.bytes = e.encodedDataLength;
+        if (startup && e.requestId === workerId) {
+          const body = startup.identityEncoding ? startup.received : startup.encodedLength;
+          r.bytes = Math.max(r.bytes, startup.headers + body);
+          if (parent && !startup.identityEncoding && startup.received && r.bytes === startup.headers) {
+            chunkedWorkerScripts.set(r, { url: startup.url, decoded: startup.received, parent });
+          }
+        }
+        r.complete = true;
+        if (failed(r)) stopReadiness();
+      }
+    });
+    session.on('Network.dataReceived', (e) => {
+      const r = reqs.get(e.requestId);
+      if (!r || r.complete) return;
+      r.bytes += e.encodedDataLength;
+      if (startup && e.requestId === workerId) startup.received += e.dataLength;
+    });
+    session.on('Network.loadingFailed', (e) => {
+      const r = reqs.get(e.requestId);
+      if (!r) return;
+      const displayError = e.errorText === 'net::ERR_BLOCKED_BY_RESPONSE' || e.errorText === 'net::ERR_INVALID_RESPONSE';
+      const finish = () => {
+        r.status ??= finalExtraStatus(e.requestId);
+        const optionalChild =
+          dos && r.type === 'Document' && r.frameId !== undefined && r.frameId !== mainFrameId && r.status !== undefined && r.status >= 400 && r.status < 500;
+        if (e.canceled || (optionalChild && displayError)) r.complete = true;
+        else r.errorCode = e.errorText || 'unknown error';
+        if (failed(r)) stopReadiness();
+      };
+      // The browser process can deliver the headers just after the renderer's block.
+      // Give them a short chance to arrive, including when a responseReceived never comes.
+      if (
+        dos &&
+        http(r) &&
+        !e.canceled &&
+        (displayError || e.errorText === 'net::ERR_BLOCKED_BY_ORB') &&
+        r.status === undefined &&
+        finalExtraStatus(e.requestId) === undefined
+      ) {
+        const done = () => {
+          clearTimeout(timer);
+          blockedAwaitingStatus.delete(e.requestId);
+          finish();
+        };
+        const timer = setTimeout(done, 250);
+        blockedAwaitingStatus.set(e.requestId, done);
+      } else finish();
+    });
+  }
+  if (dos) observeDosTargets(page, observeNetwork);
+  else observeNetwork(cdp);
   const moduleErrors: string[] = [];
   page.on('console', (message) => {
     const diagnostic = message.text();
     if (dos && message.type() === 'error' && /module script/i.test(diagnostic) && /mime type/i.test(diagnostic))
       moduleErrors.push(`${message.location().url}: ${diagnostic}`);
   });
-  cdp.on('Network.responseReceived', (e) => {
-    const r = reqs.get(e.requestId);
-    if (!r) return;
-    r.status = e.response.status;
-    // Chromium labels both entry pages and iframes as Document. Redirects stay in the same frame.
-    const type = e.type ?? r.type;
-    const entryDocument = type === 'Document' && e.frameId === mainFrameId;
-    if (dos && http(r) && (r.status >= 500 || (r.status >= 400 && (entryDocument || type === 'Script')))) {
-      r.failed = `HTTP ${r.status}`;
-      stopReadiness();
-    }
-  });
-  cdp.on('Network.loadingFinished', (e: { requestId: string; encodedDataLength: number }) => {
-    const r = reqs.get(e.requestId);
-    if (r) {
-      r.bytes = e.encodedDataLength;
-      r.complete = true;
-    }
-  });
-  // A transfer the page itself cancels (a stream it gave up on) is over: count what arrived. Other failures stay incomplete.
-  cdp.on('Network.dataReceived', (e: { requestId: string; encodedDataLength: number }) => {
-    const r = reqs.get(e.requestId);
-    if (r && !r.complete) r.bytes += e.encodedDataLength;
-  });
-  cdp.on('Network.loadingFailed', (e: { requestId: string; canceled?: boolean; errorText?: string }) => {
-    const r = reqs.get(e.requestId);
-    if (!r) return;
-    if (e.canceled) r.complete = true;
-    else {
-      r.failed ??= e.errorText || 'unknown error';
-      if (http(r)) stopReadiness();
-    }
-  });
   function checkTransfers(readinessError?: string) {
     const all = [...redirects, ...reqs.values()];
-    const failed = all.filter((r) => r.failed && http(r));
-    const incomplete = all.filter((r) => !r.complete && !r.failed && http(r));
+    const failures = all.filter(failed);
+    const incomplete = all.filter((r) => !r.complete && !failed(r) && http(r));
+    const diagnostics = failures.map((r) => {
+      const reason = [r.status !== undefined && r.status >= 400 ? `HTTP ${r.status}` : '', r.errorCode].filter(Boolean).join(', ');
+      return `${r.url} (${reason})`;
+    });
     const problems = [
       readinessError,
       readinessError && moduleErrors.length ? `module errors: ${moduleErrors.join(', ')}` : '',
-      failed.length ? `failed HTTP transfers: ${failed.map((r) => `${r.url} (${r.failed})`).join(', ')}` : '',
+      diagnostics.length ? `failed HTTP transfers: ${diagnostics.join(', ')}` : '',
       incomplete.length ? `incomplete HTTP transfers: ${incomplete.map((r) => r.url).join(', ')}` : '',
     ].filter(Boolean);
-    if (problems.length) throw new Error(`${name}: ${problems.join('; ')}`);
+    if (problems.length) {
+      const message = `${name}: ${problems.join('; ')}`;
+      if (failures.length && failures.every((r) => !fatalStatus(r) && r.errorCode === 'net::ERR_NETWORK_CHANGED')) throw new HostNetworkChanged(message);
+      throw new Error(message);
+    }
     return all;
   }
-  const anyFailed = () => [...redirects, ...reqs.values()].some((r) => r.failed && http(r));
+  const anyFailed = () => [...redirects, ...reqs.values()].some(failed);
   async function waitForDos(work: Promise<unknown>, stage?: string) {
-    if (!dos) return work;
     try {
+      if (!dos) return await work;
       await Promise.race([work, transferFailed]);
     } catch (error) {
+      if (!dos && !anyFailed()) throw error;
       checkTransfers(`${stage ? stage + ': ' : ''}${error instanceof Error ? error.message : String(error)}`);
     }
     if (anyFailed()) checkTransfers();
@@ -160,7 +267,7 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
       if (dos && navigation && navigation.status() >= 400) throw new Error(`${navigation.url()} (HTTP ${navigation.status()})`);
     }),
   );
-  await waitForTraceContent(page, ready);
+  await waitForDos(waitForTraceContent(page, ready));
   // After route content: network idle (500 ms without requests), then no long task for 1 s (at most 40 s).
   await waitForDos(page.waitForLoadState('networkidle', { timeout: 40_000 }).catch(() => undefined));
   await waitForDos(
@@ -184,13 +291,13 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   await waitForDos(page.waitForTimeout(1500)); // idle work (sound warm-up, prefetch) runs after the page is quiet
   // On a throttled network that idle prefetch is still downloading here; let it land (at most 60 s) so its bytes count.
   // A transfer that failed (network error, not a page cancel) will never finish: stop waiting and report it below.
-  const pending = () => [...reqs.values()].some((r) => !r.complete && !r.failed && http(r));
+  const pending = () => [...reqs.values()].some((r) => !r.complete && !failed(r) && http(r));
   // Both waits share the 60 s. Progress notes go to stderr: verify:perf discards its children's stdout (the report) but shows stderr.
   let polls = 0;
   const settle = async () => {
     if (!pending() || polls >= 600) return;
     console.error(
-      `${name}: waiting up to ${60 - polls / 10} s for ${[...reqs.values()].filter((r) => !r.complete && !r.failed && http(r)).length} transfer(s) still in flight`,
+      `${name}: waiting up to ${60 - polls / 10} s for ${[...reqs.values()].filter((r) => !r.complete && !failed(r) && http(r)).length} transfer(s) still in flight`,
     );
     for (; polls < 600 && pending() && !anyFailed(); polls++) await page.waitForTimeout(100);
     if (pending()) console.error(anyFailed() ? `${name}: stopped waiting: a transfer failed` : `${name}: gave up waiting after ${polls / 10} s`);
@@ -249,6 +356,22 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   // A transfer can start while the figures above are read: let it land too.
   await settle();
   const all = checkTransfers();
+  // A compressed startup script streamed without Content-Length can have a headers-only
+  // CDP total. Its creator's Resource Timing entry has the actual encoded body size.
+  for (const [r, { url, decoded, parent }] of chunkedWorkerScripts) {
+    const contextId = r.frameId && !r.worker ? (await parent.send('Page.createIsolatedWorld', { frameId: r.frameId })).executionContextId : undefined;
+    const { result } = await parent.send('Runtime.evaluate', {
+      contextId,
+      returnByValue: true,
+      timeout: 1000,
+      expression: `performance.getEntriesByName(${JSON.stringify(url)}, 'resource')
+        .filter(r => r.initiatorType === 'other' && r.decodedBodySize === ${decoded} && r.encodedBodySize > 0)
+        .map(r => r.encodedBodySize)`,
+    });
+    const sizes = new Set<number>(result.value as number[] | undefined);
+    if (sizes.size !== 1) throw new Error(`${name}: missing or ambiguous encoded worker-script size for ${r.url}`);
+    r.bytes += [...sizes][0];
+  }
   const sum = (f: (r: (typeof all)[number]) => boolean) => all.filter(f).reduce((s, r) => s + r.bytes, 0) / 1024;
   const big = [...all].sort((a, b) => b.bytes - a.bytes)[0];
   return {
@@ -320,7 +443,7 @@ async function tracePageSteady(name: string, path: string, ready?: string): Prom
     try {
       return await tracePage(name, path, ready);
     } catch (e) {
-      if (attempt >= 2 || !(e instanceof Error) || !e.message.includes('ERR_NETWORK_CHANGED')) throw e;
+      if (attempt >= 2 || !(e instanceof HostNetworkChanged)) throw e;
       console.error(`${name}: the host's network changed mid-load (net::ERR_NETWORK_CHANGED); measuring the page again`);
     }
   }

@@ -1,11 +1,14 @@
 // Exercise the trace CLI's cold transfer sampling boundary with CDP network events.
 import { EventEmitter } from 'node:events';
+import { createServer, type RequestListener } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady, guideLocator, galleryReady, pageGoto, pageOn } = vi.hoisted(() => ({
   idleWork: vi.fn(),
-  selectedPage: { value: 'home' },
+  selectedPage: { value: 'home', base: 'http://localhost' },
   guideReady: vi.fn(),
   galleryReady: vi.fn(),
   guideLocator: vi.fn(),
@@ -23,13 +26,14 @@ vi.mock('./perfLib', () => ({
   applySlowdown: vi.fn(),
   perfConditions: () => ({ throttle: 4, network: '4g' }),
   OBSERVE: '',
-  target: () => ({ base: 'http://localhost', stop: vi.fn() }),
-  launch: () => ({
+  target: () => ({ base: selectedPage.base, stop: vi.fn() }),
+  launch: vi.fn(() => ({
     close: vi.fn(),
     newContext: () => ({
       close: vi.fn(),
       newCDPSession: () => cdp,
       newPage: () => ({
+        _connection: { toImpl: () => ({ delegate: { _mainFrameSession: { _client: cdp } } }) },
         addInitScript: vi.fn(),
         goto: pageGoto,
         on: pageOn,
@@ -40,7 +44,7 @@ vi.mock('./perfLib', () => ({
         evaluate: pageEvaluate,
       }),
     }),
-  }),
+  })),
 }));
 
 function request(id: string, url: string, type?: string) {
@@ -57,6 +61,7 @@ beforeEach(() => {
   pageGoto.mockResolvedValue(undefined);
   guideLocator.mockImplementation(() => ({ first: () => ({ waitFor: guideReady }) }));
   selectedPage.value = 'home';
+  selectedPage.base = 'http://localhost';
   cdp.removeAllListeners();
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -181,6 +186,27 @@ it('measures a page again when the host network changed mid-load, and counts onl
   expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 0 }] });
 });
 
+it('keeps a 404 for a script named ERR_NETWORK_CHANGED.js on the first load', async () => {
+  selectedPage.value = 'dos.html';
+  pageGoto
+    .mockImplementationOnce(async () => {
+      request('script', 'http://localhost/ERR_NETWORK_CHANGED.js', 'Script');
+      response('script', 'Script', 404);
+    })
+    .mockImplementationOnce(async () => {
+      request('script', 'http://localhost/ERR_NETWORK_CHANGED.js', 'Script');
+      response('script', 'Script', 200);
+      cdp.emit('Network.loadingFinished', { requestId: 'script', encodedDataLength: 10 });
+    });
+  try {
+    await expect(import('./perfTrace')).rejects.toThrow('http://localhost/ERR_NETWORK_CHANGED.js (HTTP 404)');
+    expect(pageGoto).toHaveBeenCalledOnce();
+    expect(writeFileSync).not.toHaveBeenCalled();
+  } finally {
+    pageGoto.mockReset();
+  }
+});
+
 it('gives up after the third load in a row hits a network change', async () => {
   const fail = () => {
     request('1', 'http://localhost/a.js');
@@ -256,6 +282,23 @@ it('counts the entry page and a missing child frame in a successful DOS trace', 
   });
   await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
   expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ page: 'dos.html', requests: 2, kb: 6 }] });
+});
+
+it.each(['net::ERR_INVALID_RESPONSE', 'net::ERR_CONNECTION_RESET'])('accounts for a missing child document with %s', async (errorText) => {
+  selectedPage.value = 'dos.html';
+  guideReady.mockImplementationOnce(() => {
+    request('child', 'http://localhost/child', 'Document');
+    response('child', 'Document', 404, 'child-frame');
+    cdp.emit('Network.dataReceived', { requestId: 'child', encodedDataLength: 2048 });
+    cdp.emit('Network.loadingFailed', { requestId: 'child', errorText });
+  });
+  if (errorText === 'net::ERR_CONNECTION_RESET') {
+    await expect(import('./perfTrace')).rejects.toThrow('http://localhost/child (HTTP 404, net::ERR_CONNECTION_RESET)');
+    expect(writeFileSync).not.toHaveBeenCalled();
+  } else {
+    await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
+    expect(JSON.parse(String(writeFileSync.mock.calls[0][1])).rows[0]).toMatchObject({ requests: 1, kb: 2 });
+  }
 });
 
 it('rejects a DOS entry 404 while navigation is pending, even when the image request comes later (Q688)', async () => {
@@ -639,4 +682,168 @@ it('includes failed and pending HTTP URLs when the guide timeout coincides with 
     /Timeout 40000ms.*\.mpage; failed HTTP transfers: http:\/\/localhost\/picture\.png \(net::ERR_CONNECTION_RESET\); incomplete HTTP transfers: http:\/\/localhost\/regSide\.js/,
   );
   expect(writeFileSync).not.toHaveBeenCalled();
+});
+
+// Exercise Chromium's real page and worker sessions against loopback HTTP, including raw extra-info events.
+async function browserTrace(serve: RequestListener, check: (base: string, run: Promise<unknown>) => Promise<void>) {
+  const server = createServer(serve);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const browser = await chromium.launch();
+    try {
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      selectedPage.base = base;
+      selectedPage.value = 'dos.html';
+      const { launch } = await import('./perfLib');
+      vi.mocked(launch).mockResolvedValueOnce(browser);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Chromium trace exceeded the fixture deadline')), 12_000);
+      });
+      try {
+        await check(base, Promise.race([import('./perfTrace'), deadline]));
+      } finally {
+        clearTimeout(timer);
+      }
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+  }
+}
+
+const guide = `<section class="rs-page"><div class="mpage"></div></section>
+<script>window.__perf = {lastLong: 0, long: [], liveBlobs: new Set(), gallery: Promise.resolve()};</script>`;
+
+it.each([404, 503])(
+  'traces a frame-denied child document returning HTTP %i in Chromium',
+  async (status) => {
+    await browserTrace(
+      (req, res) => {
+        if (req.url === '/dos.html') {
+          res.setHeader('Content-Type', 'text/html');
+          res.end(guide + '<iframe src="/child"></iframe>');
+          return;
+        }
+        res.writeHead(status, { 'Content-Type': 'text/html', 'X-Frame-Options': 'DENY', 'X-Padding': 'x'.repeat(2048) });
+        res.end('Missing frame');
+      },
+      async (base, run) => {
+        if (status === 503) {
+          await expect(run).rejects.toThrow(`${base}/child (HTTP 503`);
+          expect(writeFileSync).not.toHaveBeenCalled();
+        } else {
+          await expect(run).rejects.toThrow('Trace exited successfully');
+          expect(JSON.parse(String(writeFileSync.mock.calls[0][1])).rows[0]).toMatchObject({ requests: 2, kb: 3 });
+        }
+      },
+    );
+  },
+  15_000,
+);
+
+it.each(['ok', 'compressed', 'missing import', 'missing fetch', 'blob 503', 'blob 200'])(
+  'traces a dedicated worker in Chromium (%s)',
+  async (fixture) => {
+    const body = 'x'.repeat(8192);
+    await browserTrace(
+      (req, res) => {
+        switch (req.url) {
+          case '/dos.html': {
+            const script = fixture.startsWith('blob')
+              ? `URL.createObjectURL(new Blob(['fetch("http://127.0.0.1:${req.socket.localPort}/asset").then(r => r.arrayBuffer()).then(b => postMessage(b.byteLength))']))`
+              : '"/worker.js"';
+            res.setHeader('Content-Type', 'text/html');
+            res.end(guide + `<script>__perf.gallery = new Promise(done => { const w = new Worker(${script}); w.onmessage = done; });</script>`);
+            break;
+          }
+          case '/worker.js': {
+            const script =
+              '/*' + 'w'.repeat(4096) + '*/importScripts("/import.js"); fetch("/asset").then(r => r.arrayBuffer()).then(b => postMessage(b.byteLength))';
+            res.setHeader('Content-Type', 'text/javascript');
+            if (fixture === 'compressed') {
+              res.setHeader('Content-Encoding', 'gzip');
+              // About 2 KiB on the wire and 7 KiB decoded. Streaming omits Content-Length.
+              const padding = Array.from({ length: 800 }, (_, i) => i.toString(16)).join('-');
+              res.write(gzipSync(`/*${padding}*/${script}`));
+              res.end();
+            } else res.end(script);
+            break;
+          }
+          case '/import.js':
+            res.writeHead(fixture === 'missing import' ? 404 : 200, { 'Content-Type': 'text/javascript' });
+            res.end('/* imported */');
+            break;
+          default:
+            res.statusCode = fixture === 'blob 503' ? 503 : fixture === 'missing fetch' ? 404 : 200;
+            res.end(body);
+        }
+      },
+      async (base, run) => {
+        if (fixture === 'ok' || fixture === 'compressed') {
+          await expect(run).rejects.toThrow('Trace exited successfully');
+          const row = JSON.parse(String(writeFileSync.mock.calls[0][1])).rows[0];
+          expect(row.requests).toBe(4);
+          expect(row.jsKb).toBe(fixture === 'compressed' ? 2 : 4);
+          expect(row.kb).toBeGreaterThanOrEqual(row.jsKb + 8);
+        } else if (fixture === 'blob 200') {
+          await expect(run).rejects.toThrow('Trace exited successfully');
+          const row = JSON.parse(String(writeFileSync.mock.calls[0][1])).rows[0];
+          expect(row.biggest).toBe('asset 8 KB');
+        } else {
+          const path = fixture === 'missing import' ? 'import.js' : 'asset';
+          const status = fixture === 'blob 503' ? 503 : 404;
+          await expect(run).rejects.toThrow(`${base}/${path} (HTTP ${status}`);
+          expect(writeFileSync).not.toHaveBeenCalled();
+        }
+      },
+    );
+  },
+  15_000,
+);
+
+it.each(['early', 'late', 'no redirect extra info'])('associates the blocked status with the final redirect hop (%s)', async (order) => {
+  selectedPage.value = 'dos.html';
+  vi.useFakeTimers();
+  const extra = (statusCode: number) => cdp.emit('Network.responseReceivedExtraInfo', { requestId: 'script', statusCode });
+  pageGoto.mockImplementationOnce(() => {
+    request('script', 'http://localhost/redirect', 'Script');
+    if (order === 'early') extra(302);
+    cdp.emit('Network.requestWillBeSent', {
+      requestId: 'script',
+      request: { url: 'http://localhost/final.js' },
+      type: 'Script',
+      redirectResponse: { status: 302, encodedDataLength: 100 },
+      redirectHasExtraInfo: order !== 'no redirect extra info',
+    });
+    cdp.emit('Network.loadingFailed', { requestId: 'script', errorText: 'net::ERR_BLOCKED_BY_ORB' });
+    setTimeout(() => {
+      if (order === 'late') extra(302);
+      extra(404);
+    }, 10);
+    return new Promise(() => {});
+  });
+  const run = import('./perfTrace').catch((err: unknown) => err);
+  await vi.waitFor(async () => expect(await Promise.race([run, Promise.resolve(undefined)])).toBeInstanceOf(Error));
+  expect(await run).toEqual(new Error('dos.html: failed HTTP transfers: http://localhost/final.js (HTTP 404, net::ERR_BLOCKED_BY_ORB)'));
+  expect(writeFileSync).not.toHaveBeenCalled();
+});
+
+it('reports the HTTP status and the ORB error for a blocked classic script from another host', async () => {
+  await browserTrace(
+    (req, res) => {
+      if (req.url === '/dos.html') {
+        res.setHeader('Content-Type', 'text/html');
+        res.end(guide + `<script src="http://localhost:${req.socket.localPort}/missing.js"></script>`);
+      } else {
+        res.writeHead(404, { 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff' });
+        res.end('{"missing":true}');
+      }
+    },
+    async (base, run) => {
+      await expect(run).rejects.toThrow(`${base.replace('127.0.0.1', 'localhost')}/missing.js (HTTP 404, net::ERR_BLOCKED_BY_ORB)`);
+      expect(writeFileSync).not.toHaveBeenCalled();
+    },
+  );
 });

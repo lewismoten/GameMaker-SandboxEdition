@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.2-astra) fixed DOS performance trace accounting for blocked frames and dedicated workers, preserved HTTP status in blocked-request diagnostics, corrected network-change retries, and wrote the regression tests (Q693–Q696).
 - OpenAI Codex (gpt-6.2-astra) fixed how DOS performance traces handle missing child frames, tested error reporting during navigation, and updated the trace documentation (Q690–Q692).
 - OpenAI Codex (GPT-6.1 Sol) fixed delayed DOS document HTTP error reporting in performance traces and wrote the pending-navigation regression test (Q688).
 - OpenAI Codex (GPT-6.1 Sol) fixed performance trace redirect accounting, missing-document failures and module MIME diagnostics, and wrote regression tests (Q685–Q687).
