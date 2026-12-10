@@ -212,6 +212,9 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   if (dos) {
     if (anyFailed()) checkTransfers();
     await waitForDos(page.locator('.rs-page > .mpage').first().waitFor({ state: 'attached', timeout: 40_000 }), 'guide attachment');
+    const hasGallery = await page.evaluate(() => typeof (globalThis as GalleryTraceWindow).__perf?.gallery?.then === 'function');
+    if (!hasGallery)
+      checkTransfers(`incompatible target ${url}: missing gallery-completion hook; this target may predate the hook. Use a matching tracer version`);
     // The guide can draw after four seconds, even between the catalog download and its follow-on pictures.
     await waitForDos(
       Promise.all([

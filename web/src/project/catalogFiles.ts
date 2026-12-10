@@ -103,6 +103,9 @@ export function loadCatalog(base = './games/'): Promise<CatalogEntry[]> {
   if (!p) {
     p = fetchArchive(`${base}index.json`)
       .then((res) => (res.ok ? (res.json() as Promise<CatalogEntry[]>) : []))
+      .catch((error: unknown) => {
+        throw new Error(`${base}index.json: ${String(error)}`, { cause: error });
+      })
       .then((list) => withSecretGames(list, base))
       .then((list) => withSpecials(list));
     p.catch(() => catalogs.delete(base));
@@ -113,8 +116,12 @@ export function loadCatalog(base = './games/'): Promise<CatalogEntry[]> {
 
 /** A JSON file, or undefined when it isn't there (a dev server answers a missing file with index.html). */
 async function fetchJson<T>(url: string): Promise<T | undefined> {
-  const res = await fetch(url);
-  return res.ok && res.headers.get('content-type')?.includes('json') ? ((await res.json()) as T) : undefined;
+  try {
+    const res = await fetch(url);
+    return res.ok && res.headers.get('content-type')?.includes('json') ? ((await res.json()) as T) : undefined;
+  } catch (error) {
+    throw new Error(`${url}: ${String(error)}`, { cause: error });
+  }
 }
 
 /**
