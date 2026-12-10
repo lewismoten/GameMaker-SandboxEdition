@@ -1,13 +1,17 @@
-// An EventLog over the headless GameSim (gameSim.ts): one entry per key edge, score change, scene
-// change and death, in tick order, so a rule can ask what a bot did without changing the run.
+// An EventLog over the headless GameSim (gameSim.ts): key edges, touched cell changes, score,
+// scenes, deaths and the end of the game, in tick order, so a rule can ask what a bot did.
 // recordEvents() patches a sim class's press, release and tick for the length of one call and
 // restores them after, so a game's own route code (tools/play.ts) runs unchanged and the engine
 // is not touched. Game-agnostic: the rules that read the log live in games/kit/intentRules.ts.
+import { bgBlock, mapBlock, type World } from '@lewismoten/gamemaker-sandbox-engine/engine/world';
 import type { GameSim } from './gameSim';
+
+type CellChange = { kind: 'touch'; x: number; y: number; from: number; to: number };
 
 /** What happened. `score` carries the change; `key` the scan code (without 0x80) and whether it went down. */
 export type GameEvent =
   | { kind: 'key'; scan: number; down: boolean; tick: number; scene: number }
+  | (CellChange & { tick: number; scene: number })
   | { kind: 'score'; delta: number; tick: number; scene: number }
   | { kind: 'scene'; to: number; from: number; tick: number; scene: number }
   | { kind: 'death'; tick: number; scene: number }
@@ -54,8 +58,9 @@ export class EventLog {
     this.add({ kind: 'key', scan, down });
   }
   /** Call around one sim.tick(): the score and scene before it, and what it returned. */
-  tick(scoreBefore: number, sceneBefore: number, result: 'link' | 'dead' | 'end' | undefined): void {
+  tick(scoreBefore: number, sceneBefore: number, result: 'link' | 'dead' | 'end' | undefined, touches: CellChange[] = []): void {
     this.tickNo++;
+    for (const touch of touches) this.add(touch, sceneBefore);
     const delta = this.sim.ci.score - scoreBefore;
     if (delta !== 0) this.add({ kind: 'score', delta }, sceneBefore);
     if (result === 'dead') this.add({ kind: 'death' }, sceneBefore);
@@ -71,6 +76,28 @@ export class EventLog {
 const METHODS = ['press', 'release', 'tick'] as const;
 
 type SimClass = { prototype: Pick<GameSim, 'press' | 'release' | 'tick'> };
+
+/** onTouched runs just before PLAYGAME may write the cell. Read it back before the next touch
+ * (which may touch the same cell again), or at tick end, using the world the tick started in. */
+function observeTouches(w: World, changes: CellChange[]): () => void {
+  const previous = w.onTouched;
+  let pending: CellChange | undefined;
+  const confirm = () => {
+    if (pending && mapBlock(w, pending.x, pending.y) === pending.to) changes.push(pending);
+  };
+  w.onTouched = (x, y, block) => {
+    confirm();
+    previous?.call(w, x, y, block);
+    const from = mapBlock(w, x, y);
+    const to = bgBlock(w, block).touchBl;
+    pending = from !== to && block !== to ? { kind: 'touch', x, y, from, to } : undefined;
+  };
+  return () => {
+    if (previous) w.onTouched = previous;
+    else delete w.onTouched;
+    confirm();
+  };
+}
 
 /**
  * Runs `run` with `Sim`'s press, release and tick recording into one EventLog per sim created or
@@ -99,8 +126,15 @@ export async function recordEvents<T>(Sim: SimClass, run: () => Promise<T>): Pro
   proto.tick = async function (this: GameSim) {
     const s = this.ci.score;
     const scene = this.scene;
-    const r = await tick.call(this);
-    logOf(this).tick(s, scene, r);
+    const touches: CellChange[] = [];
+    const stop = this.w && observeTouches(this.w, touches);
+    let r: Awaited<ReturnType<GameSim['tick']>>;
+    try {
+      r = await tick.call(this);
+    } finally {
+      stop?.();
+    }
+    logOf(this).tick(s, scene, r, touches);
     return r;
   };
   try {
