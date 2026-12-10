@@ -1,11 +1,14 @@
 // Exercise the trace CLI's cold transfer sampling boundary with CDP network events.
 import { EventEmitter } from 'node:events';
+import { chromium } from 'playwright-core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady } = vi.hoisted(() => ({
+const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady, guideLocator, pageGoto } = vi.hoisted(() => ({
   idleWork: vi.fn(),
   selectedPage: { value: 'home' },
   guideReady: vi.fn(),
+  guideLocator: vi.fn(),
+  pageGoto: vi.fn(),
   pageEvaluate: vi.fn(() => ({ long: [], cls: 0 })),
   writeFileSync: vi.fn(),
 }));
@@ -24,8 +27,8 @@ vi.mock('./perfLib', () => ({
       newCDPSession: () => cdp,
       newPage: () => ({
         addInitScript: vi.fn(),
-        goto: vi.fn(),
-        locator: () => ({ first: () => ({ waitFor: guideReady }) }),
+        goto: pageGoto,
+        locator: guideLocator,
         waitForLoadState: vi.fn().mockRejectedValue(new Error('Network idle timed out')),
         waitForTimeout: idleWork,
         evaluate: pageEvaluate,
@@ -41,6 +44,7 @@ function request(id: string, url: string) {
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
+  guideLocator.mockImplementation(() => ({ first: () => ({ waitFor: guideReady }) }));
   selectedPage.value = 'home';
   cdp.removeAllListeners();
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -50,7 +54,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 it('rejects the sample with every incomplete HTTP URL before writing a report', async () => {
   idleWork.mockImplementationOnce(() => {
@@ -187,4 +194,73 @@ it('includes the delayed DOS copy-check guide before counting transfers', async 
   await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
   expect(guideReady).toHaveBeenCalledWith({ state: 'attached', timeout: 40_000 });
   expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 1, kb: 4 }] });
+});
+
+it('counts guide transfers that start after the DOS loading placeholder and an idle gap (Q677)', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<div class="rs-page"><p class="rs-loading">Opening the guide…</p></div>');
+    selectedPage.value = 'dos.html';
+    guideLocator.mockImplementation((selector: string) => page.locator(selector));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    idleWork.mockImplementation((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    // Handle the CLI's deliberate exit immediately, including when the old locator samples too early.
+    const run = import('./perfTrace').catch((error: unknown) => error);
+    await vi.waitFor(() => expect(guideLocator).toHaveBeenCalled(), { timeout: 10_000 });
+    expect(await page.locator('.rs-loading').count()).toBe(1);
+    // No transfer is pending for longer than the old 1.5 s allowance after attachment.
+    await vi.advanceTimersByTimeAsync(3000);
+    request('gallery', 'http://localhost/gallery.zip');
+    // dosManualPages can finish its gallery timeout and draw while the gallery transfer is still pending.
+    await page.setContent('<div class="rs-page"><section class="mpage">Guide page</section></div>');
+    cdp.emit('Network.loadingFinished', { requestId: 'gallery', encodedDataLength: 8192 });
+    await vi.waitFor(() => expect(writeFileSync).toHaveBeenCalled(), { timeout: 10_000 });
+    expect(await run).toEqual(new Error('Trace exited successfully'));
+    expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 1, kb: 8 }] });
+  } finally {
+    vi.useRealTimers();
+    idleWork.mockReset();
+    await browser.close();
+  }
+});
+
+it.each(['before', 'during'])('retries a DOS regSide import that fails %s guide readiness (Q678)', async (when) => {
+  selectedPage.value = 'dos.html';
+  vi.useFakeTimers();
+  const start = Date.now();
+  let loads = 0;
+  pageGoto.mockImplementation(() => loads++);
+  const failImport = () => {
+    request('regSide', 'http://localhost/regSide.js');
+    cdp.emit('Network.loadingFailed', { requestId: 'regSide', errorText: 'net::ERR_NETWORK_CHANGED' });
+  };
+  if (when === 'before') idleWork.mockImplementationOnce(failImport);
+  guideReady.mockImplementation(() => {
+    if (loads > 1) {
+      request('regSide', 'http://localhost/regSide.js');
+      cdp.emit('Network.loadingFinished', { requestId: 'regSide', encodedDataLength: 4096 });
+      return Promise.resolve();
+    }
+    return new Promise<void>((_resolve, reject) => {
+      if (when === 'during') setTimeout(failImport, 100);
+      // The failed lazy import never attaches a guide; only the locator timeout can end this wait.
+      setTimeout(() => reject(new Error('Guide attachment timed out after 40000 ms')), 40_000);
+    });
+  });
+  const run = import('./perfTrace').catch((error: unknown) => error);
+  try {
+    await vi.waitFor(() => expect(writeFileSync).toHaveBeenCalled());
+    expect(await run).toEqual(new Error('Trace exited successfully'));
+    expect(loads).toBe(2);
+    expect(Date.now() - start).toBeLessThan(1000);
+    expect(console.error).toHaveBeenCalledWith("dos.html: the host's network changed mid-load (net::ERR_NETWORK_CHANGED); measuring the page again");
+    expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 1, kb: 4 }] });
+  } finally {
+    // Also finish the old implementation's locator on a red run, so it cannot leak into another test.
+    await vi.advanceTimersByTimeAsync(40_000);
+    await run;
+    guideReady.mockReset();
+    pageGoto.mockReset();
+  }
 });
