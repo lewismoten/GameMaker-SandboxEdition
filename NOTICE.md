@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-terra) fixed known-size worker matching in DOS performance traces so a known-size entry resolves within its timing interval before the remaining sizes are checked for ambiguity, and wrote the Chromium regression test (Q701).
 - OpenAI Codex (gpt-6.2-astra) fixed worker timing attribution in DOS performance traces and wrote the Chromium regression tests for navigation, cleared timings, and overlapping requests (Q698–Q699).
 - OpenAI Codex (gpt-6.2-astra) fixed DOS performance trace accounting for repeated worker scripts with different compressed sizes and wrote the Chromium regression test (Q697).
 - OpenAI Codex (gpt-6.2-astra) fixed DOS performance trace accounting for blocked frames and dedicated workers, preserved HTTP status in blocked-request diagnostics, corrected network-change retries, and wrote the regression tests (Q693–Q696).

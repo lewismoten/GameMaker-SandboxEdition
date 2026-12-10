@@ -156,7 +156,7 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   const reqs = new Map<string, Transfer>();
   const redirects: Transfer[] = [];
   const redirectedFrom = new Map<string, string>();
-  type WorkerLoad = { transfer: Transfer; endTicks: number; needsBody: boolean };
+  type WorkerLoad = { transfer: Transfer; endTicks: number; needsBody: boolean; knownBody?: number };
   const workerGroups: { creator?: WorkerTiming[]; url: string; decoded: number; loads: WorkerLoad[] }[] = [];
   const http = (r: { url: string }) => /^https?:\/\//i.test(r.url);
   const fatalStatus = (r: Transfer) =>
@@ -239,7 +239,12 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
           r.bytes = Math.max(r.bytes, startup.headers + body);
           if (startup.received) {
             const { url, received: decoded } = startup;
-            const load = { transfer: r, endTicks: e.timestamp, needsBody: !startup.identityEncoding && r.bytes === startup.headers };
+            const load = {
+              transfer: r,
+              endTicks: e.timestamp,
+              needsBody: !startup.identityEncoding && r.bytes === startup.headers,
+              knownBody: body || undefined,
+            };
             const group = workerGroups.find((g) => g.creator === r.creator && g.url === url && g.decoded === decoded);
             if (group) group.loads.push(load);
             else workerGroups.push({ creator: r.creator, url, decoded, loads: [load] });
@@ -458,10 +463,20 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
       }
       // This many completed responses account for exactly this many requests. Inside the
       // interval the assignments are ambiguous unless the body sizes are interchangeable.
-      const bytes = entries[first].bytes;
+      const remaining = entries.slice(first, i + 1);
+      for (const load of loads.slice(first, i + 1)) {
+        if (load.knownBody === undefined) continue;
+        const match = remaining.findIndex((entry) => entry.bytes === load.knownBody);
+        if (match < 0) throw ambiguous();
+        remaining.splice(match, 1);
+      }
+      const bytes = remaining[0]?.bytes;
+      if (remaining.some((entry) => entry.bytes !== bytes)) throw ambiguous();
       for (; first <= i; first++) {
-        if (entries[first].bytes !== bytes) throw ambiguous();
-        if (loads[first].needsBody) loads[first].transfer.bytes += bytes;
+        if (loads[first].needsBody) {
+          if (bytes === undefined) throw ambiguous();
+          loads[first].transfer.bytes += bytes;
+        }
       }
     }
   }
