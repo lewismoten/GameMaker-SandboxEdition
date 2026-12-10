@@ -954,6 +954,101 @@ it.each(['headers', 'redirect'])(
   15_000,
 );
 
+it('counts three overlapping same-URL workers completing out of creation order (Q702)', async () => {
+  const bodies = workerBodies(6000, [0, 25_631, 9000]);
+  let served = 0;
+  const completed: number[] = [];
+  await browserTrace(
+    (req, res) => {
+      if (req.url === '/worker.js') {
+        const i = served++;
+        setTimeout(() => {
+          completed.push(i);
+          sendWorker(res, bodies[i], i === 0 ? 16_000 : 0, i !== 0);
+        }, [400, 180, 0][i]);
+      } else {
+        res.setHeader('Content-Type', 'text/html');
+        res.end(
+          guide + `<script>${startWorker} __perf.gallery = Promise.all([0, 45, 90].map(ms => new Promise(done => setTimeout(done, ms)).then(work)));</script>`,
+        );
+      }
+    },
+    async (_base, run) => {
+      await expect(run).rejects.toThrow('Trace exited successfully');
+      expect(served).toBe(3);
+      expect(completed).toEqual([2, 1, 0]);
+      expect(JSON.parse(String(writeFileSync.mock.calls[0][1])).rows[0]).toMatchObject({
+        requests: 4,
+        jsFiles: 3,
+        jsKb: 33,
+        biggest: 'worker.js 16 KB',
+      });
+    },
+  );
+}, 15_000);
+
+it('retains two worker sizes after clearing timings and loading a third worker (Q702)', async () => {
+  const bodies = workerBodies(6000, [25_631, 9000, 0]);
+  let served = 0;
+  await browserTrace(
+    (req, res) => {
+      if (req.url === '/worker.js') {
+        const i = served++;
+        sendWorker(res, bodies[i], i === 0 ? 16_000 : 0, i === 2);
+      } else {
+        res.setHeader('Content-Type', 'text/html');
+        res.end(
+          guide +
+            `<script>${startWorker} __perf.gallery = (async () => {
+          await work(); await work(); performance.clearResourceTimings(); await work();
+        })();</script>`,
+        );
+      }
+    },
+    async (_base, run) => {
+      await expect(run).rejects.toThrow('Trace exited successfully');
+      expect(served).toBe(3);
+      expect(JSON.parse(String(writeFileSync.mock.calls[0][1])).rows[0]).toMatchObject({
+        requests: 4,
+        jsFiles: 3,
+        jsKb: 33,
+        biggest: 'worker.js 28 KB',
+      });
+    },
+  );
+}, 15_000);
+
+it('counts a redirected fetch alongside a compressed dedicated worker (Q702)', async () => {
+  const body = workerBodies(6000, [9000])[0];
+  let workers = 0;
+  await browserTrace(
+    (req, res) => {
+      if (req.url === '/worker.js') {
+        workers++;
+        sendWorker(res, body, 0);
+      } else if (req.url === '/redirect') {
+        res.writeHead(302, { Location: '/asset', 'X-Padding': 'x'.repeat(4096) });
+        res.end();
+      } else if (req.url === '/asset') {
+        res.end('x'.repeat(8192));
+      } else {
+        res.setHeader('Content-Type', 'text/html');
+        res.end(guide + `<script>${startWorker} __perf.gallery = Promise.all([work(), fetch('/redirect').then(r => r.text())]);</script>`);
+      }
+    },
+    async (_base, run) => {
+      await expect(run).rejects.toThrow('Trace exited successfully');
+      expect(workers).toBe(1);
+      expect(JSON.parse(String(writeFileSync.mock.calls[0][1])).rows[0]).toMatchObject({
+        requests: 4,
+        jsFiles: 1,
+        jsKb: 5,
+        biggest: 'asset 8 KB',
+      });
+    },
+  );
+}, 15_000);
+
 it.each(['early', 'late', 'no redirect extra info'])('associates the blocked status with the final redirect hop (%s)', async (order) => {
   selectedPage.value = 'dos.html';
   vi.useFakeTimers();
