@@ -65,23 +65,73 @@ class HostNetworkChanged extends Error {}
 
 type NetworkSession = Pick<CDPSession, 'on' | 'send'>;
 
+interface WorkerTiming {
+  url: string;
+  decoded: number;
+  bytes: number;
+  endMs: number;
+}
+
+/** Stream observations to the tracer before a creator navigates or clears its public timing buffer. */
+function observeWorkerTimings(session: NetworkSession, worker: boolean) {
+  const binding = '__perfTraceWorkerTiming';
+  const world = 'perfTraceWorkerTimings';
+  const contexts = new Map<number, WorkerTiming[]>();
+  const creators = new Map<string | undefined, WorkerTiming[]>();
+  const source = `(() => {
+    const record = entries => {
+      for (const r of entries) {
+        if (r.initiatorType === 'other' && r.encodedBodySize > 0 && r.responseEnd > 0)
+          ${binding}(JSON.stringify({ url: r.name, decoded: r.decodedBodySize, bytes: r.encodedBodySize, endMs: performance.timeOrigin + r.responseEnd }));
+      }
+    };
+    const observer = new PerformanceObserver(list => record(list.getEntries()));
+    observer.observe({ type: 'resource', buffered: true });
+    addEventListener('pagehide', () => record(observer.takeRecords()));
+  })()`;
+  // Network can announce an inline script's worker before Runtime announces the observer
+  // world. Reserve this document's observations as soon as the navigation commits.
+  if (worker) creators.set(undefined, []);
+  else {
+    session.on('Page.frameNavigated', ({ frame }) => creators.set(frame.id, []));
+    session.on('Page.frameDetached', ({ frameId }) => creators.delete(frameId));
+  }
+  session.on('Runtime.bindingCalled', (e) => {
+    if (e.name === binding) contexts.get(e.executionContextId)?.push(JSON.parse(e.payload) as WorkerTiming);
+  });
+  session.on('Runtime.executionContextCreated', ({ context }) => {
+    if (!worker && context.name !== world) return;
+    const frame = worker ? undefined : context.auxData?.frameId;
+    const entries = creators.get(frame) ?? [];
+    creators.set(frame, entries);
+    contexts.set(context.id, entries);
+    if (worker) void session.send('Runtime.evaluate', { uniqueContextId: context.uniqueId, expression: source }).catch(() => undefined);
+  });
+  session.on('Runtime.executionContextDestroyed', ({ executionContextId }) => contexts.delete(executionContextId));
+  session.on('Runtime.executionContextsCleared', () => contexts.clear());
+  // A short-lived target can disappear during setup. A missing observation fails the size lookup.
+  void session.send('Runtime.addBinding', { name: binding, ...(worker ? {} : { executionContextName: world }) }).catch(() => undefined);
+  if (!worker) void session.send('Page.addScriptToEvaluateOnNewDocument', { worldName: world, source, runImmediately: true }).catch(() => undefined);
+  return creators;
+}
+
 /** Playwright enables Network on its dedicated-worker session before letting the worker run.
  * A second debugger can attach too late for a synchronous importScripts or the startup finish.
  * The local Chromium adapter in the pinned playwright-core exposes these sessions internally.
  * Keep that dependency here until newCDPSession accepts a dedicated Worker. */
-function observeDosTargets(page: Page, observe: (session: NetworkSession, workerId?: string, parent?: NetworkSession) => void) {
+function observeDosTargets(page: Page, observe: (session: NetworkSession, workerId?: string) => void) {
   interface ChromiumSession extends NetworkSession {
     _connection: { _sessions: Map<string, ChromiumSession> };
   }
   const local = page as Page & {
     _connection: { toImpl(page: Page): { delegate: { _mainFrameSession: { _client: ChromiumSession } } } };
   };
-  function observeTarget(session: ChromiumSession, workerId?: string, parent?: ChromiumSession) {
-    observe(session, workerId, parent);
+  function observeTarget(session: ChromiumSession, workerId?: string) {
+    observe(session, workerId);
     session.on('Target.attachedToTarget', ({ sessionId, targetInfo }) => {
       if (targetInfo.type !== 'worker' && targetInfo.type !== 'iframe') return;
       const child = session._connection._sessions.get(sessionId);
-      if (child) observeTarget(child, targetInfo.type === 'worker' ? targetInfo.targetId : undefined, session);
+      if (child) observeTarget(child, targetInfo.type === 'worker' ? targetInfo.targetId : undefined);
     });
   }
   observeTarget(local._connection.toImpl(page).delegate._mainFrameSession._client);
@@ -90,11 +140,24 @@ function observeDosTargets(page: Page, observe: (session: NetworkSession, worker
 async function trace(page: Page, cdp: CDPSession, name: string, url: string, ready?: string, traceDir?: string, profileDir?: string): Promise<Row> {
   const dos = name === 'dos.html';
   const mainFrameId = dos ? (await cdp.send('Page.getFrameTree')).frameTree.frame.id : undefined;
-  type Transfer = { url: string; type: string; bytes: number; complete: boolean; frameId?: string; status?: number; worker: boolean; errorCode?: string };
+  type Transfer = {
+    url: string;
+    type: string;
+    bytes: number;
+    complete: boolean;
+    frameId?: string;
+    status?: number;
+    worker: boolean;
+    errorCode?: string;
+    startTicks: number;
+    startMs: number;
+    creator?: WorkerTiming[];
+  };
   const reqs = new Map<string, Transfer>();
   const redirects: Transfer[] = [];
   const redirectedFrom = new Map<string, string>();
-  const chunkedWorkerScripts: { url: string; decoded: number; parent: NetworkSession; frameId?: string; transfers: Set<Transfer> }[] = [];
+  type WorkerLoad = { transfer: Transfer; endTicks: number; needsBody: boolean };
+  const workerGroups: { creator?: WorkerTiming[]; url: string; decoded: number; loads: WorkerLoad[] }[] = [];
   const http = (r: { url: string }) => /^https?:\/\//i.test(r.url);
   const fatalStatus = (r: Transfer) =>
     dos &&
@@ -109,7 +172,8 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   const redirectExtraCount = new Map<string, number>();
   const blockedAwaitingStatus = new Map<string, () => void>();
   const finalExtraStatus = (id: string) => extraStatuses.get(id)?.[redirectExtraCount.get(id) ?? 0];
-  function observeNetwork(session: NetworkSession, workerId?: string, parent?: NetworkSession) {
+  function observeNetwork(session: NetworkSession, workerId?: string) {
+    const creators = dos ? observeWorkerTimings(session, !!workerId) : undefined;
     session.on('Network.requestWillBeSent', (e) => {
       const previous = reqs.get(e.requestId);
       if (previous && e.redirectResponse) {
@@ -120,7 +184,17 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
         if (!redirectedFrom.has(e.requestId)) redirectedFrom.set(e.requestId, previous.url);
         if (e.redirectHasExtraInfo) redirectExtraCount.set(e.requestId, (redirectExtraCount.get(e.requestId) ?? 0) + 1);
       }
-      reqs.set(e.requestId, { url: e.request.url, type: e.type ?? '', frameId: e.frameId, bytes: 0, complete: false, worker: !!workerId });
+      reqs.set(e.requestId, {
+        url: e.request.url,
+        type: e.type ?? '',
+        frameId: e.frameId,
+        bytes: 0,
+        complete: false,
+        worker: !!workerId,
+        startTicks: previous?.startTicks ?? e.timestamp,
+        startMs: previous?.startMs ?? e.wallTime * 1000,
+        creator: previous ? previous.creator : creators?.get(workerId ? undefined : e.frameId),
+      });
     });
     session.on('Network.responseReceivedExtraInfo', (e) => {
       const statuses = extraStatuses.get(e.requestId) ?? [];
@@ -163,12 +237,12 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
         if (startup && e.requestId === workerId) {
           const body = startup.identityEncoding ? startup.received : startup.encodedLength;
           r.bytes = Math.max(r.bytes, startup.headers + body);
-          if (parent && !startup.identityEncoding && startup.received && r.bytes === startup.headers) {
+          if (startup.received) {
             const { url, received: decoded } = startup;
-            const frameId = r.worker ? undefined : r.frameId;
-            const group = chunkedWorkerScripts.find((g) => g.parent === parent && g.frameId === frameId && g.url === url && g.decoded === decoded);
-            if (group) group.transfers.add(r);
-            else chunkedWorkerScripts.push({ url, decoded, parent, frameId, transfers: new Set([r]) });
+            const load = { transfer: r, endTicks: e.timestamp, needsBody: !startup.identityEncoding && r.bytes === startup.headers };
+            const group = workerGroups.find((g) => g.creator === r.creator && g.url === url && g.decoded === decoded);
+            if (group) group.loads.push(load);
+            else workerGroups.push({ creator: r.creator, url, decoded, loads: [load] });
           }
         }
         r.complete = true;
@@ -362,25 +436,34 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   const all = checkTransfers();
   // A compressed startup script streamed without Content-Length can have a headers-only
   // CDP total. Its creator's Resource Timing entry has the actual encoded body size.
-  for (const { url, decoded, parent, frameId, transfers } of chunkedWorkerScripts) {
-    const contextId = frameId ? (await parent.send('Page.createIsolatedWorld', { frameId })).executionContextId : undefined;
-    const { result } = await parent.send('Runtime.evaluate', {
-      contextId,
-      returnByValue: true,
-      timeout: 1000,
-      expression: `performance.getEntriesByName(${JSON.stringify(url)}, 'resource')
-        .filter(r => r.initiatorType === 'other' && r.decodedBodySize === ${decoded} && r.encodedBodySize > 0)
-        .map(r => ({ start: r.startTime, bytes: r.encodedBodySize }))`,
-    });
-    // Resource Timing returns entries by start time. reqs keeps requestWillBeSent order
-    // across redirects, even if the workers finish in a different order.
-    const entries: { start: number; bytes: number }[] = Array.isArray(result.value) ? result.value : [];
-    const requests = [...reqs.values()].filter((r) => transfers.has(r));
-    const extraSizes = entries.length > requests.length && entries.some((entry) => entry.bytes !== entries[0].bytes);
-    const ambiguousOrder = entries.some((entry, i) => i > 0 && entry.start === entries[i - 1].start && entry.bytes !== entries[i - 1].bytes);
-    if (entries.length < requests.length || extraSizes || ambiguousOrder)
-      throw new Error(`${name}: missing or ambiguous encoded worker-script size for ${requests[0].url}`);
-    requests.forEach((r, i) => (r.bytes += entries[i].bytes));
+  for (const { url, decoded, creator, loads } of workerGroups) {
+    if (!loads.some((load) => load.needsBody)) continue;
+    const entries = creator?.filter((r) => r.url === url && r.decoded === decoded).sort((a, b) => a.endMs - b.endMs) ?? [];
+    const ambiguous = () => new Error(`${name}: missing or ambiguous encoded worker-script size for ${url}`);
+    if (entries.length !== loads.length) throw ambiguous();
+
+    // Both clocks report milliseconds since the epoch. A response that ended before the next
+    // request began cannot belong to it. Leave 1 ms for Chromium's coarsened performance clock.
+    // The worker session's loadingFinished notification can lag even the worker's first message.
+    loads.sort((a, b) => a.transfer.startTicks - b.transfer.startTicks);
+    let latestEndTicks = -Infinity;
+    let first = 0;
+    for (let i = 0; i < loads.length; i++) {
+      if (entries[i].endMs + 1 < loads[i].transfer.startMs) throw ambiguous();
+      latestEndTicks = Math.max(latestEndTicks, loads[i].endTicks);
+      const next = loads[i + 1];
+      if (next && entries[i].endMs + 1 >= next.transfer.startMs) {
+        // At the clock's precision limit, CDP can still prove the requests were serial.
+        if (latestEndTicks > next.transfer.startTicks || entries[i].endMs === entries[i + 1].endMs) continue;
+      }
+      // This many completed responses account for exactly this many requests. Inside the
+      // interval the assignments are ambiguous unless the body sizes are interchangeable.
+      const bytes = entries[first].bytes;
+      for (; first <= i; first++) {
+        if (entries[first].bytes !== bytes) throw ambiguous();
+        if (loads[first].needsBody) loads[first].transfer.bytes += bytes;
+      }
+    }
   }
   const sum = (f: (r: (typeof all)[number]) => boolean) => all.filter(f).reduce((s, r) => s + r.bytes, 0) / 1024;
   const big = [...all].sort((a, b) => b.bytes - a.bytes)[0];
