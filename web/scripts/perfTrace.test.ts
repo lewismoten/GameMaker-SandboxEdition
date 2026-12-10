@@ -3,13 +3,14 @@ import { EventEmitter } from 'node:events';
 import { chromium } from 'playwright-core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady, guideLocator, galleryReady, pageGoto } = vi.hoisted(() => ({
+const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady, guideLocator, galleryReady, pageGoto, pageOn } = vi.hoisted(() => ({
   idleWork: vi.fn(),
   selectedPage: { value: 'home' },
   guideReady: vi.fn(),
   galleryReady: vi.fn(),
   guideLocator: vi.fn(),
   pageGoto: vi.fn(),
+  pageOn: vi.fn(),
   pageEvaluate: vi.fn((_callback: () => unknown): unknown => ({ long: [], cls: 0 })),
   writeFileSync: vi.fn(),
 }));
@@ -29,6 +30,7 @@ vi.mock('./perfLib', () => ({
       newPage: () => ({
         addInitScript: vi.fn(),
         goto: pageGoto,
+        on: pageOn,
         locator: guideLocator,
         waitForFunction: galleryReady,
         waitForLoadState: vi.fn().mockRejectedValue(new Error('Network idle timed out')),
@@ -50,6 +52,7 @@ function response(id: string, type: string, status: number) {
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
+  pageGoto.mockResolvedValue(undefined);
   guideLocator.mockImplementation(() => ({ first: () => ({ waitFor: guideReady }) }));
   selectedPage.value = 'home';
   cdp.removeAllListeners();
@@ -202,6 +205,104 @@ it('includes the delayed DOS copy-check guide before counting transfers', async 
   expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 1, kb: 4 }] });
 });
 
+it.each([false, true])('counts every gallery download hop and its bytes (redirect = %s, Q685)', async (redirect) => {
+  selectedPage.value = 'dos.html';
+  guideReady.mockImplementationOnce(() => {
+    request('gallery', 'http://localhost/gallery', 'Fetch');
+    if (redirect) {
+      cdp.emit('Network.requestWillBeSent', {
+        requestId: 'gallery',
+        request: { url: 'http://localhost/final' },
+        type: 'Fetch',
+        redirectResponse: { status: 302, encodedDataLength: 1024 },
+      });
+    }
+    response('gallery', 'Fetch', 200);
+    cdp.emit('Network.loadingFinished', { requestId: 'gallery', encodedDataLength: 131072 });
+  });
+  await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
+  expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: redirect ? 2 : 1, kb: redirect ? 129 : 128 }] });
+});
+
+it('rejects a missing DOS entry document before waiting for its guide (Q686)', async () => {
+  selectedPage.value = 'dos.html';
+  vi.useFakeTimers();
+  const start = Date.now();
+  pageGoto.mockImplementationOnce(async () => {
+    request('document', 'http://localhost/dos.html', 'Document');
+    response('document', 'Document', 404);
+    cdp.emit('Network.loadingFinished', { requestId: 'document', encodedDataLength: 100 });
+    return { status: () => 404, url: () => 'http://localhost/dos.html' };
+  });
+  await expect(import('./perfTrace')).rejects.toThrow('dos.html: http://localhost/dos.html (HTTP 404)');
+  expect(Date.now() - start).toBeLessThan(1000);
+  expect(guideReady).not.toHaveBeenCalled();
+  expect(idleWork).not.toHaveBeenCalled();
+  expect(writeFileSync).not.toHaveBeenCalled();
+});
+
+it.each(['home', 'dos.html'])('preserves the navigation timeout for %s', async (name) => {
+  selectedPage.value = name;
+  pageGoto.mockImplementationOnce(() => {
+    request('document', `http://localhost/${name}`, 'Document');
+    return Promise.reject(new Error('page.goto: Timeout 30000ms exceeded'));
+  });
+  const diagnostic =
+    name === 'dos.html'
+      ? 'dos.html: page.goto: Timeout 30000ms exceeded; incomplete HTTP transfers: http://localhost/dos.html'
+      : 'page.goto: Timeout 30000ms exceeded';
+  await expect(import('./perfTrace')).rejects.toThrow(new Error(diagnostic));
+  expect(guideReady).not.toHaveBeenCalled();
+  expect(writeFileSync).not.toHaveBeenCalled();
+});
+
+it('stops DOS navigation when a transfer fails before navigation settles', async () => {
+  selectedPage.value = 'dos.html';
+  pageGoto.mockImplementationOnce(() => {
+    request('script', 'http://localhost/boot.js', 'Script');
+    response('script', 'Script', 404);
+    return new Promise(() => {});
+  });
+  await expect(import('./perfTrace')).rejects.toThrow('http://localhost/boot.js (HTTP 404)');
+  expect(guideReady).not.toHaveBeenCalled();
+  expect(writeFileSync).not.toHaveBeenCalled();
+});
+
+it('includes Chromium’s MIME rejection for a module served as HTTP 200 HTML in the guide diagnostic (Q687)', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route('http://localhost:6110/**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: route.request().url().endsWith('/regSide.js')
+          ? '<html>Missing module</html>'
+          : '<script>import("/regSide.js").catch(() => { document.title = "Import rejected"; });</script>',
+      }),
+    );
+    selectedPage.value = 'dos.html';
+    pageOn.mockImplementation((event, handler) => page.on(event, handler));
+    pageGoto.mockImplementationOnce(async () => {
+      const navigation = await page.goto('http://localhost:6110/dos.html');
+      await page.waitForFunction(() => document.title === 'Import rejected');
+      request('module', 'http://localhost:6110/regSide.js', 'Script');
+      response('module', 'Script', 200);
+      cdp.emit('Network.loadingFinished', { requestId: 'module', encodedDataLength: 100 });
+      return navigation;
+    });
+    guideReady.mockRejectedValueOnce(new Error('Timeout 40000ms exceeded waiting for .rs-page > .mpage'));
+    await expect(import('./perfTrace')).rejects.toThrow(
+      /guide attachment: Timeout 40000ms.*module errors: http:\/\/localhost:6110\/regSide\.js:.*module script.*MIME type.*text\/html/i,
+    );
+    expect(writeFileSync).not.toHaveBeenCalled();
+  } finally {
+    pageOn.mockReset();
+    pageGoto.mockReset();
+    await browser.close();
+  }
+});
+
 it('counts guide transfers that start after the DOS loading placeholder and an idle gap (Q677)', async () => {
   const browser = await chromium.launch();
   try {
@@ -236,7 +337,9 @@ it.each(['before', 'during'])('retries a DOS regSide import that fails %s guide 
   vi.useFakeTimers();
   const start = Date.now();
   let loads = 0;
-  pageGoto.mockImplementation(() => loads++);
+  pageGoto.mockImplementation(async () => {
+    loads++;
+  });
   const failImport = () => {
     request('regSide', 'http://localhost/regSide.js');
     cdp.emit('Network.loadingFailed', { requestId: 'regSide', errorText: 'net::ERR_NETWORK_CHANGED' });

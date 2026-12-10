@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6.1 Sol) fixed performance trace redirect accounting, missing-document failures and module MIME diagnostics, and wrote regression tests (Q685–Q687).
 - OpenAI Codex (GPT-6) fixed DOS performance traces accepting malformed catalogs and waiting for missing gallery hooks, and wrote their regression tests (Q683, Q684).
 - OpenAI Codex (GPT-6) fixed DOS performance trace gallery accounting, HTTP status handling and guide timeout diagnostics, and wrote their regression tests (Q680–Q682).
 - OpenAI Codex (GPT-6) fixed DOS performance traces accepting the guide's loading placeholder and hiding failed lazy imports, and wrote the readiness regression tests (Q677, Q678).
