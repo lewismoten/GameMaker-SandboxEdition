@@ -189,9 +189,10 @@ export const PIECE_GROUPS: PieceGroup[] = [
       },
       {
         name: 'Pocket Player firmware',
-        license: 'Arduino-ESP32: LGPL-2.1. ESP-IDF and Mbed TLS: Apache-2.0. LovyanGFX: BSD-style, with additional MIT and BSD notices.',
-        by: 'Arduino Team, Espressif Systems, the Mbed TLS contributors, lovyan03 and the library contributors named in the firmware notices',
-        what: 'These libraries run on the board. The firmware notices list versions, source releases and the graphics libraries included with LovyanGFX.',
+        license:
+          'Arduino-ESP32: LGPL-2.1. ESP-IDF and Mbed TLS: Apache-2.0. LovyanGFX: BSD-style, with additional MIT and BSD notices. esp_littlefs: MIT. littlefs: BSD-3-Clause.',
+        by: 'Arduino Team, Espressif Systems, the Mbed TLS contributors, lovyan03, Brian Pugh, Arm Limited, the littlefs authors and the library contributors named in the firmware notices',
+        what: 'These libraries run on the board, including the esp_littlefs 1.14.1 adapter and littlefs 2.9.0 filesystem. The firmware notices list versions, source releases, full license texts and the graphics libraries included with LovyanGFX.',
         url: './pocket/fw/NOTICES.txt',
       },
     ],

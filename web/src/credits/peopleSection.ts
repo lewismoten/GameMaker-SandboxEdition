@@ -53,11 +53,31 @@ export function aiToolsSection(): HTMLElement {
         'Its later work includes the Starter and Special games, the seven art courses and their figures, Snowbound’s Plowed Street box, In The Year 2000!’s Teleport-A-Phone cryptex, Tune-Up’s paper THE\u00a0CHEZ, and Wrong Number’s animated die fold viewer. Existing game artwork and pixel fonts keep their credits.',
       ),
       tool(
+        'Claude Fable 5.2',
+        'Anthropic',
+        'Camera logging and review findings.',
+        'Wrote the camera log that reads the screen’s real position from the engine during a bot run, directed by Lewis. Claude Sonnet 5.5 finished it with a test and documentation.',
+        'It also found stale scene-load figures and an incomplete release note, which OpenAI Codex corrected. NOTICE.md records those contributions.',
+      ),
+      tool(
+        'Claude Haiku 5.5',
+        'Anthropic',
+        'Small background chores in Claude Code.',
+        'Runs inside Claude Code for small background chores from November 7, 2026, directed by Lewis. Nothing it made ships.',
+      ),
+      tool(
         'OpenAI Codex',
-        'OpenAI · GPT-6.0, GPT-6.1 Sol, GPT-5.6 Terra, GPT-6 Astra',
+        'OpenAI · GPT-6.0, GPT-6.1 Sol, GPT-5.6 Terra, GPT-6 Astra, GPT-6.1 Terra, GPT-6.2 Astra',
         'Editor features and the npm packages.',
         'Lewis uses Codex through Visual Studio Code. From October 27 to 30, 2026, it added editor, map, palette and Integrator features, achievements, the piggy bank, the hint line, the BBS callback signup and per-game ZIPs, rebalanced the scores of seven games, and extracted the npm engine, archive and tools packages from this fork’s TypeScript source, directed by Lewis.',
-        'GPT-6.0 and GPT-6.1 Sol made most of it; GPT-6 Astra then made the continuous course maps and the hint line, and GPT-5.6 Terra the score balancing, the piggy bank and the last map and palette touches. That October work made no new levels, art, music or story text for the games. Later work with OpenAI Codex GPT-6.1 Sol includes Rain on the Path’s rain and puddle art, lessons and original FM music, and Slow Computers’ crowd and cave revisions. NOTICE.md records the individual contributions.',
+        'GPT-6.0 and GPT-6.1 Sol made most of it; GPT-6 Astra then made the continuous course maps and the hint line, and GPT-5.6 Terra the score balancing, the piggy bank and the last map and palette touches. That October work made no new levels, art, music or story text for the games. Later work with OpenAI Codex GPT-6.1 Sol includes Rain on the Path’s rain and puddle art, lessons and original FM music, and Slow Computers’ crowd and cave revisions. Later credits also name GPT-6.1 Terra for offline-dialog fixes and GPT-6.2 Astra for desk keyboard fixes and regression tests. NOTICE.md records the individual contributions.',
+      ),
+      tool(
+        'Hermes Agent',
+        'Runs Claude Opus 5.5 and OpenAI Codex models',
+        'Focused development and documentation jobs.',
+        'Lewis also uses Hermes Agent to run focused jobs with Claude Opus 5.5 and OpenAI Codex models. Its contributions include source documentation reviews, editor loading boundaries, DOS installation support and regression checks.',
+        'NOTICE.md records the individual contributions. Existing artwork and source material keep their credits.',
       ),
       tool(
         'ChatGPT',
