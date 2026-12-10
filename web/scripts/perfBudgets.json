@@ -1,5 +1,6 @@
 {
   "about": "Written by npm run verify:perf -- --update. Bytes and requests: median of the runs plus 10%. INP at 4x CPU slowdown: median plus 50% or 80 ms, whichever is more (timings swing; a failing click is measured twice).",
+  "dosBudgetReason": "Includes the normal Game-Maker boot and copy-check guide, which the earlier sample sometimes missed.",
   "pages": {
     "home": {
       "kb": 1091,
@@ -18,8 +19,8 @@
       "requests": 157
     },
     "dos.html": {
-      "kb": 301,
-      "requests": 54
+      "kb": 520,
+      "requests": 121
     },
     "play.html blaster": {
       "kb": 1576,

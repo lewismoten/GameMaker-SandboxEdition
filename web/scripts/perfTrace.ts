@@ -166,7 +166,13 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
     writeFileSync(join(traceDir, `${name.replace(/\W+/g, '-')}.json`), out);
   }
   const m = await metric(cdp);
-  // A transfer can start while the figures above are read (dos.html boots Game-Maker about 3.5 s in): let it land too.
+  // DOS boots Game-Maker after the initial quiet period. Count its copy-check guide and idle work,
+  // while retaining the timing and page metrics captured at the original sampling point.
+  if (name === 'dos.html') {
+    await page.locator('.rs-page > *').first().waitFor({ state: 'attached', timeout: 40_000 });
+    await page.waitForTimeout(1500);
+  }
+  // A transfer can start while the figures above are read: let it land too.
   await settle();
   const all = [...reqs.values()];
   const failed = all.filter((r) => r.failed && http(r));

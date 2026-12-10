@@ -2,15 +2,17 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const { idleWork, pageEvaluate, writeFileSync } = vi.hoisted(() => ({
+const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady } = vi.hoisted(() => ({
   idleWork: vi.fn(),
+  selectedPage: { value: 'home' },
+  guideReady: vi.fn(),
   pageEvaluate: vi.fn(() => ({ long: [], cls: 0 })),
   writeFileSync: vi.fn(),
 }));
 const cdp = Object.assign(new EventEmitter(), { send: async () => ({ metrics: [] }) });
 vi.mock('node:fs', () => ({ mkdirSync: vi.fn(), writeFileSync }));
 vi.mock('./perfLib', () => ({
-  arg: (name: string) => (name === 'only' ? 'home' : undefined),
+  arg: (name: string) => (name === 'only' ? selectedPage.value : undefined),
   applySlowdown: vi.fn(),
   perfConditions: () => ({ throttle: 4, network: '4g' }),
   OBSERVE: '',
@@ -23,6 +25,7 @@ vi.mock('./perfLib', () => ({
       newPage: () => ({
         addInitScript: vi.fn(),
         goto: vi.fn(),
+        locator: () => ({ first: () => ({ waitFor: guideReady }) }),
         waitForLoadState: vi.fn().mockRejectedValue(new Error('Network idle timed out')),
         waitForTimeout: idleWork,
         evaluate: pageEvaluate,
@@ -38,6 +41,7 @@ function request(id: string, url: string) {
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
+  selectedPage.value = 'home';
   cdp.removeAllListeners();
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -172,4 +176,15 @@ it('gives up after the third load in a row hits a network change', async () => {
 it('leaves no injected transfer behind for a later test', async () => {
   await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
   expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 0 }] });
+});
+
+it('includes the delayed DOS copy-check guide before counting transfers', async () => {
+  selectedPage.value = 'dos.html';
+  guideReady.mockImplementationOnce(() => {
+    request('guide', 'http://localhost/guide.js');
+    cdp.emit('Network.loadingFinished', { requestId: 'guide', encodedDataLength: 4096 });
+  });
+  await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
+  expect(guideReady).toHaveBeenCalledWith({ state: 'attached', timeout: 40_000 });
+  expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 1, kb: 4 }] });
 });
