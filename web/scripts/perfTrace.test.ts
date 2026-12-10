@@ -819,6 +819,32 @@ function sendWorker(res: ServerResponse, body: Buffer, headerPadding: number, kn
   res.end();
 }
 
+it('matches a known worker size before resolving streamed sizes (Q701)', async () => {
+  const bodies = workerBodies(6000, [0, 25_631, 9000]);
+  expect(bodies.map((body) => body.length)).toEqual([82, 12_933, 4564]);
+  let served = 0;
+  await browserTrace(
+    (req, res) => {
+      if (req.url === '/worker.js') {
+        const i = served++;
+        sendWorker(res, bodies[i], i === 0 ? 16_000 : 0, i === 1);
+      } else {
+        res.setHeader('Content-Type', 'text/html');
+        res.end(guide + `<script>${startWorker} __perf.gallery = (async () => { await work(); await work(); await work(); })();</script>`);
+      }
+    },
+    async (_base, run) => {
+      await expect(run).rejects.toThrow('Trace exited successfully');
+      expect(served).toBe(3);
+      expect(JSON.parse(String(writeFileSync.mock.calls[0][1])).rows[0]).toMatchObject({
+        jsFiles: 3,
+        jsKb: 33,
+        biggest: 'worker.js 16 KB',
+      });
+    },
+  );
+}, 15_000);
+
 it('counts both compressed sizes when two workers load equally long scripts from the same URL (Q697)', async () => {
   const bodies = workerBodies(1800, [0, Infinity]);
   let served = 0;
