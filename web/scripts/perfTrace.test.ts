@@ -3,10 +3,11 @@ import { EventEmitter } from 'node:events';
 import { chromium } from 'playwright-core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady, guideLocator, pageGoto } = vi.hoisted(() => ({
+const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady, guideLocator, galleryReady, pageGoto } = vi.hoisted(() => ({
   idleWork: vi.fn(),
   selectedPage: { value: 'home' },
   guideReady: vi.fn(),
+  galleryReady: vi.fn(),
   guideLocator: vi.fn(),
   pageGoto: vi.fn(),
   pageEvaluate: vi.fn(() => ({ long: [], cls: 0 })),
@@ -29,6 +30,7 @@ vi.mock('./perfLib', () => ({
         addInitScript: vi.fn(),
         goto: pageGoto,
         locator: guideLocator,
+        waitForFunction: galleryReady,
         waitForLoadState: vi.fn().mockRejectedValue(new Error('Network idle timed out')),
         waitForTimeout: idleWork,
         evaluate: pageEvaluate,
@@ -37,8 +39,12 @@ vi.mock('./perfLib', () => ({
   }),
 }));
 
-function request(id: string, url: string) {
-  cdp.emit('Network.requestWillBeSent', { requestId: id, request: { url } });
+function request(id: string, url: string, type?: string) {
+  cdp.emit('Network.requestWillBeSent', { requestId: id, request: { url }, type });
+}
+
+function response(id: string, type: string, status: number) {
+  cdp.emit('Network.responseReceived', { requestId: id, type, response: { status } });
 }
 
 beforeEach(() => {
@@ -263,4 +269,126 @@ it.each(['before', 'during'])('retries a DOS regSide import that fails %s guide 
     guideReady.mockReset();
     pageGoto.mockReset();
   }
+});
+
+it('counts the picture fetched after catalog processing and the guide fallback (Q680)', async () => {
+  selectedPage.value = 'dos.html';
+  vi.useFakeTimers();
+  vi.stubGlobal('__perf', {});
+  const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+  idleWork.mockImplementationOnce(() => undefined).mockImplementation(delay);
+  vi.doMock('../src/project/files', () => ({
+    loadLeanGameList: async () => {
+      request('catalog', 'http://localhost/games/catalog.json', 'Fetch');
+      await delay(6000);
+      cdp.emit('Network.loadingFinished', { requestId: 'catalog', encodedDataLength: 2048 });
+      // No request is in flight here, and the guide has already drawn without the pictures.
+      await delay(500);
+      return [{ id: 'maximus', title: 'Maximus', original: { box: { shots: [['level.map', 0, 0]] } } }];
+    },
+  }));
+  vi.doMock('../src/gfx/frameShot', () => ({
+    boxShot: async () => {
+      request('picture', 'http://localhost/games/shots/level.png', 'Image');
+      await delay(100);
+      cdp.emit('Network.loadingFinished', { requestId: 'picture', encodedDataLength: 131072 });
+      return {};
+    },
+  }));
+  try {
+    const { sandboxShots } = await import('../src/gfx/sandboxShots');
+    guideReady.mockImplementationOnce(() => {
+      void sandboxShots();
+      return delay(4000);
+    });
+    galleryReady.mockImplementationOnce((predicate: () => Promise<boolean>) => predicate());
+    const run = import('./perfTrace').catch((error: unknown) => error);
+    await vi.waitFor(() => expect(guideReady).toHaveBeenCalled(), { timeout: 5000 });
+    await vi.advanceTimersByTimeAsync(6100);
+    expect(writeFileSync).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await run).toEqual(new Error('Trace exited successfully'));
+    expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 2, kb: 130, imgKb: 128 }] });
+  } finally {
+    idleWork.mockReset();
+    vi.unstubAllGlobals();
+    vi.doUnmock('../src/project/files');
+    vi.doUnmock('../src/gfx/frameShot');
+  }
+});
+
+it('rejects a gallery still unsettled at its deadline even with no pending HTTP transfer (Q680)', async () => {
+  selectedPage.value = 'dos.html';
+  galleryReady.mockRejectedValueOnce(new Error('Timeout 60000ms exceeded'));
+  await expect(import('./perfTrace')).rejects.toThrow(/guide gallery completion.*Timeout 60000ms/);
+  expect(galleryReady).toHaveBeenCalledWith(expect.any(Function), undefined, { timeout: 60_000 });
+  expect(writeFileSync).not.toHaveBeenCalled();
+});
+
+it('reports a script 404 immediately even when Chromium cancels the failed import (Q681)', async () => {
+  selectedPage.value = 'dos.html';
+  guideReady.mockImplementationOnce(() => {
+    request('guide', 'http://localhost/regSide.js', 'Script');
+    response('guide', 'Script', 404);
+    cdp.emit('Network.loadingFailed', { requestId: 'guide', errorText: 'net::ERR_ABORTED', canceled: true });
+    return new Promise<void>(() => {});
+  });
+  await expect(import('./perfTrace')).rejects.toThrow('http://localhost/regSide.js (HTTP 404)');
+  expect(writeFileSync).not.toHaveBeenCalled();
+});
+
+it.each(['before', 'after'])('rejects a finished gallery fetch returning 503 %s guide attachment (Q681)', async (when) => {
+  selectedPage.value = 'dos.html';
+  const failGallery = () => {
+    request('catalog', 'http://localhost/games/catalog.json', 'Fetch');
+    response('catalog', 'Fetch', 503);
+    cdp.emit('Network.loadingFinished', { requestId: 'catalog', encodedDataLength: 83 });
+  };
+  if (when === 'before') guideReady.mockImplementationOnce(failGallery);
+  else galleryReady.mockImplementationOnce(failGallery);
+  await expect(import('./perfTrace')).rejects.toThrow('http://localhost/games/catalog.json (HTTP 503)');
+  expect(writeFileSync).not.toHaveBeenCalled();
+});
+
+it('accepts intentional cancellations, revoked blobs, and optional missing pictures during guide readiness (Q681)', async () => {
+  selectedPage.value = 'dos.html';
+  guideReady.mockImplementationOnce(() => {
+    request('stream', 'http://localhost/stream', 'Fetch');
+    response('stream', 'Fetch', 200);
+    cdp.emit('Network.dataReceived', { requestId: 'stream', encodedDataLength: 2048 });
+    cdp.emit('Network.loadingFailed', { requestId: 'stream', errorText: 'net::ERR_ABORTED', canceled: true });
+    request('local', 'blob:http://localhost/local', 'Fetch');
+    cdp.emit('Network.loadingFailed', { requestId: 'local', errorText: 'net::ERR_FILE_NOT_FOUND', canceled: false });
+    request('picture', 'http://localhost/optional.png', 'Image');
+    response('picture', 'Image', 404);
+    cdp.emit('Network.loadingFinished', { requestId: 'picture', encodedDataLength: 0 });
+  });
+  await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
+  expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 3, kb: 2 }] });
+});
+
+it.each([true, false])('keeps the guide timeout and reports any pending import (pending = %s, Q682)', async (pending) => {
+  selectedPage.value = 'dos.html';
+  const timeout = 'Timeout 40000ms exceeded waiting for .rs-page > .mpage';
+  guideReady.mockImplementationOnce(() => {
+    if (pending) request('guide', 'http://localhost/regSide.js', 'Script');
+    return Promise.reject(new Error(timeout));
+  });
+  const message = `dos.html: guide attachment: ${timeout}` + (pending ? '; incomplete HTTP transfers: http://localhost/regSide.js' : '');
+  await expect(import('./perfTrace')).rejects.toThrow(new Error(message));
+  expect(writeFileSync).not.toHaveBeenCalled();
+});
+
+it('includes failed and pending HTTP URLs when the guide timeout coincides with a transfer failure (Q682)', async () => {
+  selectedPage.value = 'dos.html';
+  guideReady.mockImplementationOnce(() => {
+    request('guide', 'http://localhost/regSide.js', 'Script');
+    request('picture', 'http://localhost/picture.png', 'Image');
+    cdp.emit('Network.loadingFailed', { requestId: 'picture', errorText: 'net::ERR_CONNECTION_RESET' });
+    return Promise.reject(new Error('Timeout 40000ms exceeded waiting for .rs-page > .mpage'));
+  });
+  await expect(import('./perfTrace')).rejects.toThrow(
+    /Timeout 40000ms.*\.mpage; failed HTTP transfers: http:\/\/localhost\/picture\.png \(net::ERR_CONNECTION_RESET\); incomplete HTTP transfers: http:\/\/localhost\/regSide\.js/,
+  );
+  expect(writeFileSync).not.toHaveBeenCalled();
 });

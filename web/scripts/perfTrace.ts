@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { CDPSession, Page } from 'playwright-core';
+import type { GalleryTraceWindow } from '../src/gfx/sandboxShots';
 import { applySlowdown, arg, launch, OBSERVE, perfConditions, target } from './perfLib';
 import { TRACE_PAGES, waitForTraceContent } from './perfTracePages';
 
@@ -61,13 +62,25 @@ function topSelf(name: string, profile: CpuProfile) {
 }
 
 async function trace(page: Page, cdp: CDPSession, name: string, url: string, ready?: string, traceDir?: string, profileDir?: string): Promise<Row> {
-  const reqs = new Map<string, { url: string; type: string; bytes: number; complete: boolean; failed?: string }>();
+  const dos = name === 'dos.html';
+  const reqs = new Map<string, { url: string; type: string; bytes: number; complete: boolean; status?: number; failed?: string }>();
   const http = (r: { url: string }) => /^https?:\/\//i.test(r.url);
   let stopReadiness!: () => void;
   const transferFailed = new Promise<void>((resolve) => (stopReadiness = resolve));
   cdp.on('Network.requestWillBeSent', (e: { requestId: string; request: { url: string }; type?: string }) =>
     reqs.set(e.requestId, { url: e.request.url, type: e.type ?? '', bytes: 0, complete: false }),
   );
+  cdp.on('Network.responseReceived', (e) => {
+    const r = reqs.get(e.requestId);
+    if (!r) return;
+    r.status = e.response.status;
+    // A missing optional picture can fall back. A broken script or server error invalidates the DOS load,
+    // even if Chromium later cancels the import or finishes reading the error body.
+    if (dos && http(r) && (r.status >= 500 || ((e.type ?? r.type) === 'Script' && r.status >= 400))) {
+      r.failed = `HTTP ${r.status}`;
+      stopReadiness();
+    }
+  });
   cdp.on('Network.loadingFinished', (e: { requestId: string; encodedDataLength: number }) => {
     const r = reqs.get(e.requestId);
     if (r) {
@@ -85,10 +98,32 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
     if (!r) return;
     if (e.canceled) r.complete = true;
     else {
-      r.failed = e.errorText || 'unknown error';
+      r.failed ??= e.errorText || 'unknown error';
       if (http(r)) stopReadiness();
     }
   });
+  function checkTransfers(readinessError?: string) {
+    const all = [...reqs.values()];
+    const failed = all.filter((r) => r.failed && http(r));
+    const incomplete = all.filter((r) => !r.complete && !r.failed && http(r));
+    const problems = [
+      readinessError,
+      failed.length ? `failed HTTP transfers: ${failed.map((r) => `${r.url} (${r.failed})`).join(', ')}` : '',
+      incomplete.length ? `incomplete HTTP transfers: ${incomplete.map((r) => r.url).join(', ')}` : '',
+    ].filter(Boolean);
+    if (problems.length) throw new Error(`${name}: ${problems.join('; ')}`);
+    return all;
+  }
+  const anyFailed = () => [...reqs.values()].some((r) => r.failed && http(r));
+  async function waitForDos(work: Promise<unknown>, stage?: string) {
+    if (!dos) return work;
+    try {
+      await Promise.race([work, transferFailed]);
+    } catch (error) {
+      checkTransfers(`${stage ? stage + ': ' : ''}${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (anyFailed()) checkTransfers();
+  }
   await cdp.send('Network.enable');
   // Count cold transfers, including the game ZIP, rather than HTTP-cache hits.
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
@@ -102,18 +137,20 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
     await cdp.send('Profiler.start');
   }
   const t0 = Date.now();
-  await page.goto(url);
+  await waitForDos(page.goto(url));
   await waitForTraceContent(page, ready);
   // After route content: network idle (500 ms without requests), then no long task for 1 s (at most 40 s).
-  await page.waitForLoadState('networkidle', { timeout: 40_000 }).catch(() => undefined);
-  await page.evaluate(
-    () =>
-      new Promise<void>((done) => {
-        const m = (window as unknown as { __perf: { lastLong: number } }).__perf;
-        const start = performance.now();
-        const check = () => (performance.now() - Math.max(m.lastLong, start) > 1000 || performance.now() - start > 40_000 ? done() : setTimeout(check, 100));
-        check();
-      }),
+  await waitForDos(page.waitForLoadState('networkidle', { timeout: 40_000 }).catch(() => undefined));
+  await waitForDos(
+    page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          const m = (window as unknown as { __perf: { lastLong: number } }).__perf;
+          const start = performance.now();
+          const check = () => (performance.now() - Math.max(m.lastLong, start) > 1000 || performance.now() - start > 40_000 ? done() : setTimeout(check, 100));
+          check();
+        }),
+    ),
   );
   const readyMs = Date.now() - t0 - 1000;
   if (profileDir) {
@@ -122,11 +159,10 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
     writeFileSync(join(profileDir, `${name.replace(/\W+/g, '-')}.cpuprofile`), JSON.stringify(profile));
     topSelf(name, profile);
   }
-  await page.waitForTimeout(1500); // idle work (sound warm-up, prefetch) runs after the page is quiet
+  await waitForDos(page.waitForTimeout(1500)); // idle work (sound warm-up, prefetch) runs after the page is quiet
   // On a throttled network that idle prefetch is still downloading here; let it land (at most 60 s) so its bytes count.
   // A transfer that failed (network error, not a page cancel) will never finish: stop waiting and report it below.
   const pending = () => [...reqs.values()].some((r) => !r.complete && !r.failed && http(r));
-  const anyFailed = () => [...reqs.values()].some((r) => r.failed && http(r));
   // Both waits share the 60 s. Progress notes go to stderr: verify:perf discards its children's stdout (the report) but shows stderr.
   let polls = 0;
   const settle = async () => {
@@ -173,22 +209,21 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   const m = await metric(cdp);
   // DOS boots Game-Maker after the initial quiet period. Count its copy-check guide and idle work,
   // while retaining the timing and page metrics captured at the original sampling point.
-  if (name === 'dos.html' && !anyFailed()) {
-    // The loading placeholder precedes the guide's asynchronous gallery work; only a drawn page is ready.
-    // A failed lazy import may never attach anything. Stop on failure and use the URL/error diagnostics below.
-    await Promise.race([page.locator('.rs-page > .mpage').first().waitFor({ state: 'attached', timeout: 40_000 }), transferFailed]);
-    if (!anyFailed()) await page.waitForTimeout(1500);
+  if (dos) {
+    if (anyFailed()) checkTransfers();
+    await waitForDos(page.locator('.rs-page > .mpage').first().waitFor({ state: 'attached', timeout: 40_000 }), 'guide attachment');
+    // The guide can draw after four seconds, even between the catalog download and its follow-on pictures.
+    await waitForDos(
+      Promise.all([
+        page.waitForFunction(() => (globalThis as GalleryTraceWindow).__perf?.gallery?.then(() => true), undefined, { timeout: 60_000 }),
+        page.waitForTimeout(1500),
+      ]),
+      'guide gallery completion',
+    );
   }
   // A transfer can start while the figures above are read: let it land too.
   await settle();
-  const all = [...reqs.values()];
-  const failed = all.filter((r) => r.failed && http(r));
-  const incomplete = all.filter((r) => !r.complete && !r.failed && http(r));
-  const problems = [
-    failed.length ? `failed HTTP transfers: ${failed.map((r) => `${r.url} (${r.failed})`).join(', ')}` : '',
-    incomplete.length ? `incomplete HTTP transfers: ${incomplete.map((r) => r.url).join(', ')}` : '',
-  ].filter(Boolean);
-  if (problems.length) throw new Error(`${name}: ${problems.join('; ')}`);
+  const all = checkTransfers();
   const sum = (f: (r: (typeof all)[number]) => boolean) => all.filter(f).reduce((s, r) => s + r.bytes, 0) / 1024;
   const big = [...all].sort((a, b) => b.bytes - a.bytes)[0];
   return {

@@ -25,6 +25,11 @@ export const SANDBOX_SHOTS: [id: string, feature: string, view?: number][] = [
   ['sleuth', 'TELL A STORY'],
 ];
 
+/** The local performance trace observes the same download that the guide started. */
+export interface GalleryTraceWindow {
+  __perf?: { gallery?: Promise<GameShot[]> };
+}
+
 let all: Promise<GameShot[]> | undefined;
 
 /** Every Sandbox game's screenshot, 16 x 10 blocks (a VGA screen), loaded once. */
@@ -41,6 +46,8 @@ export function sandboxShots(): Promise<GameShot[]> {
       return shots.filter((s): s is GameShot => !!s);
     })
     .catch(() => []);
+  const trace = (globalThis as GalleryTraceWindow).__perf;
+  if (trace) trace.gallery = all;
   return all;
 }
 
