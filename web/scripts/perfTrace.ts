@@ -94,7 +94,7 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   const reqs = new Map<string, Transfer>();
   const redirects: Transfer[] = [];
   const redirectedFrom = new Map<string, string>();
-  const chunkedWorkerScripts = new Map<Transfer, { url: string; decoded: number; parent: NetworkSession }>();
+  const chunkedWorkerScripts: { url: string; decoded: number; parent: NetworkSession; frameId?: string; transfers: Set<Transfer> }[] = [];
   const http = (r: { url: string }) => /^https?:\/\//i.test(r.url);
   const fatalStatus = (r: Transfer) =>
     dos &&
@@ -164,7 +164,11 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
           const body = startup.identityEncoding ? startup.received : startup.encodedLength;
           r.bytes = Math.max(r.bytes, startup.headers + body);
           if (parent && !startup.identityEncoding && startup.received && r.bytes === startup.headers) {
-            chunkedWorkerScripts.set(r, { url: startup.url, decoded: startup.received, parent });
+            const { url, received: decoded } = startup;
+            const frameId = r.worker ? undefined : r.frameId;
+            const group = chunkedWorkerScripts.find((g) => g.parent === parent && g.frameId === frameId && g.url === url && g.decoded === decoded);
+            if (group) group.transfers.add(r);
+            else chunkedWorkerScripts.push({ url, decoded, parent, frameId, transfers: new Set([r]) });
           }
         }
         r.complete = true;
@@ -358,19 +362,25 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   const all = checkTransfers();
   // A compressed startup script streamed without Content-Length can have a headers-only
   // CDP total. Its creator's Resource Timing entry has the actual encoded body size.
-  for (const [r, { url, decoded, parent }] of chunkedWorkerScripts) {
-    const contextId = r.frameId && !r.worker ? (await parent.send('Page.createIsolatedWorld', { frameId: r.frameId })).executionContextId : undefined;
+  for (const { url, decoded, parent, frameId, transfers } of chunkedWorkerScripts) {
+    const contextId = frameId ? (await parent.send('Page.createIsolatedWorld', { frameId })).executionContextId : undefined;
     const { result } = await parent.send('Runtime.evaluate', {
       contextId,
       returnByValue: true,
       timeout: 1000,
       expression: `performance.getEntriesByName(${JSON.stringify(url)}, 'resource')
         .filter(r => r.initiatorType === 'other' && r.decodedBodySize === ${decoded} && r.encodedBodySize > 0)
-        .map(r => r.encodedBodySize)`,
+        .map(r => ({ start: r.startTime, bytes: r.encodedBodySize }))`,
     });
-    const sizes = new Set<number>(result.value as number[] | undefined);
-    if (sizes.size !== 1) throw new Error(`${name}: missing or ambiguous encoded worker-script size for ${r.url}`);
-    r.bytes += [...sizes][0];
+    // Resource Timing returns entries by start time. reqs keeps requestWillBeSent order
+    // across redirects, even if the workers finish in a different order.
+    const entries: { start: number; bytes: number }[] = Array.isArray(result.value) ? result.value : [];
+    const requests = [...reqs.values()].filter((r) => transfers.has(r));
+    const extraSizes = entries.length > requests.length && entries.some((entry) => entry.bytes !== entries[0].bytes);
+    const ambiguousOrder = entries.some((entry, i) => i > 0 && entry.start === entries[i - 1].start && entry.bytes !== entries[i - 1].bytes);
+    if (entries.length < requests.length || extraSizes || ambiguousOrder)
+      throw new Error(`${name}: missing or ambiguous encoded worker-script size for ${requests[0].url}`);
+    requests.forEach((r, i) => (r.bytes += entries[i].bytes));
   }
   const sum = (f: (r: (typeof all)[number]) => boolean) => all.filter(f).reduce((s, r) => s + r.bytes, 0) / 1024;
   const big = [...all].sort((a, b) => b.bytes - a.bytes)[0];
