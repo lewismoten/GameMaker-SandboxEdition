@@ -63,13 +63,28 @@ function topSelf(name: string, profile: CpuProfile) {
 
 async function trace(page: Page, cdp: CDPSession, name: string, url: string, ready?: string, traceDir?: string, profileDir?: string): Promise<Row> {
   const dos = name === 'dos.html';
-  const reqs = new Map<string, { url: string; type: string; bytes: number; complete: boolean; status?: number; failed?: string }>();
+  type Transfer = { url: string; type: string; bytes: number; complete: boolean; status?: number; failed?: string };
+  const reqs = new Map<string, Transfer>();
+  const redirects: Transfer[] = [];
   const http = (r: { url: string }) => /^https?:\/\//i.test(r.url);
   let stopReadiness!: () => void;
   const transferFailed = new Promise<void>((resolve) => (stopReadiness = resolve));
-  cdp.on('Network.requestWillBeSent', (e: { requestId: string; request: { url: string }; type?: string }) =>
-    reqs.set(e.requestId, { url: e.request.url, type: e.type ?? '', bytes: 0, complete: false }),
-  );
+  cdp.on('Network.requestWillBeSent', (e) => {
+    const previous = reqs.get(e.requestId);
+    if (previous && e.redirectResponse) {
+      previous.status = e.redirectResponse.status;
+      previous.bytes = e.redirectResponse.encodedDataLength;
+      previous.complete = true;
+      redirects.push(previous);
+    }
+    reqs.set(e.requestId, { url: e.request.url, type: e.type ?? '', bytes: 0, complete: false });
+  });
+  const moduleErrors: string[] = [];
+  page.on('console', (message) => {
+    const diagnostic = message.text();
+    if (dos && message.type() === 'error' && /module script/i.test(diagnostic) && /mime type/i.test(diagnostic))
+      moduleErrors.push(`${message.location().url}: ${diagnostic}`);
+  });
   cdp.on('Network.responseReceived', (e) => {
     const r = reqs.get(e.requestId);
     if (!r) return;
@@ -103,18 +118,19 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
     }
   });
   function checkTransfers(readinessError?: string) {
-    const all = [...reqs.values()];
+    const all = [...redirects, ...reqs.values()];
     const failed = all.filter((r) => r.failed && http(r));
     const incomplete = all.filter((r) => !r.complete && !r.failed && http(r));
     const problems = [
       readinessError,
+      readinessError && moduleErrors.length ? `module errors: ${moduleErrors.join(', ')}` : '',
       failed.length ? `failed HTTP transfers: ${failed.map((r) => `${r.url} (${r.failed})`).join(', ')}` : '',
       incomplete.length ? `incomplete HTTP transfers: ${incomplete.map((r) => r.url).join(', ')}` : '',
     ].filter(Boolean);
     if (problems.length) throw new Error(`${name}: ${problems.join('; ')}`);
     return all;
   }
-  const anyFailed = () => [...reqs.values()].some((r) => r.failed && http(r));
+  const anyFailed = () => [...redirects, ...reqs.values()].some((r) => r.failed && http(r));
   async function waitForDos(work: Promise<unknown>, stage?: string) {
     if (!dos) return work;
     try {
@@ -137,7 +153,11 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
     await cdp.send('Profiler.start');
   }
   const t0 = Date.now();
-  await waitForDos(page.goto(url));
+  await waitForDos(
+    page.goto(url).then((navigation) => {
+      if (dos && navigation && navigation.status() >= 400) throw new Error(`${navigation.url()} (HTTP ${navigation.status()})`);
+    }),
+  );
   await waitForTraceContent(page, ready);
   // After route content: network idle (500 ms without requests), then no long task for 1 s (at most 40 s).
   await waitForDos(page.waitForLoadState('networkidle', { timeout: 40_000 }).catch(() => undefined));
