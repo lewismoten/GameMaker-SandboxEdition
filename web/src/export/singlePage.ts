@@ -140,7 +140,16 @@ async function transform(data: Uint8Array, stream: CompressionStream | Decompres
   try {
     for (;;) {
       signal?.throwIfAborted();
-      const { done, value } = await reader.read();
+      let step: ReadableStreamReadResult<Uint8Array>;
+      try {
+        step = await reader.read();
+      } catch (error) {
+        signal?.throwIfAborted();
+        if (typeof DecompressionStream !== 'undefined' && stream instanceof DecompressionStream)
+          throw new Error('The page game data is damaged or cut short.', { cause: error });
+        throw error;
+      }
+      const { done, value } = step;
       signal?.throwIfAborted();
       if (done) break;
       total += value.length;

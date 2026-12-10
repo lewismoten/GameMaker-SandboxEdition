@@ -2178,3 +2178,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) added regression coverage for single-game Delete when the shelf write fails, Recently deleted counts, and the desk’s save-first wording.
 - OpenAI Codex (gpt-6.2-astra) fixed the loss of the live BBS caller record after a failed FLAGS restore and wrote the Chromium regression test (Q601).
 - OpenAI Codex (GPT-6) found and fixed the keyboard focus escape in the save-before-leaving dialog and wrote the Chromium regression tests (Q627).
+- OpenAI Codex (GPT-6) fixed unreadable errors from damaged exported-page gzip data and invalid text character numbers, expanded the malformed-reader test matrix, and made the regression fixtures.

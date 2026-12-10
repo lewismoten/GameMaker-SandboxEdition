@@ -16,7 +16,7 @@ import { parseGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { decodeGif } from '@lewismoten/gamemaker-sandbox-engine/formats/gif';
 import { decodePartialJpeg } from '@lewismoten/gamemaker-sandbox-engine/formats/jpeg';
 import { decodePartialGif } from '@lewismoten/gamemaker-sandbox-engine/formats/gifProgressive';
-import { parseBackdrop, parseSlideList } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
+import { parseBackdrop, parseSlideList, textLines } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
 import { parseHighScores } from '@lewismoten/gamemaker-sandbox-engine/formats/highscore';
 import { parseMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { parseMonsters } from '@lewismoten/gamemaker-sandbox-engine/formats/monster';
@@ -26,11 +26,21 @@ import { parseSoundSet } from '@lewismoten/gamemaker-sandbox-engine/formats/soun
 import { decodeVoc } from '@lewismoten/gamemaker-sandbox-engine/formats/voc';
 import { createZip, listZip, readZip } from '@lewismoten/gamemaker-sandbox-archives/project/zip';
 import { unpackGames } from '@lewismoten/gamemaker-sandbox-archives';
+import { decodePack, encodePack } from '@lewismoten/gamemaker-sandbox-archives/pack';
 import { encodeWav, parseWav, toPcm8 } from '@lewismoten/gamemaker-sandbox-tools/audio-wav';
 import { decodePart, encodePart, joinPart, zipDataRanges } from '../src/project/zipParts';
 import { decodeKeys } from '../src/walkthrough/format';
+import { parseSave, parseSlotNames } from '../src/project/saveData/saveGame';
+import { parseHighScoreTable } from '../src/project/saveData/highScores';
+import { parseCompanion } from '../src/project/companion';
+import { readFileIdDiz } from '../src/project/fileIdDiz';
+import { readBackup } from '../src/backup/file';
+import { readBundle, writeBundle } from '../src/export/pocketFile';
+import { gameFromPageHtml } from '../src/project/importPage';
+import { fillPage, GAME_MARK, type SinglePageGame } from '../src/export/singlePage';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 /** Per-case time limit. Most cases take well under a millisecond; the slowest (a doubled FLI's frames, a game folder
  * import) take a few. The limit is generous so a loaded machine doesn't fail a fast reader. */
@@ -62,6 +72,19 @@ const zpartHuge = (() => {
 })();
 const blobs = new Map(zipDataRanges(zip).map(([o, l], i) => [`blob${i}`, zip.slice(o, o + l)]));
 const gameFolder = ['donut.gam', 'donut1.map', 'donut.bbl', 'donut.chr', 'donut.mon', 'donut.snd', 'variety.pal'];
+const gam = real('donut/donut.gam');
+const entries: [string, Uint8Array][] = [['donut.gam', gam]];
+const saved = (name: string) => new Uint8Array(readFileSync(resolve(__dirname, 'fixtures/saves', name)));
+const page = (bytes: Uint8Array, enc: SinglePageGame['enc']) =>
+  fillPage(GAME_MARK, {
+    v: 1,
+    id: 'test',
+    title: 'Test',
+    gam: 'donut.gam',
+    enc,
+    files: [['donut.gam', gam.length]],
+    data: toBase64(bytes),
+  });
 
 type Read = (b: Uint8Array) => unknown;
 const playFli: Read = (b) => {
@@ -132,7 +155,13 @@ const READERS: [string, Uint8Array[], Read, Field[]?][] = [
   ['decodeVoc', [voc], decodeVoc, VOC_FIELDS],
   ['parseSlideList', [real('donut/donutend.lst')], parseSlideList],
   ['parseBackdrop', [real('houses/houses.bkd')], parseBackdrop],
+  ['textLines', [real('donut/donuts.txt')], textLines],
+  ['readFileIdDiz', [real('donut/donuts.txt')], readFileIdDiz],
   ['parseHighScores', [real('glub/glub.his')], parseHighScores],
+  ['parseHighScoreTable', [real('glub/glub.his')], parseHighScoreTable],
+  ['parseSlotNames', [saved('2026-12-04-develop-34f3e6fcf/SAVNAMES.DAT')], parseSlotNames],
+  ['parseSave', [saved('blaster-game0.sav')], parseSave],
+  ['parseCompanion', [saved('2026-12-04-develop-34f3e6fcf/MINE.GMC.json')], parseCompanion],
   ['parseRecording', [real('nebula/demo.rec')], parseRecording],
   ['parseWav', [encodeWav(toPcm8(decodeVoc(voc).samples), 11025)], parseWav],
   ['listZip', [zip], (b) => listZip(b), ZIP_FIELDS],
@@ -142,6 +171,21 @@ const READERS: [string, Uint8Array[], Read, Field[]?][] = [
   ['decodePart', [zpart], decodePart, ZPART_FIELDS],
   ['joinPart', [zpart], (b) => joinPart(b, (name) => blobs.get(name) ?? new Uint8Array(0)), ZPART_FIELDS],
   ['decodeKeys', [keys], (b) => decodeKeys(toBase64(b))],
+  ['decodePack', [encodePack(entries)], decodePack],
+  ['unpackGames (pack)', [encodePack(entries)], (b) => unpackGames(b)],
+  [
+    'readBundle',
+    [writeBundle(entries)],
+    readBundle,
+    [
+      [4, 4],
+      [40, 4],
+      [44, 4],
+    ],
+  ],
+  ['gameFromPageHtml (gzip)', [gzipSync(gam)], (b) => gameFromPageHtml(page(b, 'gzip'))],
+  ['gameFromPageHtml (HTML)', [new TextEncoder().encode(page(gam, 'raw'))], (b) => gameFromPageHtml(new TextDecoder().decode(b))],
+  ['readBackup', [saved('2026-12-04-develop-34f3e6fcf/game-maker.gmbackup')], readBackup, ZIP_FIELDS],
   ['unpackGames (folder, damaged .gam)', [real('donut/donut.gam')], importFolder],
 ];
 

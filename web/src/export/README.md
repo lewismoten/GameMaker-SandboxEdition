@@ -8,6 +8,10 @@ page (`exportSinglePage.ts`, `singlePage.ts` (its no-script view: `pageSeo.ts`, 
 microSD card (`exportPocket.ts`, packed by `pocketPack.ts`, which `web/scripts/pocketData.ts` shares, and bundled as
 NAME.GMP by `pocketFile.ts`); plus the service worker (`serviceWorker.ts`). How a download is made is below.
 
+`malformedPage.test.ts` checks readable errors for damaged compressed page data and invalid
+numeric text entities, with regression inputs in `test-fixtures/malformed/`. Stream errors
+retain their cause; size-limit and cancellation errors keep their own messages.
+
 ## How a download is made
 
 A game's one Download button opens the chooser in `editor/shell/download.ts`, which
