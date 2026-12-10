@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) fixed DOS performance trace gallery accounting, HTTP status handling and guide timeout diagnostics, and wrote their regression tests (Q680–Q682).
 - OpenAI Codex (GPT-6) fixed DOS performance traces accepting the guide's loading placeholder and hiding failed lazy imports, and wrote the readiness regression tests (Q677, Q678).
 - OpenAI Codex (GPT-6), directed by Lewis Moten, reconciled the Credits page with the existing LittleFS firmware notices and recorded AI tool and model contributions.
 - OpenAI Codex (gpt-6.1-sol) added collection-tab regression coverage for Space activation after focusing a previously activated tab without selecting it (Q662).
