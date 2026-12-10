@@ -1,6 +1,6 @@
 // Exercise the trace CLI's cold transfer sampling boundary with CDP network events.
 import { EventEmitter } from 'node:events';
-import { createServer, type RequestListener } from 'node:http';
+import { createServer, type RequestListener, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
@@ -803,18 +803,31 @@ it.each(['ok', 'compressed', 'missing import', 'missing fetch', 'blob 503', 'blo
   15_000,
 );
 
+function workerBodies(paddingLength: number, prefixes: number[]) {
+  const padding = Array.from({ length: paddingLength }, (_, i) => i.toString(16)).join('-');
+  return prefixes.map((prefix) => gzipSync(`/*${padding.slice(0, prefix).padEnd(padding.length, 'x')}*/postMessage(1)`));
+}
+const startWorker = `const work = () => new Promise((done, fail) => {
+  const w = new Worker('/worker.js'); w.onmessage = done; w.onerror = fail;
+});`;
+
+function sendWorker(res: ServerResponse, body: Buffer, headerPadding: number, knownLength = false) {
+  if (headerPadding) res.setHeader('X-Padding', 'x'.repeat(headerPadding));
+  if (knownLength) res.setHeader('Content-Length', body.length);
+  res.writeHead(200, { 'Content-Type': 'text/javascript', 'Content-Encoding': 'gzip', 'Cache-Control': 'no-store' });
+  res.write(body);
+  res.end();
+}
+
 it('counts both compressed sizes when two workers load equally long scripts from the same URL (Q697)', async () => {
-  const padding = Array.from({ length: 1800 }, (_, i) => i.toString(16)).join('-');
-  const bodies = ['x'.repeat(padding.length), padding].map((comment) => gzipSync(`/*${comment}*/postMessage(1)`));
+  const bodies = workerBodies(1800, [0, Infinity]);
   let served = 0;
   await browserTrace(
     (req, res) => {
       if (req.url === '/worker.js') {
         // Put the largest headers on the smallest body so swapping the bodies changes "biggest".
-        if (served === 0) res.setHeader('X-Padding', 'x'.repeat(4096));
-        res.writeHead(200, { 'Content-Type': 'text/javascript', 'Content-Encoding': 'gzip', 'Cache-Control': 'no-store' });
-        res.write(bodies[served++]);
-        res.end();
+        const i = served++;
+        sendWorker(res, bodies[i], i === 0 ? 4096 : 0);
       } else {
         res.setHeader('Content-Type', 'text/html');
         res.end(
@@ -832,6 +845,88 @@ it('counts both compressed sizes when two workers load equally long scripts from
     },
   );
 }, 15_000);
+
+it.each(['navigate', 'clear'])(
+  'retains the original worker body sizes when the creator timings change (%s, Q698)',
+  async (mode) => {
+    const bodies = workerBodies(6000, [25_631, 9000, 0, 2000]);
+    expect(bodies.map((b) => b.length)).toEqual([12_933, 4564, 82, 1077]);
+    let served = 0;
+    await browserTrace(
+      (req, res) => {
+        if (req.url === '/worker.js') {
+          const i = served++;
+          sendWorker(res, bodies[i], i === 0 ? 16_000 : 0, i >= 2);
+          return;
+        }
+        res.setHeader('Content-Type', 'text/html');
+        if (req.url?.startsWith('/frame')) {
+          res.end(`<script>${startWorker} (async () => { await work(); await work(); parent.postMessage('done', location.origin); })();</script>`);
+          return;
+        }
+        const script =
+          mode === 'clear'
+            ? `${startWorker} await work(); await work(); performance.clearResourceTimings(); await work(); await work();`
+            : `const frame = document.createElement('iframe'); document.body.append(frame);
+             for (const src of ['/frameA', '/frameB']) {
+               await new Promise(done => { addEventListener('message', done, { once: true }); frame.src = src; });
+             }`;
+        res.end(guide + `<script>__perf.gallery = (async () => { ${script} })();</script>`);
+      },
+      async (_base, run) => {
+        await expect(run).rejects.toThrow('Trace exited successfully');
+        expect(served).toBe(4);
+        expect(JSON.parse(String(writeFileSync.mock.calls[0][1])).rows[0]).toMatchObject({
+          jsFiles: 4,
+          jsKb: 35,
+          kb: mode === 'navigate' ? 36 : 35,
+          biggest: 'worker.js 28 KB',
+        });
+      },
+    );
+  },
+  15_000,
+);
+
+it.each(['headers', 'redirect'])(
+  'rejects ambiguous overlapping worker sizes with delayed %s (Q699)',
+  async (mode) => {
+    const bodies = workerBodies(6000, [0, 25_631, 9000]);
+    let served = 0;
+    await browserTrace(
+      (req, res) => {
+        if (req.url === '/dos.html') {
+          res.setHeader('Content-Type', 'text/html');
+          res.end(
+            guide +
+              `<script>${startWorker}
+            __perf.gallery = Promise.all([0, 45, 90].map(ms => new Promise(done => setTimeout(done, ms)).then(work)));</script>`,
+          );
+          return;
+        }
+        if (req.url === '/worker.js') {
+          const i = served++;
+          if (mode === 'redirect') {
+            setTimeout(() => {
+              res.writeHead(302, { Location: `/final-${i}.js`, 'Cache-Control': 'no-store' });
+              res.end();
+            }, [350, 150, 0][i]);
+          } else setTimeout(() => sendWorker(res, bodies[i], i === 0 ? 16_000 : 0), [400, 180, 0][i]);
+          return;
+        }
+        const i = Number(req.url?.match(/^\/final-(\d)\.js$/)?.[1]);
+        if (Number.isInteger(i)) sendWorker(res, bodies[i], i === 0 ? 16_000 : 0);
+        else res.writeHead(404).end();
+      },
+      async (base, run) => {
+        await expect(run).rejects.toThrow(`missing or ambiguous encoded worker-script size for ${base}/worker.js`);
+        expect(served).toBe(3);
+        expect(writeFileSync).not.toHaveBeenCalled();
+      },
+    );
+  },
+  15_000,
+);
 
 it.each(['early', 'late', 'no redirect extra info'])('associates the blocked status with the final redirect hop (%s)', async (order) => {
   selectedPage.value = 'dos.html';
