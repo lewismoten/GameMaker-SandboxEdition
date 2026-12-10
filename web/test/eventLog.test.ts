@@ -1,5 +1,9 @@
+import { fileURLToPath } from 'node:url';
+import { reallyCheckTouch } from '@lewismoten/gamemaker-sandbox-engine/engine/touch';
+import { MLEN } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { describe, expect, it, vi } from 'vitest';
 import { EventLog, nameOf, recordEvents, scanOf } from '@lewismoten/gamemaker-sandbox-tools/kit/eventLog';
+import { GameSim, readDisk } from '@lewismoten/gamemaker-sandbox-tools/kit/gameSim';
 
 describe('key names', () => {
   it('maps names to scan codes and back', () => {
@@ -31,6 +35,37 @@ describe('EventLog', () => {
 });
 
 describe('recordEvents', () => {
+  it('records only completed swaps in touch order and restores the previous observer on success and failure', async () => {
+    class TouchSim extends GameSim {
+      override async tick() {
+        reallyCheckTouch(this.w, 0, 0, 0); // off screen: the observer fires but PLAYGAME skips the write
+        reallyCheckTouch(this.w, 1, 1, 0);
+        reallyCheckTouch(this.w, 1, 1, 1);
+        return undefined;
+      }
+    }
+    const sim = new TouchSim(readDisk(fileURLToPath(new URL('../../cd/gameware/sample/', import.meta.url))));
+    const { w, scene } = sim;
+    w.mx = w.my = w.scroll.nx = w.scroll.ny = 0;
+    w.map[0] = w.map[MLEN + 1] = 0;
+    w.bg[0].touchBl = 1;
+    w.bg[1].touchBl = 2;
+    const previous = vi.fn();
+    w.onTouched = previous;
+    const { logs } = await recordEvents(TouchSim, () => sim.tick());
+    expect(logs[0].events.filter((e) => e.kind === 'touch')).toEqual([
+      { kind: 'touch', x: 1, y: 1, from: 0, to: 1, scene, tick: 1 },
+      { kind: 'touch', x: 1, y: 1, from: 1, to: 2, scene, tick: 1 },
+    ]);
+    expect(previous).toHaveBeenCalledTimes(3);
+    expect(w.onTouched).toBe(previous);
+    previous.mockImplementationOnce(() => {
+      throw new Error('touch failed');
+    });
+    await expect(recordEvents(TouchSim, () => sim.tick())).rejects.toThrow('touch failed');
+    expect(w.onTouched).toBe(previous);
+  });
+
   it('logs a patched sim class and restores it, even when the run throws', async () => {
     class Fake {
       scene = 1;

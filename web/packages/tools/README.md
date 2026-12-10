@@ -138,7 +138,7 @@ const iso = createIso([
   in Node and browsers, reads no project metadata, and leaves accepting suggestions to callers.
 - `kit/levelGrid`: `new Grid(width, height)` starts a blank map in block coordinates. Paint it with `put`, `fill`, `row` and `col`, then pass `rows()` to the map builder.
 - `kit/mumble`: `syllablesFromText` turns text into a repeatable pattern of nonsense syllables. Render them with `mumble` for samples or `mumbleVoc` for an 8-bit mono VOC.
-- `kit/eventLog`: `recordEvents(SimClass, run)` logs a headless `GameSim`'s key edges, score changes, scene changes and deaths as an `EventLog` (`presses(scan, scene?)`), patching the class only while `run` runs; `scanOf`/`nameOf` map key names ("Enter") and scan codes. Rules over the log live in `games/kit/intentRules.ts`.
+- `kit/eventLog`: `recordEvents(SimClass, run)` logs a headless `GameSim`'s key edges, touched cell changes, score changes, scene changes, deaths and game end as an `EventLog` (`presses(scan, scene?)`), patching the class only while `run` runs; `scanOf`/`nameOf` map key names ("Enter") and scan codes. Each `touch` event gives the scene, tick, map coordinates (`x`, `y`) and block numbers (`from`, `to`). Touches retain their order within a tick and precede its score total and scene result. Rules over the log live in `games/kit/intentRules.ts`.
 - `kit/blockRoles` and `kit/levelGen`: role-based seeded map generation. The latter
   exports `generate`, `generatePlatform`, `heroPhysics`, `capability`, `proveResult` and
   `reachFrom(area, physics, start, locksOpen, options?)`. The reach model tracks touched

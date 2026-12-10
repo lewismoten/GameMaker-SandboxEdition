@@ -30,11 +30,15 @@ export interface Finding {
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** An event reference: key:<Name> (a key goes down), score:<n> (the score changes by n), scene:<n> (play enters scene n), leave (play leaves the level), death. */
+/** Map coordinates in a touch reference are zero-based decimal numbers on the 100 by 100 DOS map. */
+const touchRef = /^touch:(0|[1-9]\d?),(0|[1-9]\d?)$/;
+
+/** An event reference in a before rule. A touch names a changed cell in the declared scene. */
 function validRef(ref: string): string | undefined {
+  if (ref.startsWith('touch:')) return touchRef.test(ref) ? undefined : `"${ref}": use touch:x,y with coordinates 0 to 99 and no leading zeros`;
   const m = /^(key|score|scene):(.+)$/.exec(ref);
   if (ref === 'leave' || ref === 'death') return undefined;
-  if (!m) return `"${ref}" is not an event: use key:<Name>, score:<n>, scene:<n>, leave or death`;
+  if (!m) return `"${ref}" is not an event: use key:<Name>, touch:x,y, score:<n>, scene:<n>, leave or death`;
   if (m[1] === 'key' && scanOf(m[2]) === undefined)
     return `"${ref}": "${m[2]}" is not a key name (Up, Down, Left, Right, Space, Enter, Esc, a letter or a digit)`;
   if (m[1] !== 'key' && !Number.isInteger(Number(m[2]))) return `"${ref}": "${m[2]}" is not a whole number`;
@@ -88,6 +92,7 @@ function matches(ref: string, e: GameEvent, scene: number): boolean {
   if (ref === 'death') return e.kind === 'death';
   if (ref === 'leave') return e.kind === 'scene' && e.from === scene && e.to !== scene;
   if (kind === 'key') return e.kind === 'key' && e.down && e.scan === scanOf(arg);
+  if (kind === 'touch') return e.kind === 'touch' && arg === `${e.x},${e.y}`;
   if (kind === 'score') return e.kind === 'score' && e.delta === Number(arg);
   if (kind === 'scene') return e.kind === 'scene' && e.to === Number(arg);
   return false;

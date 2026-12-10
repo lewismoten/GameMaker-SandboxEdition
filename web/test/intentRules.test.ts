@@ -5,8 +5,10 @@ import movesIntent from '../../games/kit-moves/intent.json';
 import duckIntent from '../../games/duck/intent.json';
 import { ORIGIN } from '../../games/kit/starter/map';
 import { SCAN } from '../../games/kit/starter/ids';
+import { StarterBot } from '../../games/kit/starter/bot';
+import { KEYS } from '../../games/kit/starter/blocks';
 import { describe, expect, it } from 'vitest';
-import { EventLog, scanOf } from '@lewismoten/gamemaker-sandbox-tools/kit/eventLog';
+import { EventLog, recordEvents, scanOf } from '@lewismoten/gamemaker-sandbox-tools/kit/eventLog';
 import { checkLog, parseIntent, winnableWithout, type LevelIntent } from '../../games/kit/intentRules';
 
 const level = (rules: LevelIntent['rules']): LevelIntent => ({ scene: 2, teaches: 'a lesson', rules });
@@ -36,6 +38,7 @@ describe('parseIntent', () => {
     [{ levels: [{ scene: 1, teaches: 'x', rules: [{ rule: 'uses', move: 'Banana', min: 1 }] }] }, 'rules[0].move: "Banana" is not a key name'],
     [{ levels: [{ scene: 1, teaches: 'x', rules: [{ rule: 'uses', move: 'Up', min: 0 }] }] }, 'rules[0].min'],
     [{ levels: [{ scene: 1, teaches: 'x', rules: [{ rule: 'before', a: 'nope', b: 'leave' }] }] }, 'rules[0].a: "nope" is not an event'],
+    [{ levels: [level([{ rule: 'before', a: 'touch:100,2', b: 'leave' }])] }, 'rules[0].a: "touch:100,2"'],
     [{ levels: [{ scene: 1, teaches: 'x', rules: [{ rule: 'sees' }] }] }, '"sees" is not a rule'],
     [{ levels: [{ scene: 1, teaches: 'x', rules: [{ rule: 'needs', move: 'Up', strict: 'yes' }] }] }, 'strict'],
   ])('rejects %j with a clear error', (raw, text) => {
@@ -45,6 +48,37 @@ describe('parseIntent', () => {
 });
 
 describe('checkLog', () => {
+  it.each([false, true])('checks the key pickup before the gold door opens (starting with a spare key: %s)', async (spare) => {
+    // One Key, One Door has a key on the ledge at (36,12) and the gold door at (38,19).
+    const rule = { rule: 'before', a: 'touch:36,12', b: 'touch:38,19', strict: true } as const;
+    const lesson = parseIntent({ levels: [level([rule])] }).levels[0];
+    const run = new GameSim(readDisk(fileURLToPath(new URL('../../games/keys-and-doors/disk/', import.meta.url))));
+    const bot = new StarterBot(run);
+    if (spare) run.ci.meter[KEYS]++;
+    const key = run.blockAt(36, 12);
+    const door = run.blockAt(38, 19);
+    const {
+      logs: [log],
+    } = await recordEvents(GameSim, async () => {
+      // Try the door, then collect the ledge key and return by the same ladder.
+      expect(await bot.walk(27)).toBeUndefined();
+      run.press(SCAN.right);
+      expect(await bot.wait(30)).toBeUndefined();
+      run.release(SCAN.right);
+      expect(run.blockAt(38, 19) !== door).toBe(spare);
+      expect(await bot.walk(19)).toBeUndefined();
+      expect(await bot.climb('up', 2)).toBeUndefined();
+      expect(await bot.walk(26)).toBeUndefined();
+      expect(await bot.walk(19)).toBeUndefined();
+      expect(await bot.climb('down', 8)).toBeUndefined();
+      expect(await bot.walk(29)).toBeUndefined();
+    });
+    const keyTouch = { x: 36, y: 12, from: key, to: run.blockAt(36, 12), scene: 2 };
+    const doorTouch = { x: 38, y: 19, from: door, to: run.blockAt(38, 19), scene: 2 };
+    const touches = log.events.filter((e) => e.kind === 'touch' && (e.from === key || e.from === door));
+    expect(touches).toMatchObject(spare ? [doorTouch, keyTouch] : [keyTouch, doorTouch]);
+    expect(checkLog(lesson, log).map((f) => f.text)).toEqual(spare ? [expect.stringContaining('touch:38,19 came before touch:36,12')] : []);
+  });
   it('uses: finds too few presses, passes enough', () => {
     const log = new EventLog(sim());
     log.key(0x1c, true);
