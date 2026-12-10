@@ -62,6 +62,9 @@ function topSelf(name: string, profile: CpuProfile) {
 
 async function trace(page: Page, cdp: CDPSession, name: string, url: string, ready?: string, traceDir?: string, profileDir?: string): Promise<Row> {
   const reqs = new Map<string, { url: string; type: string; bytes: number; complete: boolean; failed?: string }>();
+  const http = (r: { url: string }) => /^https?:\/\//i.test(r.url);
+  let stopReadiness!: () => void;
+  const transferFailed = new Promise<void>((resolve) => (stopReadiness = resolve));
   cdp.on('Network.requestWillBeSent', (e: { requestId: string; request: { url: string }; type?: string }) =>
     reqs.set(e.requestId, { url: e.request.url, type: e.type ?? '', bytes: 0, complete: false }),
   );
@@ -81,7 +84,10 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
     const r = reqs.get(e.requestId);
     if (!r) return;
     if (e.canceled) r.complete = true;
-    else r.failed = e.errorText || 'unknown error';
+    else {
+      r.failed = e.errorText || 'unknown error';
+      if (http(r)) stopReadiness();
+    }
   });
   await cdp.send('Network.enable');
   // Count cold transfers, including the game ZIP, rather than HTTP-cache hits.
@@ -119,7 +125,6 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   await page.waitForTimeout(1500); // idle work (sound warm-up, prefetch) runs after the page is quiet
   // On a throttled network that idle prefetch is still downloading here; let it land (at most 60 s) so its bytes count.
   // A transfer that failed (network error, not a page cancel) will never finish: stop waiting and report it below.
-  const http = (r: { url: string }) => /^https?:\/\//i.test(r.url);
   const pending = () => [...reqs.values()].some((r) => !r.complete && !r.failed && http(r));
   const anyFailed = () => [...reqs.values()].some((r) => r.failed && http(r));
   // Both waits share the 60 s. Progress notes go to stderr: verify:perf discards its children's stdout (the report) but shows stderr.
@@ -168,9 +173,11 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
   const m = await metric(cdp);
   // DOS boots Game-Maker after the initial quiet period. Count its copy-check guide and idle work,
   // while retaining the timing and page metrics captured at the original sampling point.
-  if (name === 'dos.html') {
-    await page.locator('.rs-page > *').first().waitFor({ state: 'attached', timeout: 40_000 });
-    await page.waitForTimeout(1500);
+  if (name === 'dos.html' && !anyFailed()) {
+    // The loading placeholder precedes the guide's asynchronous gallery work; only a drawn page is ready.
+    // A failed lazy import may never attach anything. Stop on failure and use the URL/error diagnostics below.
+    await Promise.race([page.locator('.rs-page > .mpage').first().waitFor({ state: 'attached', timeout: 40_000 }), transferFailed]);
+    if (!anyFailed()) await page.waitForTimeout(1500);
   }
   // A transfer can start while the figures above are read: let it land too.
   await settle();
