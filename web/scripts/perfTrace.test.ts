@@ -10,7 +10,7 @@ const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady, guideLo
   galleryReady: vi.fn(),
   guideLocator: vi.fn(),
   pageGoto: vi.fn(),
-  pageEvaluate: vi.fn(() => ({ long: [], cls: 0 })),
+  pageEvaluate: vi.fn((_callback: () => unknown): unknown => ({ long: [], cls: 0 })),
   writeFileSync: vi.fn(),
 }));
 const cdp = Object.assign(new EventEmitter(), { send: async () => ({ metrics: [] }) });
@@ -301,6 +301,10 @@ it('counts the picture fetched after catalog processing and the guide fallback (
       void sandboxShots();
       return delay(4000);
     });
+    pageEvaluate
+      .mockImplementationOnce(() => ({ long: [], cls: 0 }))
+      .mockImplementationOnce(() => ({ long: [], cls: 0 }))
+      .mockImplementationOnce((predicate) => predicate());
     galleryReady.mockImplementationOnce((predicate: () => Promise<boolean>) => predicate());
     const run = import('./perfTrace').catch((error: unknown) => error);
     await vi.waitFor(() => expect(guideReady).toHaveBeenCalled(), { timeout: 5000 });
@@ -365,6 +369,72 @@ it('accepts intentional cancellations, revoked blobs, and optional missing pictu
   });
   await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
   expect(JSON.parse(String(writeFileSync.mock.calls[0][1]))).toMatchObject({ rows: [{ requests: 3, kb: 2 }] });
+});
+
+it.each([false, true])('rejects an HTTP 200 catalog with truncated JSON before gallery recovery hides it (dev = %s, Q683)', async (dev) => {
+  selectedPage.value = 'dos.html';
+  vi.stubEnv('DEV', dev);
+  vi.stubGlobal('__perf', {});
+  const catalog = dev ? './games/index.json' : './games/catalog.json';
+  vi.stubGlobal('fetch', (url: string) => {
+    expect(url).toBe(catalog);
+    request('catalog', new URL(url, 'http://localhost/dos.html').href, 'Fetch');
+    response('catalog', 'Fetch', 200);
+    cdp.emit('Network.loadingFinished', { requestId: 'catalog', encodedDataLength: 1 });
+    return Promise.resolve(new Response('[', { status: 200, headers: { 'content-type': 'application/json' } }));
+  });
+  try {
+    const { sandboxShots } = await import('../src/gfx/sandboxShots');
+    guideReady.mockImplementationOnce(async () => {
+      // The guide still draws without pictures; only the trace must reject the load.
+      expect(await sandboxShots()).toEqual([]);
+    });
+    pageEvaluate
+      .mockImplementationOnce(() => ({ long: [], cls: 0 }))
+      .mockImplementationOnce(() => ({ long: [], cls: 0 }))
+      .mockImplementationOnce((predicate) => predicate());
+    galleryReady.mockImplementationOnce((predicate: () => Promise<boolean>) => predicate());
+    await expect(import('./perfTrace')).rejects.toThrow(new RegExp(`guide gallery completion.*${catalog.slice(1)}: SyntaxError:.*JSON`, 'i'));
+    expect(galleryReady).toHaveBeenCalled();
+    expect(writeFileSync).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});
+
+it('fails fast naming an incompatible target whose gallery loader never publishes the hook (Q684)', async () => {
+  selectedPage.value = 'dos.html';
+  vi.useFakeTimers();
+  vi.stubGlobal('__perf', {});
+  const start = Date.now();
+  // A healthy older loader finishes before the guide attaches but has no instrumentation hook.
+  const olderGalleryLoader = vi.fn(async () => []);
+  guideReady.mockImplementationOnce(olderGalleryLoader);
+  pageEvaluate
+    .mockImplementationOnce(() => ({ long: [], cls: 0 }))
+    .mockImplementationOnce(() => ({ long: [], cls: 0 }))
+    .mockImplementationOnce((predicate) => predicate());
+  galleryReady.mockImplementationOnce(() => new Promise<void>((_resolve, reject) => setTimeout(() => reject(new Error('Timeout 60000ms exceeded')), 60_000)));
+  try {
+    const run = import('./perfTrace').catch((error: unknown) => error);
+    // Give the old implementation its whole timeout as well, so a red run cannot hang or leak.
+    await vi.waitFor(async () => {
+      expect(await Promise.race([run, Promise.resolve(undefined)])).toBeInstanceOf(Error);
+    });
+    expect(await run).toEqual(
+      expect.objectContaining({
+        message: expect.stringMatching(/incompatible target http:\/\/localhost\/dos\.html.*gallery-completion hook.*matching tracer version/),
+      }),
+    );
+    expect(olderGalleryLoader).toHaveBeenCalledOnce();
+    expect(galleryReady).not.toHaveBeenCalled();
+    expect(Date.now() - start).toBeLessThan(1000);
+    expect(writeFileSync).not.toHaveBeenCalled();
+  } finally {
+    await vi.advanceTimersByTimeAsync(60_000);
+    vi.unstubAllGlobals();
+  }
 });
 
 it.each([true, false])('keeps the guide timeout and reports any pending import (pending = %s, Q682)', async (pending) => {

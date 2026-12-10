@@ -31,11 +31,12 @@ export interface GalleryTraceWindow {
 }
 
 let all: Promise<GameShot[]> | undefined;
+let loading: Promise<GameShot[]> | undefined;
 
 /** Every Sandbox game's screenshot, 16 x 10 blocks (a VGA screen), loaded once. */
 export function sandboxShots(): Promise<GameShot[]> {
-  all ??= loadLeanGameList()
-    .then(async (cat) => {
+  if (!all) {
+    loading = loadLeanGameList().then(async (cat) => {
       const shots = await Promise.all(
         SANDBOX_SHOTS.map(async ([id, feature, view = 0]) => {
           const entry = cat.find((c) => c.id === id);
@@ -44,10 +45,12 @@ export function sandboxShots(): Promise<GameShot[]> {
         }),
       );
       return shots.filter((s): s is GameShot => !!s);
-    })
-    .catch(() => []);
+    });
+    // Keep recovery for the guide, while the tracer observes failures on the original promise.
+    all = loading.catch(() => []);
+  }
   const trace = (globalThis as GalleryTraceWindow).__perf;
-  if (trace) trace.gallery = all;
+  if (trace) trace.gallery = loading;
   return all;
 }
 
