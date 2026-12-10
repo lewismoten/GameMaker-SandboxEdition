@@ -9,10 +9,15 @@ function* textChunks(text: string): Generator<string> {
 
 const named = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' } as const;
 
+function characterNumber(value: number): string {
+  if (!Number.isInteger(value) || value < 0 || value > 0x10ffff) throw new Error('The page text contains an invalid character number.');
+  return String.fromCodePoint(value);
+}
+
 export function unescapeText(text: string): string {
   return text.replace(/&(?:#(\d+)|#[xX]([\da-fA-F]+)|(lt|gt|quot|apos|amp));/g, (_, decimal: string, hex: string, name: keyof typeof named) => {
-    if (decimal) return String.fromCodePoint(Number(decimal));
-    if (hex) return String.fromCodePoint(parseInt(hex, 16));
+    if (decimal) return characterNumber(Number(decimal));
+    if (hex) return characterNumber(parseInt(hex, 16));
     return named[name];
   });
 }
@@ -36,7 +41,7 @@ function* decodedChunks(text: string): Generator<string> {
         continue;
       }
       if (part[digits.length] === ';') {
-        yield String.fromCodePoint(value);
+        yield characterNumber(value);
         part = part.slice(digits.length + 1);
       } else yield* pending;
       pending = [];

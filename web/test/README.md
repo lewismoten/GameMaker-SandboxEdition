@@ -15,6 +15,11 @@ that fails today goes in its `KNOWN` list as an expected failure. `malformedFile
 keeps the cases `npm run fuzz:files` found; that seeded child-process runner is the place to
 search for hangs, which an in-process test can't stop.
 
+The matrix also covers legacy game packs, Pocket bundle tables, saved games and slot names,
+editable high-score tables, project companions, backup archives, DOS text and FILE_ID.DIZ,
+and exported HTML games. `src/export/malformedPage.test.ts` retains gzip and text-entity
+regressions in `src/export/test-fixtures/malformed/`, beside the page readers.
+
 `generatedGames.test.ts` round-trips 128 seeded games with linked scenes, maps,
 block sets, characters, monsters and palettes. It also checks that each scene’s
 file names and links resolve. From `web/`, replay a single game with
