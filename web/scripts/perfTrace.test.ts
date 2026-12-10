@@ -803,6 +803,36 @@ it.each(['ok', 'compressed', 'missing import', 'missing fetch', 'blob 503', 'blo
   15_000,
 );
 
+it('counts both compressed sizes when two workers load equally long scripts from the same URL (Q697)', async () => {
+  const padding = Array.from({ length: 1800 }, (_, i) => i.toString(16)).join('-');
+  const bodies = ['x'.repeat(padding.length), padding].map((comment) => gzipSync(`/*${comment}*/postMessage(1)`));
+  let served = 0;
+  await browserTrace(
+    (req, res) => {
+      if (req.url === '/worker.js') {
+        // Put the largest headers on the smallest body so swapping the bodies changes "biggest".
+        if (served === 0) res.setHeader('X-Padding', 'x'.repeat(4096));
+        res.writeHead(200, { 'Content-Type': 'text/javascript', 'Content-Encoding': 'gzip', 'Cache-Control': 'no-store' });
+        res.write(bodies[served++]);
+        res.end();
+      } else {
+        res.setHeader('Content-Type', 'text/html');
+        res.end(
+          guide +
+            `<script>__perf.gallery = (async () => {
+          for (let i = 0; i < 2; i++) await new Promise(done => { new Worker('/worker.js').onmessage = done; });
+        })();</script>`,
+        );
+      }
+    },
+    async (_base, run) => {
+      await expect(run).rejects.toThrow('Trace exited successfully');
+      expect(served).toBe(2);
+      expect(JSON.parse(String(writeFileSync.mock.calls[0][1])).rows[0]).toMatchObject({ requests: 3, jsFiles: 2, jsKb: 8, biggest: 'worker.js 4 KB' });
+    },
+  );
+}, 15_000);
+
 it.each(['early', 'late', 'no redirect extra info'])('associates the blocked status with the final redirect hop (%s)', async (order) => {
   selectedPage.value = 'dos.html';
   vi.useFakeTimers();
