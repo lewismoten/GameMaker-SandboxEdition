@@ -89,9 +89,9 @@ async function trace(page: Page, cdp: CDPSession, name: string, url: string, rea
     const r = reqs.get(e.requestId);
     if (!r) return;
     r.status = e.response.status;
-    // A missing optional picture can fall back. A broken script or server error invalidates the DOS load,
-    // even if Chromium later cancels the import or finishes reading the error body.
-    if (dos && http(r) && (r.status >= 500 || ((e.type ?? r.type) === 'Script' && r.status >= 400))) {
+    // A missing optional picture can fall back. A broken document, script or server error invalidates the DOS load,
+    // even if Chromium keeps waiting for a load event, cancels the import or finishes reading the error body.
+    if (dos && http(r) && (r.status >= 500 || (['Document', 'Script'].includes(e.type ?? r.type) && r.status >= 400))) {
       r.failed = `HTTP ${r.status}`;
       stopReadiness();
     }
