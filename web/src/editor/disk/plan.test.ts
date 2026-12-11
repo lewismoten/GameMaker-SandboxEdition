@@ -60,6 +60,21 @@ function twoRooms(opts: { fatMbl?: boolean; birth?: boolean } = {}): GameFiles {
   return f;
 }
 
+// Two scenes and identical palettes yield one merge without twoRooms' maps, monsters, or blocks.
+function minimalStalePreviewFixture(): GameFiles {
+  const f = new GameFiles();
+  f.set('a.pal', pal(0));
+  f.set('b.pal', pal(0));
+  const game = newGame('T');
+  for (const name of ['a.pal', 'b.pal']) {
+    const scene = emptyScene(ADVTYPE);
+    scene.files[0] = name;
+    game.scenes.push(scene);
+  }
+  f.set('t.gam', serializeGame(game));
+  return f;
+}
+
 describe('disk space plan', () => {
   it('merges identical palettes, then monster blocks, then monsters, and then has nothing left', () => {
     const f = twoRooms();
@@ -112,9 +127,11 @@ describe('disk space plan', () => {
   });
 
   it('refuses an apply after a file changed under the preview', () => {
-    const f = twoRooms();
-    const [first] = planDisk(f, 't.gam').steps;
-    f.set('b.mbl', serializeBlocks(newBlockSet('mbl')));
+    const f = minimalStalePreviewFixture();
+    const steps = planDisk(f, 't.gam').steps;
+    expect(steps.map((step) => step.kind)).toEqual(['pal']);
+    const [first] = steps;
+    f.set('b.pal', pal(9));
     expect(() => first.apply(f, 't.gam')).toThrow(/changed since/);
   });
 });
