@@ -27,7 +27,7 @@ it('shows Used by 0 and keeps the game-editor link for an unused file', async ()
     await page.addScriptTag({ type: 'module', content: script.outputFiles[0].text });
     const refs = page.locator('.file-refs');
     expect(await refs.locator('.refs-toggle').textContent()).toBe('Used by 0 ▸');
-    expect(await refs.getByRole('button', { name: 'Game (integrator)', exact: true }).count()).toBe(1);
+    expect(await refs.getByRole('button', { name: 'Game file', exact: true }).count()).toBe(1);
   } finally {
     await browser.close();
   }
@@ -216,7 +216,7 @@ it('groups the Uses line under what each file is, and points an unused file at t
     expect(await page.locator('.uses').textContent()).toBe(
       'Uses background blocks: town.bbl; characters: hero.chr; character blocks: hero.cbl; monsters: foes.mon; monster blocks: foes.mbl.',
     );
-    expect(await page.locator('.used-by:not(.uses)').textContent()).toBe('No known references. Scenes choose their files in the Game (integrator).');
+    expect(await page.locator('.used-by:not(.uses)').textContent()).toBe('No known references. Scenes choose their files in the Game file.');
   } finally {
     await browser.close();
   }

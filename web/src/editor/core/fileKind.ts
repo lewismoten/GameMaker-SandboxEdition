@@ -5,7 +5,7 @@ export type FileKind =
   'gam' | 'pal' | 'bbl' | 'mbl' | 'cbl' | 'mon' | 'chr' | 'map' | 'snd' | 'gif' | 'fli' | 'bkd' | 'txt' | 'lst' | 'cmf' | 'voc' | 'rec' | 'his' | 'other';
 
 export const KIND_LABELS: Record<FileKind, string> = {
-  gam: 'Game (integrator)',
+  gam: 'Game file',
   pal: 'Palettes',
   bbl: 'Background blocks',
   mbl: 'Monster blocks',

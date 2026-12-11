@@ -153,7 +153,7 @@ export function paletteTools(c: PaletteContext): { el: HTMLElement; uses: HTMLEl
         const name = project.freeName(base.length + v.stem.length <= 8 ? `${base}${v.stem}` : v.stem, 'pal');
         project.files.set(name, serializePalette(relight(pal, v, kept())));
         project.setExtras(name, 'glow', glows().length ? glows() : undefined);
-        toast(`Made ${name}. Choose it as a scene’s palette in the Game (integrator).`);
+        toast(`Made ${name}. Choose it as a scene’s palette in the game file (.gam).`);
         openInEditor(project, name);
       },
     },
