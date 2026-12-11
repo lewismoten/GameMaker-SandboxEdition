@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) clarified the editor’s game file labels and sequence counter descriptions.
 - OpenAI Codex (GPT-6) shortened polling waits in DOS performance trace and legacy preview regression tests and refreshed the local-only slow-test list.
 - OpenAI Codex (gpt-6.1-terra) fixed known-size worker matching in DOS performance traces so a known-size entry resolves within its timing interval before the remaining sizes are checked for ambiguity, and wrote the Chromium regression test (Q701).
 - OpenAI Codex (gpt-6.1-terra) wrote Chromium regression tests for DOS performance trace worker grouping, cleared-timings retention, and redirect-alongside-worker accounting (Q702).

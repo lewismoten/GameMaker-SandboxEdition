@@ -131,7 +131,10 @@ export function overviewControls(project: Project): { el: HTMLElement; dispose()
     const counters = meters.map((m) => {
       const u = uses.get(m);
       const label = m < 20 ? `Repetition counter ${m - 4}` : `Hidden counter ${m - 19}`;
-      const where = [u?.characters.length ? `Counted by ${u.characters.join(', ')}` : '', u?.blocks.length ? `Changed by ${u.blocks.join('; ')}` : '']
+      const where = [
+        u?.characters.length ? `${m < 20 ? 'Counts character sequence uses: ' : 'Counted by '}${u.characters.join(', ')}` : '',
+        u?.blocks.length ? `Changed by ${u.blocks.join('; ')}` : '',
+      ]
         .filter(Boolean)
         .join('. ');
       return h(

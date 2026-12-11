@@ -116,7 +116,7 @@ export const STEPS: Step[] = [
     id: 'exit',
     icon: '🚪',
     title: 'Add a way to win',
-    how: 'In the game (Integrator), select Level 1. Under its links, choose Game Won and pick the exit block on the map.',
+    how: 'In the game file (.gam), select Level 1. Under its links, choose Game Won and pick the exit block on the map.',
     open: 'gam',
     guide: { chapter: 'scenes', section: 'How a link works' },
     done: (f) => {
