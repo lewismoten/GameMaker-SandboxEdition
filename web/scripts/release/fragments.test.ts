@@ -50,6 +50,20 @@ describe('release fragments', () => {
     expect(extractSection(cut, '1.0.0')).toContain('- New thing.');
     expect(withPendingNotes(legacy, [])).toBe(legacy);
   });
+  it.each([
+    ['CRLF', '\r\n'],
+    ['bare CR', '\r'],
+  ])('normalizes %s line endings in a single-bullet fragment', (_, eol) => {
+    const root = setup();
+    add(root, 'engine', 'fix', ['### Fixed', '', '- One fix.', ''].join(eol));
+    expect(readFragments(root, 'engine').map((f) => f.text)).toEqual(['### Fixed\n\n- One fix.']);
+  });
+  it('keeps a bare CR inside a bullet on one line in the release notes', () => {
+    const root = setup();
+    add(root, 'engine', 'fix', '### Fixed\n\n- First.\r- Second.');
+    const fragments = readFragments(root, 'engine');
+    expect(pendingNotes('# Changelog\n\n## [Unreleased]\n', fragments)).toBe('### Fixed\n\n- First. - Second.');
+  });
   it('rejects malformed fragments and leaves files alone on an unsuccessful cut', () => {
     const root = setup();
     add(root, 'engine', 'bad', 'A summary with no category.');
@@ -57,6 +71,8 @@ describe('release fragments', () => {
     add(root, 'engine', 'bad', '### Fixed\n- Missing blank line.');
     expect(() => readFragments(root, 'engine')).toThrow(/expected/);
     add(root, 'engine', 'bad', '### Fixed\n\n- First.\n- Second.');
+    expect(() => readFragments(root, 'engine')).toThrow(/expected/);
+    add(root, 'engine', 'bad', '### Fixed\r\n\r\n- First.\r\n- Second.');
     expect(() => readFragments(root, 'engine')).toThrow(/expected/);
     add(root, 'engine', 'bad', '### Fixed\n\n- Valid.\n');
     const fragments = readFragments(root, 'engine');

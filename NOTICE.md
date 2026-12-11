@@ -708,6 +708,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex updated save import and delete error handling, safety backup retries, regression tests, and the saves guide (November 20, 2026).
 - OpenAI Codex fixed release checks and community URL validation, added regression tests and clarified the package release guide (November 20, 2026).
 - OpenAI Codex updated the pre-merge release fragment check, its tests and its documentation (November 19, 2026).
+- OpenAI Codex (gpt-6.2-astra) fixed bare carriage return handling in release fragments and wrote the regression tests (Q715).
 - OpenAI Codex updated the tour checker and repaired tour targets on the cast page, in the Library and in the editor (November 19, 2026).
 - OpenAI Codex updated the DOS player headings, wall clock label, and modem speed landmark (November 19, 2026).
 - OpenAI Codex updated the library tile tooltips and wrote the library width sweep (November 19, 2026).
