@@ -27,7 +27,12 @@ export function readFragments(root: string, target: string): { path: string; tex
       problems.push(`${path}: expected a .md fragment file.`);
       continue;
     }
-    const text = readFileSync(path, 'utf8').replace(/\r\n/g, '\n').trim();
+    const text = readFileSync(path, 'utf8')
+      .replace(/\r\n/g, '\n')
+      // Keep a bare CR inside the bullet as a word break on the same Markdown line.
+      .replace(/^- [^\n]*/m, (bullet) => bullet.replace(/\r/g, ' '))
+      .replace(/\r/g, '\n')
+      .trim();
     if (!/^### (Added|Changed|Fixed|Removed|Security)\n\n- [^\n]+$/.test(text))
       problems.push(`${path}: expected one ### category, a blank line and one bullet.`);
     else fragments.push({ path, text });
