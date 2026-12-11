@@ -3,9 +3,10 @@
 // into the first gate of rocks and held there (its push goes on, the rock holds it) until the arrows steer it
 // round. The checks here fail if anything else happens. In the flying levels the bot steers with Left and Right
 // only, from the path in levels.ts (Up, Down and Space are each tried once, to see what they do).
+import { pathAt } from '@lewismoten/gamemaker-sandbox-tools/kit/pathAt';
 import { SCAN } from '../../kit/starter/ids';
 import type { Result, StarterBot } from '../../kit/starter/bot';
-import { BOAT_PATH, LILIES, LOG_GATES, ROCK_GATES, SHIP_PATH, STARS, pathAt } from '../src/levels';
+import { BOAT_PATH, LILIES, LOG_GATES, ROCK_GATES, SHIP_PATH, STARS } from '../src/levels';
 import { BOAT_DRIFT, BOAT_STROKE, SHIP_DRIFT, SHIP_FAST, SHIP_SLOW } from '../src/rideChars';
 
 /** Runs an order; anything but carrying on (a scene change, getting stuck) is an error. */

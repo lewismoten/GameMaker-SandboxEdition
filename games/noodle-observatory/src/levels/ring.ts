@@ -5,6 +5,7 @@
 //   roundway  the first two gaps are easy, the rest swing left and right
 //   narrow    the gaps zigzag across the whole shaft
 //   uphill    wide swings with stairs painted along the fronts, the window's moon in view
+import { pathAt } from '@lewismoten/gamemaker-sandbox-tools/kit/pathAt';
 import { ORIGIN } from '../../../kit/starter/map';
 import type { Pal } from '../../../kit/starter/palette';
 import { castShadows, varyWalls } from '../dress';
@@ -102,16 +103,6 @@ export function shaftPath(s: Shaft): [number, number][] {
   });
   pts.push([SHAFT.dock, 11]);
   return pts;
-}
-
-/** The path's column at a row (straight lines between its points). */
-export function pathAt(path: [number, number][], y: number): number {
-  for (let i = 0; i + 1 < path.length; i++) {
-    const [y0, x0] = path[i];
-    const [y1, x1] = path[i + 1];
-    if (y <= y0 && y >= y1) return y0 === y1 ? x1 : x0 + ((x1 - x0) * (y0 - y)) / (y0 - y1);
-  }
-  return path[path.length - 1][1];
 }
 
 export function buildShaft(pal: Pal, s: Shaft): Level {

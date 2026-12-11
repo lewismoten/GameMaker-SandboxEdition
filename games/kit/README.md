@@ -14,7 +14,7 @@ belong to [`web/packages/tools`](../../web/packages/tools/README.md). Its `kit/*
 `pixels`, `palette`, `palRamps`, `pcText`, `microText`, `blit`, `shading`, `transforms`,
 `coverPaint`, `quantize`, `sdftext`, `raytrace`, `png`, `photo`, `levelPicture` (`renderRegion`), `cameraLog` (`recordCamera` runs a game's bot and logs the screen's real corner from the engine; `cam.top(level, sprites)` is the map row the screen starts at when the hero stands there; for packed maps, pass the level’s signed row shift as the third argument), `actors`,
 `screenText`, `saveSlots`, `road3d`, `disk`, `menuVersion`, `fadeOut`, `fliClips`,
-`recordedDemo`, `synthParts`, `song`, `songFx`, `hopBot`, `align`, `sceneInit`, `routeChecks`,
+`pathAt`, `recordedDemo`, `synthParts`, `song`, `songFx`, `hopBot`, `align`, `sceneInit`, `routeChecks`,
 and `textfit`, alongside the earlier music, sound, simulation and clip APIs.
 Import them through the package rather than copying implementations here.
 
