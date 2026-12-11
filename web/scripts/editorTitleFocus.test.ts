@@ -38,7 +38,7 @@ it.each(['Escape', 'automatic completion', 'Close tour'])(
     });
     const browser = await launch();
     try {
-      const page = await browser.newPage();
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
       const overview = ending === 'Close tour';
       const personal = overview ? '#/p/mine' : '#/p/mine/mygame.map';
       const sample = '#/p/look:logic/kitchen.map';
@@ -46,6 +46,7 @@ it.each(['Escape', 'automatic completion', 'Close tour'])(
         route.fulfill({ contentType: 'text/html', body: '<button class="tour-btn">Tour</button><main></main>' }),
       );
       await page.goto('http://fixture.test/' + personal);
+      await page.addStyleTag({ content: ':root { --focus: orange; }' + readFileSync('src/editor/shell/editorHead.css', 'utf8') });
       await page.addScriptTag({ content: bundle.outputFiles[0].text });
       await page.clock.setFixedTime(10000);
       await page.evaluate('fixture.trackPersonInput()');
@@ -71,9 +72,24 @@ it.each(['Escape', 'automatic completion', 'Close tour'])(
         expect(await landmark.evaluate((el) => el === document.activeElement)).toBe(true);
         return;
       }
-      await page.locator('main').evaluate((el) => (el.innerHTML = '<div class="file-head"><h1 class="file-title">mygame.map</h1></div>'));
+      await page
+        .locator('main')
+        .evaluate((el) => (el.innerHTML = '<div class="file-head"><h1 class="file-title">mygame.map</h1><button>File actions</button></div>'));
       await page.evaluate(`fixture.focusNewView(document.querySelector('main'), false, fixture.takeFilenameFocus(location.hash))`);
-      expect(await page.locator(':focus').textContent()).toBe('mygame.map');
+      const heading = page.getByRole('heading', { name: 'mygame.map', level: 1 });
+      expect(await heading.evaluate((el) => el === document.activeElement)).toBe(true);
+      const style = await heading.evaluate((el) => {
+        const css = getComputedStyle(el);
+        const bounds = el.getBoundingClientRect();
+        return { clip: css.clipPath, outline: css.outlineStyle, width: parseFloat(css.outlineWidth), height: bounds.height };
+      });
+      expect(style.clip).toBe('none');
+      expect(style.outline).not.toBe('none');
+      expect(style.width).toBeGreaterThan(0);
+      expect(style.height).toBeGreaterThan(1);
+      await page.keyboard.press('Tab');
+      expect(await page.getByRole('button', { name: 'File actions' }).evaluate((el) => el === document.activeElement)).toBe(true);
+      expect(await heading.evaluate((el) => getComputedStyle(el).clipPath)).toBe('inset(50%)');
       expect(await page.evaluate('fixture.takeFilenameFocus(location.hash)')).toBe(false);
     } finally {
       await browser.close();
