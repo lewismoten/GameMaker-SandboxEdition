@@ -13,6 +13,8 @@ import { ORIGIN } from './starter/map';
 import { diskFiles, replay } from './walkthrough';
 
 const root = join(import.meta.dirname, '..');
+// The npm sweep watches from another process so a stalled engine cannot stall the audit.
+const reportProgress = process.env.GM_REPLAY_AUDIT_CHILD === '1' ? (value: number | 'pass' | 'skip') => process.send?.(value) : undefined;
 // Scene sequences from tools/demoCheck.ts, adjusted only for verified native REC exits.
 // Those checks remove Escape and keep playing: colors/twinkle reach their final link on
 // the Escape tick; flicker/overhead/slippery-and-bouncy reach it later. Keep Escape here.
@@ -103,7 +105,10 @@ async function demo(id: string) {
       if (!world.keydn[1]) rockets?.observe(world, scenes.at(-1));
     },
     playback: rec,
-    onScene: (scene) => scenes.push(scene),
+    onScene: (scene) => {
+      scenes.push(scene);
+      reportProgress?.(scene);
+    },
     onSession: (s) => {
       session = s;
       s.onCharacterStep = ({ scene, fromX, fromY, x, y, curkey }) => {
@@ -175,24 +180,36 @@ for (const id of games) {
   if (selected.length && !selected.includes(id)) continue;
   if (!existsSync(join(root, id, 'disk'))) throw new Error(`Build the disk for ${id} before auditing recordings`);
   if (mode !== 'walkthrough') {
-    if (existsSync(join(root, id, 'disk', 'demo.rec'))) {
-      try {
-        if (!(await demo(id))) failed = true;
-      } catch (e) {
-        console.error(id, 'demo FAIL', e);
-        failed = true;
+    try {
+      const dir = join(root, id, 'disk');
+      const names = readdirSync(dir);
+      if (names.some((name) => name.toLowerCase() === 'demo.rec')) {
+        reportProgress?.(0);
+        if (await demo(id)) reportProgress?.('pass');
+        else failed = true;
+      } else {
+        const gam = names.find((name) => name.toLowerCase().endsWith('.gam'));
+        if (Object.hasOwn(demoScenes, id) || (gam && parseGame(readFileSync(join(dir, gam))).scenes[0].files[11]?.toLowerCase() === 'demo.rec')) {
+          throw new Error('missing demo.rec');
+        }
+        if (!gam) throw new Error('missing .gam file');
+        reportProgress?.('skip');
       }
-    } else if (Object.hasOwn(demoScenes, id)) {
-      console.error(id, 'demo FAIL missing demo.rec');
+    } catch (e) {
+      console.error(id, 'demo FAIL', e);
       failed = true;
     }
   }
   if (mode === 'demo') continue;
   const path = join(root, id, 'walkthrough.json');
-  if (!existsSync(path)) continue;
+  if (!existsSync(path)) {
+    reportProgress?.('skip');
+    continue;
+  }
   try {
+    reportProgress?.(0);
     const walk = JSON.parse(readFileSync(path, 'utf8')) as Walkthrough;
-    const r = await replay(id, walk, { maxMinutes: (walk.timeline.frames / walk.timeline.fps + 120) / 60 });
+    const r = await replay(id, walk, { maxMinutes: (walk.timeline.frames / walk.timeline.fps + 120) / 60, onScene: reportProgress });
     const pass =
       r.won &&
       !r.error &&
@@ -200,7 +217,8 @@ for (const id of games) {
       r.chapters.length === walk.timeline.chapters.length &&
       r.chapters.every((chapter, i) => chapter.title === walk.timeline.chapters[i].title && chapter.frame === walk.timeline.chapters[i].frame);
     console.log(id, 'walkthrough', pass ? 'PASS' : 'FAIL', r.scenes.join(','), r.frames, walk.timeline.frames, r.keysLeft, r.error ?? '');
-    if (!pass) failed = true;
+    if (pass) reportProgress?.('pass');
+    else failed = true;
   } catch (e) {
     console.error(id, 'walkthrough FAIL', e);
     failed = true;

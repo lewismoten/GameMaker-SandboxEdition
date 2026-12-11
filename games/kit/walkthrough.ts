@@ -48,6 +48,7 @@ export async function replay(
     maxMinutes?: number;
     log?: boolean;
     clips?: boolean;
+    onScene?: (scene: number) => void;
     onFrame?: (screen: { pixels: Uint8Array; palette: Uint8Array }, scene: number) => void;
     onWorld?: (w: World, scene: number, frame: number) => void;
   } = {},
@@ -69,6 +70,7 @@ export async function replay(
   let started = true;
   s.onScene = (n) => {
     scenes.push(n);
+    opts.onScene?.(n);
     scores.push({ scene: n, score: s.ci.score });
     money.push({ scene: n, money: visibleMoney() });
     log.scenes.push({ t: run.m.time, n });
