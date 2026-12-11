@@ -133,9 +133,19 @@ main.pi-remote .pi-keyboard {
   -webkit-user-select: none;
 }
 
-main.pi-remote .pi-main-scroll {
+main.pi-remote .pi-main-wrap {
   max-width: 100%;
+  min-width: 0;
+}
+
+main.pi-remote .pi-main-scroll {
   overflow-x: auto;
+}
+
+main.pi-remote .pi-scroll-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 main.pi-remote .pi-side {
