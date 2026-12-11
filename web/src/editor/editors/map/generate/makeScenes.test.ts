@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ADVTYPE, MAXSCENELINKS, NOSCENE, SCENEDESCLEN, emptyScene, newGame, type Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { MLEN, parseMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import type { RoleMap } from '@lewismoten/gamemaker-sandbox-tools/kit/blockRoles';
-import { generate, type GenResult } from '@lewismoten/gamemaker-sandbox-tools/kit/levelGen';
+import { DOOR_CELL, FLOOR_CELL, generate, type GenResult } from '@lewismoten/gamemaker-sandbox-tools/kit/levelGen';
 import { makeScenes, planScenes } from './makeScenes';
 
 const set = (...pairs: [number, string[]][]): RoleMap => Object.fromEntries(pairs.map(([n, roles]) => [n, { roles }])) as RoleMap;
@@ -62,8 +62,21 @@ describe('make scenes from a layout’s links', () => {
     expect(new Set(out.made.map((m) => m.map)).size).toBe(out.made.length);
   });
   it('keeps dungeon map names within DOS 8.3 when the suffix reaches ten', () => {
-    const result = town();
-    result.links = [{ ...result.links[0], kind: 'dungeon' }];
+    // Naming needs only one proposed dungeon door and a floor beside it for the return link.
+    const result: GenResult = {
+      rect: { x: 0, y: 0, w: 2, h: 1 },
+      blocks: new Uint8Array([5, 2]),
+      kinds: new Uint8Array([DOOR_CELL, FLOOR_CELL]),
+      terrainCells: {},
+      entry: 1,
+      exit: 0,
+      locks: [],
+      treasure: [],
+      monsters: [],
+      furniture: [],
+      links: [{ cell: 0, kind: 'dungeon', label: 'Dungeon' }],
+      notes: [],
+    };
     const files = new Map<string, Uint8Array>();
     for (let n = 1; n <= 9; n++) files.set(`dungeon${n}.map`, new Uint8Array());
     expect(run(hostGame(), result, files).made.map((scene) => scene.map)).toEqual(['dungeo10.map']);
