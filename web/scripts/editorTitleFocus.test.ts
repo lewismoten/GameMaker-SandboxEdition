@@ -61,15 +61,25 @@ it.each(['Escape', 'automatic completion', 'Close tour'])(
     ] }]).start()`);
       await page.waitForURL('**/' + sample);
       if (ending === 'Escape') await page.keyboard.press('Escape');
-      else if (overview) await page.getByRole('button', { name: 'Close tour' }).click();
-      else await page.locator('.tour-btn').evaluate((el) => (el.id = 'ready'));
+      else if (ending === 'Close tour') {
+        expect(await page.locator('#ready').count()).toBe(0);
+        expect(await page.locator('html').evaluate((el) => el.classList.contains('tour-on'))).toBe(true);
+        await page.getByRole('button', { name: 'Close tour' }).click();
+        expect(await page.getByRole('button', { name: 'Close tour' }).count()).toBe(0);
+        expect(await page.locator('html').evaluate((el) => el.classList.contains('tour-on'))).toBe(false);
+      } else await page.locator('.tour-btn').evaluate((el) => (el.id = 'ready'));
       await page.waitForURL('**/' + personal);
       expect(await page.locator(':focus').textContent()).toBe('Tour');
       if (overview) {
         await page.locator('main').evaluate((el) => {
           el.outerHTML = '<div id="content"><main aria-label="Editor"><button>Controls</button></main></div>';
         });
-        await page.evaluate(`fixture.focusNewView(document.querySelector('#content'), false, fixture.takeFilenameFocus(location.hash))`);
+        const requested = await page.evaluate(`(() => {
+          const requested = fixture.takeFilenameFocus(location.hash);
+          fixture.focusNewView(document.querySelector('#content'), false, requested);
+          return requested;
+        })()`);
+        expect(requested).toBe(true);
         const landmark = page.getByRole('main', { name: 'Editor' });
         expect(await landmark.isVisible()).toBe(true);
         expect(await landmark.evaluate((el) => el === document.activeElement)).toBe(true);
