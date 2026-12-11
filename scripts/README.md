@@ -111,6 +111,8 @@ Both modes install `typescript@5`, `vite@6`, and `@types/node@22` in the scratch
 
 `consumer-checks.mjs` holds the installed-package, export and command checks shared by `verify-consumer.mjs` and its regression tests.
 
+`check-replays.mjs` runs the game kit’s replay audit in a separate process per recording. Run `npm run check:replays` from `web/`. [Game kit checks](../games/kit/README.md)
+
 `build-games.mjs` rebuilds the ignored game outputs (root `npm run build:games`), caching a key and an
 output hash per game, written as each game lands so a build stopped partway keeps what it finished (CI
 caches these outputs between runs; `prune-render-cache.mjs` keeps only the current Depth frames there). `--timing` (or `GM_BUILD_TIMING=1`) prints each game's seconds, `--game <id>` builds

@@ -24,6 +24,7 @@ npm run check:keys [-- id ...]                     # keyboard accessibility: eac
 npm run editor:touch -- <route> [--out dir]       # touch audit of one editor route at iPad and iPhone sizes: controls under 44 px, overflow, axe, screenshots
 npm run check:gestures -- [--route r] [--out dir]  # map editor touch gestures (pinch, pan, paint, stray stroke, long-press) with real touch events at iPad and iPhone sizes; PASS/FAIL per step; exits 1 on a FAIL
 npm run check:audio-unlock -- [--engines webkit,chromium] [--page desk,home]  # desk makes its AudioContext outside input handlers and it runs after the first tap; headless WebKit is not iOS proof
+npm run check:replays [-- id ...]                  # replay title demos and walkthroughs on built disks, with a two-minute deadline per recording
 npm run replay:log -- <log.jsonl> [--session id] [--out dir]  # replay a game the dev interaction log (the 🐵 switch) recorded, headless; checks each snapshot; PNG frames with --out; exits 1 on divergence
 npm run verify:perf                            # performance budgets on a scratch production build (fast: bytes, requests, INP at 4x; 4g: LCP and ready per page and click), about 4-5 min; --only fast|4g; --update rewrites web/scripts/perfBudgets.json on purpose
 (cd .. && npm run look -- [<shot>] [--out f.jpg] [--ocr] [--expect "text"])  # a snapshot or saved shot of a screen through the Ghost Jack camera bridge (127.0.0.1:8787); --ocr prints the text tesseract reads, --expect exits 1 unless it is there
