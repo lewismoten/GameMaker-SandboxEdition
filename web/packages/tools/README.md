@@ -136,6 +136,7 @@ const iso = createIso([
 - `fli-check`: `fliCheck(files)` accepts engine `GameFiles`' `get` and `byExtension`
   methods and returns warning findings for PLAYGAME animation decoder limits. It works
   in Node and browsers, reads no project metadata, and leaves accepting suggestions to callers.
+- `kit/pathAt`: `pathAt(path, row)` interpolates a column along descending `[row, column]` points, returning the final column when no segment contains the row.
 - `kit/levelGrid`: `new Grid(width, height)` starts a blank map in block coordinates. Paint it with `put`, `fill`, `row` and `col`, then pass `rows()` to the map builder.
 - `kit/mumble`: `syllablesFromText` turns text into a repeatable pattern of nonsense syllables. Render them with `mumble` for samples or `mumbleVoc` for an 8-bit mono VOC.
 - `kit/eventLog`: `recordEvents(SimClass, run)` logs a headless `GameSim`'s key edges, touched cell changes, score changes, scene changes, deaths and game end as an `EventLog` (`presses(scan, scene?)`), patching the class only while `run` runs; `scanOf`/`nameOf` map key names ("Enter") and scan codes. Each `touch` event gives the scene, tick, map coordinates (`x`, `y`) and block numbers (`from`, `to`). Touches retain their order within a tick and precede its score total and scene result. Rules over the log live in `games/kit/intentRules.ts`.

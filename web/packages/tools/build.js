@@ -131,6 +131,7 @@ const sources = {
   'kit/fliClips': 'kit/fliClips',
   'kit/fliShrink': 'kit/fliShrink',
   'kit/levelGrid': 'kit/levelGrid',
+  'kit/pathAt': 'kit/pathAt',
   'kit/recordedDemo': 'kit/recordedDemo',
   'kit/hopBot': 'kit/hopBot',
   'kit/align': 'kit/align',

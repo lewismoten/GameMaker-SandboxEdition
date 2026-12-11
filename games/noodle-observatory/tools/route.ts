@@ -4,13 +4,14 @@
 // gaps, fit each part in its socket. In the pantry the ring is steered with Left and Right only. In the three
 // scenes to watch, the bot walks along, reads and stops to watch each thing happen. The checks fail if a treasure
 // is missed, a part is not taken or fitted, a hit point is lost, or a scene moves on before it has been watched.
+import { pathAt } from '@lewismoten/gamemaker-sandbox-tools/kit/pathAt';
 import type { Result, StarterBot } from '../../kit/starter/bot';
 import { SCAN } from '../../kit/starter/ids';
 import { ORIGIN } from '../../kit/starter/map';
 import { POINTS, TILT, type Level } from '../src/level';
 import { LENS_IN, LENSROLL, RING_UP, CLOTH_GONE, SUPPER } from '../src/monsters';
 import { G, type Step } from '../src/place';
-import { SHAFT, SHAFTS, pathAt, shaftPath } from '../src/levels/ring';
+import { SHAFT, SHAFTS, shaftPath } from '../src/levels/ring';
 import { BAKERY, BAKERY_AT, LENSROLL_AT, STARVIEW, STARVIEW_AT } from '../src/levels/watch';
 import { MOONRISE_AT, OTHERSIDE_AT, type WatchAt } from '../src/levels/watch2';
 import { READ, climbUp, hop, leave, must, readAt, score, shownAt, watchFor } from './routeKit';

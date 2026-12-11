@@ -10,6 +10,7 @@
 // Nothing in the shafts hurts: a rock or a log is solid, so the vehicle stops against it (its push goes on) and
 // steering to the side gets it moving again. The exits are many links (one for each open block of the last
 // row), so touching any of them takes the vehicle on.
+import { pathAt } from '@lewismoten/gamemaker-sandbox-tools/kit/pathAt';
 import { type GameMap, MLEN } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { Book, PULL } from '../../kit/starter/book';
 import { addStarterBlocks } from '../../kit/starter/blocks';
@@ -210,16 +211,6 @@ export const BOAT_PATH: [number, number][] = [
   [8, 7.5],
   [3, 7.5],
 ];
-
-/** The path's column at row `y`. */
-export function pathAt(path: [number, number][], y: number): number {
-  for (let i = 0; i + 1 < path.length; i++) {
-    const [y0, x0] = path[i];
-    const [y1, x1] = path[i + 1];
-    if (y <= y0 && y >= y1) return y0 === y1 ? x1 : x0 + ((x1 - x0) * (y0 - y)) / (y0 - y1);
-  }
-  return path[path.length - 1][1];
-}
 
 /** The rows a pickup goes on (a few rows apart, on the path), for stars or lilies. */
 const PICKS = (rows: number[], path: [number, number][]): [number, number][] => rows.map((y) => [Math.round(pathAt(path, y)), y]);
