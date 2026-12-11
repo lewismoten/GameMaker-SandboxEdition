@@ -64,15 +64,25 @@ describe('release fragments', () => {
     const fragments = readFragments(root, 'engine');
     expect(pendingNotes('# Changelog\n\n## [Unreleased]\n', fragments)).toBe('### Fixed\n\n- First. - Second.');
   });
+  describe.each([
+    ['LF', '\n'],
+    ['CRLF', '\r\n'],
+    ['CR', '\r'],
+  ])('%s fragment line endings', (_, eol) => {
+    it.each([
+      { shape: 'two bullets', lines: ['### Fixed', '', '- One.', '- Two.', ''] },
+      { shape: 'two categories', lines: ['### Fixed', '', '- One.', '', '### Added', '', '- Two.', ''] },
+    ])('rejects $shape', ({ lines }) => {
+      const root = setup();
+      add(root, 'engine', 'bad', lines.join(eol));
+      expect(() => readFragments(root, 'engine')).toThrow('expected one ### category, a blank line and one bullet.');
+    });
+  });
   it('rejects malformed fragments and leaves files alone on an unsuccessful cut', () => {
     const root = setup();
     add(root, 'engine', 'bad', 'A summary with no category.');
     expect(() => readFragments(root, 'engine')).toThrow(/expected/);
     add(root, 'engine', 'bad', '### Fixed\n- Missing blank line.');
-    expect(() => readFragments(root, 'engine')).toThrow(/expected/);
-    add(root, 'engine', 'bad', '### Fixed\n\n- First.\n- Second.');
-    expect(() => readFragments(root, 'engine')).toThrow(/expected/);
-    add(root, 'engine', 'bad', '### Fixed\r\n\r\n- First.\r\n- Second.');
     expect(() => readFragments(root, 'engine')).toThrow(/expected/);
     add(root, 'engine', 'bad', '### Fixed\n\n- Valid.\n');
     const fragments = readFragments(root, 'engine');

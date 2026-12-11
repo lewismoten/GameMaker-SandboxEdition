@@ -29,8 +29,8 @@ export function readFragments(root: string, target: string): { path: string; tex
     }
     const text = readFileSync(path, 'utf8')
       .replace(/\r\n/g, '\n')
-      // Keep a bare CR inside the bullet as a word break on the same Markdown line.
-      .replace(/^- [^\n]*/m, (bullet) => bullet.replace(/\r/g, ' '))
+      // Only a bullet introduced by LF can contain a bare CR as a word break.
+      .replace(/\n- [^\n]*/, (bullet) => bullet.replace(/\r/g, ' '))
       .replace(/\r/g, '\n')
       .trim();
     if (!/^### (Added|Changed|Fixed|Removed|Security)\n\n- [^\n]+$/.test(text))
