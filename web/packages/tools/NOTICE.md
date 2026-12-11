@@ -12,7 +12,7 @@ The reference engine is a TypeScript port of RSD Game-Maker 3.0 by Recreational 
 
 ## Path interpolation
 
-`src/kit/pathAt.ts` was written for Ride Along with Anthropic Claude Sonnet 5.5 under Lewis Moten’s direction, and moved into this toolkit by OpenAI Codex (GPT-6). It is distributed under the project’s MIT License.
+`src/kit/pathAt.ts` was written for Ride Along with Anthropic Claude Sonnet 5.5 under Lewis Moten’s direction, and moved into this toolkit by OpenAI Codex (GPT-6). OpenAI Codex (gpt-6.1-terra) added the empty-path error contract and regression test (Q708). It is distributed under the project’s MIT License.
 
 ## Other formats and tooling
 
