@@ -46,7 +46,10 @@ it.each(['Escape', 'automatic completion', 'Close tour'])(
         route.fulfill({ contentType: 'text/html', body: '<button class="tour-btn">Tour</button><main></main>' }),
       );
       await page.goto('http://fixture.test/' + personal);
-      await page.addStyleTag({ content: ':root { --focus: orange; }' + readFileSync('src/editor/shell/editorHead.css', 'utf8') });
+      await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
+      await page.addStyleTag({
+        content: ['editor.css', 'workspace.css', 'editorHead.css'].map((file) => readFileSync(`src/editor/shell/${file}`, 'utf8')).join('\n'),
+      });
       await page.addScriptTag({ content: bundle.outputFiles[0].text });
       await page.clock.setFixedTime(10000);
       await page.evaluate('fixture.trackPersonInput()');
@@ -72,21 +75,62 @@ it.each(['Escape', 'automatic completion', 'Close tour'])(
         expect(await landmark.evaluate((el) => el === document.activeElement)).toBe(true);
         return;
       }
-      await page
-        .locator('main')
-        .evaluate((el) => (el.innerHTML = '<div class="file-head"><h1 class="file-title">mygame.map</h1><button>File actions</button></div>'));
+      await page.locator('main').evaluate((el) => {
+        el.setAttribute('class', 'editor');
+        el.innerHTML =
+          '<div class="row file-head" style="justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px"><h1 class="file-title">mygame.map</h1><button>File actions</button></div>';
+      });
       await page.evaluate(`fixture.focusNewView(document.querySelector('main'), false, fixture.takeFilenameFocus(location.hash))`);
       const heading = page.getByRole('heading', { name: 'mygame.map', level: 1 });
       expect(await heading.evaluate((el) => el === document.activeElement)).toBe(true);
       const style = await heading.evaluate((el) => {
         const css = getComputedStyle(el);
         const bounds = el.getBoundingClientRect();
-        return { clip: css.clipPath, outline: css.outlineStyle, width: parseFloat(css.outlineWidth), height: bounds.height };
+        const color = (value: string) => {
+          const parts = value.match(/[\d.]+/g)?.map(Number) ?? [];
+          return [parts[0], parts[1], parts[2], parts[3] ?? 1];
+        };
+        const foreground = color(css.outlineColor);
+        const background = color(getComputedStyle(document.body).backgroundColor);
+        const blended = foreground.slice(0, 3).map((channel, i) => channel * foreground[3] + background[i] * (1 - foreground[3]));
+        const luminance = (rgb: number[]) =>
+          rgb.reduce((sum, channel, i) => {
+            const value = channel / 255;
+            return sum + [0.2126, 0.7152, 0.0722][i] * (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+          }, 0);
+        const light = [luminance(blended), luminance(background.slice(0, 3))].sort((a, b) => b - a);
+        const extent = parseFloat(css.outlineWidth) + parseFloat(css.outlineOffset);
+        const ring = { left: bounds.left - extent, right: bounds.right + extent, top: bounds.top - extent, bottom: bounds.bottom + extent };
+        let visible =
+          css.visibility === 'visible' && Number(css.opacity) > 0 && ring.left >= 0 && ring.top >= 0 && ring.right <= innerWidth && ring.bottom <= innerHeight;
+        for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+          const parentStyle = getComputedStyle(parent);
+          const rect = parent.getBoundingClientRect();
+          visible &&= parentStyle.visibility === 'visible' && Number(parentStyle.opacity) > 0 && parentStyle.clipPath === 'none';
+          if (parentStyle.overflowX !== 'visible') visible &&= ring.left >= rect.left && ring.right <= rect.right;
+          if (parentStyle.overflowY !== 'visible') visible &&= ring.top >= rect.top && ring.bottom <= rect.bottom;
+        }
+        return {
+          clip: css.clipPath,
+          outline: css.outlineStyle,
+          width: parseFloat(css.outlineWidth),
+          height: bounds.height,
+          alpha: foreground[3],
+          contrast: (light[0] + 0.05) / (light[1] + 0.05),
+          visible,
+          headBackground: getComputedStyle(el.parentElement!).backgroundColor,
+          editorBackground: getComputedStyle(el.closest('.editor')!).backgroundColor,
+        };
       });
       expect(style.clip).toBe('none');
       expect(style.outline).not.toBe('none');
       expect(style.width).toBeGreaterThan(0);
       expect(style.height).toBeGreaterThan(1);
+      expect(style.headBackground).toBe('rgba(0, 0, 0, 0)');
+      expect(style.editorBackground).toBe('rgba(0, 0, 0, 0)');
+      expect(style.alpha).toBeGreaterThan(0);
+      expect(style.contrast).toBeGreaterThanOrEqual(3);
+      expect(style.visible).toBe(true);
       await page.keyboard.press('Tab');
       expect(await page.getByRole('button', { name: 'File actions' }).evaluate((el) => el === document.activeElement)).toBe(true);
       expect(await heading.evaluate((el) => getComputedStyle(el).clipPath)).toBe('inset(50%)');
