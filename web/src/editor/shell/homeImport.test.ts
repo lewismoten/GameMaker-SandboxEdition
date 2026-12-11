@@ -6,7 +6,10 @@ import { FakeDoc } from '../../../test/fakeDom';
 import { importRunning, openImportPanel } from './importPanel';
 import { modal, toast } from '../core/ui';
 import { Project } from '../core/project';
-import { importPicked } from './homeImport';
+import { importPicked, newGame as startGame } from './homeImport';
+import * as achievements from '../../achievements';
+import * as assets from '../../project/files';
+import * as opening from '../tools/opening/openingFields';
 import * as library from '../../imported/alreadyHave';
 import { fingerprintOf } from '../../imported/fingerprint';
 import * as chooser from './importChooser';
@@ -534,6 +537,33 @@ it('says in the Imported dialog that a game already held was left out', async ()
   } finally {
     choose.mockRestore();
     held.mockRestore();
+    save.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each(['unreachable', 'missing sample'] as const)('explains a ready-to-play fallback when the CD library is %s', async (failure) => {
+  vi.stubGlobal('document', new FakeDoc());
+  vi.mocked(toast).mockClear();
+  const unlock = vi.spyOn(achievements, 'unlockAchievement').mockImplementation(() => {});
+  const fields = vi.spyOn(opening, 'openingFields').mockReturnValue({ el: document.createElement('div'), value: () => undefined });
+  const catalog = vi.spyOn(assets, 'loadCatalog');
+  if (failure === 'unreachable') catalog.mockRejectedValue(new Error('offline'));
+  else catalog.mockResolvedValue([]);
+  vi.mocked(modal).mockResolvedValueOnce({ name: 'Cloud', start: 'starter', opening: { style: 'none', name: '' } });
+  const save = vi.spyOn(Project.prototype, 'saveNow').mockResolvedValue(undefined);
+  const openProject = vi.fn();
+  try {
+    await startGame({ openProject });
+    expect(save).toHaveBeenCalledOnce();
+    const project = save.mock.contexts[0] as Project;
+    expect(project.files.byExtension('map')).toEqual([]);
+    expect(openProject).toHaveBeenCalledWith(project.id);
+    expect(toast).toHaveBeenCalledWith('The CD starter level was unavailable. “Cloud” was created without a first level.', 'error');
+  } finally {
+    unlock.mockRestore();
+    fields.mockRestore();
+    catalog.mockRestore();
     save.mockRestore();
     vi.unstubAllGlobals();
   }

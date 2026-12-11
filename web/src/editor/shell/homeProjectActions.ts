@@ -1,7 +1,7 @@
 // What can be done to a game of your own from the home page, besides opening it: rename it,
 // make a duplicate, download it (download.ts), rate an imported one and note it (imported/
 // noteDialog.ts), or delete it (with a few seconds to undo).
-import { h, promptText, toast } from '../core/ui';
+import { confirmDialog, h, promptText, toast } from '../core/ui';
 import { listProjects, loadProject, newId, saveProject } from '../../project/storage';
 import { projectDownloadItem } from './projectExport';
 import { forgetOrigin, isImported, originId, rememberOrigin, setImported } from './homeOrigin';
@@ -14,8 +14,14 @@ type ProjectSummary = Awaited<ReturnType<typeof listProjects>>[number];
 const UNDO_MS = 10000;
 
 async function rename(p: ProjectSummary, refresh: () => Promise<void>): Promise<void> {
-  const name = await promptText('Rename game', 'Name (in your list of games)', p.name);
+  const name = await promptText(`Rename “${p.name}”`, 'Name (in your list of games)', p.name);
   if (!name || name === p.name) return;
+  const folded = name.toLowerCase();
+  const other = (await listProjects()).find((game) => game.id !== p.id && typeof game.name === 'string' && game.name.toLowerCase() === folded);
+  if (other) {
+    const message = `Another game in this browser is called “${other.name}”. Rename “${p.name}” to “${name}”? Both games will keep their files.`;
+    if (!(await confirmDialog('Use the same name?', message, 'Rename anyway'))) return;
+  }
   const stored = await loadProject(p.id);
   if (!stored) return toast('That game is not in this browser any more.', 'error');
   await saveProject(p.id, name, stored.record.gam, stored.files);

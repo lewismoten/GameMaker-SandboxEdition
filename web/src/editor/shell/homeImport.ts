@@ -86,8 +86,9 @@ export async function newGame(nav: HomeNav): Promise<void> {
   const ai = choice.start === 'describe' ? await import('../../assistant/chat/homeDescribe') : undefined;
   const described = ai && (await ai.askDescription());
   if (ai && !described) return;
-  const starter = choice.start !== 'empty';
-  const p = starter ? await starterProject(choice.name).catch(() => Project.create(choice.name)) : Project.create(choice.name);
+  const wantsStarter = choice.start !== 'empty';
+  const starter = wantsStarter ? await starterProject(choice.name).catch(() => undefined) : undefined;
+  const p = starter ?? Project.create(choice.name);
   const { style, name } = choice.opening;
   if (style !== 'none' || name) {
     // the cards are drawn with the Scene maker's renderer, loaded only now
@@ -104,10 +105,11 @@ export async function newGame(nav: HomeNav): Promise<void> {
       p.files.onChange = told;
     }
     // the First steps compare against the game as it starts, opening and all
-    if (choice.start === 'starter') beginFirstSteps(p);
+    if (starter && choice.start === 'starter') beginFirstSteps(p);
     if (noSting) toast('The opening could not be loaded (offline?). Add it later from the start scene’s 🎬 Opening sting….', 'error');
   }
   await p.saveNow();
+  if (wantsStarter && !starter) toast(`The CD starter level was unavailable. “${p.name}” was created without a first level.`, 'error');
   if (ai && described) ai.buildWhenOpened(p.id, described);
   nav.openProject(p.id);
 }

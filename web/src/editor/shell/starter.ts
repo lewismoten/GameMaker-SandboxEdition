@@ -14,11 +14,12 @@ import { MLEN, MWID, newMap, parseMap, reindexMonsters, serializeMap } from '@le
 const KINDS = ['pal', 'map', 'bbl', 'mon', 'mbl', 'chr', 'cbl', 'snd'] as const;
 
 /** A game with a playable first level, made from the library game `from` (default SAMPLE). */
-export async function starterProject(title: string, from = 'sample'): Promise<Project> {
-  const p = Project.create(title);
+export async function starterProject(title: string, from = 'sample'): Promise<Project | undefined> {
   const g = (await loadCatalog()).find((c) => c.id === from);
-  if (!g) return p;
-  if (!fillStarter(p, title, await libraryGame(g))) return p;
+  if (!g) return;
+  const files = await libraryGame(g);
+  const p = Project.create(title);
+  if (!fillStarter(p, title, files)) return;
   // the First steps checklist ticks as these files change
   beginFirstSteps(p);
   return p;
