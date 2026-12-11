@@ -76,7 +76,6 @@
     "src/editor/check/walk/humanRoute.test.ts",
     "src/editor/check/walk/sceneOutcomeDiagnostics.test.ts",
     "src/editor/check/walk/verify.test.ts",
-    "src/editor/disk/plan.test.ts",
     "src/editor/editors/blocks/blocks.test.ts",
     "src/editor/editors/blocks/rolesPanel.test.ts",
     "src/editor/editors/character/character.test.ts",
@@ -415,6 +414,11 @@
     "src/editor/core/uses.test.ts": [
       "scene uses through lists and backdrops shares one parse for 60 Quick open rows across 48 scenes and refreshes on the next render",
       "extracts saved filenames faster than normalizing a motion-heavy scene"
+    ],
+    "src/editor/disk/plan.test.ts": [
+      "disk space plan merges identical palettes, then monster blocks, then monsters, and then has nothing left",
+      "disk space plan leaves a monster file alone when the character shared by both rooms fires monsters",
+      "disk space plan keeps two block sets apart when their drawn blocks do not fit in one file"
     ],
     "src/editor/editors/map/generate/makeScenes.test.ts": [
       "make scenes from a layout’s links makes a scene per usable door, linked both ways with arrival spots beside the doors"
