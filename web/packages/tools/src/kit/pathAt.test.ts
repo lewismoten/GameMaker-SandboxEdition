@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { pathAt } from './pathAt';
 
 describe('pathAt', () => {
+  it('rejects an empty path with a clear error', () => {
+    expect(() => pathAt([], 10)).toThrow('pathAt requires at least one point');
+  });
+
   it('interpolates on descending segments, including their endpoints', () => {
     const path: [number, number][] = [
       [10, 2],
