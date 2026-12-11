@@ -244,10 +244,22 @@ export function renderPiRemote(el: HTMLElement): () => void {
       ...rows.map((row) => h('div', { class: 'pi-row' }, ...row.map((key) => (key ? keyButton(key) : h('span', { class: 'pi-gap', 'aria-hidden': 'true' }))))),
     );
 
+  const mainScroll = h('div', { class: 'pi-main-scroll' }, block('Main keys', 'pi-main', MAIN_ROWS));
+  const scrollHint = h('p', { class: 'pi-scroll-hint', hidden: true });
+  const updateScrollHint = () => {
+    const left = mainScroll.scrollLeft > 1;
+    const right = mainScroll.scrollLeft + mainScroll.clientWidth < mainScroll.scrollWidth - 1;
+    scrollHint.hidden = !(left || right);
+    scrollHint.textContent = left && right ? '← More keys on both sides →' : right ? 'More keys to the right →' : '← More keys to the left';
+  };
+  mainScroll.addEventListener('scroll', updateScrollHint);
+  const scrollWatch = new ResizeObserver(updateScrollHint);
+  scrollWatch.observe(mainScroll);
+
   const keyboard = h(
     'section',
     { class: 'pi-keyboard', 'aria-label': 'Pi keyboard' },
-    h('div', { class: 'pi-main-scroll' }, block('Main keys', 'pi-main', MAIN_ROWS)),
+    h('div', { class: 'pi-main-wrap' }, mainScroll, scrollHint),
     h('div', { class: 'pi-side' }, block('Editing keys', 'pi-edit', EDIT_ROWS), block('Arrows', 'pi-arrows', ARROW_ROWS)),
     block('Number pad', 'pi-numpad', NUMPAD_ROWS),
   );
@@ -443,6 +455,7 @@ export function renderPiRemote(el: HTMLElement): () => void {
 
   return () => {
     route.abort();
+    scrollWatch.disconnect();
     setForwarding(false);
     sound.dispose();
     window.removeEventListener('keydown', onKeyDown, true);
