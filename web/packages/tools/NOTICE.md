@@ -12,7 +12,7 @@ The reference engine is a TypeScript port of RSD Game-Maker 3.0 by Recreational 
 
 ## Path interpolation
 
-`src/kit/pathAt.ts` was written for Ride Along with Anthropic Claude Sonnet 5.5 under Lewis Moten’s direction, and moved into this toolkit by OpenAI Codex (GPT-6). OpenAI Codex (gpt-6.1-terra) added the empty-path error contract and regression test (Q708). It is distributed under the project’s MIT License.
+`src/kit/pathAt.ts` was written for Ride Along with Anthropic Claude Sonnet 5.5 under Lewis Moten’s direction, and moved into this toolkit by OpenAI Codex (GPT-6.1 Terra). OpenAI Codex (gpt-6.1-terra) added the empty-path error contract and regression test (Q708). It is distributed under the project’s MIT License.
 
 ## Other formats and tooling
 
@@ -182,6 +182,8 @@ and row dithering, and the bot event log (`kit/eventLog`), and moved `kit/laserN
 `kit/mumble` into this toolkit. OpenAI Codex (GPT-6.2 Astra), directly and through Hermes
 Agent, directed by Lewis Moten, fixed trinket build validation, cleanup and case-only ID
 changes, and compact sign margins.
+OpenAI Codex (GPT-6.2 Astra) added recording of touch-driven map cell changes to
+`kit/eventLog` and wrote the regression tests.
 Claude Sonnet 5.5 (Anthropic), directed by Lewis Moten, also wrote the DAST picture
 helpers (`kit/dastImage`, `kit/dastSymmetry`): silhouettes, turns, contact sheets and the
 search for swastika-like shapes. OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten,
