@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.1-terra) fixed release fragment bare-CR scanning and wrote regression tests (Q719).
 - OpenAI Codex (gpt-6.1-terra) added a conditional scroll cue to the Pi remote keyboard.
 - OpenAI Codex (GPT-6) moved the shared path interpolation helper into the tools package and checked its callers.
 - OpenAI Codex (gpt-6.1-terra) added an empty-path error contract and regression test for the shared path interpolation helper (Q708).

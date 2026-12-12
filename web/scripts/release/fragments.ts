@@ -7,6 +7,20 @@ import { TARGETS } from './git';
 
 const sections = ['Added', 'Changed', 'Fixed', 'Removed', 'Security'];
 
+// Look for a heading after a bare CR without rescanning long whitespace runs.
+function hasFoldedHeading(bullet: string): boolean {
+  let afterCR = false;
+  for (let i = 0; i < bullet.length; i++) {
+    const char = bullet[i];
+    if (char === '\r') afterCR = true;
+    else if (afterCR && char !== ' ' && char !== '\t') {
+      if (bullet.startsWith('### ', i)) return true;
+      afterCR = false;
+    }
+  }
+  return false;
+}
+
 export function unknownTargetFolders(root: string): string[] {
   const dir = join(root, 'changes/unreleased');
   if (!existsSync(dir)) return [];
@@ -32,7 +46,7 @@ export function readFragments(root: string, target: string): { path: string; tex
       .replace(/\r\n/g, '\n')
       // Only a bullet introduced by LF can contain a bare CR as a word break, but never a new category.
       .replace(/\n- [^\n]*/, (bullet) => {
-        foldedHeading = /\r[\r\t ]*###/.test(bullet);
+        foldedHeading = hasFoldedHeading(bullet);
         return bullet.replace(/\r/g, ' ');
       })
       .replace(/\r/g, '\n')

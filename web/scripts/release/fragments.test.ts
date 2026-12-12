@@ -64,6 +64,17 @@ describe('release fragments', () => {
     const fragments = readFragments(root, 'engine');
     expect(pendingNotes('# Changelog\n\n## [Unreleased]\n', fragments)).toBe('### Fixed\n\n- First. - Second.');
   });
+  it('folds a long run of bare CRs without a heading into the bullet', () => {
+    const root = setup();
+    const breaks = '\r'.repeat(50000);
+    add(root, 'engine', 'fix', `### Fixed\n\n- Before${breaks}after.`);
+    expect(readFragments(root, 'engine').map((f) => f.text)).toEqual([`### Fixed\n\n- Before${' '.repeat(breaks.length)}after.`]);
+  });
+  it('folds hashes without a heading delimiter into the bullet', () => {
+    const root = setup();
+    add(root, 'engine', 'fix', '### Fixed\n\n- Some text\r###foo.');
+    expect(readFragments(root, 'engine').map((f) => f.text)).toEqual(['### Fixed\n\n- Some text ###foo.']);
+  });
   it.each([
     ['LF then bare CR', '### Fixed\n\n- One.\r\r### Added\r\r- Two.\n'],
     ['CRLF then bare CR', '### Fixed\r\n\r\n- One.\r### Added\r- Two.\r\n'],
