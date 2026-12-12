@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (gpt-6.2-astra) deferred blank-file templates in the DOS Game-Maker menu and added its loading regression test.
 - OpenAI Codex (gpt-6.1-terra) found that release fragment checks missed tab-delimited headings after a bare carriage return. OpenAI Codex (gpt-6.2-astra) fixed the check and added the regression test (Q720).
 - OpenAI Codex (gpt-6.1-terra) fixed release fragment bare-CR scanning and wrote regression tests (Q719).
 - OpenAI Codex (gpt-6.1-terra) added a conditional scroll cue to the Pi remote keyboard.

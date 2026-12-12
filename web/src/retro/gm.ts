@@ -8,7 +8,6 @@ import { attr, type TextScreen } from './text/textScreen';
 import { BARATTR, BARCURSOR, TITLEATTR, MENUATTR, SHADATTR, askText, errorBox, horizMenu, showHelpScreen, vertMenu } from './text/textUi';
 import { browseFile, type Picked } from './dos/picker';
 import { isModified } from './dos/hardDisk';
-import { templateFor } from '../editor/shell/templates';
 import type { FileKind } from '../editor/core/project';
 import { createZip } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { download } from '../editor/core/ui';
@@ -220,7 +219,7 @@ async function runTool(h: RetroHost, tool: Tool): Promise<void> {
     if (integrator) fileName = project.gam;
     else if (!project.files.has(fileName)) {
       const kind = fileName.split('.').pop() as FileKind;
-      const template = tool.kinds.includes(kind) ? templateFor(kind) : undefined;
+      const template = tool.kinds.includes(kind) ? (await import('../editor/shell/templates')).templateFor(kind) : undefined;
       if (!template || !/^[a-z0-9_]{1,8}\.[a-z]{3}$/.test(fileName)) {
         await errorBox(h, `${fileName.toUpperCase()} is not a ${tool.kinds.map((k) => `.${k.toUpperCase()}`).join('/')} file name.`, '(C)ontinue');
         return;
