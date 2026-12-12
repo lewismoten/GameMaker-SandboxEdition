@@ -1,6 +1,8 @@
 // DAST may refresh its own reports. Other directories, including old unmarked renders, stay with their owner.
 import {
   closeSync,
+  fstatSync,
+  linkSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -60,6 +62,91 @@ export function assertGameId(id: string): void {
   if (!id || basename(id) !== id || id === '.' || id === '..') throw new Error(`Expected a game directory name: ${id}`);
 }
 
+interface LockStamp {
+  dev: number;
+  ino: number;
+  pid: number | undefined;
+  mtimeMs: number;
+}
+
+// A live writer stamps its PID right after creating the lock, so an unreadable lock is only stale once it is this old.
+const blankLockGraceMs = 10_000;
+
+function errno(e: unknown): string | undefined {
+  return (e as NodeJS.ErrnoException).code;
+}
+
+/** Read one lock file instance through its own descriptor, so the PID and inode describe the same file. */
+function readLock(path: string): LockStamp | undefined {
+  let fd: number;
+  try {
+    fd = openSync(path, 'r');
+  } catch (e) {
+    if (errno(e) === 'ENOENT') return undefined;
+    throw e;
+  }
+  try {
+    const match = /^([1-9]\d{0,9})\n$/.exec(readFileSync(fd, 'utf8'));
+    const pid = match ? Number(match[1]) : undefined;
+    const stat = fstatSync(fd);
+    return { dev: stat.dev, ino: stat.ino, pid: pid !== undefined && pid <= 0x7fffffff ? pid : undefined, mtimeMs: stat.mtimeMs };
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function isStale(stamp: LockStamp): boolean {
+  // Corrupt or empty content means a writer died mid-write, unless the writer may still be about to stamp it.
+  if (stamp.pid === undefined) return Date.now() - stamp.mtimeMs > blankLockGraceMs;
+  try {
+    process.kill(stamp.pid, 0);
+    return false;
+  } catch (e) {
+    // EPERM means the PID is alive under another user; only ESRCH proves the holder is gone.
+    return errno(e) === 'ESRCH';
+  }
+}
+
+/**
+ * Claim a stale lock by parking it under a unique name, then verify the parked file is the one inspected.
+ * Inode numbers are reused after unlink, so the parked file must also still carry the dead PID and still look stale.
+ * A mismatch is restored with link(), which never replaces a newer lock.
+ */
+function claimStale(path: string, seen: LockStamp): 'recovered' | 'restored' | 'gone' {
+  const parked = `${path}.stale-${process.pid}-${Date.now()}`;
+  try {
+    renameSync(path, parked);
+  } catch (e) {
+    if (errno(e) === 'ENOENT') return 'gone';
+    throw e;
+  }
+  const now = readLock(parked);
+  if (!now) return 'gone';
+  if (now.dev === seen.dev && now.ino === seen.ino && now.pid === seen.pid && isStale(now)) {
+    unlinkSync(parked);
+    return 'recovered';
+  }
+  try {
+    linkSync(parked, path);
+    unlinkSync(parked);
+  } catch (e) {
+    if (errno(e) !== 'EEXIST') throw e;
+    console.warn(`Could not restore a DAST output lock another writer may hold; it stays at ${parked}`);
+  }
+  return 'restored';
+}
+
+/** Release only the lock file this writer created; a recovered or replaced lock belongs to someone else. */
+function releaseLock(path: string, fd: number): void {
+  try {
+    const mine = fstatSync(fd);
+    const current = lstatSync(path, { throwIfNoEntry: false });
+    if (current && current.dev === mine.dev && current.ino === mine.ino) unlinkSync(path);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 /** Hold one root's writer lock from preparation through both indexes, including failed renders. */
 export async function withOutputLock(out: string, games: string, publish: () => Promise<void>): Promise<void> {
   // Reject source overlap before creating anything. Ownership checks must wait for the writer.
@@ -73,20 +160,31 @@ export async function withOutputLock(out: string, games: string, publish: () => 
       fd = openSync(path, 'wx');
       break;
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
-      if (!waiting) console.log(`Waiting for DAST output lock: ${path}`);
-      waiting = true;
-      await setTimeout(100);
+      if (errno(e) !== 'EEXIST') throw e;
     }
+    // Stale-lock recovery is strong but not perfect: true atomicity would need a kernel lock (fcntl/flock), left out
+    // on purpose (Q723). DAST runs on one machine with few writers, and the residual race costs a duplicate render pass,
+    // not lost reports.
+    const seen = readLock(path);
+    if (!seen) continue;
+    if (isStale(seen)) {
+      const claimed = claimStale(path, seen);
+      if (claimed === 'recovered') console.log(`Recovered a stale DAST output lock from PID ${seen.pid ?? '(unreadable)'}: ${path}`);
+      if (claimed === 'restored') console.log(`Restored a DAST output lock that changed while it was being recovered: ${path}`);
+      if (claimed !== 'restored') continue;
+    }
+    if (!waiting) console.log(`Waiting for DAST output lock: ${path}`);
+    waiting = true;
+    await setTimeout(100);
   }
   try {
+    // Stamp the PID first so a waiter can tell this live lock from a stale one.
+    writeFileSync(fd, `${process.pid}\n`);
     // The previous writer may have been writing the ownership marker while we waited.
     checkOutput(out, games, true);
-    writeFileSync(fd, `${process.pid}\n`);
     await publish();
   } finally {
-    closeSync(fd);
-    unlinkSync(path);
+    releaseLock(path, fd);
   }
 }
 
