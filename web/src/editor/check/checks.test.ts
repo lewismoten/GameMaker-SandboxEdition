@@ -95,4 +95,23 @@ describe('the level check’s file checks', () => {
     expect(r.findings.some((f) => f.check === 'hazard-art')).toBe(true);
     expect(r.findings.some((f) => f.check === 'ending')).toBe(true);
   });
+
+  it('applies the same place limit to the ordinary and steady searches', async () => {
+    const files = new GameFiles(testGame(ROWS).files);
+    const r = await runChecks(files, { scene: 2, steadyMs: 300, maxNodes: 1, budgetMs: Infinity });
+    expect(r.runs[0]).toMatchObject({ places: 1, ticks: 0, complete: false, exits: [] });
+    // With only the entry place, neither search can take a step toward the nearby exit.
+    expect(r.findings.find((f) => f.check === 'steady')?.title).toContain('no route was found');
+  });
+
+  it.each([2, undefined])('reports why the steady check could not run after a playtest failure (scene %s)', async (scene) => {
+    const t = testGame(ROWS);
+    t.files.delete('test.cbl');
+    const r = await runChecks(new GameFiles(t.files), { scene, steadyMs: 300 });
+    expect(r.findings.find((f) => f.check === 'steady')).toMatchObject({
+      severity: 'warning',
+      where: { scene: 2 },
+      detail: expect.stringContaining('test.cbl'),
+    });
+  });
 });
