@@ -78,6 +78,7 @@ describe('release fragments', () => {
   it.each([
     ['LF then bare CR', '### Fixed\n\n- One.\r\r### Added\r\r- Two.\n'],
     ['CRLF then bare CR', '### Fixed\r\n\r\n- One.\r### Added\r- Two.\r\n'],
+    ['tab-delimited heading', '### Fixed\n\n- One.\r###\tAdded\r\r- Two.'],
   ])('rejects a second category hidden behind a bare CR (%s)', (_, text) => {
     const root = setup();
     add(root, 'engine', 'bad', text);

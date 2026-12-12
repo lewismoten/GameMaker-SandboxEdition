@@ -14,7 +14,7 @@ function hasFoldedHeading(bullet: string): boolean {
     const char = bullet[i];
     if (char === '\r') afterCR = true;
     else if (afterCR && char !== ' ' && char !== '\t') {
-      if (bullet.startsWith('### ', i)) return true;
+      if (bullet.startsWith('### ', i) || bullet.startsWith('###\t', i)) return true;
       afterCR = false;
     }
   }
