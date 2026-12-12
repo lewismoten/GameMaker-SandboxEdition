@@ -32,6 +32,8 @@ export interface SceneRun {
 interface PlaytestOptions {
   /** Work per scene before moving on (ms). */
   budgetMs?: number;
+  /** Stop expanding places once the explorer has found this many in a scene. */
+  maxNodes?: number;
   /** Told the scene being explored, how far along it is and what it has found so far; return true to stop everything. */
   progress?: (scene: number, done: number, total: number, places: number, queued: number, live: ExploreLive) => boolean | void;
   /** Play with steady hands: one key at a time, at least this many ticks between changes. */
@@ -141,6 +143,7 @@ async function checkScene(
   const onward = game.scenes[scene].links.filter((l) => l.toScene !== NOSCENE && l.toScene !== from.scene && l.toScene !== scene);
   const ex = await explore(game, scene, files, entry, {
     budgetMs: opt.budgetMs,
+    maxNodes: opt.maxNodes,
     steadyTicks: opt.steadyTicks,
     steadySteering: opt.steadySteering,
     goal: opt.towardExits && onward.length ? onward.map((l) => l.from.y * 100 + l.from.x) : undefined,

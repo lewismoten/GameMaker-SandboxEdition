@@ -76,6 +76,8 @@ export interface CheckOptions {
   /** Play the game (or scene); off, only the checks that read the files run. */
   play?: boolean;
   budgetMs?: number;
+  /** Per-search limit on discovered places, checked between expansions. */
+  maxNodes?: number;
   progress?: (what: string, done: number, total: number) => boolean | void;
   /** Told about once a second, while a scene is played, what the bot has found so far (live.ts). */
   live?: (p: LiveProgress) => void;
@@ -95,11 +97,13 @@ export interface CheckOptions {
 }
 
 /** A scene the bot couldn't load or play: said, rather than stopping the whole check. */
-const couldNotPlay = (scene: number, name: string, error: string): Finding => ({
-  check: 'coverage',
+const couldNotPlay = (scene: number, name: string, error: string, steadyMs?: number): Finding => ({
+  check: steadyMs ? 'steady' : 'coverage',
   severity: 'warning',
-  title: `The bot couldn’t play ${name}`,
-  detail: `${error}. Nothing in it was played, so its play checks didn’t run.`,
+  title: steadyMs ? `Slower hands could not be checked in ${name} (scene ${scene})` : `The bot couldn’t play ${name}`,
+  detail: steadyMs
+    ? `The ordinary playtest failed before the comparison could run. ${error}`
+    : `${error}. Nothing in it was played, so its play checks didn’t run.`,
   where: { scene },
 });
 
@@ -197,27 +201,28 @@ export async function runChecks(files: GameFiles, opt: CheckOptions = {}): Promi
       }
       return opt.progress?.(`${fromCp437(game.scenes[scene]?.desc ?? '').trim() || `Scene ${scene}`}: ${places} places tried`, done, total);
     };
+    const search = { budgetMs, maxNodes: opt.maxNodes, progress, towardExits: opt.towardExits };
     const runs: SceneRun[] = [];
     const name = (n: number) => fromCp437(game.scenes[n]?.desc ?? '').trim() || `scene ${n}`;
     if (opt.scene !== undefined) {
       let r: SceneRun | undefined;
       try {
-        r = await playtestScene(game, files, opt.scene, { budgetMs: opt.budgetMs, progress, towardExits: opt.towardExits });
+        r = await playtestScene(game, files, opt.scene, search);
         if (!r) report.canceled = true;
       } catch (e) {
-        findings.push(couldNotPlay(opt.scene, name(opt.scene), e instanceof Error ? e.message : String(e)));
+        findings.push(couldNotPlay(opt.scene, name(opt.scene), e instanceof Error ? e.message : String(e), opt.steadyMs));
       }
       if (r) runs.push(r);
     } else {
-      const p = await playtestGame(game, files, { budgetMs: opt.budgetMs, progress, towardExits: opt.towardExits });
+      const p = await playtestGame(game, files, search);
       runs.push(...p.runs);
       report.won = p.won;
       report.unreached = p.unreached;
       report.canceled = p.canceled;
-      findings.push(...curve(runs), ...p.failed.map((f) => couldNotPlay(f.scene, name(f.scene), f.error)));
+      findings.push(...curve(runs), ...p.failed.map((f) => couldNotPlay(f.scene, name(f.scene), f.error, opt.steadyMs)));
       // and again, leaving behind everything it can: is the end still in reach?
       if (p.won && !p.canceled && opt.leaveBehind !== false) {
-        const poor = await playtestGame(game, files, { budgetMs: opt.budgetMs, progress, leaveBehind: true, towardExits: opt.towardExits });
+        const poor = await playtestGame(game, files, { ...search, leaveBehind: true });
         report.canceled ||= poor.canceled;
         findings.push(...softlocks(p, poor, all, name));
       }
@@ -230,15 +235,13 @@ export async function runChecks(files: GameFiles, opt: CheckOptions = {}): Promi
     if (opt.steadyMs && !report.canceled) {
       const ticks = Math.max(1, Math.round((opt.steadyMs / 1000) * 18.2));
       for (const r of runs) {
-        let steady = await replayScene(game, files, r, { budgetMs: opt.budgetMs, progress, steadyTicks: ticks, towardExits: opt.towardExits });
+        let steady = await replayScene(game, files, r, { ...search, steadyTicks: ticks });
         // A slow cadence need not mean letting go of a direction before pressing Jump.
         if (steady && !steady.ex.exits.length && r.ex.exits.length)
           steady = await replayScene(game, files, r, {
-            budgetMs: opt.budgetMs,
-            progress,
+            ...search,
             steadyTicks: ticks,
             steadySteering: 'paced',
-            towardExits: opt.towardExits,
           });
         if (!steady) {
           report.canceled = true;

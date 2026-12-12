@@ -2209,3 +2209,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) diagnosed the Take the Wheel and Drop Down slower-hands discrepancies, fixed the explorer’s crate progress and paced steering routes, and wrote regression tests.
 - OpenAI Codex (gpt-6.2-astra) verified paced steering across the Main Street fork in Stick Man Stars and added the scene to the slower-hands regression tests.
 - OpenAI Codex (gpt-6.2-astra) added the opt-in slower-hands test command, its verifier reminder, and a replay check for the Main Street exit cell.
+- OpenAI Codex (gpt-6.2-astra) bounded the slower-hands route tests by explored places, reported ordinary playtest failures in slower-hands findings, and wrote the regression tests.
