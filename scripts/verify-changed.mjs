@@ -121,6 +121,7 @@ const w = rows.reduce((m, r) => Math.max(m, r[0].length), 4);
 console.log('\nverify:changed summary');
 for (const [n, s, t, note] of rows) console.log(`  ${n.padEnd(w)}  ${s.padEnd(4)}  ${t.padStart(7)}  ${note}`);
 for (const g of games) console.log(`  not run: npm run check:games -- --game ${g} --quick`);
+if (changed.some((f) => f.startsWith('web/src/editor/check/'))) console.log('  not run: npm run check:steady (from web/)');
 if (kitChanged) console.log('  note: games/kit changed; consider npm run check:games for the games that use it.');
 console.log(failed ? 'verify:changed: FAILED' : 'verify:changed: ok (the full check is npm run verify)');
 process.exit(failed ? 1 : 0);

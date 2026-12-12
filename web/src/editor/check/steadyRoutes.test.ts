@@ -3,6 +3,7 @@
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { GameFiles } from '@lewismoten/gamemaker-sandbox-engine/core/gameFiles';
+import { getTouchBlocks } from '@lewismoten/gamemaker-sandbox-engine/engine/touch';
 import { readDisk } from '@lewismoten/gamemaker-sandbox-tools/kit/gameSim';
 import { gameOf, playtestScene, replayScene } from './playtest';
 import { runChecks } from './report';
@@ -28,13 +29,14 @@ it.skipIf(process.env.GM_STEADY_GAME_TESTS !== '1').each([
     }))!;
     expect(steady.ex.exits.length).toBeGreaterThan(0);
     const exit = steady.ex.exits[0];
-    if (id === 'stick-man-stars') expect(exit.toScene).toBe(4);
     const path = pathTo(steady.ex, exit.via);
     if (id === 'drop-down') {
       expect(path.filter((v) => steady.ex.moves[v.move].name === 'use 28 steady')).toHaveLength(4);
     }
     const replay = await replayPath(game, files, scene, main.entry, steady.ex.moves, path);
     expect(replay?.link).toBe(exit.link);
+    // The replay must reach Main Street's exit door beyond the fork.
+    if (id === 'stick-man-stars') expect(getTouchBlocks(replay!.world).blks).toContainEqual([70, 42]);
     expect(replay?.ci.hitpts).toBe(exit.hp);
     expect(replay?.ci.hitpts).toBe(50);
     const events = replay!.events;

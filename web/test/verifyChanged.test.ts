@@ -58,6 +58,7 @@ it('runs the desk README reader for a README-only change', () => {
 it.each([
   ['web/packages/tools/src/unused.ts', 'release:check: npm run release:check'],
   ['games/sample/src/unused.ts', 'check:games -- --game sample --quick'],
+  ['web/src/editor/check/walk/unused.ts', 'not run: npm run check:steady (from web/)'],
 ])('classifies deletion of %s without formatting or linting it', (path, expected) => {
   write(path, '');
   baseline();
@@ -88,6 +89,7 @@ it('checks a staged edit even when the working tree matches HEAD', () => {
   expect(output).toContain('1 changed file(s)');
   expect(output).toContain('== tsc');
   expect(output).toContain('== vitest:');
+  expect(output).not.toContain('check:steady');
 });
 
 it('checks a tracked regular file changed into a symlink', () => {

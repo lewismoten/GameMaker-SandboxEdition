@@ -40,4 +40,4 @@ From `web/`:
 npx vitest run src/editor/check
 ```
 
-The built-disk slower-hands regressions are local checks because scene exploration exceeds 50 ms. Build `take-the-wheel`, `drop-down`, and `stick-man-stars`, then run `GM_STEADY_GAME_TESTS=1 npx vitest run src/editor/check/steadyRoutes.test.ts` from `web/`.
+The built-disk slower-hands regressions are local checks because scene exploration exceeds 50 ms. Build `take-the-wheel`, `drop-down`, and `stick-man-stars`, then run `npm run check:steady` from `web/`.

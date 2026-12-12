@@ -28,6 +28,7 @@
     "replay:log": "vite-node scripts/replayLog.ts",
     "optimize:proof": "vite-node ../games/kit/optimizeProof.ts",
     "check:games": "vite-node ../games/kit/checkGames.ts",
+    "check:steady": "GM_STEADY_GAME_TESTS=1 vitest run src/editor/check/steadyRoutes.test.ts",
     "check:replays": "node ../scripts/check-replays.mjs",
     "release:draft": "vite-node scripts/release/draft.ts",
     "release:cut": "vite-node scripts/release/cut.ts",
