@@ -4,9 +4,8 @@ export const REPO = 'https://github.com/lewismoten/GameMaker-SandboxEdition';
 const HEADING = /^## \[([^\]]+)\](?: - (\d{4}-\d{2}-\d{2}))?\s*$/;
 const LINK_REF = /^\[[^\]]+\]: \S+/;
 
-/** Lines of the section for `version` ("Unreleased" or "3.1.0") without its heading, or null. */
-export function extractSection(text, version) {
-  const lines = text.split('\n');
+/** Body bounds for a version, from the first line after its heading to the next section or link. */
+export function sectionBounds(lines, version) {
   const start = lines.findIndex((l) => HEADING.exec(l)?.[1] === version);
   if (start < 0) return null;
   let end = lines.length;
@@ -16,10 +15,14 @@ export function extractSection(text, version) {
       break;
     }
   }
-  return lines
-    .slice(start + 1, end)
-    .join('\n')
-    .trim();
+  return { start: start + 1, end };
+}
+
+/** Lines of the section for `version` ("Unreleased" or "3.1.0") without its heading, or null. */
+export function extractSection(text, version) {
+  const lines = text.split('\n');
+  const bounds = sectionBounds(lines, version);
+  return bounds && lines.slice(bounds.start, bounds.end).join('\n').trim();
 }
 
 /** The newest released version (first numbered heading), or null. */
