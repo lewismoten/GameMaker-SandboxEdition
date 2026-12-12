@@ -27,13 +27,18 @@ export function readFragments(root: string, target: string): { path: string; tex
       problems.push(`${path}: expected a .md fragment file.`);
       continue;
     }
+    let foldedHeading = false;
     const text = readFileSync(path, 'utf8')
       .replace(/\r\n/g, '\n')
-      // Only a bullet introduced by LF can contain a bare CR as a word break.
-      .replace(/\n- [^\n]*/, (bullet) => bullet.replace(/\r/g, ' '))
+      // Only a bullet introduced by LF can contain a bare CR as a word break, but never a new category.
+      .replace(/\n- [^\n]*/, (bullet) => {
+        foldedHeading = /\r[\r\t ]*###/.test(bullet);
+        return bullet.replace(/\r/g, ' ');
+      })
       .replace(/\r/g, '\n')
       .trim();
-    if (!/^### (Added|Changed|Fixed|Removed|Security)\n\n- [^\n]+$/.test(text))
+    if (foldedHeading) problems.push(`${path}: a bare CR in the bullet starts another ### category; use one category per fragment.`);
+    else if (!/^### (Added|Changed|Fixed|Removed|Security)\n\n- [^\n]+$/.test(text))
       problems.push(`${path}: expected one ### category, a blank line and one bullet.`);
     else fragments.push({ path, text });
   }
