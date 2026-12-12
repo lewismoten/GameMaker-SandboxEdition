@@ -219,7 +219,15 @@ async function runTool(h: RetroHost, tool: Tool): Promise<void> {
     if (integrator) fileName = project.gam;
     else if (!project.files.has(fileName)) {
       const kind = fileName.split('.').pop() as FileKind;
-      const template = tool.kinds.includes(kind) ? (await import('../editor/shell/templates')).templateFor(kind) : undefined;
+      let template;
+      if (tool.kinds.includes(kind)) {
+        try {
+          template = (await import('../editor/shell/templates')).templateFor(kind);
+        } catch {
+          await errorBox(h, "Can't load the blank-file templates (offline?).", '(C)ontinue');
+          return;
+        }
+      }
       if (!template || !/^[a-z0-9_]{1,8}\.[a-z]{3}$/.test(fileName)) {
         await errorBox(h, `${fileName.toUpperCase()} is not a ${tool.kinds.map((k) => `.${k.toUpperCase()}`).join('/')} file name.`, '(C)ontinue');
         return;
