@@ -14,15 +14,17 @@ import { decide as trailer } from '../../scripts/hooks/commitTrailer.mjs';
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'heavy-test-'));
 const env = { HEAVY_SLOTS: '2', HEAVY_MAX_LOAD: '20', HEAVY_POLL_MS: '5' };
 const hooksDir = path.resolve(__dirname, '../../scripts/hooks');
+// A tiny POSIX command for runHeavy to launch: a child Node takes ~50 ms just to start.
+const quick = ['sh', '-c', 'exit 0'];
 
 describe('heavy', () => {
   it('passes the exit code through, frees the slot and logs the run', async () => {
     const dir = tmp();
-    const code = await runHeavy(['node', '-e', 'process.exit(7)'], { dir, env, loadavg: () => 1, noSignals: true });
+    const code = await runHeavy(['sh', '-c', 'exit 7'], { dir, env, loadavg: () => 1, noSignals: true });
     expect(code).toBe(7);
     expect(fs.readdirSync(dir).filter((f) => f.endsWith('.lock'))).toEqual([]);
     const log = fs.readFileSync(path.join(dir, 'log.tsv'), 'utf8');
-    expect(log).toMatch(/wait_ms=\d+\trun_ms=\d+\texit=7\t.*\tnode -e process.exit\(7\)\n$/);
+    expect(log).toMatch(/wait_ms=\d+\trun_ms=\d+\texit=7\t.*\tsh -c exit 7\n$/);
   });
 
   it('keeps an initializing slot exclusive', () => {
@@ -75,7 +77,7 @@ describe('heavy', () => {
     const dir = tmp();
     let calls = 0;
     const loadavg = () => (++calls < 4 ? 50 : 1);
-    const code = await runHeavy(['node', '-e', '0'], { dir, env, loadavg, noSignals: true });
+    const code = await runHeavy(quick, { dir, env, loadavg, noSignals: true });
     expect(code).toBe(0);
     expect(calls).toBeGreaterThanOrEqual(4);
   });
@@ -85,7 +87,7 @@ describe('heavy', () => {
     fs.writeFileSync(path.join(dir, 'slot-0.lock'), String(process.pid));
     fs.writeFileSync(path.join(dir, 'slot-1.lock'), String(process.pid));
     setTimeout(() => fs.unlinkSync(path.join(dir, 'slot-1.lock')), 10); // after runHeavy's first check, which finds both held
-    expect(await runHeavy(['node', '-e', '0'], { dir, env, loadavg: () => 1, noSignals: true })).toBe(0);
+    expect(await runHeavy(quick, { dir, env, loadavg: () => 1, noSignals: true })).toBe(0);
   });
 
   it('reports a missing command as 127', async () => {

@@ -1,6 +1,8 @@
 {
   "limitMs": 50,
   "files": [
+    "../games/and-gate/tools/lightShots.test.ts",
+    "../games/beltway/src/title.test.ts",
     "../games/cutscenes/tools/route.test.ts",
     "../games/flock/tools/viewCheck.test.ts",
     "../games/kit-moves/tools/demoCheck.test.ts",
@@ -9,18 +11,20 @@
     "../games/kit/phoneDates.test.ts",
     "../games/kit/phoneExport.test.ts",
     "../games/kit/replayAuditEscape.test.ts",
-    "../games/kit/starter/mapShots.test.ts",
     "../games/kit/starter/mapShotsCli.test.ts",
     "../games/kit/textfitCheck.test.ts",
     "../games/kit/vocRates.test.ts",
     "../games/kits-shop/tools/demoCheck.test.ts",
+    "../games/lightning/tools/route.test.ts",
     "../games/momentum/tools/checkRecording.test.ts",
     "../games/mountain-next-door/tools/fordPie.test.ts",
     "../games/pass-the-pie/tools/check.test.ts",
     "../games/popups/tools/frames.test.ts",
     "../games/rain/tools/route.test.ts",
+    "../games/ride-along/src/title.test.ts",
     "../games/shadows/tools/jumpProbe.test.ts",
     "../games/sleuth/src/screens/flics.test.ts",
+    "../games/stick-man-stars/tools/signPatrol.test.ts",
     "../games/thank-you-parade/tools/levelShots.test.ts",
     "../games/three-tokens/tools/shots.test.ts",
     "../games/throw-it/tools/demoCheck.test.ts",
@@ -31,7 +35,6 @@
     "../games/year2000/phone/tools/qrKeep.test.ts",
     "scripts/aiSetupLayout.test.ts",
     "scripts/aiSetupMargin.test.ts",
-    "scripts/artCourseFigures5.test.ts",
     "scripts/cydReplay.test.ts",
     "scripts/deadCode.test.ts",
     "scripts/deskKeyTemplate.test.ts",
@@ -54,10 +57,12 @@
     "scripts/phoneKeyboard.test.ts",
     "scripts/pocketDataBoards.test.ts",
     "scripts/pocketDataGmos.test.ts",
+    "scripts/pocketSdWrite.test.ts",
     "scripts/seoAudit.test.ts",
     "scripts/verifyConsumerArgs.test.ts",
     "src/achievements/page.browser.test.ts",
     "src/achievements/tourAutomation.browser.test.ts",
+    "src/assistant/chat/archive.test.ts",
     "src/assistant/chat/makeGame.test.ts",
     "src/backup/dialogs.browser.test.ts",
     "src/credits/tabs.browser.test.ts",
@@ -70,6 +75,7 @@
     "src/dosPage/moreMenu.test.ts",
     "src/dosPage/placeNotesHere.browser.test.ts",
     "src/editor/check/fastBirth.test.ts",
+    "src/editor/check/landingProjection.test.ts",
     "src/editor/check/regressions.test.ts",
     "src/editor/check/walk/autoWalk.test.ts",
     "src/editor/check/walk/humanRoute.test.ts",
@@ -86,7 +92,6 @@
     "src/editor/editors/sounds/soundsGap.browser.test.ts",
     "src/editor/editors/sounds/soundsLayout.browser.test.ts",
     "src/editor/shell/deletedShelf.browser.test.ts",
-    "src/editor/shell/homeCards.test.ts",
     "src/editor/shell/homeCollectionFocus.browser.test.ts",
     "src/editor/shell/homeProjectTab.browser.test.ts",
     "src/editor/shell/homeSelection.browser.test.ts",
@@ -101,9 +106,10 @@
     "src/export/exportDosDiz.test.ts",
     "src/export/singlePageFile.test.ts",
     "src/formats/fliFixtureSelection.test.ts",
+    "src/gfx/sandboxShots.test.ts",
     "src/homeRoute.browser.test.ts",
-    "src/hostedPlayer/load.test.ts",
     "src/hostedPlayer/page.browser.test.ts",
+    "src/infiniteMotion.test.ts",
     "src/library/libraryRoom.browser.test.ts",
     "src/library/libraryTvHitbox.browser.test.ts",
     "src/linkIn/dialogs.browser.test.ts",
@@ -143,13 +149,13 @@
     "src/tour/navigation.browser.test.ts",
     "test/backupRestore.test.ts",
     "test/branchTriage.test.mjs",
+    "test/buildGames.test.mjs",
     "test/cdBackdrops.test.ts",
     "test/devGames.test.mjs",
-    "test/dropCancelReplay.test.ts",
     "test/editorBrowser.test.ts",
     "test/fliRuns.test.ts",
-    "test/flickerFalls.test.ts",
     "test/goatTrinket.test.ts",
+    "test/graduationRelease.test.ts",
     "test/integratorLayout.test.ts",
     "test/laserCryptexFitting.test.ts",
     "test/laserCryptexKerf.test.ts",
@@ -160,7 +166,6 @@
     "test/lookCleanup.test.mjs",
     "test/monsterPathEngine.test.ts",
     "test/music.test.ts",
-    "test/newGameSave.test.ts",
     "test/offlineCopy.browser.test.ts",
     "test/palCheck.test.ts",
     "test/phoneExport.test.ts",
@@ -168,7 +173,8 @@
     "test/textfitMore.test.ts",
     "test/toolsMeshRuntime.test.ts",
     "test/verifyChanged.test.ts",
-    "test/versionDisks.integration.test.ts"
+    "test/versionDisks.integration.test.ts",
+    "test/voc.test.ts"
   ],
   "tests": {
     "../games/color-doors/tools/viewShots.test.ts": ["rejects an unreached viewpoint (--hall, walk stopped)"],
@@ -185,7 +191,6 @@
     "../games/kit/dastSerialize.test.ts": ["serializes overlapping CLI renders through both indexes without leaving missing image references"],
     "../games/kit/replayAudit.test.ts": ["reports the missing Beams recording in demo mode"],
     "../games/kit/starter/graduationLevel.test.ts": [
-      "rejects invalid decorEvery -1",
       "graduation hall framing graduation-basics keeps every guest simultaneously inside the final ceremony camera",
       "graduation hall framing graduation-moving keeps every guest simultaneously inside the final ceremony camera",
       "graduation hall framing graduation-heroes keeps every guest simultaneously inside the final ceremony camera",
@@ -201,29 +206,38 @@
       "escapes the wet sand hole after releasing Space above the bank",
       "climbs both Lightning steps by releasing Space above each step"
     ],
-    "../games/lightning/tools/route.test.ts": ["rejects a complete dark interval of 118 ticks at the first sign"],
     "../games/short-lived/tools/bumpCheck.test.ts": ["detects a life lost on the walk labeled \"the sleeper\""],
     "../games/stick-man-stars/tools/polish.test.ts": [
+      "house lighting cue keeps the three lanterns on the Big Repo and clear of its window glow",
       "ending cartoon plays a finite palette animation of the won street and holds its final colors",
       "paper level openings finishes every notebook card in about two seconds and holds the complete name and hint"
     ],
     "../games/stick-man-stars/tools/polishRuntime.test.ts": [
       "built Stick Man Stars polish keeps the camera from scrolling above its standing position during a held jump on level 2",
+      "built Stick Man Stars polish keeps the camera from scrolling above its standing position during a held jump on level 3",
       "built Stick Man Stars polish allows an untimed rest and a direct walk onward without a pickup, hit or lighting cue",
       "built Stick Man Stars polish sounds on every first lit frame, never repeats during confetti, and resets on a fresh game"
     ],
     "../games/year2000/tools/carLane.test.ts": ["detects the gap at (8,14)"],
     "packages/tools/src/kit/flashMeter.test.ts": [
+      "FlashMeter counts a full-screen white and black strobe at 6 flashes a second",
+      "FlashMeter lets 3 flashes a second through",
       "FlashMeter lets a slow blink through",
-      "LocalFlashMeter catches a small patch blinking six times a second, which the area rule lets through"
+      "FlashMeter counts a red strobe as a red flash",
+      "FlashMeter ignores a scroll of stripes, which moves as many pixels lighter as darker",
+      "LocalFlashMeter catches a small patch blinking six times a second, which the area rule lets through",
+      "LocalFlashMeter lets a patch blinking twice a second through",
+      "LocalFlashMeter ignores a near-equal gray swap and a fade"
     ],
     "packages/tools/src/mesh/trinketTool.test.js": ["returns to the caller after a cache hit", "exits naturally after catching a worker failure"],
-    "scripts/archiveCache.test.ts": ["archiveCache stamps the files the archive code imports"],
     "scripts/dialogsFitMeasure.test.ts": [
       "dialog measurements audits the unnamed button in the top modal",
       "dialog measurements classifies marked list overflow for 400 by 60 content",
       "dialog measurements classifies marked list overflow for 320 by 90 content",
       "dialog measurements classifies marked list overflow for 400 by 90 content",
+      "dialog measurements classifies sideways scroll in a list area marked for sideways chips, chosen chip in view",
+      "dialog measurements classifies sideways scroll in a list area marked for sideways chips, chosen chip off the side",
+      "dialog measurements classifies sideways scroll in an axis mark without a list area",
       "dialog measurements keeps a full-size checkbox target when its separate caption is shorter",
       "dialog measurements does not audit controls inside collapsed details as visible targets",
       "dialog measurements uses the configured phone width when mobile emulation expands the layout viewport",
@@ -271,12 +285,18 @@
       "the MCP server runs over stdio as npm run mcp starts it"
     ],
     "scripts/narrate/boxFeelies.test.ts": ["ships a different decoded take for the corrected Infocom pronunciation"],
-    "scripts/narrate/phoneLines.test.ts": ["the phone’s recorded lines splices the pretend bill from clips that exist, up to $99.99"],
+    "scripts/narrate/phoneLines.test.ts": [
+      "the phone’s recorded lines splices every time of day from clips that exist",
+      "the phone’s recorded lines splices the pretend bill from clips that exist, up to $99.99"
+    ],
     "scripts/offlineArchive.test.ts": ["emits a production manifest without an archive and no offline ZIP"],
     "scripts/offlineManifest.test.ts": ["excludes every real secret folder from the public manifest and keeps private inventories separate"],
     "scripts/perfTrace.test.ts": [
+      "rejects the sample with every incomplete HTTP URL before writing a report",
       "includes Chromium’s MIME rejection for a module served as HTTP 200 HTML in the guide diagnostic (Q687)",
       "counts guide transfers that start after the DOS loading placeholder and an idle gap (Q677)",
+      "counts the picture fetched after catalog processing and the guide fallback (Q680)",
+      "rejects an HTTP 200 catalog with truncated JSON before gallery recovery hides it (dev = false, Q683)",
       "traces a frame-denied child document returning HTTP 404 in Chromium",
       "traces a frame-denied child document returning HTTP 503 in Chromium",
       "traces a dedicated worker in Chromium (ok)",
@@ -311,19 +331,29 @@
       "reports a malformed pages fragment and checks the remaining targets",
       "fails when the latest tag is ahead of the changelog even after the manifest advances",
       "requires a note for a source change when the newest release tag is on a side branch",
-      "rejects a note in a misspelled target folder"
+      "rejects a note in a misspelled target folder",
+      "selects the final release ahead of its release candidate",
+      "reads HEAD history when the tag belongs to an unrelated history"
     ],
     "scripts/release/sbom.test.ts": [
       "prints usage and exits 1 for --unknown",
       "prints usage and exits 1 for --out",
       "writes real offline npm components and warns when the requested version differs"
     ],
+    "scripts/release/sizes.test.ts": [
+      "rejects incomplete size inputs",
+      "rejects incomplete size inputs",
+      "counts a Windows game ZIP toward its folder and ZIP budgets"
+    ],
+    "scripts/release/supervised.test.ts": ["supervised release guard looks for SUPERVISED in the main checkout, which holds the common repository directory"],
     "scripts/stageBoxCache.test.ts": ["restores a missing assembly.svg with a matching manifest"],
     "scripts/zipShare.test.ts": ["zipShare splits every Starter and joins each back into its ZIP"],
-    "src/achievements/achievements.test.ts": ["achievements store resets"],
+    "src/achievements/badgeArt.test.ts": ["achievement block art uses distinct native 20x20 PNG blocks with source provenance"],
     "src/achievements/levels.test.ts": [
       "count levels has enough listed games for every count milestone with the secret gates closed and no Specials available"
     ],
+    "src/archive/archive.test.ts": ["shows the available parts before fetching files for ?part=2"],
+    "src/assistant/chat/agent.test.ts": ["the chat loop pictures go to a model that sees, and are described to one that doesn’t"],
     "src/assistant/chat/streaming.test.ts": [
       "tool calls as they stream in run as each completes, in order, while the reply streams on; the words leave the calls out"
     ],
@@ -334,7 +364,13 @@
       "music worklet hold 386 disk reads leave the sequencer and rendered FM identical to uninterrupted playback",
       "music worklet hold 486 disk reads leave the sequencer and rendered FM identical to uninterrupted playback"
     ],
-    "src/backup/backup.test.ts": ["backup file restores empty projects and unusual file names alongside a large asset"],
+    "src/audio/oplPresetsProposed.test.ts": ["proposed presets from the archive survey choir-distant parses and renders"],
+    "src/audio/sfxSynth.test.ts": ["presets each makes a short, audible sound that survives a .VOC round trip"],
+    "src/backup/backup.test.ts": [
+      "backup file restores empty projects and unusual file names alongside a large asset",
+      "backup file round-trips everything but imported games into an empty browser, bytes exact",
+      "checkpoints in a backup travel with a game, and a shallow copy leaves them out"
+    ],
     "src/cast/castData.test.ts": [
       "the cast page lists the hidden things where the games’ about.json put them (else rerun scripts/castHidden.ts), never in a secret game"
     ],
@@ -345,7 +381,8 @@
       "printed parts keep 1 mm from a 2.5 mm lead stub and from every part body Junior Lab",
       "printed parts keep 1 mm from a 2.5 mm lead stub and from every part body Deluxe"
     ],
-    "src/desk/boxes/phone/phoneData.test.ts": ["groups reads every part with its own vertices and indices"],
+    "src/desk/boxes/playtime.test.ts": ["hours of gameplay keeps the claims in proportion to play time, within rounding"],
+    "src/desk/deskTour.test.ts": ["restores stored caller on bbs-end (demo saved: false, cleanup write refused: false)"],
     "src/desk/mug/gameBadge.test.ts": [
       "composeBadge Teddy's title ribbon has no sky or cloud between the letters",
       "ink: a solid ribbon behind the lettering shows no picture between or inside the letters of any badge that names its ink"
@@ -355,10 +392,20 @@
     "src/dosPlayer/fileExtensions.test.ts": ["the player’s extensions patches every copy of each kind, and only those bytes"],
     "src/dosPlayer/gamePlayers.test.ts": ["games/<id>/player.json each keeps the rules"],
     "src/dosPlayer/gameplayPatches.test.ts": ["the gameplay patches write exactly their listed bytes and only those"],
-    "src/dosPlayer/playerOrigin.test.ts": ["the imported player record writes a 3.00 player’s own bytes back in the DOS download, byte for byte"],
+    "src/dosPlayer/playerBuild.test.ts": [
+      "identifying a player knows the CD’s XFERPLAY and PLAYGAME as stock 3.00",
+      "preserving a 3.00 player keeps a word ended early with a 0 (its old letters after it) byte for byte"
+    ],
+    "src/dosPlayer/playerOrigin.test.ts": [
+      "the imported player record reads back from the companion, and a damaged one as none",
+      "the imported player record writes a 3.00 player’s own bytes back in the DOS download, byte for byte"
+    ],
     "src/editor/check/checks.test.ts": ["the level check’s file checks reports a whole game, play included"],
     "src/editor/check/checks/colorRoles.test.ts": ["colorRoles runs in the whole-game check and is quiet without reservations"],
+    "src/editor/check/checks/colorZero.test.ts": ["the color 0 check is part of the level check’s report"],
     "src/editor/check/checks/designChecks.test.ts": ["exits, music and flashing reports an UnTitled menu name only in the whole-game check"],
+    "src/editor/check/checks/landings.test.ts": ["the touch probe’s pushes finds a pacer that walks right up against a wall"],
+    "src/editor/check/checks/solidPush.test.ts": ["solid monsters on the map’s edge finds a lift that carries the hero up to the top row"],
     "src/editor/check/checks/wayBack.test.ts": [
       "one-way spots finds the drop off a ledge the hero can’t climb back",
       "slower hands gets through the test level with slower hands, so says nothing"
@@ -372,10 +419,10 @@
       "can turn in a one-cell top-down corridor before a long walk animation finishes",
       "keeps short vertical steps aligned in a corridor when other terrain has gravity"
     ],
-    "src/editor/check/landingProjection.test.ts": ["keeps planning past an unavailable animation target below a falling route"],
     "src/editor/check/platformGoals.test.ts": ["spends a finite jump at most once in its suggested footing route"],
     "src/editor/check/sustainedMovement.test.ts": ["keeps held steering while idle drifts (short sequence: true)"],
     "src/editor/check/walk/fetchKeys.test.ts": [
+      "fetching keys sees the door and what adds to its counter",
       "fetching keys reports a reachable key on a successful route",
       "fetching keys accounts for key rounds before the exit search",
       "fetching keys records an unreachable source as a completed no-reachable-state search",
@@ -396,6 +443,7 @@
       "the bot keeps to the road cuts across when the road is a long way round"
     ],
     "src/editor/check/walk/scenePlan.test.ts": [
+      "defers an inherited downstream gate with a circular key until its counter has been collected",
       "backs out of a refused gate, collects a key in another room, and replays to a win",
       "returns from an unpassed branch without a counter gate and tries another hub branch",
       "fetches an exit key for a later gate that inherits blocks across a nonadjacent scene link"
@@ -405,11 +453,20 @@
       "extracts saved filenames faster than normalizing a motion-heavy scene"
     ],
     "src/editor/disk/plan.test.ts": ["disk space plan merges identical palettes, then monster blocks, then monsters, and then has nothing left"],
+    "src/editor/editors/map/generate/makeScenes.test.ts": [
+      "make scenes from a layout’s links makes a scene per usable door, linked both ways with arrival spots beside the doors"
+    ],
     "src/editor/editors/map/generate/place.test.ts": [
       "placing a layout uses edge blocks on walls and keeps every open cell reachable from the entry (60 seeds)",
       "placing a layout forest with tree edges and a path stays reachable (seed 1)",
-      "placing a layout forest with tree edges and a path stays reachable (seed 11)",
-      "placing a layout forest with tree edges and a path stays reachable (seed 30)"
+      "placing a layout forest with tree edges and a path stays reachable (seed 2)",
+      "placing a layout forest with tree edges and a path stays reachable (seed 3)",
+      "placing a layout forest with tree edges and a path stays reachable (seed 4)",
+      "placing a layout forest with tree edges and a path stays reachable (seed 7)",
+      "placing a layout forest with tree edges and a path stays reachable (seed 13)",
+      "placing a layout forest with tree edges and a path stays reachable (seed 15)",
+      "placing a layout forest with tree edges and a path stays reachable (seed 25)",
+      "placing a layout forest with tree edges and a path stays reachable (seed 28)"
     ],
     "src/editor/editors/map/generate/props.test.ts": ["the Verified chip verifies layouts whose locked door can open (30 seeds)"],
     "src/editor/editors/palette/colorVision.test.ts": [
@@ -431,8 +488,6 @@
       "loadEditor map: loads its editor",
       "loadEditor snd: loads its editor",
       "loadEditor fli: loads its editor",
-      "loadEditor bkd: loads its editor",
-      "loadEditor txt: loads its editor",
       "loadEditor lst: loads its editor",
       "loadEditor cmf: loads its editor",
       "loadEditor voc: loads its editor",
@@ -442,11 +497,15 @@
       "names each owning GAM in confirmations and header buttons for identical scene slots",
       "warns before a rename only about the references it leaves on the old name"
     ],
+    "src/editor/shell/homeImport.test.ts": [
+      "cancels during HTML read before saving or navigating",
+      "cancels during Opening before saving or navigating",
+      "frees the library at once and refreshes it when Escape is pressed while saving disk.zip (0 missing)"
+    ],
     "src/editor/shell/homeTags.test.ts": ["validates the saved tag only after loading (matching game: true) and refreshes the picker"],
     "src/editor/tools/opening/opening.test.ts": [
       "the classic RSD intro shows the same pictures as TEXTBOX3.FLI (they differ only in a color no pixel of theirs uses)",
       "the opening in a new game animation with a name: madewith.fli 0, presents.fli 0 in a new TITLE.LST",
-      "the opening in a new game wipe with a name: madewith.fli 0, presents.fli 0 in a new TITLE.LST",
       "the opening in a new game is replaced, not doubled, when chosen again (fetching the sting from the site)",
       "the presents card is a short FLI, or a picture for a still opening"
     ],
@@ -455,7 +514,10 @@
       "wraps an unreadable filename inside the dialog at 320 px",
       "wraps an unreadable filename inside the dialog at 390 px"
     ],
+    "src/engine/blockBits.test.ts": ["block grav and solid over 15 act on their low four bits only"],
     "src/engine/sceneLoadDisk.test.ts": [
+      "playScene on a slow disk charges the same scene entry time for a palette padded to 1 MiB",
+      "playScene on a slow disk holds the black screen for the read on every preset, and not on Today or the desk turbo",
       "playScene on a slow disk F6's LoadGame reads the level's files again, all but the map and character, on every preset"
     ],
     "src/engine/skipTitle.test.ts": [
@@ -463,6 +525,7 @@
       "skipTitle reports a final life lost once, but never during playback"
     ],
     "src/engine/vocDiskRead.test.ts": [
+      "VOC disk read in playScene ps1 finishes an exit-tick voice read and starts the sample before fading out",
       "VOC disk read in playScene ps1 keeps the full gameplay freeze and delayed voice without an FM hold",
       "VOC disk read in playScene 286 keeps the full gameplay freeze and delayed voice without an FM hold",
       "VOC disk read in playScene 386 keeps the full gameplay freeze and delayed voice without an FM hold",
@@ -529,6 +592,11 @@
       "encodeFli chunk limit splits big frames into bands that each fit (runs: true), drawing the same pictures",
       "encodeFli chunk limit re-encodes game animations to the same frames"
     ],
+    "src/hostedPlayer/load.test.ts": ["loadListedGame finds the .gam by the folder’s name and every file it names, whatever their case"],
+    "src/library/videos.test.ts": [
+      "the games’ walkthrough videos names no secret game in the code, and fetches a secret game’s only once it is listed (revealed)"
+    ],
+    "src/linkIn/start.test.ts": ["honors a queued Cancel while checking a ZIP containing only folders"],
     "src/linkIn/unpack.test.ts": [
       "unpackGame reads a .zip, a pack and a gzipped pack the same, and drops DOS programs",
       "unpackGame reads a page made by “Export as one web page”",
@@ -536,7 +604,6 @@
     ],
     "src/manual/bookLinks.test.ts": ["the phone kit downloads exist for the phone kit, and its ZIPs hold both builds’ printer parts and board projects"],
     "src/manual/epub/pack.test.ts": ["packEpub packs a book that passes the structure check", "packEpub finds what a validator would"],
-    "src/manual/magazine/magazineText.test.ts": ["the magazine as plain text No. 2: every sentence a page's blocks hold is in its text, word for word"],
     "src/manual/magazine/mockSites.test.ts": ["mock domains names no domain that is not in the registry"],
     "src/manual/printables/balloonCubeFold.test.ts": [
       "balloon cube fold steps never tears the paper while folding: shared points stay together within the drawn paper thickness"
@@ -547,16 +614,22 @@
     ],
     "src/manual/printables/levelCourse.test.ts": [
       "a course laid out as one strip draws its blocks as big as fit the paper, up to twice full size, on at most twice the pages",
-      "a course laid out as one strip finds a splice across to the next lane as a shortcut a lap on",
       "a course laid out as one strip draws every panel exactly as the straightforward per-pixel lookup does"
     ],
     "src/manual/printables/levelRooms.test.ts": [
       "on the real disks draws Final Curtain's green room once, with its five suspects beside it, and its stage rooms apart",
+      "on the real disks prints each room of the Teleport-A-Phone Exchange apart, its booths named by the room they reach",
+      "on the real disks numbers Ohm Sweet Ohm's boards as the hint book does, each one its slot",
+      "on the real disks leaves out Quest for the Round Tuit's talk map, and prints its towns apart",
       "on the real disks lays Teddy's Little Bigger Adventure's main street out hedge to hedge, its den apart",
       "on the real disks prints no planet of Maximus with a slab of bedrock under its floor, only one line of it",
       "on the real disks keeps marks of every level inside its crop"
     ],
     "src/manual/printables/levelStates.test.ts": ["Depth Perception prints each world once, its near and far planes together, every mark of both kept"],
+    "src/manual/printables/maximusDecoder.test.ts": [
+      "Maximus: the Courier's Star Wheel matches the game simulates the three discs: every setting reads one pair, and the dock, the world and the mark each change it"
+    ],
+    "src/manual/printables/phoneBook.test.ts": ["phoneChapters (the real README and parts list) filters long formatted paragraphs in linear time"],
     "src/manual/printables/sleuthPrints.test.ts": ["fingerprints from a seed are different for each suspect, and have ink on them"],
     "src/manual/printables/techRef.test.ts": ["Technical Reference and Limits draws a labeled figure for each diagram in the chapters"],
     "src/manual/printables/worldMapPlan.test.ts": [
@@ -566,12 +639,13 @@
     "src/manual/ultimate/compressionFigures.test.ts": [
       "Chapter 17’s measured compression figures compares complete, recoverable BBL ZIPs with the same blank slots"
     ],
-    "src/manual/ultimate/plan.test.ts": ["The Ultimate Owner’s Guide shares no run of six words with the original manual, the reviews or the video"],
+    "src/offline/archiveStore.test.ts": ["selects tiers, always keeps Core, and publishes exact-case files and the root alias"],
     "src/offline/offlineDialog.test.ts": [
       "keeps Escape in the dialog after keyboard download start while the offline lock is held",
       "keeps Escape in the dialog after keyboard download cancel while the offline lock is held"
     ],
     "src/offline/offlineExe.test.ts": [
+      "cancels a pending reload with abort when registration is before resolution",
       "activates an installed replacement and reloads once only after the EXE Reload key",
       "aborts and settles a queued download before leaving the EXE"
     ],
@@ -581,16 +655,13 @@
       "peekGameFile falls back to the reading path when the zip has no such file (extensions renamed)",
       "peekGameFile keeps peeked zips up to the file budget, dropping the oldest"
     ],
-    "src/project/importPlayer.test.ts": [
-      "adoptPlayer reads Builder’s blanked words",
-      "adoptPlayer reads Rōdïp’s status words",
-      "adoptPlayer renames Acord Games’ files back",
-      "adoptPlayer keeps Acord Games’ About page and writes the player back byte for byte"
-    ],
+    "src/project/importPlayer.test.ts": ["adoptPlayer says nothing for the CD’s own player, but records its build"],
     "src/project/importScan.test.ts": [
       "scanImport reports the colliding paths in a selection of 150,000 loose files",
-      "scanImport reports every misnamed file and both colliding paths in a large loose selection"
+      "scanImport reports every misnamed file and both colliding paths in a large loose selection",
+      "scanImport keeps a ZIP game alongside colliding loose files (loose GAM present: false)"
     ],
+    "src/retro/dos/workArea.test.ts": ["reads and loads the palette on D without copying it"],
     "src/seo/seoPages.test.ts": [
       "seoBuild gives every public page unique, bounded descriptions and complete, consistent metadata",
       "seoBuild keeps each chapter description after the interactive Programmer’s Guide loads",
@@ -611,13 +682,6 @@
       "seoBuild reads adjacent JSON-LD graphs with scalar and array game types",
       "seoBuild gives every game page its own title, canonical address, picture with alt text, VideoGame data and one h1"
     ],
-    "src/tinHearts/hearts.test.ts": [
-      "tin hearts finds blaster's heart on its disk, and the engine reports touching it",
-      "tin hearts finds brief's heart on its disk, and the engine reports touching it",
-      "tin hearts finds sweats's heart on its disk, and the engine reports touching it",
-      "tin hearts finds teddy3's heart on its disk, and the engine reports touching it",
-      "tin hearts finds tuneup's heart on its disk, and the engine reports touching it"
-    ],
     "src/tour/tourData.test.ts": ["the tour’s data points at controls the page’s code makes"],
     "src/walkthrough/shotFrames.test.ts": [
       "shot frames blaster: each frame is the screen its walkthrough's replay shows then",
@@ -634,23 +698,12 @@
     ],
     "test/bbsGallery.test.ts": [
       "GIF Gallery files TEDDY.JPG is a 1994 download: 8.3 name, 320x200 or smaller, small",
-      "GIF Gallery files DOGHOUSE.JPG is a 1994 download: 8.3 name, 320x200 or smaller, small"
+      "GIF Gallery files GWINN.JPG is a 1994 download: 8.3 name, 320x200 or smaller, small",
+      "GIF Gallery files DOGHOUSE.JPG is a 1994 download: 8.3 name, 320x200 or smaller, small",
+      "GIF Gallery files CHEZ.JPG is a 1994 download: 8.3 name, 320x200 or smaller, small"
     ],
-    "test/buildGames.test.mjs": [
-      "completes normal bounded concurrent and queued work",
-      "recovers once from a real SIGTERM in game work",
-      "recovers once from a real SIGTERM in field work",
-      "recovers once from a real SIGTERM in stage work",
-      "fails after a second SIGTERM in game work and joins active children",
-      "fails after a second SIGTERM in field work and joins active children",
-      "fails after a second SIGTERM in stage work and joins active children",
-      "keeps numeric failure and bundle fallback distinct from signal retry",
-      "retries in vite-node mode without revealing a secret game label",
-      "rebuilds cached disks with --force and preserves extra force semantics",
-      "rebuilds cached disks with --force-all and preserves extra force semantics",
-      "limits selected work without marking unbuilt games fresh",
-      "retains a successful vite-node fallback for numeric bundle failure",
-      "announces the active public game and queue before any child finishes"
+    "test/blockSurface.test.ts": [
+      "oriented character painting surface round trips every PLAYGAME orientation and shares aliased pixels in differently turned halves"
     ],
     "test/carlKeyboard.test.ts": [
       "Carl keyboard traversal replays the shipped basic-only walkthrough through menus, every level, ending and credits",
@@ -665,10 +718,7 @@
       "CMF editing model plays softer after scaling velocities down"
     ],
     "test/colorBodies.test.ts": ["keeps the base mesh if growth clips red while making a small blue body visible"],
-    "test/declPreflight.test.mjs": [
-      "decl-preflight --web fails when the rebuild working directory is missing",
-      "decl-preflight --web checks the tree it is given, not the checkout the script lives in"
-    ],
+    "test/declPreflight.test.mjs": ["decl-preflight --web checks the tree it is given, not the checkout the script lives in"],
     "test/deltaBounds.test.ts": ["applies a large line delta without spreading the inserted lines as arguments"],
     "test/depthTrinkets.test.ts": [
       "Depth trinkets ray is one closed solid on the floor",
@@ -678,14 +728,22 @@
     ],
     "test/dosGmUtilities.test.ts": ["quitting a GM program run by hand a designer on its own clears to text mode; given cOoL it leaves the screen to GM"],
     "test/embroidery.test.ts": ["stitch generation caps every stitch at 7 mm", "writers and readers round-trips DST, EXP and PES stitch for stitch"],
-    "test/exportDos.test.ts": ["DOS export names the stand-alone player after the game and keeps its files intact"],
+    "test/exportDos.test.ts": [
+      "DOS export names the stand-alone player after the game and keeps its files intact",
+      "DOS export keeps a game’s own README.TXT and puts the player’s beside it"
+    ],
     "test/exportInside.test.ts": [
       "Inside this game reads exported literal entities as the original bytes in the DOM and both string readers",
+      "Inside this game preserves entities, CP437, line ends and DOS EOF at text chunk boundaries",
       "Inside this game sandcast: every file comes back from the page byte for byte",
       "Inside this game goat: every file comes back from the page byte for byte",
       "Inside this game previews animations and sounds, and keeps the originals",
       "Inside this game with previews off: no animation or sound previews, everything else stays",
       "Inside this game reports how much the page grows per game"
+    ],
+    "test/flickerFalls.test.ts": [
+      "rejects an outer lip starting one frame ahead on the map",
+      "rejects an outer splash running one frame ahead at the right speed"
     ],
     "test/fliFrames.test.ts": ["fli frames re-encodes every CD animation frame for frame"],
     "test/fliShrink.test.ts": [
@@ -694,6 +752,7 @@
       "shrink steps hold still, snap colors and fewer colors never grow the picture set",
       "shrink steps one palette: no COLOR chunk after frame 0, same frames and timing, and it plays back as measured",
       "shrink steps one palette is lossless when the colors fit, and fewer colors cost visibility",
+      "shrink steps frame it: bands are exactly the band color, frames and timing stay, and it round trips",
       "shrink steps frame it: at zoom 1 the picture stays put under the bands, at other zooms it is centered in the area",
       "shrink steps frame it: zoom out averages into existing colors, zoom in repeats pixels"
     ],
@@ -706,7 +765,8 @@
       "generated valid files round-trip blocks (cbl): 50 generated cases write, read back equal and rewrite byte for byte",
       "generated valid files round-trip character: 200 generated cases write, read back equal and rewrite byte for byte",
       "generated valid files round-trip monsters: 200 generated cases write, read back equal and rewrite byte for byte",
-      "generated valid files round-trip sound set: 200 generated cases write, read back equal and rewrite byte for byte"
+      "generated valid files round-trip sound set: 200 generated cases write, read back equal and rewrite byte for byte",
+      "generated valid files round-trip recording: 200 generated cases write, read back equal and rewrite byte for byte"
     ],
     "test/gamePack.test.ts": ["gamePack hands out each file as soon as its bytes are in, whatever the chunk sizes"],
     "test/gamePages.test.ts": [
@@ -722,6 +782,7 @@
       "HEXEDIT structure maps .bbl values match the parser",
       "HEXEDIT structure maps .mbl values match the parser",
       "HEXEDIT structure maps .cbl values match the parser",
+      "HEXEDIT structure maps .chr values match the parser",
       "HEXEDIT structure maps .mon values match the parser",
       "HEXEDIT structure maps .cmf values match the parser",
       "HEXEDIT structure maps .fli values match the parser"
@@ -729,11 +790,14 @@
     "test/hintBookEpubFilm.test.ts": ["renders each edition’s instructions on the hint-book cover"],
     "test/intentRules.test.ts": [
       "checkLog checks the key pickup before the gold door opens (starting with a spare key: false)",
-      "checkLog checks the key pickup before the gold door opens (starting with a spare key: true)",
-      "Starter move lessons on disk kit-moves scene 2 requires Up before the exit and blocks repeated hops",
-      "Starter move lessons on disk duck scene 2 requires Down before the exit and blocks repeated hops"
+      "checkLog checks the key pickup before the gold door opens (starting with a spare key: true)"
     ],
-    "test/jpeg.test.ts": ["JPEG decodes baseline, progressive and grayscale files", "JPEG fills a baseline file in top to bottom as it arrives"],
+    "test/jpeg.test.ts": [
+      "JPEG decodes baseline, progressive and grayscale files",
+      "JPEG fills a baseline file in top to bottom as it arrives",
+      "JPEG shows a progressive file whole from its first scan, sharper with each scan"
+    ],
+    "test/jpegIncremental.test.ts": ["incremental JPEG MCUs reveals only the first completed DC blocks while the initial progressive scan arrives"],
     "test/kitMovesClimb.test.ts": [
       "Kit's Moves ceilings level 1: Kit stays under the roof (Up 1 on, 1 off)",
       "Kit's Moves ceilings level 1: Kit stays under the roof (Up 2 on, 2 off)",
@@ -750,8 +814,9 @@
       "Kit's Moves ceilings level 2: Kit stays under the roof (Up 12 on, 18 off)",
       "Kit's Moves ceilings level 2: Kit stays under the roof (Up 40 on, 1 off)"
     ],
-    "test/kitPhoto.test.ts": ["games/kit/photo loads every scan the games use"],
+    "test/kitPhoto.test.ts": ["games/kit/photo loads every scan the games use", "games/kit/photo resamples to tall VGA pixels when no height is given"],
     "test/laserCryptex.test.ts": [
+      "cryptex stock sheets keeps engraving and cuts separated on the core floor",
       "cryptex hollow and hidden engraving uses rectangular hidden-art pixels at least 0.5 mm wide, including the lettering",
       "cryptex hollow and hidden engraving renders assembly instructions and a legend matching the safe engraved faces",
       "cryptex stack and lock encloses the note after every freely removable group is removed, and blocks partial withdrawal at every wrong digit",
@@ -759,6 +824,7 @@
       "cryptex stack and lock follows a changed combination when washers are reseated"
     ],
     "test/laserNickels.test.ts": ["laser SVG builder finds elements that come too close, and clears ones that do not"],
+    "test/laserPapercraftChez.test.ts": ["the print pages writes an SVG in millimeters, a PDF and a PNG"],
     "test/laserPlowedStreet.test.ts": [
       "Plowed Street box sheets takes the kerf as a parameter: parts grow by half a kerf each side, holes shrink",
       "Plowed Street library stock packs every part with safe cut spacing on 6x12",
@@ -773,7 +839,9 @@
       "Stage Box library stock packs every part with safe cut spacing on 12x12",
       "Stage Box library stock packs every part with safe cut spacing on 12x20"
     ],
+    "test/legacyPreview.test.ts": ["handles delayed music after the preview budget with onLine=false"],
     "test/levelGen.test.ts": [
+      "generate uses only blocks that hold the roles",
       "generate dungeon: every open cell is reachable from the entry on seeds 1 to 50",
       "generate dungeon: every open cell is reachable from the entry on seeds 51 to 100",
       "generate dungeon: every open cell is reachable from the entry on seeds 101 to 150",
@@ -814,8 +882,12 @@
       "overworld lines the land up across the seam more when wrapping than when not",
       "overworld is repeatable and different for another seed"
     ],
+    "test/malformedFiles.test.ts": ["damaged ZIP data names the entry when its compressed data is garbage"],
     "test/malformedReaders.test.ts": ["malformed decodePartialJpeg reads its untouched source"],
-    "test/manualStickers.test.ts": ["sticker sheets never lets two stickers overlap, and keeps a cutting gap between them"],
+    "test/manualStickers.test.ts": [
+      "sticker sheets keeps every sticker and its bleed inside the printable area",
+      "sticker sheets never lets two stickers overlap, and keeps a cutting gap between them"
+    ],
     "test/mapClip.test.ts": ["map clipping names the dialog crop option in the Download picture tooltip"],
     "test/mediaEncoders.test.ts": ["animated gif round trips LZW, including table resets"],
     "test/mergeGate.test.mjs": [
@@ -839,7 +911,7 @@
       "decimate keeps a color border: the two halves of a ball stay two colors split along the same line"
     ],
     "test/meshStl.test.ts": [
-      "surface nets keep two separate solids separate, and a torus closed",
+      "overhangs and supports measures a flat underside, and the underside of a ball on the bed",
       "overhangs and supports builds a separate closed support body under the slab and none for a post alone",
       "3MF and color bodies picks a few colors and splits the solid into closed bodies that fill it",
       "3MF and color bodies writes a 3MF and reads the bodies and colors back"
@@ -849,11 +921,18 @@
       "trinket kinds a key tag has its hole through the plate",
       "trinket kinds a die is closed with its faces dimpled"
     ],
-    "test/oplPresets.test.ts": ["OPL2 instrument presets play a Game-Maker CMF preview that sounds, stays in range, and (percussion) dies away"],
-    "test/packReopen.test.ts": [
-      "evicts old zero-byte packs loaded by open while retaining recent packs and active readers",
-      "evicts an oversized decoded pack after its active readers release it"
+    "test/newGameSave.test.ts": [
+      "a new saved game and-gate: starts where Play starts, with the first level's character",
+      "a new saved game blaster: starts where Play starts, with the first level's character",
+      "a new saved game mountain-next-door: starts where Play starts, with the first level's character"
     ],
+    "test/oldSaves.test.ts": [
+      "saves from 2026-11-02-master-66c59762c restores game-maker.gmbackup with games, companion, checkpoints, saves and settings",
+      "saves from 2026-11-24-develop-beda6ecc7 opens the browser project ZIP with its game files and companion intact",
+      "mounts the project slot when a catalog game has the same ID and slot name"
+    ],
+    "test/oplPresets.test.ts": ["OPL2 instrument presets play a Game-Maker CMF preview that sounds, stays in range, and (percussion) dies away"],
+    "test/packReopen.test.ts": ["evicts an oversized decoded pack after its active readers release it"],
     "test/phoneDialModule.test.ts": [
       "the dial parts prints dial-plate as one piece with no specks",
       "the dial parts prints dial-cam as one piece with no specks",
@@ -862,11 +941,17 @@
       "the dial parts prints dial-stop as one piece with no specks",
       "the dial parts prints dial-bushing as one piece with no specks"
     ],
+    "test/phoneProgramMemory.test.ts": ["phone loads the upper program page and ignores the configuration word"],
+    "test/readmeExamples.test.ts": [
+      "runs the snippet without a script file",
+      "README examples engine/README.md prints what its comment says",
+      "README examples archives/README.md prints what its comment says",
+      "keeps Play disabled during play and restores it for a valid selection: true"
+    ],
     "test/recorderWaits.test.ts": [
       "demo playback across key-reading screens Linear Volume's own demo plays past its drop screen (it once waited for Enter forever)"
     ],
     "test/sampleEdit.test.ts": ["sound groups sorts made-up sounds by their shape", "sound groups sorts some CD sounds as a person would"],
-    "test/saveData.test.ts": ["labels from the game names levels, sequences, items, and counts counter blocks"],
     "test/saveLevel.test.ts": [
       "changing a saved game’s level teddy: every level loads at its start, keeping what the hero has",
       "changing a saved game’s level teddy2: every level loads at its start, keeping what the hero has",
@@ -878,6 +963,9 @@
     ],
     "test/secretGames.test.ts": ["the build and secret games lists them only in the secret catalog"],
     "test/singlePage.test.ts": ["cancels raw HTML base64 decoding between large slices"],
+    "test/siteFetch.test.ts": ["hosted file fetching fetches the catalog once for everyone who asks"],
+    "test/siteWorker.test.ts": ["cleans up only its own cache versions when workers share Cache Storage"],
+    "test/sofaSpam.test.ts": ["The Sofa teleconference spam uses only characters the terminal font draws"],
     "test/soundStress.test.ts": [
       "initializes each text-list palette with a paper GIF before DOS matches its text ink",
       "builds the same standalone disk twice and plays both rooms, pads, score and reset doors"
@@ -893,15 +981,13 @@
       "text fit maximus: no text over art",
       "text fit sandcast: no text over art",
       "text fit sleuth: no text over art",
-      "text fit snowbound: no text over art",
       "text fit teddy: no text over art"
     ],
-    "test/toolsDrawing.test.ts": ["toolkit fonts and indexed text returns an empty image for many empty lines"],
+    "test/tiledSigns.test.ts": ["game-wide tiled signs packs letters across tile boundaries with single spaces and centers each line"],
     "test/verifyConsumer.test.mjs": [
       "stops before packing when the declaration preflight detects missing output",
       "terminates a stalled command at its deadline"
     ],
-    "test/walkthrough.test.ts": ["walkthrough keys starts the Dig It scoop above the shaft (saved)"],
     "test/zip.test.ts": ["zip writes both classic ZIP counts at 65,535 entries and rejects 65,536"],
     "test/zipCrcYield.test.ts": ["zip CRC-32 verifies a large entry in slices that let timers run, and still catches damage"]
   }

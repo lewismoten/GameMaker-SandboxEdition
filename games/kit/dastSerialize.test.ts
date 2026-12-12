@@ -8,6 +8,14 @@ import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/for
 import { newBlockSet, serializeBlocks } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { withOutputLock } from './dastOutput';
 
+// The lock's 100 ms retry sleep becomes one event-loop turn here: the waits below poll for what the
+// lock did (logged "Waiting", or finished), not for wall-clock time. The CLI test runs in child
+// processes and keeps real timers.
+vi.mock('node:timers/promises', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('node:timers/promises')>()),
+  setTimeout: () => new Promise<void>((resolve) => setImmediate(resolve)),
+}));
+
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 interface Run {
@@ -144,8 +152,14 @@ it('releases the output lock when rendering fails so a retry can publish', async
   }
 });
 
-/** Run one locked publish beside a lock file left by someone else; report whether it finished within `ms`. */
-async function lockedRun(stale: string, ms: number): Promise<{ scratch: string; lockPath: string; done: Promise<void>; finished: boolean }> {
+/**
+ * Run one locked publish beside a lock file left by someone else, until it either finishes or
+ * reports that it is waiting for that lock.
+ */
+async function lockedRun(
+  stale: string,
+  log: { mock: { calls: unknown[][] } },
+): Promise<{ scratch: string; lockPath: string; done: Promise<void>; finished: boolean }> {
   const scratch = scratchDir();
   const games = join(scratch, 'games');
   const out = join(scratch, 'renders');
@@ -160,7 +174,8 @@ async function lockedRun(stale: string, ms: number): Promise<{ scratch: string; 
   }).then(() => {
     finished = true;
   });
-  await new Promise((resolve) => setTimeout(resolve, ms));
+  const waiting = () => log.mock.calls.flat().join('\n').includes('Waiting for DAST output lock:');
+  await expect.poll(() => finished || waiting(), { timeout: 4_000, interval: 1 }).toBe(true);
   return {
     scratch,
     lockPath,
@@ -175,8 +190,9 @@ it.skipIf(process.platform === 'win32')(
   'recovers a lock left by a writer that died',
   async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const dead = spawnSync(process.execPath, ['-e', '']).pid;
-    const run = await lockedRun(`${dead}\n`, 500);
+    // A PID that has just exited (`true` starts faster than another Node).
+    const dead = spawnSync('true').pid;
+    const run = await lockedRun(`${dead}\n`, log);
     try {
       expect(run.finished).toBe(true);
       await run.done;
@@ -193,7 +209,7 @@ it.skipIf(process.platform === 'win32')(
 
 it('waits for a lock held by a live process and leaves it in place', async () => {
   const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-  const run = await lockedRun(`${process.pid}\n`, 400);
+  const run = await lockedRun(`${process.pid}\n`, log);
   try {
     expect(run.finished).toBe(false);
     expect(readFileSync(run.lockPath, 'utf8')).toBe(`${process.pid}\n`);
@@ -208,7 +224,7 @@ it('waits for a lock held by a live process and leaves it in place', async () =>
 
 it('treats an old unreadable lock as a crash mid-write but gives a fresh one time to be stamped', async () => {
   const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-  const run = await lockedRun('', 400);
+  const run = await lockedRun('', log);
   try {
     expect(run.finished).toBe(false);
     const old = new Date(Date.now() - 60_000);
