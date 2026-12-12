@@ -97,13 +97,19 @@ export interface CheckOptions {
 }
 
 /** A scene the bot couldn't load or play: said, rather than stopping the whole check. */
-const couldNotPlay = (scene: number, name: string, error: string, steadyMs?: number): Finding => ({
-  check: steadyMs ? 'steady' : 'coverage',
-  severity: 'warning',
-  title: steadyMs ? `Slower hands could not be checked in ${name} (scene ${scene})` : `The bot couldn’t play ${name}`,
-  detail: steadyMs ? `${STEADY_PLAYTEST_FAILURE} ${error}` : `${error}. Nothing in it was played, so its play checks didn’t run.`,
-  where: { scene },
-});
+const couldNotPlay = (scene: number, name: string, error: string, steadyMs?: number): Finding => {
+  const reason = error.trim() || 'No error message was provided.';
+  const label = name === `scene ${scene}` ? name : `${name} (scene ${scene})`;
+  return {
+    check: steadyMs ? 'steady' : 'coverage',
+    severity: 'warning',
+    title: steadyMs ? `Slower hands could not be checked in ${label}` : `The bot couldn’t play ${name}`,
+    detail: steadyMs
+      ? `${STEADY_PLAYTEST_FAILURE} ${reason}`
+      : `${reason.endsWith('.') ? reason : `${reason}.`} Nothing in it was played, so its play checks didn’t run.`,
+    where: { scene },
+  };
+};
 
 function summarize(r: SceneRun, map?: string): RunSummary {
   return {

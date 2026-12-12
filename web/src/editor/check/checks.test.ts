@@ -1,13 +1,15 @@
 // The level check's file checks and its whole report, on the tiny game in testGame.ts.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GameFiles } from '../../project/files';
 import { parseBlocks, serializeBlocks, BACKBL } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
+import { emptyScene, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { hazardArt, opposites, everyTickBlocks, waits } from './checks/blockChecks';
 import { mentions } from './checks/gameChecks';
 import { sealed } from './checks/sealed';
 import { kindOf } from './findings';
 import { runChecks } from './report';
 import { scenesOf } from './sceneData';
+import { SceneSim } from './sim';
 import { COIN, SPIKES, testGame } from './testGame';
 
 // prettier-ignore
@@ -103,6 +105,47 @@ describe('the level check’s file checks', () => {
     expect(r.runs[0]).toMatchObject({ places: 1, ticks: 0, complete: false, exits: [] });
     // With only the entry place, neither search can take a step toward the nearby exit.
     expect(r.findings.find((f) => f.check === 'steady')?.title).toContain('no route was found');
+    expect(r.findings.find((f) => f.check === 'coverage')?.title).toBe('The bot stopped after 1 place (0 s)');
+    expect(r.findings.find((f) => f.check === 'steady')?.detail).toContain('before the search stopped');
+    expect(r.findings.map((f) => `${f.title} ${f.detail ?? ''}`).join(' ')).not.toMatch(/ran out of time|in the time it had/);
+  });
+
+  it.each([3, undefined])('names an unnamed scene only once after an unused slot (scene %s)', async (scene) => {
+    const t = testGame(ROWS);
+    t.game.scenes.splice(2, 0, emptyScene());
+    t.game.scenes[3].desc = '';
+    t.game.scenes[0].links[0].toScene = 3;
+    t.files.set('test.gam', serializeGame(t.game));
+    t.files.delete('test.cbl');
+    const r = await runChecks(new GameFiles(t.files), { scene, steadyMs: 300 });
+    expect(r.findings.find((f) => f.check === 'steady')).toMatchObject({
+      title: 'Slower hands could not be checked in scene 3',
+      where: { scene: 3 },
+    });
+  });
+
+  it.each([
+    [2, 300],
+    [undefined, 300],
+    [2, undefined],
+    [undefined, undefined],
+  ] as const)('gives a fallback for an empty playtest exception (scene %s, steady %s)', async (scene, steadyMs) => {
+    const tick = vi.spyOn(SceneSim.prototype, 'tick').mockRejectedValue(new Error());
+    try {
+      const r = await runChecks(new GameFiles(testGame(ROWS).files), { scene, steadyMs });
+      const failure = r.findings.find((f) => f.check === (steadyMs ? 'steady' : 'coverage'));
+      expect(failure).toMatchObject({
+        title: steadyMs ? 'Slower hands could not be checked in Level (scene 2)' : 'The bot couldn’t play Level',
+        detail: steadyMs
+          ? 'The ordinary playtest failed before the comparison could run. No error message was provided.'
+          : 'No error message was provided. Nothing in it was played, so its play checks didn’t run.',
+        where: { scene: 2 },
+      });
+      expect(kindOf(failure!)).toBe('warning');
+      expect(tick).toHaveBeenCalled();
+    } finally {
+      tick.mockRestore();
+    }
   });
 
   it.each([2, undefined])('shows the ordinary playtest failure in Warnings with slower hands enabled (scene %s)', async (scene) => {

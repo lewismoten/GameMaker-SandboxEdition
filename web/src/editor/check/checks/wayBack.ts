@@ -36,7 +36,7 @@ function hasAirTaps(d: SceneData): boolean {
  */
 export function noRouteNote(ms: number, airTaps: boolean, complete = true): { title: string; detail: string } {
   const parts = [
-    `The bot found no way through this scene${complete ? '' : ' in the time it had'}, so a run with slower hands (at least ${ms} ms between key changes) had nothing to be compared with. This says nothing about whether a person can get through.`,
+    `The bot found no way through this scene${complete ? '' : ' before the search stopped'}, so a run with slower hands (at least ${ms} ms between key changes) had nothing to be compared with. This says nothing about whether a person can get through.`,
     'Suggestion: play it once at an unhurried pace yourself.',
   ];
   if (airTaps) {
@@ -240,7 +240,7 @@ export function steadyFindings(main: SceneRun, steady: SceneRun, d: SceneData | 
       check: 'steady',
       severity: steady.ex.complete ? 'warning' : 'info',
       title: `In the bot’s runs with slower hands, it did not get past ${at(cell)}`,
-      detail: `Trying single keys and held steering with at least ${ms} ms between changes, it found no way on${steady.ex.complete ? '' : ' in the time it had'}. The ordinary bot went on from here with ${describeMove(move, minTicks)}. A jump that already carries sideways, a step to climb, a wider ledge or a lift that waits makes it kinder.`,
+      detail: `Trying single keys and held steering with at least ${ms} ms between changes, it found no way on${steady.ex.complete ? '' : ' before the search stopped'}. The ordinary bot went on from here with ${describeMove(move, minTicks)}. A jump that already carries sideways, a step to climb, a wider ledge or a lift that waits makes it kinder.`,
       where: { scene: main.scene, map: d?.names.map, cell },
     },
   ];
