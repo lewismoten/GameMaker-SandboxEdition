@@ -494,11 +494,16 @@ export type CheckId = keyof typeof CHECKS;
 /** The pace the Level check's Slower hands plays at unless told another: ms between key changes. */
 export const STEADY_MS = 300;
 
+/** Identifies an ordinary playtest failure in a Slower hands report, including saved reports. */
+export const STEADY_PLAYTEST_FAILURE = 'The ordinary playtest failed before the comparison could run.';
+
 /** How the panel and badges name a finding: a taste check's warning is a suggestion. */
 export type Kind = Severity | 'suggestion';
 
-export const kindOf = (f: Pick<Finding, 'check' | 'severity'>): Kind =>
-  f.severity === 'warning' && (CHECKS[f.check] as CheckInfo).taste ? 'suggestion' : f.severity;
+export const kindOf = (f: Pick<Finding, 'check' | 'severity' | 'detail'>): Kind => {
+  if (f.check === 'steady' && f.detail?.startsWith(STEADY_PLAYTEST_FAILURE)) return f.severity;
+  return f.severity === 'warning' && (CHECKS[f.check] as CheckInfo).taste ? 'suggestion' : f.severity;
+};
 
 /** A finding that will fail for players: a hard check at error severity. It can be fixed but not dismissed. */
 export const isHard = (f: Pick<Finding, 'check' | 'severity'>): boolean => f.severity === 'error' && !!(CHECKS[f.check] as CheckInfo).hard;
