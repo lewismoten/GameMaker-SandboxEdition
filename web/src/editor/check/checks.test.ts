@@ -5,6 +5,7 @@ import { parseBlocks, serializeBlocks, BACKBL } from '@lewismoten/gamemaker-sand
 import { hazardArt, opposites, everyTickBlocks, waits } from './checks/blockChecks';
 import { mentions } from './checks/gameChecks';
 import { sealed } from './checks/sealed';
+import { kindOf } from './findings';
 import { runChecks } from './report';
 import { scenesOf } from './sceneData';
 import { COIN, SPIKES, testGame } from './testGame';
@@ -104,11 +105,12 @@ describe('the level check’s file checks', () => {
     expect(r.findings.find((f) => f.check === 'steady')?.title).toContain('no route was found');
   });
 
-  it.each([2, undefined])('reports why the steady check could not run after a playtest failure (scene %s)', async (scene) => {
+  it.each([2, undefined])('shows the ordinary playtest failure in Warnings with slower hands enabled (scene %s)', async (scene) => {
     const t = testGame(ROWS);
     t.files.delete('test.cbl');
     const r = await runChecks(new GameFiles(t.files), { scene, steadyMs: 300 });
-    expect(r.findings.find((f) => f.check === 'steady')).toMatchObject({
+    const warnings = r.findings.filter((f) => kindOf(f) === 'warning');
+    expect(warnings.find((f) => f.check === 'steady')).toMatchObject({
       severity: 'warning',
       where: { scene: 2 },
       detail: expect.stringContaining('test.cbl'),

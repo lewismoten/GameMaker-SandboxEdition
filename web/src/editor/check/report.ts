@@ -33,7 +33,7 @@ import { stakes } from './checks/stakes';
 import { landings } from './checks/landings';
 import { solidPushChecks } from './checks/solidPush';
 import { curve, playFindings } from './checks/playChecks';
-import { sortFindings, type Finding } from './findings';
+import { sortFindings, STEADY_PLAYTEST_FAILURE, type Finding } from './findings';
 import type { ExploreLive } from './explore';
 import { gameOf, playtestGame, playtestScene, replayScene, type SceneRun } from './playtest';
 import { oneWay, softlocks, steadyFindings } from './checks/wayBack';
@@ -101,9 +101,7 @@ const couldNotPlay = (scene: number, name: string, error: string, steadyMs?: num
   check: steadyMs ? 'steady' : 'coverage',
   severity: 'warning',
   title: steadyMs ? `Slower hands could not be checked in ${name} (scene ${scene})` : `The bot couldn’t play ${name}`,
-  detail: steadyMs
-    ? `The ordinary playtest failed before the comparison could run. ${error}`
-    : `${error}. Nothing in it was played, so its play checks didn’t run.`,
+  detail: steadyMs ? `${STEADY_PLAYTEST_FAILURE} ${error}` : `${error}. Nothing in it was played, so its play checks didn’t run.`,
   where: { scene },
 });
 

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { MLEN } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { explore, type Exploration, type ExitReach } from '../explore';
+import { kindOf } from '../findings';
 import { steadyMoves, type Move } from '../inputs';
 import { playtestScene, type Playtest, type SceneRun } from '../playtest';
 import { scenesOf } from '../sceneData';
@@ -156,6 +157,7 @@ describe('slower hands', () => {
     const f = steadyFindings(main, steady, undefined, 6);
     expect(f).toHaveLength(1);
     expect(f[0].title).toMatch(/^In the bot’s runs with slower hands, it did not get past \(4, 2\)$/);
+    expect(kindOf(f[0])).toBe('suggestion');
     expect(f[0].detail).toContain('at least 330 ms between changes');
   });
 });
