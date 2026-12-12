@@ -46,6 +46,7 @@ const RULES: [entry: string, mustNot: [what: string, match: RegExp][]][] = [
       ['FLAGS handlers and achievement catalog', /^(retro\/hacks\/flags(Items|Help)|achievements\/catalog)\.ts$/],
     ],
   ],
+  ['retro/gm.ts', [['the editor’s blank-file templates', /^editor\/shell\/templates\.ts$/]]],
   ['play.ts', [['the screenshot PNG encoder', /packages\/tools\/src\/image\/png\.ts$/]]],
   ['gfx/gameShots.ts', [['live title rendering before a built picture is tried', /^gfx\/titlePicture\.ts$/]]],
   ['export/exportDos.ts', [['installation support', /^export\/(dosInstall|dosFloppies)\.ts$/]]],
