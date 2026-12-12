@@ -1238,7 +1238,7 @@ game folder opens in the browser unchanged.
     (1980, frame C3501159, the same picture as `cd/picture/space/planets/c3501159.gif`),
     tinted blue. `YELOSUN.GIF`, `YELOLOW.GIF`, `YELOBYE.FLI`, `NOVA.FLI` and `MENU.GIF` appear
     to be a **Voyager 1** color picture of Jupiter's moon **Io** (1979) with a volcanic plume
-    on its edge ([NASA/JPL](https://photojournal.jpl.nasa.gov/target/io) ([Archived NASA/JPL Io photojournal](https://web.archive.org/web/20250710081417/https://photojournal.jpl.nasa.gov/target/Io))). These NASA pictures
+    on its edge ([archived NASA/JPL Io photojournal](https://web.archive.org/web/20250710081417/https://photojournal.jpl.nasa.gov/target/Io)). These NASA pictures
     are in the **public domain** in the US. The green planet in `GREENHI.FLI`, `GREENBYE.FLI`
     and `HISCORE.GIF` is a planet photograph tinted green, likely also from NASA (possibly
     Mars); its source was not identified.
