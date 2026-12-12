@@ -159,6 +159,8 @@ describe('slower hands', () => {
     expect(f[0].title).toMatch(/^In the bot’s runs with slower hands, it did not get past \(4, 2\)$/);
     expect(kindOf(f[0])).toBe('suggestion');
     expect(f[0].detail).toContain('at least 330 ms between changes');
+    const stopped = { ...steady, ex: { ...steady.ex, complete: false } };
+    expect(steadyFindings(main, stopped, undefined, 6)[0].detail).toContain('found no way on before the search stopped');
   });
 });
 
@@ -193,9 +195,9 @@ describe('slower hands when the bot found no route', () => {
     expect(n.detail).not.toContain('tap jump again in the air');
   });
 
-  it('adds the air-tap timing where the hero can tap again in the air, and "in the time it had" when the search was cut short', () => {
+  it('adds the air-tap timing and says when the search was cut short without assuming a timeout', () => {
     const n = noRouteNote(330, true, false);
-    expect(n.detail).toContain('found no way through this scene in the time it had');
+    expect(n.detail).toContain('found no way through this scene before the search stopped');
     expect(n.detail).toContain('Chaining those taps needs each press within about the jump’s air time of the last');
   });
 

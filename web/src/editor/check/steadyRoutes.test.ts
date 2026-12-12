@@ -31,6 +31,7 @@ it.skipIf(process.env.GM_STEADY_GAME_TESTS !== '1').each([
     }))!;
     expect(steady.ex.exits.length).toBeGreaterThan(0);
     const exit = steady.ex.exits[0];
+    expect(exit.link).toBe(0);
     const path = pathTo(steady.ex, exit.via);
     if (id === 'drop-down') {
       expect(path.filter((v) => steady.ex.moves[v.move].name === 'use 28 steady')).toHaveLength(4);
@@ -42,6 +43,18 @@ it.skipIf(process.env.GM_STEADY_GAME_TESTS !== '1').each([
     expect(replay?.ci.hitpts).toBe(exit.hp);
     expect(replay?.ci.hitpts).toBe(50);
     const events = replay!.events;
+    expect(events.length).toBeGreaterThan(1);
+    if (id === 'take-the-wheel') {
+      // Require a jump with steering held, so an exit at the entry cannot pass this regression.
+      const held = new Set<number>();
+      expect(
+        events.some(({ key }) => {
+          if (key & 0x80) held.delete(key & 0x7f);
+          else held.add(key);
+          return held.has(0x4d) && held.has(0x39); // Right and Space
+        }),
+      ).toBe(true);
+    }
     for (let i = 1; i < events.length; i++) expect(events[i].tick - events[i - 1].tick).toBeGreaterThanOrEqual(6);
     // Exercise the report's single-key-first / paced-steering fallback as well.
     const report = await runChecks(files, { ...search, scene, steadyMs: 300 });

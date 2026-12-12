@@ -54,9 +54,7 @@ export function playFindings(run: SceneRun, d: SceneData | undefined): Finding[]
         check: 'unreachable',
         severity: sure ? 'warning' : 'info',
         title: `${cells.length} of block ${n} ${cells.length === 1 ? 'was' : 'were'} never reached, first at ${at(cells[0])}`,
-        detail: sure
-          ? 'The bot tried every move from everywhere it could stand.'
-          : 'The bot ran out of time before trying everything; play there to make sure.',
+        detail: sure ? 'The bot tried every move from everywhere it could stand.' : 'The bot stopped before trying everything; play there to make sure.',
         where: { ...where, cell: cells[0], cells, block: { file: d.names.bbl ?? '', n } },
       });
     }
@@ -130,7 +128,7 @@ export function playFindings(run: SceneRun, d: SceneData | undefined): Finding[]
     out.push({
       check: 'coverage',
       severity: 'info',
-      title: `The bot ran out of time after ${ex.places.length} places (${(ex.ms / 1000).toFixed(0)} s)`,
+      title: `The bot stopped after ${ex.places.length} place${ex.places.length === 1 ? '' : 's'} (${(ex.ms / 1000).toFixed(0)} s)`,
       detail: 'Stuck spots are only reported where every move was tried; run a longer check for the rest.',
       where,
     });
@@ -138,7 +136,7 @@ export function playFindings(run: SceneRun, d: SceneData | undefined): Finding[]
     out.push({
       check: 'link-unreached',
       severity: ex.complete ? 'error' : 'warning',
-      title: ex.complete ? 'The bot found no way out of this scene' : 'The bot didn’t find a way out in the time it had',
+      title: ex.complete ? 'The bot found no way out of this scene' : 'The bot didn’t find a way out before the search stopped',
       where,
     });
   return out;
