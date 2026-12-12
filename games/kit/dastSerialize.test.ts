@@ -1,9 +1,9 @@
 // Force overlapping real CLI writers; a FIFO keeps the first run from publishing its root index.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { newBlockSet, serializeBlocks } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { withOutputLock } from './dastOutput';
@@ -143,3 +143,82 @@ it('releases the output lock when rendering fails so a retry can publish', async
     rmSync(scratch, { recursive: true, force: true });
   }
 });
+
+/** Run one locked publish beside a lock file left by someone else; report whether it finished within `ms`. */
+async function lockedRun(stale: string, ms: number): Promise<{ scratch: string; lockPath: string; done: Promise<void>; finished: boolean }> {
+  const scratch = scratchDir();
+  const games = join(scratch, 'games');
+  const out = join(scratch, 'renders');
+  mkdirSync(games);
+  mkdirSync(out);
+  const lockPath = join(out, '.dast-lock');
+  writeFileSync(lockPath, stale);
+  let finished = false;
+  const done = withOutputLock(out, games, async () => {
+    expect(readFileSync(lockPath, 'utf8')).toBe(`${process.pid}\n`);
+    writeFileSync(join(out, 'index.html'), 'published');
+  }).then(() => {
+    finished = true;
+  });
+  await new Promise((resolve) => setTimeout(resolve, ms));
+  return {
+    scratch,
+    lockPath,
+    done,
+    get finished() {
+      return finished;
+    },
+  };
+}
+
+it.skipIf(process.platform === 'win32')(
+  'recovers a lock left by a writer that died',
+  async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const dead = spawnSync(process.execPath, ['-e', '']).pid;
+    const run = await lockedRun(`${dead}\n`, 500);
+    try {
+      expect(run.finished).toBe(true);
+      await run.done;
+      expect(existsSync(run.lockPath)).toBe(false);
+      expect(readdirSync(dirname(run.lockPath))).toEqual(['index.html']);
+      expect(log.mock.calls.flat().join('\n')).toContain(`Recovered a stale DAST output lock from PID ${dead}`);
+    } finally {
+      log.mockRestore();
+      rmSync(run.scratch, { recursive: true, force: true });
+    }
+  },
+  5_000,
+);
+
+it('waits for a lock held by a live process and leaves it in place', async () => {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  const run = await lockedRun(`${process.pid}\n`, 400);
+  try {
+    expect(run.finished).toBe(false);
+    expect(readFileSync(run.lockPath, 'utf8')).toBe(`${process.pid}\n`);
+    unlinkSync(run.lockPath);
+    await run.done;
+    expect(existsSync(run.lockPath)).toBe(false);
+  } finally {
+    log.mockRestore();
+    rmSync(run.scratch, { recursive: true, force: true });
+  }
+}, 5_000);
+
+it('treats an old unreadable lock as a crash mid-write but gives a fresh one time to be stamped', async () => {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  const run = await lockedRun('', 400);
+  try {
+    expect(run.finished).toBe(false);
+    const old = new Date(Date.now() - 60_000);
+    writeFileSync(run.lockPath, 'not a pid');
+    utimesSync(run.lockPath, old, old);
+    await run.done;
+    expect(existsSync(run.lockPath)).toBe(false);
+    expect(log.mock.calls.flat().join('\n')).toContain('Recovered a stale DAST output lock from PID (unreadable)');
+  } finally {
+    log.mockRestore();
+    rmSync(run.scratch, { recursive: true, force: true });
+  }
+}, 5_000);
