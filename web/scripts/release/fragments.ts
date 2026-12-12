@@ -1,7 +1,7 @@
 // Target-specific release fragments, sorted by filename and combined with legacy Unreleased notes.
 import { existsSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { extractSection } from '../../../scripts/release/changelog.mjs';
+import { sectionBounds } from '../../../scripts/release/changelog.mjs';
 
 import { TARGETS } from './git';
 
@@ -42,10 +42,11 @@ export function readFragments(root: string, target: string): { path: string; tex
 }
 
 /** Preserve legacy summaries and bullets; append fragments in category and filename order. */
-export function pendingNotes(text: string, fragments: { text: string }[]): string {
-  const body = extractSection(text, 'Unreleased');
-  if (body === null) throw new Error('Missing ## [Unreleased] heading.');
-  let out = body;
+function collectPendingNotes(text: string, fragments: { text: string }[]) {
+  const changelogLines = text.split(/\r\n|[\r\n]/);
+  const bounds = sectionBounds(changelogLines, 'Unreleased');
+  if (!bounds) throw new Error('Missing ## [Unreleased] heading.');
+  let out = changelogLines.slice(bounds.start, bounds.end).join('\n').trim();
   for (const section of sections) {
     const bullets = fragments.filter((f) => f.text.startsWith(`### ${section}\n`)).map((f) => f.text.split('\n\n')[1]);
     if (!bullets.length) continue;
@@ -62,17 +63,16 @@ export function pendingNotes(text: string, fragments: { text: string }[]): strin
       out = lines.join('\n').trim();
     }
   }
-  return out;
+  return { lines: changelogLines, ...bounds, body: out };
+}
+
+export function pendingNotes(text: string, fragments: { text: string }[]): string {
+  return collectPendingNotes(text, fragments).body;
 }
 
 export function withPendingNotes(text: string, fragments: { text: string }[]): string {
-  const body = pendingNotes(text, fragments);
-  if (!fragments.length) return text;
-  const lines = text.split('\n');
-  const start = lines.findIndex((line) => /^## \[Unreleased\][ \t]*$/.test(line));
-  let end = start + 1;
-  while (end < lines.length && !/^## \[|^\[[^\]]+\]: /.test(lines[end])) end++;
-  lines.splice(start + 1, end - start - 1, '', body, '');
+  const { lines, start, end, body } = collectPendingNotes(text, fragments);
+  if (fragments.length) lines.splice(start, end - start, '', body, '');
   return lines.join('\n');
 }
 
