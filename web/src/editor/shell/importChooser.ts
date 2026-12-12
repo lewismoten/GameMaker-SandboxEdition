@@ -18,7 +18,8 @@ export function working<T>(
   const ctl = new AbortController();
   let ended = false;
   return modal<T>(title, (close) => {
-    const bar = h('progress', { max: '1', value: '0', 'aria-label': title });
+    // no value until the first count: an indeterminate bar (activity), not a real-looking 0%
+    const bar = h('progress', { max: '1', 'aria-label': title });
     const line = h('p', { class: 'ic-line' }, start);
     const spoken = h('p', { class: 'sr-only', role: 'status' });
     const speech = progressAnnouncements((text) => (spoken.textContent = text));
