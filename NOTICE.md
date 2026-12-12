@@ -68,14 +68,15 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.1-terra) found that release fragment checks missed tab-delimited headings after a bare carriage return. OpenAI Codex (gpt-6.2-astra) fixed the check and added the regression test (Q720).
 - OpenAI Codex (gpt-6.1-terra) fixed release fragment bare-CR scanning and wrote regression tests (Q719).
 - OpenAI Codex (gpt-6.1-terra) added a conditional scroll cue to the Pi remote keyboard.
-- OpenAI Codex (GPT-6) moved the shared path interpolation helper into the tools package and checked its callers.
+- OpenAI Codex (GPT-6.1 Terra) moved the shared path interpolation helper into the tools package and checked its callers.
 - OpenAI Codex (gpt-6.1-terra) added an empty-path error contract and regression test for the shared path interpolation helper (Q708).
-- OpenAI Codex (GPT-6) clarified the editor’s game file labels and sequence counter descriptions.
-- OpenAI Codex (GPT-6) shortened polling waits in DOS performance trace and legacy preview regression tests and refreshed the local-only slow-test list.
-- OpenAI Codex (gpt-6.1-terra) fixed known-size worker matching in DOS performance traces so a known-size entry resolves within its timing interval before the remaining sizes are checked for ambiguity, and wrote the Chromium regression test (Q701).
-- OpenAI Codex (gpt-6.1-terra) wrote Chromium regression tests for DOS performance trace worker grouping, cleared-timings retention, and redirect-alongside-worker accounting (Q702).
+- OpenAI Codex (GPT-6.1 Sol) clarified the editor’s game file labels and sequence counter descriptions.
+- OpenAI Codex (GPT-6.1 Sol) shortened polling waits in DOS performance trace and legacy preview regression tests and refreshed the local-only slow-test list.
+- OpenAI Codex (GPT-6.1 Sol) identified slow disk-plan and scene-generator fixtures and reduced the scene-generator fixture. OpenAI Codex (GPT-6.1 Terra) reduced the disk-plan fixture.
+- OpenAI Codex (GPT-6.2 Astra) found the known-size worker matching error. OpenAI Codex (gpt-6.1-terra) fixed known-size worker matching in DOS performance traces so a known-size entry resolves within its timing interval before the remaining sizes are checked for ambiguity, and wrote the Chromium regression test (Q701).
+- OpenAI Codex (GPT-6.2 Astra) identified the gaps in worker and redirect test coverage. OpenAI Codex (gpt-6.1-terra) wrote Chromium regression tests for DOS performance trace worker grouping, cleared-timings retention, and redirect-alongside-worker accounting (Q702).
 - OpenAI Codex (gpt-6.2-astra) fixed worker timing attribution in DOS performance traces and wrote the Chromium regression tests for navigation, cleared timings, and overlapping requests (Q698–Q699).
-- OpenAI Codex (gpt-6.2-astra) fixed DOS performance trace accounting for repeated worker scripts with different compressed sizes and wrote the Chromium regression test (Q697).
+- OpenAI Codex (GPT-6.1 Terra) found the failure on repeated worker scripts with different compressed sizes. OpenAI Codex (gpt-6.2-astra) fixed DOS performance trace accounting for repeated worker scripts with different compressed sizes and wrote the Chromium regression test (Q697).
 - OpenAI Codex (gpt-6.2-astra) fixed DOS performance trace accounting for blocked frames and dedicated workers, preserved HTTP status in blocked-request diagnostics, corrected network-change retries, and wrote the regression tests (Q693–Q696).
 - OpenAI Codex (gpt-6.2-astra) fixed how DOS performance traces handle missing child frames, tested error reporting during navigation, and updated the trace documentation (Q690–Q692).
 - OpenAI Codex (GPT-6.1 Sol) fixed delayed DOS document HTTP error reporting in performance traces and wrote the pending-navigation regression test (Q688).
@@ -634,7 +635,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex fixed trinket build cleanup, cache returns, and worker shutdown and added regression tests.
 - OpenAI Codex fixed DOS achievement notice placement on short touchscreens and added its browser regression test.
 - OpenAI Codex fixed keyboard focus and toolbar navigation in the player and added the Chromium regression test.
-- OpenAI Codex fixed and tested the focused filename in the phone editor after a guided tour.
+- OpenAI Codex fixed and tested the focused filename in the phone editor after a guided tour. OpenAI Codex (GPT-6.1 Terra) added the phone-width regression tests for focus visibility and restoration when the tour closes.
 - OpenAI Codex corrected reduced-motion and sound controls for the tour and added regression tests.
 - OpenAI Codex corrected and tested the Programmer’s Guide explanation of Escape during the exit fade.
 - OpenAI Codex checked internal publication references, updated the Programmer’s Guide chapter map and tour documentation, and extended the book-link tests.
@@ -710,9 +711,10 @@ game folder opens in the browser unchanged.
 - OpenAI Codex updated save import and delete error handling, safety backup retries, regression tests, and the saves guide (November 20, 2026).
 - OpenAI Codex fixed release checks and community URL validation, added regression tests and clarified the package release guide (November 20, 2026).
 - OpenAI Codex updated the pre-merge release fragment check, its tests and its documentation (November 19, 2026).
-- OpenAI Codex (gpt-6.2-astra) fixed bare carriage return handling in release fragments and wrote the regression tests (Q715).
-- OpenAI Codex (GPT-6) fixed validation of CR-only release fragments and tested extra bullets and categories across all three line endings (Q717).
-- OpenAI Codex (GPT-6) fixed release cuts that lost pending notes from CRLF changelogs and tested cuts with CRLF and bare CR line endings (Q716).
+- OpenAI Codex (GPT-6.1 Terra) found that a bare carriage return could split a release fragment bullet. OpenAI Codex (gpt-6.2-astra) fixed bare carriage return handling in release fragments and wrote the regression tests (Q715).
+- OpenAI Codex (GPT-6.2 Astra) fixed validation of CR-only release fragments and tested extra bullets and categories across all three line endings (Q717).
+- OpenAI Codex (GPT-6.2 Astra) fixed release cuts that lost pending notes from CRLF changelogs and tested cuts with CRLF and bare CR line endings (Q716).
+- Anthropic Claude Opus 5.5 and Claude Fable 5.2 independently found that mixed line endings could hide a second release fragment category. Claude Opus 5.5 fixed the parser and added the regression test (Q718).
 - OpenAI Codex updated the tour checker and repaired tour targets on the cast page, in the Library and in the editor (November 19, 2026).
 - OpenAI Codex updated the DOS player headings, wall clock label, and modem speed landmark (November 19, 2026).
 - OpenAI Codex updated the library tile tooltips and wrote the library width sweep (November 19, 2026).
@@ -2202,4 +2204,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) found and fixed the keyboard focus escape in the save-before-leaving dialog and wrote the Chromium regression tests (Q627).
 - OpenAI Codex (GPT-6) fixed unreadable errors from damaged exported-page gzip data and invalid text character numbers, expanded the malformed-reader test matrix, and made the regression fixtures.
 - OpenAI Codex (gpt-6.2-astra) added touch:x,y intent-rule support backed by a headless touched-cell event log, and wrote the regression tests (U3).
-- OpenAI Codex (GPT-6) added the editor’s missing starter-level notice, confirmation for renaming a game to a name already in use, and regression tests.
+- OpenAI Codex (GPT-6.2 Astra) added the editor’s missing starter-level notice, confirmation for renaming a game to a name already in use, and regression tests.
