@@ -225,7 +225,7 @@ export function checkPanel(host: CheckHost): {
         'Slower hands',
         () => state.steady,
         (v) => (state.steady = v),
-        'Play the scene again the way a person might: one key at a time, with a pause between key changes, and say where that can’t get through',
+        'Play the scene again with a pause between key changes, trying single keys first and then held steering, and say where that can’t get through',
       ),
       numberField(
         'ms between keys',

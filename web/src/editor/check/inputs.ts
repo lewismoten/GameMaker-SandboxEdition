@@ -151,20 +151,38 @@ export function movesFor(roles: KeyRoles, gravity: boolean, planning = false, fl
  * one key at a time, and at least `minTicks` between any two key changes, so a key is held that
  * long, a change of keys lets go first and waits that long, and the next move waits too. Moves
  * that need two keys at once are left out. With `steering`, normal key chords and direct
- * direction changes are allowed, still holding every press at least `minTicks`.
+ * direction changes are allowed, still holding every press at least `minTicks`. With
+ * 'paced', chords are built and released one key at a time, with a full pause between events.
  */
-export function steadyMoves(moves: Move[], minTicks: number, steering = false): Move[] {
+export function steadyMoves(moves: Move[], minTicks: number, steering: boolean | 'paced' = false): Move[] {
   const out: Move[] = [];
   const seen = new Set<string>();
   for (const m of moves) {
     if (!steering && m.steps.some((s) => s.keys.length > 1)) continue;
     const steps: Step[] = [];
+    let held: number[] = [];
     for (const s of m.steps) {
+      if (steering === 'paced') {
+        const changes = [
+          ...held.filter((k) => !s.keys.includes(k)).map((k) => [k, false] as const),
+          ...s.keys.filter((k) => !held.includes(k)).map((k) => [k, true] as const),
+        ];
+        for (const [i, [key, down]] of changes.entries()) {
+          held = down ? [...held, key] : held.filter((k) => k !== key);
+          if (i < changes.length - 1) steps.push({ keys: [...held], until: 'ticks', max: minTicks });
+        }
+      }
       const last = steps[steps.length - 1];
       // a different key straight after another: let go first, and wait
       if (!steering && last?.keys.length && s.keys.length && last.keys[0] !== s.keys[0]) steps.push({ keys: [], until: 'ticks', max: minTicks });
       steps.push(s.until === 'ticks' ? { ...s, max: Math.max(s.max, minTicks) } : { ...s, max: Math.max(s.max, minTicks), min: minTicks });
     }
+    // driveMove releases the last key and waits; release the rest individually first.
+    if (steering === 'paced')
+      while (held.length > 1) {
+        held = held.slice(0, -1);
+        steps.push({ keys: [...held], until: 'ticks', max: minTicks });
+      }
     const steady: Move = { ...m, name: `${m.name} steady`, steps, settle: minTicks };
     const k = JSON.stringify(steps);
     if (seen.has(k)) continue;

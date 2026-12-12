@@ -172,7 +172,8 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
     for (let i = 0; i < d.length; i += 2) {
       const a = bgBlock(w, baseMap[d[i]]);
       const b = bgBlock(w, d[i + 1]);
-      if (a.solid !== b.solid || a.grav !== b.grav) s += `|${d[i]}:${d[i + 1]}`;
+      // A cracked crate can still be solid, but its next touch is progress toward opening it.
+      if (a.solid !== b.solid || a.grav !== b.grav || (b.solid !== 0 && a.touchBl !== b.touchBl)) s += `|${d[i]}:${d[i + 1]}`;
     }
     return s;
   };

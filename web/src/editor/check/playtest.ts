@@ -36,6 +36,8 @@ interface PlaytestOptions {
   progress?: (scene: number, done: number, total: number, places: number, queued: number, live: ExploreLive) => boolean | void;
   /** Play with steady hands: one key at a time, at least this many ticks between changes. */
   steadyTicks?: number;
+  /** Try held steering with individually spaced key events after single-key routes fail. */
+  steadySteering?: 'paced';
   /** Go on into each scene carrying the least the hero could leave the last one with (explore.ts poorExits). */
   leaveBehind?: boolean;
   /** Try places nearer the scene's links on first (explore.ts goal): finds a way through sooner, covers less. */
@@ -140,6 +142,7 @@ async function checkScene(
   const ex = await explore(game, scene, files, entry, {
     budgetMs: opt.budgetMs,
     steadyTicks: opt.steadyTicks,
+    steadySteering: opt.steadySteering,
     goal: opt.towardExits && onward.length ? onward.map((l) => l.from.y * 100 + l.from.x) : undefined,
     progress: (places, queued, live) => {
       if (opt.progress?.(scene, done, total, places, queued, live)) canceled = true;

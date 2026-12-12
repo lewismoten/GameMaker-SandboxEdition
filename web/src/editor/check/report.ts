@@ -82,7 +82,7 @@ export interface CheckOptions {
   now?: () => number;
   /** Heroes and monsters marked as looking the same from every side (facing.ts sameKey). */
   sameEverySide?: string[];
-  /** Also play each scene with steady hands: one key at a time, at least this many ms between changes. */
+  /** Also play each scene with steady hands: single keys first, then paced held steering. */
   steadyMs?: number;
   /** A whole game is played again carrying the least it can into each scene (off: only once). */
   leaveBehind?: boolean;
@@ -230,7 +230,16 @@ export async function runChecks(files: GameFiles, opt: CheckOptions = {}): Promi
     if (opt.steadyMs && !report.canceled) {
       const ticks = Math.max(1, Math.round((opt.steadyMs / 1000) * 18.2));
       for (const r of runs) {
-        const steady = await replayScene(game, files, r, { budgetMs: opt.budgetMs, progress, steadyTicks: ticks, towardExits: opt.towardExits });
+        let steady = await replayScene(game, files, r, { budgetMs: opt.budgetMs, progress, steadyTicks: ticks, towardExits: opt.towardExits });
+        // A slow cadence need not mean letting go of a direction before pressing Jump.
+        if (steady && !steady.ex.exits.length && r.ex.exits.length)
+          steady = await replayScene(game, files, r, {
+            budgetMs: opt.budgetMs,
+            progress,
+            steadyTicks: ticks,
+            steadySteering: 'paced',
+            towardExits: opt.towardExits,
+          });
         if (!steady) {
           report.canceled = true;
           break;

@@ -22,6 +22,8 @@ Runs level checks against native game data and engine-backed exploration, return
 
 Findings are suggestions, not proof of playability. Disabling exploration does not disable every engine-backed probe. Accepted finding keys are stored in companion data; acceptance changes presentation, not the check report.
 
+Slower hands tries single-key routes first. If those fail where the ordinary bot got through, it also tries held steering, pressing and releasing one key per pause. This distinguishes a slower cadence from a one-key-only preference. Exploration keeps intermediate touch-block changes, such as a cracked crate that needs another hit, even when their solidity is unchanged.
+
 ## Subareas
 
 [`checks/`](checks/README.md), [`generators/`](generators/README.md), [`walk/`](walk/README.md).
@@ -37,3 +39,5 @@ From `web/`:
 ```sh
 npx vitest run src/editor/check
 ```
+
+The two built-disk slower-hands regressions are local checks because scene exploration exceeds 50 ms: build `take-the-wheel` and `drop-down`, then run `GM_STEADY_GAME_TESTS=1 npx vitest run src/editor/check/steadyRoutes.test.ts` from `web/`.

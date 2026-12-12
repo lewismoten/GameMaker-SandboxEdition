@@ -2206,3 +2206,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) fixed unreadable errors from damaged exported-page gzip data and invalid text character numbers, expanded the malformed-reader test matrix, and made the regression fixtures.
 - OpenAI Codex (gpt-6.2-astra) added touch:x,y intent-rule support backed by a headless touched-cell event log, and wrote the regression tests (U3).
 - OpenAI Codex (GPT-6.2 Astra) added the editor’s missing starter-level notice, confirmation for renaming a game to a name already in use, and regression tests.
+- OpenAI Codex (GPT-6) diagnosed the Take the Wheel and Drop Down slower-hands discrepancies, fixed the explorer’s crate progress and paced steering routes, and wrote regression tests.

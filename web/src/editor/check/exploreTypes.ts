@@ -24,7 +24,7 @@ export interface ExploreOptions {
   /** Play with steady hands: one key at a time, at least this many ticks between key changes (inputs.ts steadyMoves). */
   steadyTicks?: number;
   /** Permit ordinary steering chords and direct key changes while keeping minimum holds. */
-  steadySteering?: boolean;
+  steadySteering?: boolean | 'paced';
   /** Wait at every place, not only near lifts and timed blocks. */
   waitEverywhere?: boolean;
   /** Cells to head for: places nearer them are tried first. */

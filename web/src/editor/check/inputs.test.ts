@@ -37,6 +37,32 @@ it('keeps steering chords and direct changes with human-length holds when reques
   expect(move.settle).toBe(3);
 });
 
+it('builds, changes and releases a steering chord one key event per pause', () => {
+  const [move] = steadyMoves(
+    [
+      {
+        name: 'steer and turn',
+        steps: [
+          { keys: [77, 57], until: 'ticks', max: 1 },
+          { keys: [75, 72], until: 'land', max: 60 },
+        ],
+      },
+    ],
+    6,
+    'paced',
+  );
+  let held: number[] = [];
+  for (const step of move.steps) {
+    const changes = held.filter((k) => !step.keys.includes(k)).length + step.keys.filter((k) => !held.includes(k)).length;
+    expect(changes).toBe(1);
+    expect(step.until === 'ticks' ? step.max : step.min).toBeGreaterThanOrEqual(6);
+    held = step.keys;
+  }
+  expect(held).toHaveLength(1); // driveMove releases this last key, then settles.
+  expect(move.steps.some((step) => step.keys.join() === '77,57')).toBe(true);
+  expect(move.steps.some((step) => step.keys.join() === '75,72')).toBe(true);
+});
+
 it('tries a middle hold before steering a repeating jump onto a ledge', () => {
   const moves = movesFor({ move: [{ scan: 77, dx: 1, dy: 0 }], jump: [{ scan: 72, dx: 0, hold: true }], act: [] }, true, true);
   expect(moves.some((m) => m.steps[0].max === 12 && m.steps[1]?.until === 'over')).toBe(true);
