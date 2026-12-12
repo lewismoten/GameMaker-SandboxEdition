@@ -240,7 +240,7 @@ export function steadyFindings(main: SceneRun, steady: SceneRun, d: SceneData | 
       check: 'steady',
       severity: steady.ex.complete ? 'warning' : 'info',
       title: `In the bot’s runs with slower hands, it did not get past ${at(cell)}`,
-      detail: `Playing one key at a time with at least ${ms} ms between changes, it found no way on${steady.ex.complete ? '' : ' in the time it had'}. The ordinary bot went on from here with ${describeMove(move, minTicks)}. A jump that already carries sideways, a step to climb, a wider ledge or a lift that waits makes it kinder.`,
+      detail: `Trying single keys and held steering with at least ${ms} ms between changes, it found no way on${steady.ex.complete ? '' : ' in the time it had'}. The ordinary bot went on from here with ${describeMove(move, minTicks)}. A jump that already carries sideways, a step to climb, a wider ledge or a lift that waits makes it kinder.`,
       where: { scene: main.scene, map: d?.names.map, cell },
     },
   ];
