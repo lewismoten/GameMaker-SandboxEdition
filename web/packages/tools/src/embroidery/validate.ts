@@ -6,8 +6,9 @@ export interface Report {
   stitches: number;
   jumps: number;
   colorChanges: number;
-  /** Longest sewn stitch and longest single jump record, mm. */
+  /** Longest sewn stitch, mm (straight-line length, for display). */
   maxStitch: number;
+  /** Longest single jump record along either axis, mm (0 when there are no jumps). */
   maxJump: number;
   /** Extents of every needle position, mm: [minX, minY, maxX, maxY]. */
   extents: [number, number, number, number];
@@ -30,6 +31,8 @@ export function validate(list: Stitch[], want: Expect): Report {
   let colorChanges = 0;
   let maxStitch = 0;
   let maxJump = 0;
+  // A format's record limit holds for each axis separately (units.ts MAX_MOVE), so a stitch is checked by its larger axis.
+  let maxStitchAxis = 0;
   const ext: [number, number, number, number] = [0, 0, 0, 0];
   let px = 0;
   let py = 0;
@@ -40,10 +43,11 @@ export function validate(list: Stitch[], want: Expect): Report {
     if (s.cmd === 'stitch') {
       stitches++;
       maxStitch = Math.max(maxStitch, Math.hypot(s.x - px, s.y - py));
+      maxStitchAxis = Math.max(maxStitchAxis, d);
     } else {
       jumps++;
+      maxJump = Math.max(maxJump, d);
     }
-    maxJump = Math.max(maxJump, d);
     ext[0] = Math.min(ext[0], s.x);
     ext[1] = Math.min(ext[1], s.y);
     ext[2] = Math.max(ext[2], s.x);
@@ -57,8 +61,10 @@ export function validate(list: Stitch[], want: Expect): Report {
   if (width > want.hoop[0] || height > want.hoop[1])
     problems.push(`design ${width.toFixed(1)} x ${height.toFixed(1)} mm does not fit the ${want.hoop.join(' x ')} mm hoop`);
   if (colorChanges !== want.colors - 1) problems.push(`${colorChanges} color changes for ${want.colors} colors`);
-  if (maxStitch > want.maxRecord + 1e-6) problems.push(`a stitch of ${maxStitch.toFixed(2)} mm is longer than ${want.maxRecord} mm`);
-  if (maxJump > want.maxRecord + 1e-6) problems.push(`a jump record of ${maxJump.toFixed(2)} mm is longer than ${want.maxRecord} mm`);
+  if (maxStitchAxis > want.maxRecord + 1e-6)
+    problems.push(`a stitch moves ${maxStitchAxis.toFixed(2)} mm along one axis, more than the ${want.maxRecord} mm a record allows`);
+  if (maxJump > want.maxRecord + 1e-6)
+    problems.push(`a jump record moves ${maxJump.toFixed(2)} mm along one axis, more than the ${want.maxRecord} mm a record allows`);
   if (list[list.length - 1]?.cmd !== 'end') problems.push('the data does not end with an end command');
   return { stitches, jumps, colorChanges, maxStitch, maxJump, extents: ext, width, height, problems };
 }
