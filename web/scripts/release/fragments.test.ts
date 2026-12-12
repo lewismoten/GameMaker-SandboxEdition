@@ -64,6 +64,14 @@ describe('release fragments', () => {
     const fragments = readFragments(root, 'engine');
     expect(pendingNotes('# Changelog\n\n## [Unreleased]\n', fragments)).toBe('### Fixed\n\n- First. - Second.');
   });
+  it.each([
+    ['LF then bare CR', '### Fixed\n\n- One.\r\r### Added\r\r- Two.\n'],
+    ['CRLF then bare CR', '### Fixed\r\n\r\n- One.\r### Added\r- Two.\r\n'],
+  ])('rejects a second category hidden behind a bare CR (%s)', (_, text) => {
+    const root = setup();
+    add(root, 'engine', 'bad', text);
+    expect(() => readFragments(root, 'engine')).toThrow('a bare CR in the bullet starts another ### category; use one category per fragment.');
+  });
   describe.each([
     ['LF', '\n'],
     ['CRLF', '\r\n'],
