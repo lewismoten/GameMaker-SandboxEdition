@@ -129,6 +129,43 @@ describe('writers and readers', () => {
     expect(report.jumps).toBeGreaterThan(3); // 40 mm out to the second color takes several
   });
 
+  it('checks the record limit per axis, and only jumps as jump records', () => {
+    const want = { hoop: [100, 100] as [number, number], colors: 1, maxRecord: 12.1 };
+    // a 12.1 x 12.1 mm diagonal is 17.11 mm long but fits one DST record
+    const diagonal = validate(
+      [
+        { x: 12.1, y: 12.1, cmd: 'stitch' },
+        { x: 12.1, y: 12.1, cmd: 'end' },
+      ],
+      want,
+    );
+    expect(diagonal.maxStitch).toBeCloseTo(17.11, 2);
+    expect(diagonal.problems).toEqual([]);
+    // a 15 mm stitch is too long, but it is no jump
+    const long = validate(
+      [
+        { x: 15, y: 0, cmd: 'stitch' },
+        { x: 15, y: 0, cmd: 'end' },
+      ],
+      want,
+    );
+    expect(long.jumps).toBe(0);
+    expect(long.maxJump).toBe(0);
+    expect(long.problems).toHaveLength(1);
+    expect(long.problems[0]).toMatch(/^a stitch moves 15\.00 mm/);
+    // a 15 mm jump record is still flagged
+    const jump = validate(
+      [
+        { x: 0, y: 15, cmd: 'jump' },
+        { x: 0, y: 15, cmd: 'end' },
+      ],
+      want,
+    );
+    expect(jump.jumps).toBe(1);
+    expect(jump.problems).toHaveLength(1);
+    expect(jump.problems[0]).toMatch(/^a jump record moves 15\.00 mm/);
+  });
+
   it('keeps the PES label, thread count and color changes', () => {
     const r = readPes(writePes(pattern));
     expect(r.label).toBe('MAXIMUS PATCH');
