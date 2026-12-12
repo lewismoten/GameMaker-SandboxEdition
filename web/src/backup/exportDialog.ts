@@ -91,7 +91,8 @@ export async function exportDialog(): Promise<'restore' | undefined> {
     };
     withKey.addEventListener('change', resnap);
     shallow.addEventListener('change', resnap);
-    const go = h('button', { type: 'submit', class: 'primary' }, 'Download backup');
+    const label = 'Download backup';
+    const go = h('button', { type: 'submit', class: 'primary' }, label);
     count();
     return h(
       'form',
@@ -102,13 +103,18 @@ export async function exportDialog(): Promise<'restore' | undefined> {
           const ids = [...boxes].filter(([, b]) => b.checked).map(([id]) => id);
           if (!ids.length) return;
           go.disabled = true;
+          go.textContent = 'Making the backup…';
           try {
             const file = await makeBackup(snaps, ids);
+            // closed (Cancel, ×, Esc) while it was being made: nothing was written, so save nothing
+            if (!go.isConnected) return;
             saveFile(file.name, file.bytes);
             toast(`Saved ${file.name}.`, 'info', { repeat: true });
             close(undefined);
           } catch (err) {
             go.disabled = false;
+            go.textContent = label;
+            if (!go.isConnected) return;
             toast(`The backup could not be made: ${(err as Error).message}`, 'error', { repeat: true });
           }
         },

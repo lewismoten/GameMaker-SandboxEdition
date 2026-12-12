@@ -62,9 +62,18 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
     projects,
   });
 
-  const done = await modal<SectionChange[]>('Restore from a backup', (close) => {
+  // once Restore is pressed the stores are written one after another and can't be taken back
+  // half way, so Cancel, × and Esc wait for it to finish rather than hide a restore still running
+  let restoring = false;
+  let closeNow: ((v: SectionChange[] | undefined) => void) | undefined;
+  const dismiss = () => {
+    if (!restoring) closeNow?.(undefined);
+  };
+  const build = (close: (v: SectionChange[] | undefined) => void) => {
+    closeNow = close;
     const safety = h('input', { type: 'checkbox', id: 'backup-safety', checked: true });
     const go = h('button', { type: 'submit', class: 'primary' }, 'Restore');
+    const cancel = h('button', { type: 'button', onclick: dismiss }, 'Cancel');
     const status = h('p', { class: 'backup-status', role: 'status' });
     const blanketNote = h('p', { class: 'backup-about', id: 'restore-all-about' }, MODES[0][3]);
     const rowUi = new Map<SectionId, { mode: HTMLSelectElement; custom: HTMLElement; more: HTMLButtonElement; list: HTMLElement }>();
@@ -200,8 +209,8 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
         onsubmit: async (e: Event) => {
           e.preventDefault();
           if (!ticked.size) return;
-          go.disabled = true;
-          status.textContent = 'Restoring…';
+          go.disabled = cancel.disabled = restoring = true;
+          status.textContent = 'Restoring… (this can’t be canceled once it starts)';
           try {
             if (safety.checked) {
               const before = await makeBackup(await snapshot(await readWorld()), [...SECTIONS.map((s) => s.id)]);
@@ -210,7 +219,7 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
             const plan = await applyImport(backup, choices());
             close(plan.changes);
           } catch (err) {
-            go.disabled = false;
+            go.disabled = cancel.disabled = restoring = false;
             status.textContent = `Nothing more was changed: ${plainError(err)}`;
           }
         },
@@ -242,10 +251,11 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
         { class: 'backup-foot' },
         h('label', { class: 'backup-check', for: safety.id }, safety, h('span', null, 'First download a backup of everything here now')),
         status,
-        h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: () => close(undefined) }, 'Cancel'), go),
+        h('div', { class: 'buttons' }, cancel, go),
       ),
     );
-  });
+  };
+  const done = await modal<SectionChange[]>('Restore from a backup', build, dismiss);
   if (done) await resultDialog(done);
 }
 

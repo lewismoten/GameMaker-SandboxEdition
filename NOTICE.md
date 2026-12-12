@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- Claude (Anthropic: Opus 5.5, claude-opus-5-5) fixed Cancel/close during a backup restore leaving the project changed with no Restored dialog, fixed Cancel during a backup download still saving the file, made the import dialog's progress bar start indeterminate instead of a misleading 0% bar, and verified each fix with a headless Chromium probe.
 - OpenAI Codex (gpt-6.2-astra) deferred blank-file templates in the DOS Game-Maker menu and added its loading regression test.
 - OpenAI Codex (gpt-6.1-terra) found that release fragment checks missed tab-delimited headings after a bare carriage return. OpenAI Codex (gpt-6.2-astra) fixed the check and added the regression test (Q720).
 - OpenAI Codex (gpt-6.1-terra) fixed release fragment bare-CR scanning and wrote regression tests (Q719).
