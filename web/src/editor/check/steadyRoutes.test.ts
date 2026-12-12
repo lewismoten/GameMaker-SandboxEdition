@@ -1,4 +1,4 @@
-// Local integration regressions on the two built Starter disks. Scene searches exceed 50 ms;
+// Local integration regressions on built game disks. Scene searches exceed 50 ms;
 // opt in with GM_STEADY_GAME_TESTS=1 so CI does not spend its budget on whole-scene exploration.
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
@@ -9,11 +9,12 @@ import { runChecks } from './report';
 import { pathTo, replayPath } from './walk/replayPath';
 
 it.skipIf(process.env.GM_STEADY_GAME_TESTS !== '1').each([
-  ['take-the-wheel', 2],
-  ['drop-down', 3],
+  ['take-the-wheel', 2, 'paced'],
+  ['drop-down', 3, undefined],
+  ['stick-man-stars', 3, 'paced'],
 ] as const)(
   'finds and replays an unhurried route through %s scene %i',
-  async (id, scene) => {
+  async (id, scene, steadySteering) => {
     const files = new GameFiles(readDisk(fileURLToPath(new URL(`../../../../games/${id}/disk`, import.meta.url))));
     const game = gameOf(files);
     const main = (await playtestScene(game, files, scene, { budgetMs: 4000, towardExits: true }))!;
@@ -23,10 +24,11 @@ it.skipIf(process.env.GM_STEADY_GAME_TESTS !== '1').each([
       budgetMs: 4000,
       towardExits: true,
       steadyTicks: 6,
-      ...(id === 'take-the-wheel' ? { steadySteering: 'paced' as const } : {}),
+      steadySteering,
     }))!;
     expect(steady.ex.exits.length).toBeGreaterThan(0);
     const exit = steady.ex.exits[0];
+    if (id === 'stick-man-stars') expect(exit.toScene).toBe(4);
     const path = pathTo(steady.ex, exit.via);
     if (id === 'drop-down') {
       expect(path.filter((v) => steady.ex.moves[v.move].name === 'use 28 steady')).toHaveLength(4);
