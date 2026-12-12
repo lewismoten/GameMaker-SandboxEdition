@@ -334,7 +334,7 @@ export const PIECE_GROUPS: PieceGroup[] = [
         license: 'Public domain (NASA)',
         by: 'Appears to be NASA/JPL, Voyager 1, 1979',
         what: 'Nebula’s yellow world (YELOSUN.GIF, YELOLOW.GIF, YELOBYE.FLI, NOVA.FLI, MENU.GIF): Jupiter’s moon Io with a volcanic plume on its edge.',
-        url: 'https://photojournal.jpl.nasa.gov/target/io',
+        url: 'https://web.archive.org/web/20250710081417/https://photojournal.jpl.nasa.gov/target/Io',
       },
       {
         name: 'Nebula’s green planet',

@@ -384,7 +384,7 @@ For effect e, the digital name lives at 2,160 + 9e. It holds at most eight chara
 
 **Worked example.** TEDDY.SND begins `0B 02`: 523 Hz. At 2,160 effect 0 names `yum` plus six zero bytes, selecting YUM.VOC. Effect 1 at 2,169 names `pop`, and effect 2 at 2,178 names `crunch`. The sample bytes remain in those separate VOC files.
 
-**Source audit.** Shape and event slots: `code/GM/SOUND.H:11-33`; writer `code/GM/SOUNDC.C:370-381`; player read `PG:4294-4304`; port read/write `engine/formats/sound.ts:37-63`. Speaker/digital selection: `PG:4585-4608`; name-to-path resolution: `code/GM/SOUNDC.C:153-168`. Both readers zero missing digital names; the current Sandbox worked example uses a full 2,430-byte set.
+**Source audit.** Shape and event slots: `code/GM/SOUND.H:11-33`; writer `code/GM/SOUNDC.C:370-381`; player read `PG:4294-4304`; port read/write `engine/formats/sound.ts:29-48`. Speaker/digital selection: `PG:4585-4608`; name-to-path resolution: `code/GM/SOUNDC.C:153-168`. Both readers zero missing digital names; the current Sandbox worked example uses a full 2,430-byte set.
 
 ### 13.10.10 VOC: sampled effects
 
@@ -442,7 +442,7 @@ The DOS player requires the clock field to be 146 and uses the FM chip's nine vo
 
 **Worked example.** PARK.CMF has 2,676 bytes: instrument offset 40, music offset 296, sixteen instruments, 70 ticks per beat and clock 146. Sixteen × 16 = 256 bytes of instruments; the event block is 2,380 bytes. Instrument 3 begins at 40 + 3 × 16 = 88.
 
-**Source audit.** Header fields: `code/GM/SBCMUSIC.H:30-52`; DOS reader `code/GM/SBMUSIC.C:57-102`; converter `code/GM/SNDEDIT.C:438-507`; port read/write `engine/formats/cmf.ts:26-42`, `engine/formats/cmf.ts:74-106`. The header declares signed ints while the port treats offsets/counts as u16; the byte positions agree. The 128 instrument cap belongs to encodeCmf, not the DOS loader. The DOS signature conjunction quirk is documented in 13.5.
+**Source audit.** Header fields: `code/GM/SBCMUSIC.H:30-52`; DOS reader `code/GM/SBMUSIC.C:57-102`; converter `code/GM/SNDEDIT.C:438-507`; port read/write `engine/formats/cmf.ts:26-42`, `engine/formats/cmf.ts:65-95`. The header declares signed ints while the port treats offsets/counts as u16; the byte positions agree. The 128 instrument cap belongs to encodeCmf, not the DOS loader. The DOS signature conjunction quirk is documented in 13.5.
 
 ### 13.10.12 BKD, LST and TXT: pictures and slides
 
@@ -503,7 +503,7 @@ PLAYGAME also writes a ten-rank HIS table under the game's name. Each rank is a 
 
 **HIS example (constructed).** A score of 80 would begin `50 00 00 00`; a following empty name is a zero byte plus unused tail. Rank 1 begins at 34. Sandbox games do not supply a player-created HIS table, so this illustrates the record rather than claiming to quote a disk file.
 
-**Source audit.** Recorder shape, bound and disk writer: `PG:216-236`, `PG:510-528`, `PG:563-577`; port read/write `engine/formats/recording.ts:19-31`. Score record and writer: `code/GM/HISCOREL.C:16-20`, `code/GM/HISCOREL.C:121-124`; port read/write `engine/formats/highscore.ts:11-24`. REC fixture: `games/teddy/disk/demo.rec`. HIS has a constructed example; no player-created score table is supplied by the game.
+**Source audit.** Recorder shape, bound and disk writer: `PG:216-236`, `PG:510-528`, `PG:563-577`; port read/write `engine/formats/recording.ts:13-25`. Score record and writer: `code/GM/HISCOREL.C:16-20`, `code/GM/HISCOREL.C:121-124`; port read/write `engine/formats/highscore.ts:11-24`. REC fixture: `games/teddy/disk/demo.rec`. HIS has a constructed example; no player-created score table is supplied by the game.
 
 ### 13.10.14 Configuration and saved play
 
