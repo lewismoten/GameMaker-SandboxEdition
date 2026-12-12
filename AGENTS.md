@@ -35,7 +35,7 @@ lives under `web/packages/*/src/`. See `docs/monorepo.md`.
 
 ```sh
 (cd .. && npm ci)                                 # install from the root so verify gets its tools
-npm run format                                     # Prettier: web/, games/*.ts, code/README.md
+npm run format                                     # Prettier from the root; .prettierignore defines its scope
 npm run format:check                               # checking only (part of the root npm run verify)
 npm run lint                                       # ESLint (type-aware) on web/ with a 4 GB heap; lint:fix fixes; lint:full skips the cache
 npm run typecheck                                  # typecheck: declaration preflight, then tsc with a 4 GB heap (a bare npx tsc skips both)
@@ -83,8 +83,8 @@ preserve what was there.
   Nobody commits on either directly, and several agents (a remote one included) work at once,
   so every task gets its own branch from an up-to-date `develop`:
   - start: `git switch develop && git pull --ff-only && git switch -c feature/<short-name>`;
-    in a worktree (an agent's starts from `master`, and `develop` may be checked out
-    elsewhere): `git fetch origin && git switch -c feature/<short-name> origin/develop`.
+    in a worktree that still needs its feature branch (`develop` may be checked out elsewhere):
+    `git fetch origin && git switch -c feature/<short-name> origin/develop`.
     Check with `git merge-base --is-ancestor origin/develop HEAD` before the first commit.
   - finish in the feature worktree. Run `git fetch origin && git merge origin/develop` on the
     feature branch and settle any conflicts there. Once its checks pass, run
@@ -124,8 +124,8 @@ preserve what was there.
   page, so change those only when the maintainer has it stopped.
 - **GitHub Actions:** only builds and publishes (the packages on their tags, the native downloads by hand), in as few jobs as
   possible: the maintainer budgets the total minutes of a run, every job bills at least a minute, and
-  CI must not rely on caches from earlier runs. Format, lint, typecheck, tests, game checks and
-  `npm run verify:packages` run locally (`npm run verify` from the root runs the checks).
+  CI must not rely on caches from earlier runs. Root `npm run verify` checks formatting, lint,
+  types, tests, packages and release notes. Run `npm run check:games` separately for game changes.
   Prefer fake timers over real waits in tests
   when the assertions still exercise the same behavior.
 - **Formatting-only commits:** a commit that only reformats goes in `.git-blame-ignore-revs`

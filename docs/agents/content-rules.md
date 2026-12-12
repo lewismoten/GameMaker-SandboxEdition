@@ -57,6 +57,7 @@ game text, art, printables or credits.
 - **Art budget:** each game draws its own art in a style of its own; don't import Starter or
   other games' art. Audit unused pictures and blocks before calling a game full. Signs use the
   kit's plaques (`starter/microPlaque.ts`, `games/kit/README.md`), which share letter tiles.
+- Draw 3½-inch floppy disks with the metal shutter at the bottom.
 - **Game conventions:** walking characters and monsters face four directions (heroes also
   have a climbing view) unless they should look the same every way. A sign tells the player
   how to save, at least in the level after an egg. Walking stays fast, and levels work for
