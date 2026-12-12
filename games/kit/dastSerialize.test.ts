@@ -1,6 +1,6 @@
 // Force overlapping real CLI writers; a FIFO keeps the first run from publishing its root index.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it, vi } from 'vitest';
@@ -222,19 +222,31 @@ it('waits for a lock held by a live process and leaves it in place', async () =>
   }
 }, 5_000);
 
-it('treats an old unreadable lock as a crash mid-write but gives a fresh one time to be stamped', async () => {
-  const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-  const run = await lockedRun('', log);
-  try {
-    expect(run.finished).toBe(false);
-    const old = new Date(Date.now() - 60_000);
-    writeFileSync(run.lockPath, 'not a pid');
-    utimesSync(run.lockPath, old, old);
-    await run.done;
-    expect(existsSync(run.lockPath)).toBe(false);
-    expect(log.mock.calls.flat().join('\n')).toContain('Recovered a stale DAST output lock from PID (unreadable)');
-  } finally {
-    log.mockRestore();
-    rmSync(run.scratch, { recursive: true, force: true });
-  }
-}, 5_000);
+it.each(['', 'not a pid'])(
+  'gives an unreadable lock (%j) ten seconds to be stamped before recovering it',
+  async (contents) => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const run = await lockedRun(contents, log);
+    try {
+      const stamped = Math.floor(statSync(run.lockPath).mtimeMs);
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(stamped + 9_999);
+      // Let the pending lock retry inspect the same file at each age.
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(run.finished).toBe(false);
+      expect(readFileSync(run.lockPath, 'utf8')).toBe(contents);
+      vi.setSystemTime(stamped + 10_001);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(run.finished).toBe(true);
+      expect(existsSync(run.lockPath)).toBe(false);
+      expect(log.mock.calls.flat().join('\n')).toContain('Recovered a stale DAST output lock from PID (unreadable)');
+    } finally {
+      vi.useRealTimers();
+      rmSync(run.lockPath, { force: true });
+      await run.done;
+      log.mockRestore();
+      rmSync(run.scratch, { recursive: true, force: true });
+    }
+  },
+  5_000,
+);
