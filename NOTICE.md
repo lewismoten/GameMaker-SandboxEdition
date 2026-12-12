@@ -2207,3 +2207,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) added touch:x,y intent-rule support backed by a headless touched-cell event log, and wrote the regression tests (U3).
 - OpenAI Codex (GPT-6.2 Astra) added the editor’s missing starter-level notice, confirmation for renaming a game to a name already in use, and regression tests.
 - OpenAI Codex (GPT-6) diagnosed the Take the Wheel and Drop Down slower-hands discrepancies, fixed the explorer’s crate progress and paced steering routes, and wrote regression tests.
+- OpenAI Codex (GPT-6) verified paced steering across the Main Street fork in Stick Man Stars and added the scene to the slower-hands regression tests.
