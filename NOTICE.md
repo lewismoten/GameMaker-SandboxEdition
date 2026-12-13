@@ -239,7 +239,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6) fixed narration pronunciation matching for THE CHEZ with a nonbreaking space and wrote the regression tests.
 - OpenAI Codex (GPT-6) documented the graduation ceremony updates in the Pages release notes and wrote the regression test.
 - OpenAI Codex (gpt-6.1-sol) preserved published DAST reports after failed refreshes and wrote the real-filesystem regression test.
-- OpenAI Codex (gpt-6.2-astra) found the DAST lock acquisition and recovery races. OpenAI Codex (GPT-6) fixed them and wrote the concurrent CLI and index consistency tests.
+- OpenAI Codex (gpt-6.2-astra) found the DAST lock acquisition and recovery races, fixed them, and wrote the concurrent CLI and index consistency tests.
 - OpenAI Codex (gpt-6.2-astra) bounded the wait for a live DAST writer and strengthened the lock recovery and report consistency tests.
 - OpenAI Codex (gpt-6.1-sol) serialized concurrent DAST report writers and wrote a regression test using overlapping real CLI processes.
 - OpenAI Codex (gpt-6.1-sol) fixed DAST report ownership after refused renders and wrote real-filesystem regression tests.
@@ -971,7 +971,7 @@ game folder opens in the browser unchanged.
   Out Loud's sound-waves monster (`games/voice/src/waves.ts`), which stands at level 3's speaker for as long as its goodbye clip plays, was drawn in code from the game's own speaker art by Claude Opus 5.5 (Anthropic), directed by Lewis Moten. No third-party material was added.
 
 - **FLAGS.EXE** (`web/src/retro/hacks/flags*.ts`): the debugging utility that lists, sets, clears, resets, backs up and restores the desk PC's remembered browser state, its BBS Warez listing and tests, written with **Claude Sonnet 5.5** (Anthropic), directed by Lewis Moten. OpenAI Codex fixed and tested how FLAGS echoes unknown names. OpenAI Codex (GPT-6) fixed and tested Courier reset and backup/restore coverage for mail and stamps kept only for the visit after a refused storage write.
-- OpenAI Codex (GPT-6) corrected SAVEHACK.DOC’s description of how the egg inspector uses saved games.
+- OpenAI Codex (gpt-6.2-astra) corrected SAVEHACK.DOC’s description of how the egg inspector uses saved games.
 - **DOS clock shortcuts** (`web/src/retro/dos/`): named room times, command help, and clock regression checks implemented with **OpenAI Codex (GPT-6)**, directed by Lewis Moten.
 - **Website game ZIP distributions** (`web/scripts/gameArchive.ts`, `web/src/project/hostedZip.ts`): the reproducible DOS distribution builder, shared browser ZIP loading, permanent links and Vite serving were implemented and verified with **OpenAI Codex**, directed by Lewis Moten. Original game data stays intact; DOS runtime and game notices travel in each archive.
 - **The npm archive utilities** (`web/packages/archives/`): the fork's ZIP codec and portable game import discovery, consolidated and verified with **OpenAI Codex (GPT-6/6.1)** under Lewis Moten's direction. The underlying code was written with **Anthropic Claude Opus 5.5**. Compression uses platform streams; no third-party archive library is included. The package carries its own license and notices.
@@ -2209,7 +2209,7 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) fixed unreadable errors from damaged exported-page gzip data and invalid text character numbers, expanded the malformed-reader test matrix, and made the regression fixtures.
 - OpenAI Codex (gpt-6.2-astra) added touch:x,y intent-rule support backed by a headless touched-cell event log, and wrote the regression tests (U3).
 - OpenAI Codex (GPT-6.2 Astra) added the editor’s missing starter-level notice, confirmation for renaming a game to a name already in use, and regression tests.
-- OpenAI Codex (GPT-6) diagnosed the Take the Wheel and Drop Down slower-hands discrepancies, fixed the explorer’s crate progress and paced steering routes, and wrote regression tests.
+- OpenAI Codex (gpt-6.1-sol) diagnosed the Take the Wheel and Drop Down slower-hands discrepancies, fixed the explorer’s crate progress and paced steering routes, and wrote regression tests.
 - OpenAI Codex (gpt-6.2-astra) verified paced steering across the Main Street fork in Stick Man Stars and added the scene to the slower-hands regression tests.
 - OpenAI Codex (gpt-6.2-astra) added the opt-in slower-hands test command, its verifier reminder, and a replay check for the Main Street exit cell.
 - OpenAI Codex (gpt-6.2-astra) bounded the slower-hands route tests by explored places, reported ordinary playtest failures in slower-hands findings, and wrote the regression tests.
