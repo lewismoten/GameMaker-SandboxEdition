@@ -8,9 +8,11 @@ import './linkMarkers.css';
 import { h, modal, toast } from '../../../core/ui';
 import type { Project } from '../../../core/project';
 import type { Game, Point } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
-import { addLink, nextScene, setFrom, setTo } from '../../integrator/linkEdits';
+import { addLink, clampCell, nextScene, setFrom, setTo } from '../../integrator/linkEdits';
+import { entranceConflict, freeBlock } from '../../integrator/linkConflicts';
 import { levelShot } from '../../integrator/integratorArt';
-import { waysInto } from '../../integrator/linkSpots';
+import { exitsOf, waysInto } from '../../integrator/linkSpots';
+import { nativeCell } from '../mapWrap';
 import { cellAtPoint, mapMarkers, markerBox, markerGroups, nearBlock, nudge, stackIndex, type Marker, type MarkerGroup } from './markerMath';
 
 interface MarkersHost {
@@ -274,13 +276,19 @@ export function linkMarkers(host: MarkersHost) {
       placing = undefined;
       const scene = host.scenes[0];
       if (scene === undefined) return void toast('No scene plays this map yet: add it to a level in the integrator first.', 'error');
-      const add = (g: Game) => {
-        const to = nextScene(g, scene);
-        return addLink(g, scene, to, at, waysInto(g, [to])[0]?.at ?? { x: 50, y: 50 });
-      };
-      // not right beside where the hero arrives, even across an edge (touching it there would leave at once)
-      const near = (p: Point) => mapMarkers(project.game(), host.scenes).some((m) => m.kind === 'in' && nearBlock(m.at, p, 2));
-      for (let i = 0; i < 4 && near(at); i++) at = { x: at.x < 90 ? at.x + 4 : at.x - 4, y: at.y };
+      const game = project.game();
+      const sceneTo = nextScene(game, scene);
+      const arrivals = waysInto(game, host.scenes).map((way) => nativeCell(way.at));
+      const exits = exitsOf(game, [scene]);
+      const center = clampCell(at);
+      const from = freeBlock(
+        center,
+        (p) => arrivals.some((arrival) => nearBlock(arrival, p, 2)) || exits.some((e) => e.at.x === p.x && e.at.y === p.y),
+        center,
+      );
+      const preferred = clampCell(waysInto(game, [sceneTo])[0]?.at ?? { x: 50, y: 50 });
+      const to = freeBlock(preferred, (p) => entranceConflict(game, sceneTo, p), preferred);
+      const add = (g: Game) => (from && to ? addLink(g, scene, sceneTo, from, to) : -1);
       if (add(structuredClone(project.game())) < 0)
         return void toast('Choose a free exit block and arrival block. A scene can have at most 20 exits.', 'error');
       let link = -1;

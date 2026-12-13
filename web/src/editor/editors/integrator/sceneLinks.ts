@@ -6,7 +6,7 @@ import { ADVTYPE, MAXSCENELINKS, NOSCENE, type Game, type Point, type Scene } fr
 import { MLEN, MWID } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { pickOnMap } from './pickOnMap';
 import { canLink, removeLink, retarget, setFrom, setTo } from './linkEdits';
-import { entranceConflict, exitConflict } from './linkConflicts';
+import { entranceConflict, exitConflict, freeBlock } from './linkConflicts';
 import { sceneName } from './linkSpots';
 
 interface LinksContext {
@@ -19,13 +19,6 @@ interface LinksContext {
 }
 
 const conflictMessage = 'Choose a free block: entrances cannot overlap exits, and each exit needs its own block.';
-
-/** New links choose free defaults; an explicitly edited position is never silently moved. */
-function freeBlock(preferred: Point, blocked: (at: Point) => boolean): Point | undefined {
-  if (!blocked(preferred)) return { ...preferred };
-  for (let y = 0; y < MWID; y++) for (let x = 0; x < MLEN; x++) if (!blocked({ x, y })) return { x, y };
-  return undefined;
-}
 
 function destination(ctx: LinksContext, s: Scene, index: number, target: number): void {
   if (target === NOSCENE) {
