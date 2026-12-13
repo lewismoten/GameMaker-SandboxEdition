@@ -1,3 +1,3 @@
 ### Fixed
 
-- FLAGS /RESTORE reports an incomplete restore when browser storage writes fail and keeps FLAGS.BAK available for retry.
+- When the browser cannot save restored progress, FLAGS reports the incomplete restore and keeps the backup for another try.

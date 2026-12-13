@@ -131,3 +131,20 @@ it('never lists a secret game walkthrough descriptor (videos/walk-HASH.json), wh
 it('no walkthrough descriptor leaks into the offline file list of the build config', () => {
   expect(readFileSync(resolve(import.meta.dirname, '../vite.config.ts'), 'utf8')).toContain('videos\\/walk-[0-9a-f]+');
 });
+
+it('keeps the egg reward chunk only in the inventory for its own gate', () => {
+  const eggs = 'games/originals/first/';
+  const hearts = 'games/originals/second/';
+  const chunk = 'assets/bonus-a1b2.js';
+  const encode = (data: unknown) => new TextEncoder().encode(JSON.stringify(data));
+  const data = new Map([
+    ['games/extra-1.json', encode([{ path: eggs }])],
+    ['games/extra-2.json', encode([{ path: hearts }])],
+    [chunk, encode('gated')],
+    ['assets/eggTaps-example.js', encode('public')],
+  ]);
+  const { files, extras } = offlineInventory([...data.keys()], (p) => data.get(p)!, [eggs, hearts]);
+  expect(files.map((f) => f.path)).toEqual(['assets/eggTaps-example.js']);
+  expect(extras.get(eggs)?.map((f) => f.path)).toEqual([chunk]);
+  expect(extras.get(hearts)).toEqual([]);
+});

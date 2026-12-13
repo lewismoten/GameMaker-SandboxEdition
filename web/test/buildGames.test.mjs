@@ -312,7 +312,7 @@ it('keeps numeric failure and bundle fallback distinct from signal retry', async
 });
 
 it('retries in vite-node mode without revealing a secret game label', async () => {
-  await fixture({ vite: true, secret: true }, async (f) => {
+  await fixture({ vite: true, secret: true, args: ['--force', '--timing'] }, async (f) => {
     await f.wait(() => f.ready('alpha').length && f.ready('beta').length, 'concurrent readiness');
     f.kill(f.ready('alpha')[0]);
     await f.wait(() => f.ready('alpha').length === 2, 'retry ready');
@@ -322,6 +322,7 @@ it('retries in vite-node mode without revealing a secret game label', async () =
     expect(result.stderr + result.stdout).not.toContain('alpha');
     expect(result.stdout).toMatch(/Building beta; \d+ public games still queued/);
     expect(result.stdout).toContain('Built beta');
+    expect(result.stdout).toContain('2 public games built');
     expect(result.stdout).toContain('Game build outputs are ready.');
     expect(result.stderr).toContain('Building beta;');
     expect(result.stderr).toContain('Game build outputs are ready.');

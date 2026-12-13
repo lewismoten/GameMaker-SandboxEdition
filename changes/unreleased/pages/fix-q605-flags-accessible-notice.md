@@ -1,3 +1,3 @@
 ### Fixed
 
-- FLAGS and FLAGS /RESTORE now announce unreadable backup recovery instructions through the accessible status region.
+- When FLAGS finds an unreadable backup during listing or restore, screen readers announce how to recover it.

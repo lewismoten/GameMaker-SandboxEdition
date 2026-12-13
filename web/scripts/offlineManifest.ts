@@ -4,6 +4,9 @@ import { gzipSync } from 'node:zlib';
 import { decodePart } from '../src/project/zipParts';
 import { tierOf, type OfflineGame, type OfflineTier, type OfflineFile } from '../src/offline/tiers';
 
+// This lazy chunk contains the felt-egg reward's game data.
+export const isEggRewardChunk = (path: string): boolean => /^assets\/bonus-[^/]+\.js$/.test(path);
+
 export function offlineInventory(
   paths: string[],
   read: (path: string) => Uint8Array,
@@ -15,8 +18,11 @@ export function offlineInventory(
     ? (JSON.parse(new TextDecoder().decode(read('games/catalog.json'))) as (OfflineGame & { pack?: string; parts?: string })[])
     : [];
   // Read gated metadata only to classify private inventories; never emit these catalogs publicly.
+  let eggRewards: OfflineGame[] = [];
   for (const path of paths.filter((p) => /^games\/extra-\d+\.json$/.test(p))) {
-    catalog.push(...(JSON.parse(new TextDecoder().decode(read(path))) as OfflineGame[]));
+    const entries = JSON.parse(new TextDecoder().decode(read(path))) as OfflineGame[];
+    if (path === 'games/extra-1.json') eggRewards = entries;
+    catalog.push(...entries);
   }
   const canonical = new Map(catalog.filter((g) => g.pack).map((g) => [g.path, `${g.path}${g.parts ?? g.pack}`]));
   // Canonical split packs supersede their legacy ZIP aliases.
@@ -40,6 +46,10 @@ export function offlineInventory(
       sha256: createHash('sha256').update(data).digest('hex'),
       tier: tierOf(path, catalog),
     };
+    if (isEggRewardChunk(path)) {
+      for (const game of eggRewards) extras.get(game.path)?.push(file);
+      continue;
+    }
     const dir = secret.find((s) => path.startsWith(s));
     if (dir) extras.get(dir)!.push(file);
     else files.push(file);

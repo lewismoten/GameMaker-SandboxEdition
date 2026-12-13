@@ -16,4 +16,6 @@ The felt eggs hidden in the Sandbox games (`eggs.ts`): which are found
   found (`eggGate.ts`, the one place that decides it) (looked at in `bonusViewer.ts`): `bonusArt.ts` draws the rotten egg, its IOU note
   and the cake stand, `pastryEgg.ts` the pastry egg, both on `eggShell.ts`'s wrapped and lit
   shell; `diamondHeart.ts` is the heart the IOU promises, which the tin heart trophy shows too.
+  `bonusSaves.ts` recognizes finds in local backups even when the game is unavailable offline.
+  `eggTaps.ts` remembers taps and lets the inspector reset them before the gate opens.
   `musicBox.ts` is a little synthesized music box.

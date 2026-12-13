@@ -2,6 +2,7 @@
 // eggs this browser's saved games hold (an egg is found when a save holds it). Those carry over
 // as "added" overrides, so the eggs stay found even when the saves aren't brought back.
 // Merge: found stays found (an egg broken here stays broken), the taps keep the higher count.
+import { bonusKeysInSave } from '../../eggs/bonusSaves';
 import { EGGS } from '../../eggs/eggs';
 import { eggsOpenFor } from '../../eggs/eggGate';
 import { savesHold } from '../../eggs/eggState';
@@ -25,12 +26,14 @@ const overrides = (local: Record<string, string>): Overrides => {
   return isRecord(o) ? o : {};
 };
 
-async function eggsInSaves(w: World, o: Overrides): Promise<string[]> {
+function eggsInSaves(w: World, o: Overrides): string[] {
   const found = EGGS.filter((e) => savesHold(savesOf(w, `game:${e.game}`), e.detect)).map((e) => e.game);
-  // the bonus eggs' file loads only once 13 felt eggs are found, as everywhere else
+  // Only count these finds once the saved world's felt eggs open the gate.
   if (!eggsOpenFor(EGGS.map((e) => ({ found: o[e.game] !== 'broken' && (found.includes(e.game) || o[e.game] === 'added') })))) return found;
-  const { BONUS_EGGS, bonusKey } = await import('../../eggs/bonus');
-  return [...found, ...BONUS_EGGS.filter((e) => savesHold(savesOf(w, `game:${e.game}`), e.detect)).map(bonusKey)];
+  for (const key of Object.keys(w.stores.saves)) {
+    if (key.startsWith('game:')) found.push(...bonusKeysInSave(key.slice(5), savesOf(w, key)));
+  }
+  return found;
 }
 
 /** `local` with every egg in `found` marked added unless it is set already (broken stays broken). */
@@ -54,7 +57,7 @@ export const eggs: Section<EggsPayload> = {
   unit: ['egg found', 'eggs found'],
   async extract(w) {
     const local = localOf('eggs', w.local);
-    return { local, inSaves: await eggsInSaves(w, overrides(local)) };
+    return { local, inSaves: eggsInSaves(w, overrides(local)) };
   },
   count: foundCount,
   hasUncountedData: (p) => Object.keys(p.local).length > 0,

@@ -1,3 +1,3 @@
 ### Changed
 
-- GMCRACK /? now says it is a toy for the desk's pretend PC that changes nothing anywhere else, and the Guide's note on the desk's hacking tools names FLAGS.
+- GMCRACK’s help now explains that it works only on the desk’s pretend PC. The Guide’s note on the desk’s debugging tools also names FLAGS.

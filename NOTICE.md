@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) revised desk progress messages, the music-box credit, download inventories and release notes, and tested the desk inspector, offline backups and build progress totals.
 - Claude (Anthropic: Opus 5.5, claude-opus-5-5) fixed Cancel/close during a backup restore leaving the project changed with no Restored dialog, fixed Cancel during a backup download still saving the file, made the import dialog's progress bar start indeterminate instead of a misleading 0% bar, and verified each fix with a headless Chromium probe.
 - OpenAI Codex (gpt-6.2-astra) deferred blank-file templates in the DOS Game-Maker menu and added its loading regression test.
 - OpenAI Codex (gpt-6.1-terra) found that release fragment checks missed tab-delimited headings after a bare carriage return. OpenAI Codex (gpt-6.2-astra) fixed the check and added the regression test (Q720).
@@ -158,7 +159,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.2-astra) fixed backup selection for saved collection progress and added browser tests for restore and dialog privacy.
 - OpenAI Codex (GPT-6.1 Sol) removed undiscovered collection details from the backup dialog’s help.
 - OpenAI Codex (GPT-6) wrote the decision records for release-note fragments, Pocket firmware downloads and per-file offline copies.
-- OpenAI Codex (GPT-6) revised the contributor decision records on DOS compatibility, editor backups, Actions minutes, secret games, release notes, Pocket firmware and offline copies, and traced their references to the implementation.
+- OpenAI Codex (GPT-6) revised the contributor decision records on DOS compatibility, editor backups, Actions minutes, catalog listings, release notes, Pocket firmware and offline copies, and traced their references to the implementation.
 - OpenAI Codex (GPT-6) updated the contributor guide’s worktree, verification, release note, and credit instructions.
 - OpenAI Codex (GPT-6) fixed the Playing Guide dev route and added regression tests.
 - OpenAI Codex (GPT-6) fixed magazine issue links and Guide topic links and added regression tests.
@@ -1001,7 +1002,7 @@ game folder opens in the browser unchanged.
   pad prints. Like everything else added here they are under
   the MIT License, so the games they open can carry them anywhere.
 - **TURBO BUTTON’s sound IRQ tip** (`web/src/manual/magazine/sections/mailBag.ts`): written with **Hermes Agent running OpenAI Codex GPT-6.1 Sol**, directed by Lewis Moten, from his report of music playing while .VOC effects stayed silent until the game’s IRQ matched the Sound Blaster’s. Existing magazine credits remain.
-- **DOS installation lesson** (`web/src/manual/ultimate/installScript.ts`): the original Chapter 18 prose, DOS 3.3 batch example, SANDBOX/source-root `A:INSTALL` follow-up and listing guards were written with **Hermes Agent running OpenAI Codex GPT-6.1 Sol**, directed by Lewis Moten. Its Snowbound label figure is a Chromium render of the existing `desk/disks/diskLabel.ts` label with an installation footer, using that nonsecret game’s own scene and hero; existing game artwork credits remain. Compatibility was exercised with MS-DOS 3.30 in Jeff Parsons’s MIT-licensed PCjs emulator; no emulator or DOS binaries are distributed here.
+- **DOS installation lesson** (`web/src/manual/ultimate/installScript.ts`): the original Chapter 18 prose, DOS 3.3 batch example, SANDBOX/source-root `A:INSTALL` follow-up and listing guards were written with **Hermes Agent running OpenAI Codex GPT-6.1 Sol**, directed by Lewis Moten. Its Snowbound label figure is a Chromium render of the existing `desk/disks/diskLabel.ts` label with an installation footer, using Snowbound’s own scene and hero; existing game artwork credits remain. Compatibility was exercised with MS-DOS 3.30 in Jeff Parsons’s MIT-licensed PCjs emulator; no emulator or DOS binaries are distributed here.
 - **TURBO BUTTON’s Help Desk tips** (`web/src/manual/magazine/sections/mailBag.ts`): written and corrected with **Hermes Agent running OpenAI Codex GPT-6.1 Sol**, directed by Lewis Moten. His sound setup already used IRQ 7 on both sides; sound/music set to None was the cause. The Escape advice follows PLAYGAME’s checks before and after the fade, and the video advice concerns CONFIG’s SVGA type. Existing magazine credits remain.
 - **DOS installation lesson** (`web/src/manual/ultimate/installScript.ts`): the original Chapter 18 prose, DOS 3.3 batch example and listing guards were written with **Hermes Agent running OpenAI Codex GPT-6.1 Sol**, directed by Lewis Moten. Compatibility was exercised with MS-DOS 3.30 in Jeff Parsons’s MIT-licensed PCjs emulator; no emulator or DOS binaries are distributed here.
 - **Lewis's DOSBox screenshot** of A Fly Named Carl's garbled title (his own capture, taken while
@@ -1218,8 +1219,8 @@ game folder opens in the browser unchanged.
     (1893), public domain in the US; arrangement by the game, which credits it on its
     credits screen.
   - _Twinkle, Twinkle_: `games/twinkle/disk/twin.cmf` is the French nursery tune **Ah! vous dirai-je, maman** (1761), the tune of "Twinkle, Twinkle, Little Star", public domain; arrangement by the game.
-  - _A hidden bonus on the site_: a music box (`web/src/eggs/musicBox.ts`) plays **Yankee
-    Doodle**, the same traditional tune, public domain.
+  - The site also plays a synthesized music-box arrangement of **Yankee Doodle**, the same
+    traditional tune, public domain.
   - _RSD's sample music on the CD_ quotes public-domain works: `GMMOONLT.CMF` is the first
     movement of Beethoven's Piano Sonata No. 14, the **Moonlight** (1801); `GMRANGE.CMF` is
     **Home on the Range** (Daniel E. Kelley, music, and Brewster M. Higley, words, 1872).

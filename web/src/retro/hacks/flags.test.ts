@@ -148,7 +148,8 @@ describe('FLAGS items', () => {
   it('eggs reset also makes the cracked egg whole', async () => {
     localStorage.setItem('gm-egg-taps', '5');
     localStorage.setItem('gm-eggs', '{"a":"added"}');
-    await item('EGGS').reset!();
+    expect(await item('EGGS').reset!()).toBe('Eggs back to what the saves say.');
+    expect(await item('HEARTS').reset!()).toBe('Hearts back to what the saves say.');
     expect(localStorage.getItem('gm-egg-taps')).toBeNull();
     expect(localStorage.getItem('gm-eggs')).toBeNull();
   });
@@ -524,14 +525,19 @@ describe('FLAGS one step at a time (a single badge, part of a group, one bonus g
     expect(record.sets.played).toEqual(['other']);
   });
 
-  it('BONUS tells one opened bonus game from the other still hidden', async () => {
-    const reveal = vi.spyOn(secretGames, 'secretsRevealed');
-    reveal.mockResolvedValue(1);
-    expect(await item('BONUS').show()).toBe('1: revealed; 2: hidden');
-    reveal.mockResolvedValue(2);
-    expect(await item('BONUS').show()).toBe('1: hidden; 2: revealed');
-    reveal.mockResolvedValue(0);
-    expect(await item('BONUS').show()).toBeUndefined();
+  it.each([
+    [0, undefined],
+    [1, 'Revealed by felt eggs.'],
+    [2, 'Revealed by tin hearts.'],
+    [3, 'Revealed by felt eggs and tin hearts.'],
+  ] as const)('BONUS reports only the discoveries already made with gate bits %i', async (bits, expected) => {
+    vi.spyOn(secretGames, 'secretsRevealed').mockResolvedValue(bits);
+    expect(await item('BONUS').show()).toBe(expected);
+    for (const verb of ['SET', 'CLEAR', 'RESET']) {
+      const lines: string[] = [];
+      await runFlags({ screen: { print: (text: string) => lines.push(text) } } as never, [verb, 'BONUS']);
+      expect(lines.join('')).not.toMatch(/felt egg|tin heart|SET EGGS|SET HEARTS/i);
+    }
   });
 
   it('MAIL shows an envelope delivered before its reply is saved', async () => {
