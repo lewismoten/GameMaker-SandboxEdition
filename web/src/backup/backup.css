@@ -37,6 +37,12 @@ dialog.modal:has(.backup) > .backup {
   line-height: 1.35;
 }
 
+/* the choices and the list (importDialog.ts), one fieldset so a running restore can lock them;
+   it adds no box, so its children stay in the dialog's column */
+.restore-options {
+  display: contents;
+}
+
 /* ---- the list */
 .backup-sections {
   display: flex;

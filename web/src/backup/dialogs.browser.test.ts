@@ -51,6 +51,16 @@ async function chooseFile(page: Page, file: { name: string; mimeType: string; bu
   return dialog;
 }
 
+/** The prefs row's checkbox and choice, its details button and the safety backup checkbox. */
+function restoreOptions(dialog: Locator) {
+  return [
+    dialog.locator('#restore-prefs'),
+    dialog.locator('#restore-prefs-mode'),
+    dialog.locator('[aria-controls="restore-prefs-details"]'),
+    dialog.getByLabel('First download a backup of everything here now'),
+  ];
+}
+
 async function restore(page: Page, dialog: Locator) {
   await dialog.getByLabel('First download a backup of everything here now').uncheck();
   await dialog.getByRole('button', { name: 'Restore', exact: true }).click();
@@ -89,13 +99,56 @@ it('keeps the submitted Merge when the selector changes during the safety backup
     expect(await mode.inputValue()).toBe('merge');
     await submit.click();
     await page.waitForFunction((pending) => !!pending.resume, read);
-    await mode.selectOption('replace');
-    const disabledDuringBackup = await submit.isDisabled();
+    // Every choice is locked while the restore runs, so no pick can be made then.
+    const locked = await Promise.all([submit, mode, ...restoreOptions(dialog)].map((c) => c.isDisabled()));
+    // A change event sent by script still can't reach the submitted choices.
+    await mode.evaluate((s: HTMLSelectElement) => {
+      s.value = 'replace';
+      s.dispatchEvent(new Event('change'));
+    });
     await read.evaluate((pending) => pending.resume!());
 
     await page.getByRole('dialog', { name: 'Restored', exact: true }).waitFor();
     expect(await page.evaluate(() => [localStorage.getItem('gm-theme'), localStorage.getItem('gm-read-size')])).toEqual(['dark', 'large']);
-    expect(disabledDuringBackup).toBe(true);
+    expect(locked).toEqual(locked.map(() => true));
+  } finally {
+    await browser.close();
+  }
+});
+
+it('unlocks the choices when a restore fails', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await freshPage(browser);
+    const world = emptyWorld();
+    world.local['gm-theme'] = 'light';
+    const file = await makeBackup(await snapshot(world), ['prefs']);
+    await openBackup(page);
+    const dialog = await chooseFile(page, { name: file.name, buffer: Buffer.from(file.bytes), mimeType: 'application/zip' });
+
+    // Hold the safety backup's first IndexedDB read; once it goes on, writing the settings fails.
+    const read = await page.evaluateHandle(() => {
+      const databases = indexedDB.databases.bind(indexedDB);
+      const pending: { resume?: () => void } = {};
+      indexedDB.databases = async () => {
+        indexedDB.databases = databases;
+        await new Promise<void>((resolve) => (pending.resume = resolve));
+        Storage.prototype.setItem = () => {
+          throw new Error('storage is full');
+        };
+        return databases();
+      };
+      return pending;
+    });
+    const controls = [dialog.getByLabel('For every part'), ...restoreOptions(dialog)];
+    await dialog.getByRole('button', { name: 'Restore', exact: true }).click();
+    await page.waitForFunction((pending) => !!pending.resume, read);
+    const locked = await Promise.all(controls.map((c) => c.isDisabled()));
+    await read.evaluate((pending) => pending.resume!());
+
+    await dialog.getByText('Nothing more was changed').waitFor();
+    expect(locked).toEqual(locked.map(() => true));
+    expect(await Promise.all(controls.map((c) => c.isEnabled()))).toEqual(controls.map(() => true));
   } finally {
     await browser.close();
   }
