@@ -25,8 +25,11 @@ it('emits a production manifest without an archive and no offline ZIP', () => {
   const hook = plugin.generateBundle!;
   const handler = typeof hook === 'function' ? hook : hook.handler;
   const emitted: Rollup.EmittedFile[] = [];
+  const reward = 'assets/bonus-fixture.js';
   const bundle = {
     'index.html': { type: 'asset', fileName: 'index.html', source: '<html>Home</html>' },
+    'play.html': { type: 'asset', fileName: 'play.html', source: `<script src="${reward}"></script>` },
+    [reward]: { type: 'asset', fileName: reward, source: 'fixture' },
   };
   Reflect.apply(handler, { emitFile: (file: Rollup.EmittedFile) => emitted.push(file) }, [{}, bundle, false]);
   const manifest = emitted.find((file) => file.type === 'asset' && file.fileName === 'offline.json') as Rollup.EmittedAsset;
@@ -43,5 +46,9 @@ it('emits a production manifest without an archive and no offline ZIP', () => {
       }),
     ]),
   });
+  for (const fileName of ['offline.json', 'archive.json', 'player-files.json']) {
+    const inventory = emitted.find((file) => file.type === 'asset' && file.fileName === fileName) as Rollup.EmittedAsset;
+    expect(String(inventory.source), fileName).not.toContain(reward);
+  }
   expect(emitted.some((file) => /^offline\..*\.zip$/.test(file.fileName ?? ''))).toBe(false);
 });

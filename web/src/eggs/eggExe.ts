@@ -3,15 +3,16 @@
 // where each stands, and adds or breaks them (Enter, A and B: keys its bar never shows, told only in
 // SAVEHACK.DOC in the BBS's Warez area, retro/hacks/saveHackText.ts); a line under the list says when Teddy's special
 // egg is in the shadow box (all three Teddy eggs found, teddyEgg.ts; never a row of its own). On the rotten egg's row, ← → (or - +) crack it a
-// tap at a time, O crumbles it open and 0 makes it whole (bonus.ts eggTaps). R puts the chosen egg
+// tap at a time, O crumbles it open and 0 makes it whole (eggTaps.ts). R puts the chosen egg
 // back to what the saves say; X (Reset all) puts every egg back, the rotten egg whole again too. T opens the tin
-// heart ledger (tinHearts/tinHeartExe.ts), a page of its own, and S the score trophies' (scoreTrophies/trophyExe.ts). It only changes what is kept in localStorage (eggState.ts, bonus.ts), never a game's save.
+// heart ledger (tinHearts/tinHeartExe.ts), a page of its own, and S the score trophies' (scoreTrophies/trophyExe.ts). It only changes what is kept in localStorage (eggState.ts, eggTaps.ts), never a game's save.
 // Game-Maker's text UI style.
 import { attr } from '../retro/text/textScreen';
 import { MENUATTR, SHADATTR, TITLEATTR, BARATTR, CURATTR, type Ui } from '../retro/text/textUi';
 import { toCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { eggStates, resetAllOverrides, setOverride, type EggState } from './eggState';
 import { eggsOpenFor } from './eggGate';
+import { eggTaps, setEggTaps, TAPS, tapsText } from './eggTaps';
 import { hasTeddyEgg } from './teddyEgg';
 import { tally } from '../achievements';
 
@@ -41,9 +42,6 @@ interface Row {
   taps?: number;
 }
 
-type Bonus = typeof import('./bonus');
-let bonus: Bonus | undefined;
-
 async function ledger(): Promise<Row[]> {
   const list = await eggStates();
   const rows: Row[] = list.map((e) => ({
@@ -56,11 +54,12 @@ async function ledger(): Promise<Row[]> {
     hidden: !!e.egg.detect,
   }));
   if (!eggsOpenFor(list)) return rows;
-  bonus ??= await import('./bonus');
-  const { bonusStates, bonusKey, eggTaps } = bonus;
-  for (const e of await bonusStates())
+  // A core-only offline copy may have no reward data yet. Its regular ledger still works.
+  const bonus = await import('./bonus').catch(() => undefined);
+  if (!bonus) return rows;
+  for (const e of await bonus.bonusStates())
     rows.push({
-      key: bonusKey(e.egg),
+      key: bonus.bonusKey(e.egg),
       gameTitle: e.egg.gameTitle,
       name: e.egg.name,
       status: e.status,
@@ -112,14 +111,14 @@ export async function runEggExe(ui: Ui): Promise<void> {
       s.fill(x + 1, row, x + w - 2, row, a);
       s.write(x + 2, row, a, toCp437(e.gameTitle.slice(0, 28).padEnd(29) + e.name.slice(0, 23).padEnd(24)));
       // a found rotten egg shows how cracked it is; otherwise where it stands
-      const t = e.found && e.taps !== undefined && bonus ? e.taps : undefined;
-      const text = t !== undefined ? bonus!.tapsText(t) : STATE_TEXT[e.status];
-      const ta = t === undefined || !t ? STATE_ATTR[e.status] : t >= bonus!.TAPS ? attr(13, 1) : attr(14, 1);
+      const t = e.found && e.taps !== undefined ? e.taps : undefined;
+      const text = t !== undefined ? tapsText(t) : STATE_TEXT[e.status];
+      const ta = t === undefined || !t ? STATE_ATTR[e.status] : t >= TAPS ? attr(13, 1) : attr(14, 1);
       s.write(x + 55, row, i === cur ? CURATTR : ta, toCp437(text).padEnd(15));
     });
     // the full state of the chosen egg, under the list
     const e = list[cur];
-    const cracks = e.taps !== undefined && bonus ? `, ${bonus.tapsText(e.taps)}` : '';
+    const cracks = e.taps !== undefined ? `, ${tapsText(e.taps)}` : '';
     s.fill(x + 1, y + n + 2, x + w - 2, y + n + 2, MENUATTR);
     s.write(
       x + 2,
@@ -144,12 +143,11 @@ export async function runEggExe(ui: Ui): Promise<void> {
     else if (key === 'B') setOverride(e.key, 'broken');
     else if (key === 'R') {
       // the rotten egg goes back to whole, too
-      if (e.taps !== undefined && e.taps) bonus?.setEggTaps(0);
+      if (e.taps !== undefined && e.taps) setEggTaps(0);
       setOverride(e.key, undefined);
     } else if (key === 'X') {
       // every egg back to what the saves say, and the rotten egg whole again
-      const b = (bonus ??= await import('./bonus'));
-      if (b.eggTaps()) b.setEggTaps(0);
+      if (eggTaps()) setEggTaps(0);
       resetAllOverrides();
     } else if (key === 'T') {
       // the tin heart ledger, a page of its own; back here after
@@ -162,11 +160,11 @@ export async function runEggExe(ui: Ui): Promise<void> {
       await (await import('../scoreTrophies/trophyExe')).runTrophyExe(ui);
       n = -1;
     } else if (key === 'Escape' || key === 'Q') break;
-    else if (e.taps !== undefined && bonus) {
-      if (key === 'ArrowRight' || key === '+' || key === '=') bonus.setEggTaps(e.taps + 1);
-      else if (key === 'ArrowLeft' || key === '-' || key === '_') bonus.setEggTaps(e.taps - 1);
-      else if (key === 'O' || key === 'H') bonus.setEggTaps(bonus.TAPS);
-      else if (key === '0') bonus.setEggTaps(0);
+    else if (e.taps !== undefined) {
+      if (key === 'ArrowRight' || key === '+' || key === '=') setEggTaps(e.taps + 1);
+      else if (key === 'ArrowLeft' || key === '-' || key === '_') setEggTaps(e.taps - 1);
+      else if (key === 'O' || key === 'H') setEggTaps(TAPS);
+      else if (key === '0') setEggTaps(0);
     }
   }
   s.resetPalette();

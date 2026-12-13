@@ -140,7 +140,8 @@ const jobs = Math.max(1, Math.floor(Number(process.env.GM_BUILD_JOBS)) || (proce
 const timing = process.argv.includes('--timing') || process.env.GM_BUILD_TIMING === '1';
 // --force rebuilds every game; the trinkets and nickels keep their own source keys (manifest.json) and are re-made only when those change, or with --force-all
 const forceExtras = process.argv.includes('--force-all');
-const times = [];
+let publicBuilds = 0;
+let publicBuildSeconds = 0;
 const scriptBegan = Date.now();
 // GM_BUILD_TIMING=1 / --timing: every stage after the games, with its seconds
 const stage = (label, since) => {
@@ -232,8 +233,12 @@ async function worker() {
     }
     built.add(id);
     save();
-    times.push([secret ? 'a game' : id, (Date.now() - started) / 1000]);
-    if (!secret) progress(`Built ${id}${timing ? ` in ${times.at(-1)[1].toFixed(1)} s` : ''}`);
+    if (!secret) {
+      const seconds = (Date.now() - started) / 1000;
+      publicBuilds++;
+      publicBuildSeconds += seconds;
+      progress(`Built ${id}${timing ? ` in ${seconds.toFixed(1)} s` : ''}`);
+    }
   }
 }
 // The Phone of the Future kit's files for the box (games/kit/phoneDownloads.ts): the viewer's 3D parts (games/year2000/phone/
@@ -410,7 +415,7 @@ if (!process.env.GM_SKIP_LASER_NICKELS && (!only.length || only.includes('maximu
 }
 if (timing)
   console.log(
-    `${times.length} games built with ${jobs} workers in ${((Date.now() - began) / 1000).toFixed(1)} s (sum of builds ${times.reduce((n, [, t]) => n + t, 0).toFixed(1)} s)`,
+    `${publicBuilds} public games built with ${jobs} workers in ${((Date.now() - began) / 1000).toFixed(1)} s (sum of public builds ${publicBuildSeconds.toFixed(1)} s)`,
   );
 if (fallbacks.length) console.log(`Ran under vite-node (bundle failed): ${fallbacks.join(', ')}`);
 save(true);

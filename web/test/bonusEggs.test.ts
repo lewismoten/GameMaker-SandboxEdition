@@ -5,20 +5,9 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 const saves: Record<string, Record<string, Uint8Array>> = {};
 vi.mock('../src/project/storage', () => ({ loadSaveData: async (id: string) => saves[id] ?? {} }));
 
-import {
-  BONUS_EGGS,
-  bonusKey,
-  bonusStates,
-  bonusStatus,
-  clampTaps,
-  eggTaps,
-  isHatched,
-  parseTaps,
-  setEggTaps,
-  tapsText,
-  TAPS,
-  TAPS_KEY,
-} from '../src/eggs/bonus';
+import { BONUS_EGGS, bonusKey, bonusStates, bonusStatus } from '../src/eggs/bonus';
+import { clampTaps, eggTaps, isHatched, parseTaps, setEggTaps, tapsText, TAPS, TAPS_KEY } from '../src/eggs/eggTaps';
+import { bonusKeysInSave } from '../src/eggs/bonusSaves';
 import { EGGS } from '../src/eggs/eggs';
 import { eggStates, OVERRIDES_KEY, resetAllOverrides } from '../src/eggs/eggState';
 import { tapMessage } from '../src/eggs/bonusViewer';
@@ -37,6 +26,14 @@ describe('the two eggs kept apart from the felt eggs', () => {
     });
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it('reads the same reward finds from a local save without needing a catalog', () => {
+    for (const egg of BONUS_EGGS) {
+      const slot = { 'game0.sav': save([egg.detect && 'block' in egg.detect ? egg.detect.block : -1]) };
+      expect(bonusKeysInSave(egg.game, slot)).toEqual([bonusKey(egg)]);
+      expect(bonusKeysInSave('unrelated', slot)).toEqual([]);
+    }
+  });
 
   it('are the rotten egg and the true Easter egg, keyed apart from any game', () => {
     expect(BONUS_EGGS.map(bonusKey)).toEqual(['bakers/rotten', 'bakers/faberge']);

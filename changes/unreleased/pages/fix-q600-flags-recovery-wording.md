@@ -1,3 +1,3 @@
 ### Fixed
 
-- FLAGS listing and restore now distinguish missing backups from unreadable files and explain that replacing an unreadable FLAGS.BAK requires FLAGS /BACKUP /FORCE.
+- When listing or restoring progress, FLAGS distinguishes a missing backup from an unreadable one and explains how to replace the unreadable file.

@@ -8,6 +8,7 @@
 import './eggs.css';
 import { h, clear } from '../editor/core/ui';
 import { EGGS_CHANGED, eggStates, type EggState } from './eggState';
+import { eggTaps, TAPS } from './eggTaps';
 import { eggsOpenFor } from './eggGate';
 import { TEDDY_EGG, hasTeddyEgg } from './teddyEgg';
 
@@ -35,7 +36,7 @@ export function eggDisplay(place: (el: HTMLElement) => void): () => void {
       standShown = '';
       return;
     }
-    const [{ bonusStates, eggTaps, TAPS }, { drawCakeStand }] = await Promise.all([import('./bonus'), import('./bonusArt')]);
+    const [{ bonusStates }, { drawCakeStand }] = await Promise.all([import('./bonus'), import('./bonusArt')]);
     extra = (await bonusStates()).filter((e) => e.found);
     // how far the rotten egg was tapped (the viewer, or EGG.EXE): its cracks, or the IOU inside
     const taps = eggTaps();

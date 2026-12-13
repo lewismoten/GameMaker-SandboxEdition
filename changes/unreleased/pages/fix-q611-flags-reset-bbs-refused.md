@@ -1,3 +1,3 @@
 ### Fixed
 
-- FLAGS RESET BBS reports a refused caller reset and preserves sign-ups and door game progress so the reset can be retried.
+- When the BBS cannot reset a caller, FLAGS reports the failure and keeps the caller’s sign-ups and door game progress for another try.

@@ -283,7 +283,7 @@ export const PIECE_GROUPS: PieceGroup[] = [
         name: 'Yankee Doodle (again)',
         license: 'Public domain',
         by: 'Traditional American tune, 18th century',
-        what: 'A music box in a hidden bonus on the site (web/src/eggs/musicBox.ts).',
+        what: 'Arranged for a synthesized music box on the site.',
       },
       {
         name: 'Piano Sonata No. 14, the Moonlight (first movement)',

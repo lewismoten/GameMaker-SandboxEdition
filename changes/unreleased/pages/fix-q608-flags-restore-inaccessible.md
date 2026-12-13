@@ -1,3 +1,3 @@
 ### Fixed
 
-- When FLAGS /RESTORE cannot find FLAGS.BAK, screen readers now announce how to create a backup with FLAGS /BACKUP.
+- When FLAGS cannot find a backup to restore, screen readers announce how to create one.

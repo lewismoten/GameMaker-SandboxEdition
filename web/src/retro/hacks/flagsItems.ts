@@ -3,11 +3,11 @@
 // mail, the BBS caller file, the room clock, Starter grades, Scoot's mail, the chicken, "What's new"). Each item says what it shows and what it lets you do.
 // Scope: this browser's simulated environment only. It never writes into a game's save files
 // (SAVEHACK's job); a count of eggs or hearts is an override on top of the saves, like EGG.EXE's.
-// Secret games are never named: the bonus rows speak of "bonus game 1/2" and only show once open.
+// The bonus row describes only discoveries this browser has already made.
 import { achievementById, ACHIEVEMENTS } from '../../achievements/catalog';
 import { loadAchievements, replaceAchievements, resetAchievements } from '../../achievements/store';
-import { EGGS_NEEDED } from '../../eggs/eggGate';
 import { eggStates, OVERRIDES_KEY as EGG_KEY, resetAllOverrides as resetEggs, type Override } from '../../eggs/eggState';
+import { setEggTaps } from '../../eggs/eggTaps';
 import { huntStates, OVERRIDES_KEY as HEART_KEY, resetAllOverrides as resetHearts } from '../../tinHearts/tinHearts';
 import { TIER_NAMES, TOP_TIER, readTrophyOverrides, resetTrophyOverrides, setTrophyOverride, tierOf, type TrophyKind } from '../../scoreTrophies/tiers';
 import { bestSum, loadScores } from '../../scoreTrophies/scores';
@@ -173,7 +173,7 @@ export const ITEMS: readonly FlagItem[] = [
   {
     id: 'EGGS',
     label: 'Felt eggs found',
-    show: async () => `${foundOf(await eggStates())}, ${EGGS_NEEDED} needed`,
+    show: async () => foundOf(await eggStates()),
     async set(words) {
       const states = (await eggStates()).map((s) => ({ id: s.egg.game, inSave: s.inSave }));
       const n = parseCount(words, states.length, 'Eggs');
@@ -185,9 +185,8 @@ export const ITEMS: readonly FlagItem[] = [
     },
     async reset() {
       resetEggs();
-      drop('gm-egg-taps', 'gm-egg-hatched');
-      tell('gm-eggs-changed');
-      return 'Eggs back to what the saves say; the cracked egg whole again.';
+      setEggTaps(0);
+      return 'Eggs back to what the saves say.';
     },
   },
   {
@@ -206,7 +205,7 @@ export const ITEMS: readonly FlagItem[] = [
     async reset() {
       resetHearts();
       drop('gm-heart-reveal');
-      return "Hearts back to what the saves say; Joe's reveal will play again.";
+      return 'Hearts back to what the saves say.';
     },
   },
   {
@@ -335,10 +334,11 @@ export const ITEMS: readonly FlagItem[] = [
     async show() {
       const { secretsRevealed } = await import('../../project/secretGames');
       const bits = await secretsRevealed();
-      if (!bits) return undefined; // hidden until something is open
-      return `1: ${bits & 1 ? 'revealed' : 'hidden'}; 2: ${bits & 2 ? 'revealed' : 'hidden'}`;
+      const discoveries = [];
+      if (bits & 1) discoveries.push('felt eggs');
+      if (bits & 2) discoveries.push('tin hearts');
+      return discoveries.length ? `Revealed by ${discoveries.join(' and ')}.` : undefined;
     },
-    elsewhere: 'They open at 13 felt eggs or every tin heart: SET EGGS 13 or SET HEARTS ALL.',
   },
   {
     id: 'ROOM',

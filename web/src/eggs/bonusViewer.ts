@@ -2,12 +2,13 @@
 // its own stench; tap it (click, touch, or Enter / Space) thirteen times and it wobbles,
 // cracks, and crumbles to an IOU note (for a diamond heart: ask Mystery Robot Joe, who hands
 // it over for the tin hearts, tinHearts/trophy.ts) that then turns in the light. Every tap is kept
-// (bonus.ts eggTaps, which EGG.EXE can also set), so it opens as cracked as it was left.
+// (eggTaps.ts, which EGG.EXE can also set), so it opens as cracked as it was left.
 // The pastry egg turns on its spun-sugar holder while the clockwork baker on top spins and a
 // music box plays (with a mute button). Drag, or ← →, turns either; Esc closes. With reduced
 // motion: no wobble, no rising clouds, no falling shards, no spinning; the sound still plays.
 import { h, clear } from '../editor/core/ui';
-import { eggTaps, setEggTaps, TAPS, type BonusState } from './bonus';
+import type { BonusState } from './bonus';
+import { eggTaps, setEggTaps, TAPS } from './eggTaps';
 import { drawIouNote, drawRestingShards, rottenShell, stinkPuff } from './bonusArt';
 import { EGG_ASPECT } from './eggArt';
 import { drawShell, type Box } from './eggShell';

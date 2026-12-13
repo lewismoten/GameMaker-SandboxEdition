@@ -1,3 +1,3 @@
 ### Fixed
 
-- FLAGS /RESTORE reports an incomplete restore when saving achievements fails and keeps the backup available for retry.
+- When FLAGS cannot save restored achievements, it reports the incomplete restore and keeps the backup for another try.

@@ -12,7 +12,7 @@ import { singlePagePlayer } from './scripts/singlePageBuild';
 import { hostedPlayer } from './scripts/hostedPlayerBuild';
 import { seoPages } from './scripts/seoBuild';
 import { devLog } from './scripts/devLog';
-import { offlineInventory } from './scripts/offlineManifest';
+import { isEggRewardChunk, offlineInventory } from './scripts/offlineManifest';
 
 const publicDir = resolve(__dirname, 'public');
 
@@ -63,7 +63,7 @@ function pageGraph(bundle: Bundle, page: string, lazy = true): string[] {
 }
 
 /** play.html plus everything it can load: what an exported game web app needs. */
-const playerGraph = (bundle: Bundle) => pageGraph(bundle, 'play.html');
+const playerGraph = (bundle: Bundle) => pageGraph(bundle, 'play.html').filter((f) => !isEggRewardChunk(f));
 
 /** Every file under the public folder (copied into the site as is), relative to it. */
 function publicTree(dir = publicDir, prefix = ''): string[] {
@@ -113,6 +113,7 @@ function offlineFiles(bundle: Bundle, forArchive = false): [string, number, numb
   for (const [f, item] of Object.entries(bundle)) sources.set(f, () => (item.type === 'chunk' ? item.code : item.source));
   const wanted = (f: string) =>
     !secret.some((dir) => f.startsWith(dir)) &&
+    !isEggRewardChunk(f) &&
     // the web player plays loose game folders from a web server, never from the offline copy; the 3D-print trinkets (several
     // megabytes of STL and 3MF) download when a box or link asks for one; pocket/ is the handheld's firmware.
     // archive.html (src/archive) wants those too, but never the service worker, its own lists or the gate lists

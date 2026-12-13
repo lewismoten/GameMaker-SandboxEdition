@@ -1,3 +1,3 @@
 ### Fixed
 
-- FLAGS now stops changes when its backup cannot be written and requires /BACKUP /FORCE to replace an existing backup.
+- FLAGS now stops progress changes when it cannot save a backup and asks for explicit replacement of an existing backup.
