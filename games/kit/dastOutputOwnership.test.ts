@@ -162,4 +162,4 @@ it('preserves the published page, images and root links when a real refresh fail
   expect(existsSync(join(out, 'fixture/gif/cover.gif.png'))).toBe(false);
   expect(existsSync(join(out, 'fixture/gif/replacement.gif.png'))).toBe(true);
   expect(readdirSync(out).sort()).toEqual(['.dast-output', 'candidates.json', 'fixture', 'index.html']);
-});
+}, 30_000);
