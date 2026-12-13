@@ -1,7 +1,11 @@
 // Sound-card notes close and hand focus to the visible switch across the desk breakpoint.
 import { assertTheme } from '../../../scripts/forceTheme';
+import { pixelAt } from '../../../scripts/renderedTheme';
 import { editorBrowser } from '../../../test/editorBrowser';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+
+// Every case starts a fresh Vite server and Chromium browser, which can pass 5 s on a busy host.
+vi.setConfig({ testTimeout: 30_000 });
 
 it.each(['light', 'dark'] as const)('dismisses outgoing sound-card notes across 960px in %s mode', async (theme) => {
   const { page, close } = await editorBrowser(undefined, {
@@ -20,7 +24,11 @@ it.each(['light', 'dark'] as const)('dismisses outgoing sound-card notes across 
     })()`);
     await assertTheme(page, theme);
     const mobile = page.locator('.sb-mobile-switch');
-    expect(await mobile.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(theme === 'light' ? 'rgb(233, 236, 242)' : 'rgb(27, 30, 40)');
+    // The painted switch, not its computed color: sample its padding, inside the border and clear of the text.
+    const box = (await mobile.boundingBox())!;
+    const fill = await pixelAt(page, box.x + 4, box.y + 4);
+    const panel = theme === 'light' ? [233, 236, 242] : [27, 30, 40];
+    expect(Math.max(...fill.map((v, i) => Math.abs(v - panel[i]))), `switch fill ${fill.join(',')}`).toBeLessThanOrEqual(4);
     const desktop = page.locator('.sb-switch:not(.sb-mobile-switch)');
     const visibleNotes = page.locator('.sb-note:visible');
 

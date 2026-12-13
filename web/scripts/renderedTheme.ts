@@ -16,6 +16,12 @@ const COLORS = {
   ],
 };
 
+/** The painted RGB of one CSS pixel (its top-left corner at x, y), read from a screenshot. */
+export async function pixelAt(page: Page, x: number, y: number): Promise<number[]> {
+  const image = decodePng(await page.screenshot({ type: 'png', scale: 'css', clip: { x: Math.floor(x), y: Math.floor(y), width: 1, height: 1 } }));
+  return [...image.data.slice(0, 3)];
+}
+
 export async function assertRenderedTheme(page: Page, theme: 'light' | 'dark') {
   const point = await page.evaluate(() => {
     // A modal's backdrop dims the page: sample the modal itself first, then editor/home surfaces.
@@ -44,8 +50,7 @@ export async function assertRenderedTheme(page: Page, theme: 'light' | 'dark') {
     return null;
   });
   if (!point) throw new Error('Rendered theme: no uncovered representative app surface; cannot certify this screenshot.');
-  const image = decodePng(await page.screenshot({ type: 'png', scale: 'css', clip: { x: point.x, y: point.y, width: 1, height: 1 } }));
-  const pixel = [...image.data.slice(0, 3)];
+  const pixel = await pixelAt(page, point.x, point.y);
   const distance = (colors: number[][]) => Math.min(...colors.map((c) => Math.max(...c.map((v, i) => Math.abs(v - pixel[i])))));
   const expectedDistance = distance(COLORS[theme]);
   const oppositeDistance = distance(COLORS[theme === 'light' ? 'dark' : 'light']);

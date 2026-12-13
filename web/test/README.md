@@ -42,6 +42,10 @@ It uses bundled Playwright Chromium and resolves SDK exports to this
 checkout's source. No game builds, installed browser channel, or app-shell assets
 are needed. The caller must close the fixture in `finally`; close also removes its
 temporary Vite cache. The smoke test verifies that the server is stopped.
+An optional `siteTheme` (`light` or `dark`) stores that site theme, and the
+fixture page applies it itself with `editor.css`, so a reload keeps the palette
+(await `fixtureReady(page)` after one); `colorScheme` stays the emulated OS
+setting, which tests set opposite to prove the stored choice wins.
 
 These fixtures prove the mounted editor behavior exercised by the test, not a
 complete app-shell, accessibility, responsive-layout or real-device journey.
