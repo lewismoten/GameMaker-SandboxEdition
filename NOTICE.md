@@ -83,7 +83,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.2-astra) fixed how DOS performance traces handle missing child frames, tested error reporting during navigation, and updated the trace documentation (Q690–Q692).
 - OpenAI Codex (GPT-6.1 Sol) fixed delayed DOS document HTTP error reporting in performance traces and wrote the pending-navigation regression test (Q688).
 - OpenAI Codex (GPT-6.1 Sol) fixed performance trace redirect accounting, missing-document failures and module MIME diagnostics, and wrote regression tests (Q685–Q687).
-- OpenAI Codex (GPT-6) fixed DOS performance traces accepting malformed catalogs and waiting for missing gallery hooks, and wrote their regression tests (Q683, Q684).
+- OpenAI Codex (GPT-6.1 Sol) fixed DOS performance traces accepting malformed catalogs and waiting for missing gallery hooks, and wrote their regression tests (Q683, Q684).
 - OpenAI Codex (GPT-6) fixed DOS performance trace gallery accounting, HTTP status handling and guide timeout diagnostics, and wrote their regression tests (Q680–Q682).
 - OpenAI Codex (GPT-6) fixed DOS performance traces accepting the guide's loading placeholder and hiding failed lazy imports, and wrote the readiness regression tests (Q677, Q678).
 - OpenAI Codex (GPT-6), directed by Lewis Moten, reconciled the Credits page with the existing LittleFS firmware notices and recorded AI tool and model contributions.
@@ -93,12 +93,12 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.2-astra) fixed the desk keyboard layout on landscape phones and wrote the powered-on CRT regression test (Q667).
 - OpenAI Codex (gpt-6.2-astra) fixed undersized printed keyboard labels on short phone screens and added a Chromium regression test for their rendered height and spacing (Q666).
 - OpenAI Codex (gpt-6.1-sol) fixed opposite sound-card notes remaining open across desk layout changes and wrote the Chromium regression tests (Q668).
-- OpenAI Codex (GPT-6) fixed search collection shortcuts stealing focus and canceling held Space presses after a catalog read, and wrote the Chromium regression tests (Q671).
+- OpenAI Codex (GPT-6.1 Sol) fixed search collection shortcuts stealing focus and canceling held Space presses after a catalog read, and wrote the Chromium regression tests (Q671).
 - OpenAI Codex (GPT-6) fixed late catalog reads moving collection-tab focus and canceling held Space presses, and wrote the Chromium regression tests (Q663).
-- OpenAI Codex (GPT-6) fixed the direction pad overlapping system keys in short editor players and wrote Chromium regression tests (Q669).
-- OpenAI Codex (GPT-6) fixed overlapping phone player controls and wrote browser regression tests (Q670).
+- OpenAI Codex (GPT-6.1 Sol) fixed the direction pad overlapping system keys in short editor players and wrote Chromium regression tests (Q669).
+- OpenAI Codex (GPT-6.1 Terra) fixed overlapping phone player controls and wrote browser regression tests (Q670).
 - OpenAI Codex (gpt-6.1-sol) and Claude Sonnet 4.5 fixed overlapping controls in short editor players, positioned the desk sound-card note clear of phone keys, and extended the phone keyboard layout to landscape, with browser verification.
-- OpenAI Codex (GPT-6) strengthened the held-Space collection-tab activation regression test and verified its detach/reinsert negative control (Q660).
+- OpenAI Codex (GPT-6.1 Sol) strengthened the held-Space collection-tab activation regression test and verified its detach/reinsert negative control (Q660).
 - OpenAI Codex (GPT-6) preserved collection tab focus while the home catalog loads and wrote the Chromium regression tests (Q659).
 - OpenAI Codex (gpt-6.2-astra) fixed repeated launcher activations opening two Recently deleted dialogs and wrote the Chromium regression test (Q652).
 - OpenAI Codex (gpt-6.2-astra) fixed recovery after a reload interrupts a Recently deleted restore and wrote the Chromium regression tests (Q650).
@@ -110,13 +110,13 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6) fixed scrolling Recently deleted leaving a Restore press active after its button moves away and wrote the Chromium regression test (Q657).
 - OpenAI Codex (gpt-6.2-astra) fixed focus returning to the restored game after closing a reopened Recently deleted dialog and wrote the Chromium regression tests (Q654).
 - OpenAI Codex (GPT-6) fixed canceled touch drags still restoring games in Recently deleted and wrote the Chromium regression test (Q655).
-- OpenAI Codex (GPT-6) preserved game tile More-button focus after a pending restore and wrote the Chromium regression tests (Q646).
+- OpenAI Codex (GPT-6.1 Sol) preserved game tile More-button focus after a pending restore and wrote the Chromium regression tests (Q646).
 - OpenAI Codex (GPT-6) fixed import control focus after a pending restore and wrote the Chromium regression tests (Q645).
 - OpenAI Codex (gpt-6.1-sol) found the library tab selection race. OpenAI Codex (gpt-6.2-astra) fixed it and wrote the Chromium regression tests (Q641).
 - OpenAI Codex (gpt-6.1-sol) found that a pending restore could drop focus from a library tile or collection tab. OpenAI Codex (gpt-6.2-astra) fixed it and wrote the Chromium regression tests (Q642).
 - OpenAI Codex (gpt-6.2-astra) found and fixed the Recently deleted Restore button activating after a drag away and wrote the Chromium regression tests (Q643).
-- OpenAI Codex (GPT-6) fixed stationary mouse releases losing Recently deleted Restore clicks when another restore recenters the dialog and extended the production-styled Chromium regression tests (Q639).
-- OpenAI Codex (GPT-6) fixed keyboard focus after closing Recently deleted during a pending restore and wrote the Chromium regression tests (Q640).
+- OpenAI Codex (GPT-6.1 Sol) fixed stationary mouse releases losing Recently deleted Restore clicks when another restore recenters the dialog and extended the production-styled Chromium regression tests (Q639).
+- OpenAI Codex (GPT-6.1 Sol) fixed keyboard focus after closing Recently deleted during a pending restore and wrote the Chromium regression tests (Q640).
 - OpenAI Codex (gpt-6.2-astra) preserved in-progress Space presses and mouse clicks on Recently deleted Restore buttons during redraws and wrote the Chromium regression tests (Q636).
 - OpenAI Codex (gpt-6.1-sol) found and fixed focus moving to an unrelated Restore button when another tab restores the focused game and wrote the Chromium regression tests (Q635).
 - OpenAI Codex (gpt-6.2-astra) found and fixed the focus shift after clicking the Recently deleted heading during a restore and wrote the Chromium regression tests (Q634).
@@ -126,8 +126,8 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6.2-astra) guarded Recently deleted against a held Enter restoring another game or closing the dialog and wrote the Chromium regression test (Q629).
 - OpenAI Codex (GPT-6) fixed keyboard focus after restoring games in Recently deleted and wrote the Chromium regression tests (Q628).
 - OpenAI Codex (GPT-6) extended the Chromium checks for the Library TV and Guide spine and for keyboard focus in the player’s speed picker.
-- OpenAI Codex (GPT-6) fixed missing slide show and backdrop owners in the editor's rename and delete warnings and wrote the owner-count and playback regression tests (Q623).
-- OpenAI Codex (GPT-6) fixed phantom picture counts from cyclic slide show backdrop references and added playback and converging-path regression tests (Q624).
+- OpenAI Codex (GPT-6.2 Astra) fixed missing slide show and backdrop owners in the editor's rename and delete warnings and wrote the owner-count and playback regression tests (Q623).
+- OpenAI Codex (GPT-6.2 Astra) fixed phantom picture counts from cyclic slide show backdrop references and added playback and converging-path regression tests (Q624).
 - OpenAI Codex (gpt-6.2-astra) fixed the editor's handling of slide show filename extensions in scene usage counts and tested those counts against player requests (Q622).
 - OpenAI Codex (GPT-6) fixed repeated container parsing, nested picture reachability and CD filename aliases in editor scene usage counts and wrote the regression tests.
 - OpenAI Codex (gpt-6.1-sol) added indirect scene usage counts through slide shows and backdrops in the editor and wrote the regression tests.
@@ -153,7 +153,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6) fixed FLAGS backup saves resolving before IndexedDB transactions commit and wrote the Chromium quota-abort regression tests.
 - OpenAI Codex (GPT-6) fixed FLAGS.BAK checks across tabs, preserved backup read failures, and added IndexedDB regression tests.
 - OpenAI Codex (gpt-6.1-sol) fixed FLAGS backup write failures and accidental backup replacement and wrote the regression tests.
-- OpenAI Codex (GPT-6) tested FLAGS recovery after a failed backup and a refused replacement, and corrected the setup timing in the two-tab restore test.
+- OpenAI Codex (GPT-6.1 Sol) tested FLAGS recovery after a failed backup and a refused replacement, and corrected the setup timing in the two-tab restore test.
 - OpenAI Codex (gpt-6.2-astra) corrected the map picture dialog’s description of an incomplete exploration.
 - OpenAI Codex (gpt-6.2-astra) fixed backup selection for saved collection progress and added browser tests for restore and dialog privacy.
 - OpenAI Codex (GPT-6.1 Sol) removed undiscovered collection details from the backup dialog’s help.
@@ -164,10 +164,10 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6) fixed magazine issue links and Guide topic links and added regression tests.
 - OpenAI Codex (GPT-6) corrected the editor tour’s backup instructions, the TURBO BUTTON Games shelf caption and the disk box divider documentation, documented the speaker waves and graduation plaques, and added source and test headers.
 - OpenAI Codex (gpt-6.2-astra) measured the disk box search help over the desk artwork, fixed its phone layout and added the browser regression check.
-- OpenAI Codex (GPT-6) documented the ZIP reader fixtures, the editor’s import confirmations and what the Guide’s backup instructions cover.
+- OpenAI Codex (GPT-6.1 Sol) documented the ZIP reader fixtures, the editor’s import confirmations and what the Guide’s backup instructions cover.
 - OpenAI Codex (GPT-6) fixed CP437 text corruption after editing loaded DOS strings and wrote the shared reader and writer regression tests.
 - OpenAI Codex (GPT-6) wrote the generated-game round-trip tests and identified the CP437 title edit regression.
-- OpenAI Codex (GPT-6) documented game-art splits and check helpers, corrected collection and file-order descriptions in the web guides, updated offline-copy descriptions in the source map, Guide and NO CARRIER, and corrected the magazine screenshot retake instructions.
+- OpenAI Codex (GPT-6.1 Sol) documented game-art splits and check helpers, corrected collection and file-order descriptions in the web guides, updated offline-copy descriptions in the source map, Guide and NO CARRIER, and corrected the magazine screenshot retake instructions.
 - OpenAI Codex (GPT-6.1 Sol) separated hidden red-film artwork, shared color measurements and viewing controls without changing their rendering, and corrected the Assistant chat's contributor documentation.
 - OpenAI Codex (gpt-6.1-sol) corrected wrapped-map row and column reports to preserve separate visible runs and wrote the camera-wrap and cropped-view regression tests.
 - OpenAI Codex (GPT-6) corrected wrapped-map timer visibility checks, added validation for off-map starting cells, and tested scrolling, cropped meters and meters spanning map edges.
@@ -2178,14 +2178,14 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) found and fixed a held Enter on the tour's disabled Back button reversing direction into Next, and wrote the Chromium regression test.
 - OpenAI Codex (gpt-6.2-astra) found the overlapping Enter and Guides menu issues. OpenAI Codex (GPT-6) fixed them, clarified the release note, and wrote the Chromium regression tests.
 - OpenAI Codex (GPT-6) fixed keyboard dismissal of the More pages and settings menu and wrote its Chromium regression test.
-- OpenAI Codex (GPT-6) shortened waits in the diploma refresh, offline EXE cancellation, and tour recording regression tests.
+- OpenAI Codex (GPT-6.1 Sol) shortened waits in the diploma refresh, offline EXE cancellation, and tour recording regression tests.
 - OpenAI Codex (GPT-6) reviewed technical writing and clarified offline play messages, the replay API guide, editor controls and backups, game checks, and native download instructions.
 - OpenAI Codex (GPT-6) clarified the damaged gzip import error and tested malformed archives, legacy game packs, and saves.
 - OpenAI Codex (GPT-6) reviewed browser storage and outgoing requests, revised the Privacy page and updated the storage inventory check.
 - OpenAI Codex (GPT-6) traced and removed unused exports in the game kit and save editor data modules.
 - OpenAI Codex (GPT-6) found and fixed DOS player color patches accepting inherited selector names and sparse RGB arrays, and wrote the regression tests.
 - OpenAI Codex (GPT-6.2 Astra) wrote browser tests for opening the Programmer’s Guide beside the Library TV and changing speed by keyboard in First Steps. OpenAI Codex (GPT-6) later added bounded Tab navigation and regression cases for buttons removed from the Tab order.
-- OpenAI Codex (GPT-6) fixed Library shelf focus after resizing, separated the notebook from short-room shelf targets, added direct mobile target-size checks, and disposed player toolbar listeners, with browser regression tests.
+- OpenAI Codex (GPT-6.2 Astra) fixed Library shelf focus after resizing, separated the notebook from short-room shelf targets, added direct mobile target-size checks, and disposed player toolbar listeners, with browser regression tests.
 - Mercury Quill (Claude Sonnet 5) fixed the hanging selector in the short-room Library test for that change.
 - OpenAI Codex (gpt-6.2-astra) found and fixed Library clicks opening the wrong object after a resize and reader dismissal losing shelf focus, and tested both behaviors and the stocked shelf’s Notebook hit area (Q564–Q566).
 - OpenAI Codex (gpt-6.2-astra) found and fixed the duplicate Library Notebook dialog and Joe’s clipped phone name tag, wrote their Chromium regression tests, and corrected the short-room test credit (Q567–Q569).
@@ -2219,5 +2219,7 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) updated Take the Wheel’s title demo, adjusted the timeout for the DAST report preservation test, and fixed and tested the disk comparison summaries for reordered text and renamed animations.
 - OpenAI Codex (gpt-6.2-astra) fixed the DOS view switch for saved projects and wrote its regression tests.
 - OpenAI Codex (gpt-6.2-astra) fixed default exit and arrival placement in the map editor and wrote the regression tests.
+- OpenAI Codex (GPT-6) found and fixed the tools PNG reader accepting unsupported interlaced images and wrote the Adam7 regression test.
 - Claude (Opus) fixed the Level check panel, toast, report dialog, and checklist/CSV status to mark a failed Slower hands playtest as incomplete exploration, not a dismissed design choice, and wrote the regression test.
 - Claude (Opus) fixed editor previews using the wrong scene's palette for a file stored under its CD alias (such as Orb's orb_l1.chr) and wrote the regression test.
+- OpenAI Codex (GPT-6) fixed cancellation during local HTML game decoding and wrote the regression test.

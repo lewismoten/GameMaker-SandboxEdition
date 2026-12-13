@@ -7,6 +7,13 @@ import { crc32 as zipFileCrc } from '../mesh/zipFile';
 import { pngFromRgb as viaLaserPreview } from './laserPreview';
 import { decodePng, pngFromRgb } from './png';
 
+function chunk(type: string, data: Uint8Array): number[] {
+  const body = Uint8Array.from([...type].map((ch) => ch.charCodeAt(0)).concat([...data]));
+  const len = data.length,
+    sum = crc32(body);
+  return [len >>> 24, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...body, sum >>> 24, (sum >> 16) & 255, (sum >> 8) & 255, sum & 255];
+}
+
 function chunks(png: Uint8Array): { type: string; data: Uint8Array; crc: number }[] {
   const dv = new DataView(png.buffer, png.byteOffset, png.byteLength);
   const out: { type: string; data: Uint8Array; crc: number }[] = [];
@@ -79,12 +86,6 @@ describe('decodePng', () => {
       });
       raw.push(y, ...enc);
     }
-    const chunk = (type: string, data: Uint8Array): number[] => {
-      const body = Uint8Array.from([...type].map((ch) => ch.charCodeAt(0)).concat([...data]));
-      const len = data.length,
-        sum = crc32(body);
-      return [len >>> 24, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...body, sum >>> 24, (sum >> 16) & 255, (sum >> 8) & 255, sum & 255];
-    };
     const plte = Uint8Array.of(10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120);
     const png = Uint8Array.from([
       137,
@@ -110,5 +111,26 @@ describe('decodePng', () => {
     const png = pngFromRgb(1, 1, Uint8Array.of(1, 2, 3));
     png[24] = 16; // IHDR bit depth
     expect(() => decodePng(png)).toThrow(/depth 16/);
+  });
+
+  it('refuses interlaced pictures instead of treating Adam7 passes as rows', () => {
+    // A 2x2 Adam7 RGB image has passes 1 (top left), 6 (top right) and 7 (bottom row).
+    const head = Uint8Array.of(0, 0, 0, 2, 0, 0, 0, 2, 8, 2, 0, 0, 1);
+    const raw = Uint8Array.of(0, 10, 20, 30, 0, 40, 50, 60, 0, 70, 80, 90, 100, 110, 120);
+    const png = Uint8Array.from([
+      137,
+      80,
+      78,
+      71,
+      13,
+      10,
+      26,
+      10,
+      ...chunk('IHDR', head),
+      ...chunk('IDAT', deflateSync(raw)),
+      ...chunk('IEND', new Uint8Array(0)),
+    ]);
+    expect(chunks(png)[0].data[12]).toBe(1);
+    expect(() => decodePng(png)).toThrow(/interlace/i);
   });
 });
