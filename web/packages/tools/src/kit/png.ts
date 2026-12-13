@@ -79,7 +79,7 @@ export interface RgbaRaster {
 
 /**
  * Reads an 8-bit PNG (gray, RGB, palette with tRNS, or RGBA; not interlaced) into RGBA.
- * Chunk CRCs are not checked. Throws on any other bit depth or color type.
+ * Chunk CRCs are not checked. Throws on interlaced input or any other bit depth or color type.
  */
 export function decodePng(bytes: Uint8Array): RgbaRaster {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -87,6 +87,7 @@ export function decodePng(bytes: Uint8Array): RgbaRaster {
     h = 0,
     type = 0,
     depth = 0,
+    interlace = 0,
     plte: Uint8Array = new Uint8Array(0),
     trns: Uint8Array = new Uint8Array(0);
   const idat: Uint8Array[] = [];
@@ -94,13 +95,14 @@ export function decodePng(bytes: Uint8Array): RgbaRaster {
     const len = dv.getUint32(p),
       name = String.fromCharCode(...bytes.subarray(p + 4, p + 8)),
       body = bytes.subarray(p + 8, p + 8 + len);
-    if (name === 'IHDR') [w, h, depth, type] = [dv.getUint32(p + 8), dv.getUint32(p + 12), bytes[p + 16], bytes[p + 17]];
+    if (name === 'IHDR') [w, h, depth, type, interlace] = [dv.getUint32(p + 8), dv.getUint32(p + 12), bytes[p + 16], bytes[p + 17], bytes[p + 20]];
     else if (name === 'PLTE') plte = body;
     else if (name === 'tRNS') trns = body;
     else if (name === 'IDAT') idat.push(body);
     p += 12 + len;
   }
   if (depth !== 8 || ![0, 2, 3, 6].includes(type)) throw new Error(`Unsupported PNG (depth ${depth}, type ${type})`);
+  if (interlace !== 0) throw new Error(`Unsupported PNG interlace method ${interlace}`);
   const bpp = { 0: 1, 2: 3, 3: 1, 6: 4 }[type as 0 | 2 | 3 | 6];
   const zipped = new Uint8Array(idat.reduce((n, b) => n + b.length, 0));
   idat.reduce((at, b) => (zipped.set(b, at), at + b.length), 0);
