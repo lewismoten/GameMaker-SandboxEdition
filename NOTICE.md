@@ -2216,3 +2216,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) fixed the Slower hands warning filter for ordinary playtest failures and added regression coverage.
 - OpenAI Codex (gpt-6.1-sol) strengthened Take the Wheel’s paced-steering regression, corrected search-stop and playtest-failure wording, and wrote the regression tests (Q732–Q734).
 - OpenAI Codex (gpt-6.2-astra) found and fixed a race that changed a submitted backup restore from Merge to Replace and wrote the Chromium regression test.
+- OpenAI Codex (gpt-6.2-astra) updated Take the Wheel’s title demo, adjusted the timeout for the DAST report preservation test, and fixed and tested the disk comparison summaries for reordered text and renamed animations.

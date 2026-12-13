@@ -71,20 +71,34 @@ describe('summaries by type', () => {
     expect(summarizeChange('x.mon', serializeMonsters(m), serializeMonsters(n)).summary[0]).toBe('1 monster changed: 2');
   });
   it('text', () => expect(summarizeChange('a.txt', enc('a\nb\n'), enc('a\nc\nd\n')).summary).toEqual(['2 lines added, 1 line removed']));
+  it('reports a reorder exactly when it fits the line comparison limit', () => {
+    expect(summarizeChange('a.txt', enc('a\nb\nc'), enc('c\nb\na')).summary).toEqual(['2 lines added, 2 lines removed']);
+  });
+  it('reports the changed span when a reorder exceeds the line comparison limit', () => {
+    const lines = Array.from({ length: 2001 }, (_, i) => String(i));
+    const bulletin = (body: string[]) => enc(['header', ...body, 'footer'].join('\r\n'));
+    expect(summarizeChange('bulletin.txt', bulletin(lines), bulletin([...lines].reverse())).summary).toEqual([
+      'exact line changes unavailable (2001 lines before and 2001 lines after in the changed section)',
+    ]);
+  });
+  it('identifies a change in line endings alone', () => {
+    expect(summarizeChange('a.txt', enc('a\r\nb\r\n'), enc('a\nb\n')).summary).toEqual(['only line endings changed']);
+  });
   it('gif', () => {
     const img = { width: 2, height: 2, pixels: new Uint8Array([0, 1, 2, 3]), palette: defaultPalette() };
     const s = summarizeChange('a.gif', encodeGif(img), encodeGif({ ...img, pixels: new Uint8Array([0, 1, 2, 4]) })).summary;
     expect(s).toEqual(['2x2', '1 pixel changed', 'palette same']);
   });
-  it('fli', () => {
+  it.each(['INTRO.FLI', 'INTRO.DAT'])('summarizes FLI contents in %s', (name) => {
     const pal = new Uint8Array(768);
     const f = (v: number) => new Uint8Array(64 * 64).fill(v);
     const s = summarizeChange(
-      'a.fli',
-      encodeFli([f(1), f(2)], pal, { width: 64, height: 64 }),
-      encodeFli([f(1), f(3)], pal, { width: 64, height: 64 }),
+      name,
+      encodeFli([f(1), f(2)], pal, { width: 64, height: 64, speed: 3 }),
+      encodeFli([f(1), f(3)], pal, { width: 64, height: 64, speed: 4 }),
     ).summary;
     expect(s[0]).toBe('64x64, 3 frames -> 64x64, 3 frames');
+    expect(s[1]).toBe('speed 3 -> 4');
     expect(s[2]).toBe('1 frame differs');
   });
   it('voc', () =>

@@ -37,7 +37,7 @@ export function sniffKind(name: string, bytes: Uint8Array): string {
   if (bytes.length) {
     if (isGif(bytes)) return 'gif';
     if (isVoc(bytes)) return 'voc';
-    if (ext(name) === 'fli' && isFli(bytes)) return 'fli';
+    if (isFli(bytes)) return 'fli';
   }
   const e = ext(name);
   if (['gam', 'pal', 'map', 'bbl', 'mbl', 'cbl', 'chr', 'mon'].includes(e)) return e;
@@ -66,22 +66,16 @@ function stable(v: unknown): string {
   });
 }
 
-/** Lines added and removed: shared head and tail dropped, then a longest-common-subsequence. */
-export function lineDiff(a: string[], b: string[]): { added: number; removed: number } {
+/** Count line edits after trimming shared ends. Above the LCS limit, count the whole remaining span as a replacement. */
+export function lineDiff(a: string[], b: string[]): { added: number; removed: number; exact?: false } {
   let s = 0;
   while (s < a.length && s < b.length && a[s] === b[s]) s++;
   let ea = a.length;
   let eb = b.length;
   while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) (ea--, eb--);
+  if ((ea - s) * (eb - s) > 4_000_000) return { added: eb - s, removed: ea - s, exact: false };
   const x = a.slice(s, ea);
   const y = b.slice(s, eb);
-  if (x.length * y.length > 4_000_000) {
-    const counts = new Map<string, number>();
-    for (const l of x) counts.set(l, (counts.get(l) ?? 0) + 1);
-    let common = 0;
-    for (const l of y) if ((counts.get(l) ?? 0) > 0) (counts.set(l, counts.get(l)! - 1), common++);
-    return { added: y.length - common, removed: x.length - common };
-  }
   let prev = new Uint32Array(y.length + 1);
   for (let i = 1; i <= x.length; i++) {
     const cur = new Uint32Array(y.length + 1);
@@ -238,7 +232,10 @@ function describe(kind: string, a: Uint8Array, b: Uint8Array): string[] {
       return [`${plural(ch.length, 'monster')} changed: ${ranges(ch)}`];
     }
     case 'text': {
-      const { added, removed } = lineDiff(text(a).split(/\r?\n/), text(b).split(/\r?\n/));
+      const { added, removed, exact } = lineDiff(text(a).split(/\r?\n/), text(b).split(/\r?\n/));
+      if (exact === false)
+        return [`exact line changes unavailable (${plural(removed, 'line')} before and ${plural(added, 'line')} after in the changed section)`];
+      if (!added && !removed && !same(a, b)) return ['only line endings changed'];
       return [`${plural(added, 'line')} added, ${plural(removed, 'line')} removed`];
     }
     case 'gif': {
