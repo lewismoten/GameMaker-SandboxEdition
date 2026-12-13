@@ -203,18 +203,18 @@ export async function encodeGame(
 export async function decodeGame(
   game: SinglePageGame,
   external: Map<string, Uint8Array> | undefined = game.external,
-  limits = DECODE_LIMITS,
+  { signal, maxFiles = DECODE_LIMITS.maxFiles, maxBytes = DECODE_LIMITS.maxBytes }: Partial<DecodeLimits> = {},
 ): Promise<[string, Uint8Array][]> {
-  limits.signal?.throwIfAborted();
-  const expected = manifestSize(game.files, game.ext, limits);
+  signal?.throwIfAborted();
+  const expected = manifestSize(game.files, game.ext, { maxFiles, maxBytes });
   if (game.enc !== 'raw' && game.enc !== 'gzip') throw new Error('Unsupported page encoding');
-  if (typeof game.data !== 'string' || game.data.length > Math.ceil((limits.maxBytes + 1024 * 1024) / 3) * 4) throw new Error('The page data is too large');
-  let blob = await decodeBase64(game.data, limits.signal);
+  if (typeof game.data !== 'string' || game.data.length > Math.ceil((maxBytes + 1024 * 1024) / 3) * 4) throw new Error('The page data is too large');
+  let blob = await decodeBase64(game.data, signal);
   if (game.enc === 'gzip') {
     if (typeof DecompressionStream === 'undefined') throw new Error('This browser is too old to open the game (no DecompressionStream).');
-    blob = await transform(blob, new DecompressionStream('gzip'), expected, limits.signal);
+    blob = await transform(blob, new DecompressionStream('gzip'), expected, signal);
   }
-  limits.signal?.throwIfAborted();
+  signal?.throwIfAborted();
   return withExternal(unpack(game.files, blob), game.ext, external);
 }
 
