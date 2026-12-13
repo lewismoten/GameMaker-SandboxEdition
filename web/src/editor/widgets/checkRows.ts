@@ -3,7 +3,7 @@
 // on purpose), grouped by kind as the panel names them (findings.ts kindOf), and as a CSV file
 // with every field quoted as spreadsheets expect. The report dialog (checkReport.ts) shows the
 // groups, downloads the CSV and prints the checklist from them.
-import { CHECKS, isHard, kindOf, sortFindings, type CheckInfo, type Finding, type Kind } from '../check/findings';
+import { CHECKS, isHard, isTaste, kindOf, sortFindings, type Finding, type Kind } from '../check/findings';
 import { acceptedKeys, findingKey, type AcceptedEntry } from '../check/accepted';
 import { GUIDE_TITLES } from './guideLink';
 
@@ -25,7 +25,7 @@ export function findingRows(findings: Finding[], accepted: Iterable<AcceptedEntr
   const keys = new Set(acceptedKeys(accepted));
   return sortFindings(findings).map((f) => {
     const on = keys.has(findingKey(f)) && !isHard(f);
-    const taste = !!(CHECKS[f.check] as CheckInfo).taste;
+    const taste = isTaste(f);
     return { kind: kindOf(f), finding: f, status: !on ? 'open' : taste ? 'that’s on purpose' : 'accepted' };
   });
 }

@@ -500,10 +500,14 @@ export const STEADY_PLAYTEST_FAILURE = 'The ordinary playtest failed before the 
 /** How the panel and badges name a finding: a taste check's warning is a suggestion. */
 export type Kind = Severity | 'suggestion';
 
-export const kindOf = (f: Pick<Finding, 'check' | 'severity' | 'detail'>): Kind => {
-  if (f.check === 'steady' && f.detail?.startsWith(STEADY_PLAYTEST_FAILURE)) return f.severity;
-  return f.severity === 'warning' && (CHECKS[f.check] as CheckInfo).taste ? 'suggestion' : f.severity;
-};
+/**
+ * A finding the author may keep as a design choice: one from a taste check, except a Slower hands
+ * finding that only says the ordinary playtest failed (the bot could not play, not a preference).
+ */
+export const isTaste = (f: Pick<Finding, 'check' | 'detail'>): boolean =>
+  !!(CHECKS[f.check] as CheckInfo).taste && !(f.check === 'steady' && f.detail?.startsWith(STEADY_PLAYTEST_FAILURE));
+
+export const kindOf = (f: Pick<Finding, 'check' | 'severity' | 'detail'>): Kind => (f.severity === 'warning' && isTaste(f) ? 'suggestion' : f.severity);
 
 /** A finding that will fail for players: a hard check at error severity. It can be fixed but not dismissed. */
 export const isHard = (f: Pick<Finding, 'check' | 'severity'>): boolean => f.severity === 'error' && !!(CHECKS[f.check] as CheckInfo).hard;

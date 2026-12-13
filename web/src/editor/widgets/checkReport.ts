@@ -8,7 +8,7 @@
 import './checkReport.css';
 import { download, h, clear, modal, toast } from '../core/ui';
 import type { Project } from '../core/project';
-import { at, CHECKS, isHard, kindOf, type Finding, type Kind } from '../check/findings';
+import { at, CHECKS, isHard, isTaste, kindOf, type Finding, type Kind } from '../check/findings';
 import { reasonField } from './acceptReason';
 import { acceptedFindings, findingKey } from '../check/accepted';
 import { guideLink } from './guideLink';
@@ -54,7 +54,7 @@ export async function openReport(src: ReportSource): Promise<void> {
 
   const plainItem = (f: Finding, accepted: boolean): HTMLElement => {
     const info = CHECKS[f.check];
-    const taste = 'taste' in info;
+    const taste = isTaste(f);
     const toggle = (): void => {
       said.textContent = accepted ? 'The finding is back in the list.' : 'The finding is kept under accepted.';
       render();
