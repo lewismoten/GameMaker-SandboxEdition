@@ -2,8 +2,8 @@
 // index.html, main.ts) and DOS Game-Maker on its own page (dos.html, dosPage/). The game in
 // front of you comes along where the other view can show it: a catalog game opens in Game-Maker
 // on the DOS page (dos.html?game=<id>), goes in the desk's drive A: (#/desk?disk=cd:<id>), or
-// is shown on today's home page (#/game/cd:<id>); a game of your own goes to the desk's drive
-// or opens in today's editor (#/p/<id>).
+// is shown on today's home page (#/game/cd:<id>); a game of your own goes to the desk's drive,
+// opens in DOS Game-Maker (dos.html?project=<id>), or opens in today's editor (#/p/<id>).
 import './viewSwitch.css';
 import { h } from './editor/core/ui';
 
@@ -22,7 +22,11 @@ const VIEWS: [view: View, label: string, name: string, title: string][] = [
 function viewHref(view: View, showing: Showing): string {
   const cd = showing?.startsWith('cd:') ? showing.slice(3) : undefined;
   const mine = showing?.startsWith('project:') ? showing.slice(8) : undefined;
-  if (view === 'dos') return `./dos.html${cd ? `?game=${encodeURIComponent(cd)}` : ''}`;
+  if (view === 'dos') {
+    if (cd) return `./dos.html?game=${encodeURIComponent(cd)}`;
+    if (mine) return `./dos.html?project=${encodeURIComponent(mine)}`;
+    return './dos.html';
+  }
   if (view === 'desk') return `./#/desk${showing ? `?disk=${encodeURIComponent(showing).replace(/%3A/gi, ':')}` : ''}`;
   return cd ? `./#/game/cd:${encodeURIComponent(cd)}` : mine ? `./#/p/${encodeURIComponent(mine)}` : './#/';
 }
