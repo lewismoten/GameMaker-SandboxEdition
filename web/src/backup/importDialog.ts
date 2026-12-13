@@ -203,35 +203,11 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
 
     void refresh();
     const m = backup.manifest;
-    return h(
-      'form',
-      {
-        class: 'backup restore',
-        onsubmit: async (e: Event) => {
-          e.preventDefault();
-          if (restoring || !ticked.size) return;
-          const submitted = choices();
-          go.disabled = cancel.disabled = restoring = true;
-          status.textContent = 'Restoring… (this can’t be canceled once it starts)';
-          try {
-            if (safety.checked) {
-              const before = await makeBackup(await snapshot(await readWorld()), [...SECTIONS.map((s) => s.id)]);
-              saveFile(before.name.replace(/\.gmbackup$/, '-before-restore.gmbackup'), before.bytes);
-            }
-            const plan = await applyImport(backup, submitted);
-            close(plan.changes);
-          } catch (err) {
-            cancel.disabled = restoring = false;
-            go.disabled = !ticked.size;
-            status.textContent = `Nothing more was changed: ${plainError(err)}`;
-          }
-        },
-      },
-      h(
-        'p',
-        { class: 'backup-lead' },
-        `A backup made ${when(m.created)}${m.site?.version ? ` by version ${m.site.version}` : ''}. Only the parts ticked here are changed.`,
-      ),
+    // the choices and the list, locked while a restore runs: it works from what was submitted, so
+    // a pick made then would change nothing and its preview would mislead
+    const options = h(
+      'fieldset',
+      { class: 'restore-options' },
       h('div', { class: 'restore-all' }, h('label', { for: all.id }, 'For every part'), all, blanketNote),
       h(
         'div',
@@ -249,6 +225,37 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
             : null,
         ),
       ),
+    );
+    return h(
+      'form',
+      {
+        class: 'backup restore',
+        onsubmit: async (e: Event) => {
+          e.preventDefault();
+          if (restoring || !ticked.size) return;
+          const submitted = choices();
+          go.disabled = cancel.disabled = options.disabled = safety.disabled = restoring = true;
+          status.textContent = 'Restoring… (this can’t be canceled once it starts)';
+          try {
+            if (safety.checked) {
+              const before = await makeBackup(await snapshot(await readWorld()), [...SECTIONS.map((s) => s.id)]);
+              saveFile(before.name.replace(/\.gmbackup$/, '-before-restore.gmbackup'), before.bytes);
+            }
+            const plan = await applyImport(backup, submitted);
+            close(plan.changes);
+          } catch (err) {
+            cancel.disabled = options.disabled = safety.disabled = restoring = false;
+            go.disabled = !ticked.size;
+            status.textContent = `Nothing more was changed: ${plainError(err)}`;
+          }
+        },
+      },
+      h(
+        'p',
+        { class: 'backup-lead' },
+        `A backup made ${when(m.created)}${m.site?.version ? ` by version ${m.site.version}` : ''}. Only the parts ticked here are changed.`,
+      ),
+      options,
       h(
         'div',
         { class: 'backup-foot' },
