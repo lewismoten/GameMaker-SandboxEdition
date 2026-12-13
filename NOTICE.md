@@ -2215,3 +2215,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) bounded the slower-hands route tests by explored places, reported ordinary playtest failures in slower-hands findings, and wrote the regression tests.
 - OpenAI Codex (gpt-6.2-astra) fixed the Slower hands warning filter for ordinary playtest failures and added regression coverage.
 - OpenAI Codex (gpt-6.1-sol) strengthened Take the Wheel’s paced-steering regression, corrected search-stop and playtest-failure wording, and wrote the regression tests (Q732–Q734).
+- Claude (Opus) fixed editor previews using the wrong scene's palette for a file stored under its CD alias (such as Orb's orb_l1.chr) and wrote the regression test.
