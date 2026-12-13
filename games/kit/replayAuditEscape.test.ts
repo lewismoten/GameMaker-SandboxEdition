@@ -8,6 +8,11 @@ import { parseRecording, serializeRecording } from '@lewismoten/gamemaker-sandbo
 import type { GameFiles } from '../../web/src/project/files';
 import { KEY_ENTER } from '../fireworks/src/hero';
 
+// Each case replays a whole recording on the real engine (up to 14 s on a busy machine). A case that
+// times out keeps replaying with headless.ts's stand-in window installed, and the next case's fresh
+// engine import then finds window without document, so a short limit fails the rest of the file too.
+vi.setConfig({ testTimeout: 60_000 });
+
 async function audit(ids: string[], edit?: (files: GameFiles, id: string) => void) {
   vi.resetModules();
   const walkthrough = await import('./walkthrough');

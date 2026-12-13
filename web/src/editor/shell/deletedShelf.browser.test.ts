@@ -1,7 +1,10 @@
 // Single-game Delete and the Recently deleted dialog, with a fresh browser database per test.
 import type { Page } from 'playwright-core';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { editorBrowser } from '../../../test/editorBrowser';
+
+// Every case starts a fresh Vite server and Chromium browser (3 to 5 s on a quiet machine).
+vi.setConfig({ testTimeout: 30_000 });
 
 it('keeps the saved game and explains why when the shelf write fails', async () => {
   const { page, close } = await editorBrowser();

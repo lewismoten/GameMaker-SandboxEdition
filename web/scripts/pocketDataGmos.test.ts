@@ -18,4 +18,4 @@ it('rejects a both-player card without DOS files before creating the card direct
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
+}, 30_000); // a cold vite-node start of pocketData.ts
