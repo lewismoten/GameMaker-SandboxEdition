@@ -59,7 +59,7 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
   const projects: ImportChoices['projects'] = {};
   const choices = (): ImportChoices => ({
     sections: Object.fromEntries([...ticked].map((id) => [id, modes.get(id)!])),
-    projects,
+    projects: { ...projects },
   });
 
   // once Restore is pressed the stores are written one after another and can't be taken back
@@ -96,6 +96,7 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
         ui.custom.hidden = !custom;
         ui.mode.classList.toggle('overridden', custom);
       }
+      if (restoring) return;
       const n = ticked.size;
       go.disabled = !n;
       const bytes = [...ticked].reduce((a, id) => a + (backup.sizes[id] ?? 0), 0);
@@ -208,7 +209,8 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
         class: 'backup restore',
         onsubmit: async (e: Event) => {
           e.preventDefault();
-          if (!ticked.size) return;
+          if (restoring || !ticked.size) return;
+          const submitted = choices();
           go.disabled = cancel.disabled = restoring = true;
           status.textContent = 'Restoring… (this can’t be canceled once it starts)';
           try {
@@ -216,10 +218,11 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
               const before = await makeBackup(await snapshot(await readWorld()), [...SECTIONS.map((s) => s.id)]);
               saveFile(before.name.replace(/\.gmbackup$/, '-before-restore.gmbackup'), before.bytes);
             }
-            const plan = await applyImport(backup, choices());
+            const plan = await applyImport(backup, submitted);
             close(plan.changes);
           } catch (err) {
-            go.disabled = cancel.disabled = restoring = false;
+            cancel.disabled = restoring = false;
+            go.disabled = !ticked.size;
             status.textContent = `Nothing more was changed: ${plainError(err)}`;
           }
         },

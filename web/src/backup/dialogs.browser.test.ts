@@ -59,6 +59,48 @@ async function restore(page: Page, dialog: Locator) {
   return result;
 }
 
+it('keeps the submitted Merge when the selector changes during the safety backup', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await freshPage(browser);
+    await page.evaluate(() => {
+      localStorage.setItem('gm-theme', 'dark');
+      localStorage.setItem('gm-read-size', 'large');
+    });
+    const world = emptyWorld();
+    world.local['gm-theme'] = 'light';
+    const file = await makeBackup(await snapshot(world), ['prefs']);
+    await openBackup(page);
+    const dialog = await chooseFile(page, { name: file.name, buffer: Buffer.from(file.bytes), mimeType: 'application/zip' });
+
+    // Hold the safety backup's first IndexedDB read until the new selection reaches the dialog.
+    const read = await page.evaluateHandle(() => {
+      const databases = indexedDB.databases.bind(indexedDB);
+      const pending: { resume?: () => void } = {};
+      indexedDB.databases = async () => {
+        indexedDB.databases = databases;
+        await new Promise<void>((resolve) => (pending.resume = resolve));
+        return databases();
+      };
+      return pending;
+    });
+    const mode = dialog.getByLabel('For every part');
+    const submit = dialog.getByRole('button', { name: 'Restore', exact: true });
+    expect(await mode.inputValue()).toBe('merge');
+    await submit.click();
+    await page.waitForFunction((pending) => !!pending.resume, read);
+    await mode.selectOption('replace');
+    const disabledDuringBackup = await submit.isDisabled();
+    await read.evaluate((pending) => pending.resume!());
+
+    await page.getByRole('dialog', { name: 'Restored', exact: true }).waitFor();
+    expect(await page.evaluate(() => [localStorage.getItem('gm-theme'), localStorage.getItem('gm-read-size')])).toEqual(['dark', 'large']);
+    expect(disabledDuringBackup).toBe(true);
+  } finally {
+    await browser.close();
+  }
+});
+
 it('downloads and restores chicken story progress with zero eggs found', async () => {
   const browser = await chromium.launch();
   try {
