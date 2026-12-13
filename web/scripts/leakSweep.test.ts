@@ -143,7 +143,7 @@ it('lets only the egg bundle name secret ids; privacy markers there still fail',
     writeFileSync(join(dist, 'other/bonus-x.js'), 'hidden-fixture');
     expect(run().status).toBe(1);
   });
-});
+}, 30_000); // four sweeps in child processes
 it('handles comments, CRLF, invalid patterns and missing explicit files', () => {
   fixture('FixturePrivateSurname', (dist, run) => {
     const patterns = join(dist, '../patterns.local');

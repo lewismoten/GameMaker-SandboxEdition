@@ -156,7 +156,15 @@ it('resolves the documentation’s Markdown heading links in their destination f
   const docs = import.meta.glob<string>('../../../docs/**/*.md', { eager: true, query: '?raw', import: 'default' });
   for (const [file, markdown] of Object.entries(docs)) {
     for (const [, path, anchor] of markdown.matchAll(/\]\(([^():#\s]*)#([\w-]+)\)/g)) {
-      const destination = path ? resolve(here, file, '..', path) : resolve(here, file);
+      const [target, query] = path.split('?');
+      const destination = target ? resolve(here, file, '..', target) : resolve(here, file);
+      // GitHub line anchors (package.json#L21, AGENTS.md?plain=1#L161-L162) point at lines, not a heading
+      const lines = /^L(\d+)(?:-L(\d+))?$/.exec(anchor);
+      if (lines && (query === 'plain=1' || !destination.endsWith('.md'))) {
+        const last = Number(lines[2] ?? lines[1]);
+        expect(readFileSync(destination, 'utf8').split('\n').length, `${file} links to ${path}#${anchor}`).toBeGreaterThanOrEqual(last);
+        continue;
+      }
       const contents = readFileSync(destination, 'utf8').replace(/^```[^\n]*[\s\S]*?^```/gm, '');
       const anchors = [...contents.matchAll(/^#{1,6} (.+)$/gm)].map((m) =>
         m[1]

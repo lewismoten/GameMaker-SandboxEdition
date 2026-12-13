@@ -1,16 +1,17 @@
 // Collection tabs keep keyboard focus while the home page's lists arrive.
 import { readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { editorBrowser } from '../../../test/editorBrowser';
 
 const profiles = [1440, 390].flatMap((width) => ['light', 'dark'].flatMap((theme) => ['mine', 'starter', 'community'].map((tab) => ({ width, theme, tab }))));
 const axeSource = readFileSync('../node_modules/axe-core/axe.min.js', 'utf8');
 
+// Every case starts a fresh Vite server and Chromium browser (3 to 5 s on a quiet machine); My games also runs axe.
+vi.setConfig({ testTimeout: 30_000 });
+
 for (const profile of profiles) {
   const { width, theme, tab } = profile;
-  // My games runs axe after starting a fresh Vite server and Chromium browser.
-  const options = tab === 'mine' ? { timeout: 15_000 } : {};
-  it(`keeps ${tab} focused through loading redraws at ${width} in ${theme}`, options, () => checkCollectionFocus(profile));
+  it(`keeps ${tab} focused through loading redraws at ${width} in ${theme}`, () => checkCollectionFocus(profile));
 }
 
 it('reactivates the original collection with Space after focusing it without selecting it', () =>
