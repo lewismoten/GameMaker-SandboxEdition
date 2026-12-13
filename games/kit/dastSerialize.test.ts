@@ -1,8 +1,22 @@
 // Exercise the DAST writer lock with real CLI processes paused during acquisition, recovery and publication.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  rmdirSync,
+  statSync,
+  unlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { setTimeout as retrySleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { newGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
@@ -14,7 +28,7 @@ import { withOutputLock } from './dastOutput';
 // processes and keeps real timers.
 vi.mock('node:timers/promises', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:timers/promises')>()),
-  setTimeout: () => new Promise<void>((resolve) => setImmediate(resolve)),
+  setTimeout: vi.fn(() => new Promise<void>((resolve) => setImmediate(resolve))),
 }));
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -164,11 +178,25 @@ function resume(run: Run): void {
   writeFileSync(join(run.scratch, `resume-${run.child.pid}`), '');
 }
 
-function checkIndexes(out: string): void {
+function checkIndexes(out: string, game: string): void {
   const html = readFileSync(join(out, 'index.html'), 'utf8');
-  const candidates = JSON.parse(readFileSync(join(out, 'candidates.json'), 'utf8')) as { game: string; crop: string }[];
-  expect.soft(html.match(/Swastika-like candidates \((\d+)\)/)?.[1]).toBe(String(candidates.length));
-  expect.soft(Array.from(html.matchAll(/<img src="([^"]+)"/g), (match) => match[1])).toEqual(candidates.map(({ game, crop }) => `${game}/${crop}`));
+  const candidates = JSON.parse(readFileSync(join(out, 'candidates.json'), 'utf8')) as {
+    game: string;
+    crop: string;
+    kind: string;
+    where: string;
+    count: number;
+    rot: number;
+    mirror: number;
+  }[];
+  expect(candidates).toEqual(JSON.parse(readFileSync(join(out, game, 'swastika.json'), 'utf8')));
+  expect(html.match(/Swastika-like candidates \((\d+)\)/)?.[1]).toBe(String(candidates.length));
+  const rows = Array.from(html.matchAll(/<tr><td><a href="[^"]+">([^<]+)<\/a>(?:<td>\d+){4}<td>(\d+)/g), ([, id, count]) => [id, Number(count)]);
+  expect(rows).toEqual([[game, candidates.length]]);
+  const crops = Array.from(html.matchAll(/<img src="([^"]+)"/g), ([, src]) => src);
+  expect(crops).toEqual(candidates.map((c) => `${c.game}/${c.crop}`));
+  const captions = Array.from(html.matchAll(/<figcaption>([^<]*)<\/figcaption>/g), ([, caption]) => caption);
+  expect(captions).toEqual(candidates.map((c) => `${c.game}: ${c.kind}, ${c.where} (x${c.count}; turn ${c.rot}, mirror ${c.mirror})`));
 }
 
 // Age the public lock and its PID stamp equally in the current and legacy layouts.
@@ -182,14 +210,14 @@ function ageLock(path: string): void {
 
 it('Q769 keeps a writer paused before its PID stamp out of an ongoing publish', async () => {
   const { out, cli } = writers();
-  const first = cli(['paused'], ['--no-search'], ['before-stamp', 'between-indexes']);
+  const first = cli(['paused'], [], ['before-stamp', 'between-indexes']);
   await observe(first, 'PAUSE before-stamp');
   // Cross the legacy blank-lock grace period without sleeping for ten seconds.
   for (const name of readdirSync(out)) ageLock(join(out, name));
 
-  const second = cli(['fixture'], [], ['between-indexes']);
+  const second = cli(['fixture'], ['--no-search'], ['between-indexes']);
   await observe(second, betweenIndexes);
-  expect(JSON.parse(readFileSync(join(out, 'candidates.json'), 'utf8')).length).toBeGreaterThan(0);
+  expect(JSON.parse(readFileSync(join(out, 'candidates.json'), 'utf8'))).toEqual([]);
   resume(first);
   await observe(first, betweenIndexes, waitingForLock);
   const overlap = first.output.includes(betweenIndexes);
@@ -204,7 +232,8 @@ it('Q769 keeps a writer paused before its PID stamp out of an ongoing publish', 
     resume(first);
     expect(await first.done, first.output).toBe(0);
   }
-  checkIndexes(out);
+  expect(JSON.parse(readFileSync(join(out, 'paused/swastika.json'), 'utf8')).length).toBeGreaterThan(0);
+  checkIndexes(out, 'paused');
   expect(overlap, second.output + first.output).toBe(false);
 }, 60_000);
 
@@ -250,7 +279,7 @@ it.each(['legacy file', 'crashed writer'])(
       expect(await third.done, third.output).toBe(0);
     }
     expect(await delayed.done, delayed.output).toBe(0);
-    checkIndexes(out);
+    checkIndexes(out, 'paused');
     expect.soft(readdirSync(out).filter((name) => name.startsWith('.dast') && name !== '.dast-output')).toEqual([]);
     const recoveries = runs.flatMap((run) => run.output.split('\n').filter((line) => line.startsWith('Recovered a stale DAST output lock')));
     expect(recoveries).toHaveLength(1);
@@ -303,109 +332,112 @@ it('releases the output lock when rendering fails so a retry can publish', async
   }
 });
 
-/**
- * Run one locked publish beside a lock file left by someone else, until it either finishes or
- * reports that it is waiting for that lock.
- */
-async function lockedRun(
-  stale: string,
-  log: { mock: { calls: unknown[][] } },
-  ageMs = 0,
-): Promise<{ scratch: string; lockPath: string; done: Promise<void>; finished: boolean }> {
+// Leave the contender running until the test releases its fixture, observes recovery or reaches the deadline.
+function lockedRun(contents: string, ageMs = 0, stamp?: string) {
   const scratch = scratchDir();
   const games = join(scratch, 'games');
   const out = join(scratch, 'renders');
   mkdirSync(games);
   mkdirSync(out);
   const lockPath = join(out, '.dast-lock');
-  writeFileSync(lockPath, stale);
+  if (stamp) mkdirSync(lockPath);
+  const stampPath = stamp ? join(lockPath, stamp) : lockPath;
+  writeFileSync(stampPath, contents);
   if (ageMs) {
     const aged = new Date(Date.now() - ageMs);
-    utimesSync(lockPath, aged, aged);
+    utimesSync(stampPath, aged, aged);
+    if (stamp) utimesSync(lockPath, aged, aged);
   }
-  let finished = false;
-  const done = withOutputLock(out, games, async () => {
-    const [stamp] = readdirSync(lockPath);
-    expect(readFileSync(join(lockPath, stamp), 'utf8')).toBe(`${process.pid}\n`);
-    writeFileSync(join(out, 'index.html'), 'published');
-  }).then(() => {
-    finished = true;
-  });
-  const waiting = () => log.mock.calls.flat().join('\n').includes('Waiting for DAST output lock:');
-  await expect.poll(() => finished || waiting(), { timeout: 4_000, interval: 1 }).toBe(true);
-  return {
-    scratch,
-    lockPath,
-    done,
-    get finished() {
-      return finished;
-    },
-  };
-}
-
-it.skipIf(process.platform === 'win32')(
-  'recovers a minute-old lock left by a writer that died',
-  async () => {
-    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    // A PID that has just exited (`true` starts faster than another Node).
-    const dead = spawnSync('true').pid;
-    const run = await lockedRun(`${dead}\n`, log, 60_000);
-    try {
-      expect(run.finished).toBe(true);
-      await run.done;
-      expect(existsSync(run.lockPath)).toBe(false);
-      expect(readdirSync(dirname(run.lockPath))).toEqual(['index.html']);
-      expect(log.mock.calls.flat().join('\n')).toContain(`Recovered a stale DAST output lock from PID ${dead}`);
-    } finally {
-      log.mockRestore();
-      rmSync(run.scratch, { recursive: true, force: true });
-    }
-  },
-  5_000,
-);
-
-it('waits for the live PID in a minute-old lock until release', async () => {
+  const original = statSync(stampPath);
+  function releaseFixture(): void {
+    const current = statSync(stampPath, { throwIfNoEntry: false });
+    if (!current?.isFile() || current.dev !== original.dev || current.ino !== original.ino) return;
+    unlinkSync(stampPath);
+    if (stamp) rmdirSync(lockPath);
+  }
   const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-  const run = await lockedRun(`${process.pid}\n`, log, 60_000);
-  try {
-    expect(run.finished).toBe(false);
-    expect(readFileSync(run.lockPath, 'utf8')).toBe(`${process.pid}\n`);
-    unlinkSync(run.lockPath);
-    await run.done;
-    expect(existsSync(run.lockPath)).toBe(false);
-  } finally {
-    log.mockRestore();
-    rmSync(run.scratch, { recursive: true, force: true });
-  }
-}, 5_000);
-
-it.each(['', 'not a pid'])(
-  'gives an unreadable lock (%j) ten seconds to be stamped before recovering it',
-  async (contents) => {
-    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const run = await lockedRun(contents, log);
+  const publish = vi.fn(async () => {
+    const [owner] = readdirSync(lockPath);
+    expect(readFileSync(join(lockPath, owner), 'utf8')).toBe(`${process.pid}\n`);
+    writeFileSync(join(out, 'index.html'), 'published');
+  });
+  const done = withOutputLock(out, games, publish);
+  // Each test checks the outcome. Cleanup also joins a publisher that rejects.
+  const settled = done.catch(() => undefined);
+  onTestFinished(async () => {
     try {
-      const stamped = Math.floor(statSync(run.lockPath).mtimeMs);
-      vi.useFakeTimers({ toFake: ['Date'] });
-      vi.setSystemTime(stamped + 9_999);
-      // Let the pending lock retry inspect the same file at each age.
-      await new Promise<void>((resolve) => setImmediate(resolve));
-      expect(run.finished).toBe(false);
-      expect(readFileSync(run.lockPath, 'utf8')).toBe(contents);
-      vi.setSystemTime(stamped + 10_001);
-      await expect.poll(() => run.finished, { interval: 1 }).toBe(true);
-      expect(existsSync(run.lockPath)).toBe(false);
-      expect(log.mock.calls.flat().join('\n')).toContain('Recovered a stale DAST output lock from PID (unreadable)');
+      try {
+        releaseFixture();
+      } finally {
+        await settled;
+      }
     } finally {
       vi.useRealTimers();
-      try {
-        if (statSync(run.lockPath, { throwIfNoEntry: false })?.isFile()) unlinkSync(run.lockPath);
-        await run.done;
-      } finally {
-        log.mockRestore();
-        rmSync(run.scratch, { recursive: true, force: true });
-      }
+      log.mockRestore();
+      rmSync(scratch, { recursive: true, force: true });
     }
-  },
-  5_000,
-);
+  });
+  return { lockPath, stampPath, original, releaseFixture, log, publish, done };
+}
+
+async function expectAnotherWait(): Promise<void> {
+  vi.mocked(retrySleep).mockClear();
+  await expect.poll(() => vi.mocked(retrySleep).mock.calls.length, { timeout: 4_000, interval: 1 }).toBeGreaterThan(0);
+}
+
+const minuteOld = 60_000;
+const lockFormats = ['legacy file', 'stamped directory'] as const;
+
+it.each(lockFormats)('recovers a minute-old %s left by a writer that died', async (format) => {
+  const child = spawnSync(process.execPath, ['-e', '']);
+  expect(child.status).toBe(0);
+  const run = lockedRun(`${child.pid}\n`, minuteOld, format === 'stamped directory' ? `${child.pid}-${randomUUID()}` : undefined);
+  await run.done;
+  expect(run.publish).toHaveBeenCalledOnce();
+  expect(readdirSync(dirname(run.lockPath))).toEqual(['index.html']);
+  expect(run.log).toHaveBeenCalledWith(`Recovered a stale DAST output lock from PID ${child.pid}: ${run.lockPath}`);
+});
+
+it('publishes when the owner releases its minute-old lock before the deadline', async () => {
+  const run = lockedRun(`${process.pid}\n`, minuteOld);
+  await expectAnotherWait();
+  expect(run.publish).not.toHaveBeenCalled();
+  run.releaseFixture();
+  await run.done;
+  expect(readdirSync(dirname(run.lockPath))).toEqual(['index.html']);
+});
+
+it.each(lockFormats)('waits for the live PID in a minute-old %s and reports it if the wait expires', async (format) => {
+  vi.useFakeTimers({ toFake: ['performance'] });
+  const contents = `${process.pid}\n`;
+  const run = lockedRun(contents, minuteOld, format === 'stamped directory' ? `${process.pid}-${randomUUID()}` : undefined);
+  // The same minute-old stamp must survive both ordinary contention and the deadline.
+  function expectOwner(): void {
+    expect(run.publish).not.toHaveBeenCalled();
+    expect(readFileSync(run.stampPath, 'utf8')).toBe(contents);
+    const { dev, ino, mtimeMs } = run.original;
+    expect(statSync(run.stampPath)).toMatchObject({ dev, ino, mtimeMs });
+  }
+  vi.advanceTimersByTime(5 * 60_000 - 1);
+  await expectAnotherWait();
+  expect(run.log).toHaveBeenCalledWith(`${waitingForLock} ${run.lockPath}`);
+  expectOwner();
+  vi.advanceTimersByTime(1);
+  await expect(run.done).rejects.toThrow(`Timed out waiting for DAST output lock naming live PID ${process.pid}: ${run.lockPath}`);
+  expectOwner();
+  expect(readdirSync(dirname(run.lockPath))).toEqual(['.dast-lock']);
+});
+
+it.each(['', 'not a pid'])('gives an unreadable lock (%j) ten seconds to be stamped before recovering it', async (contents) => {
+  const run = lockedRun(contents);
+  const stamped = Math.floor(run.original.mtimeMs);
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(stamped + 9_999);
+  await expectAnotherWait();
+  expect(run.publish).not.toHaveBeenCalled();
+  expect(readFileSync(run.lockPath, 'utf8')).toBe(contents);
+  vi.setSystemTime(stamped + 10_001);
+  await expect.poll(() => existsSync(join(dirname(run.lockPath), 'index.html')) && !existsSync(run.lockPath), { timeout: 4_000, interval: 1 }).toBe(true);
+  await run.done;
+  expect(run.log).toHaveBeenCalledWith(`Recovered a stale DAST output lock from PID (unreadable): ${run.lockPath}`);
+});

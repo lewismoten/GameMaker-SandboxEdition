@@ -67,6 +67,7 @@ export function assertGameId(id: string): void {
 }
 
 const blankLockGraceMs = 10_000;
+const liveLockWaitMs = 5 * 60_000;
 
 function errno(e: unknown): string | undefined {
   return (e as NodeJS.ErrnoException).code;
@@ -108,7 +109,7 @@ function recovered(path: string, pid?: number): void {
 
 // Q723 used a regular file at this name. unlink can retire a legacy file but cannot
 // remove the directory used by any successor, even if recovery pauses after reading.
-function waitForLegacy(path: string): boolean {
+function waitForLegacy(path: string, deadline: number): boolean {
   try {
     const fd = openSync(path, 'r');
     let pid: number | undefined;
@@ -117,7 +118,7 @@ function waitForLegacy(path: string): boolean {
       if (stat.isDirectory()) return false;
       const match = /^([1-9]\d{0,9})\n$/.exec(readFileSync(fd, 'utf8'));
       if (match && Number(match[1]) <= 0x7fffffff) pid = Number(match[1]);
-      if (pid === undefined ? Date.now() - stat.mtimeMs <= blankLockGraceMs : !dead(pid)) return true;
+      if (pid === undefined ? Date.now() - stat.mtimeMs <= blankLockGraceMs : waitForPid(pid, path, deadline)) return true;
     } finally {
       closeSync(fd);
     }
@@ -134,12 +135,18 @@ function waitForLegacy(path: string): boolean {
 const prefix = '.dast-claim-';
 const stampPattern = /^([1-9]\d{0,9})-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
+function waitForPid(pid: number, path: string, deadline: number): boolean {
+  if (dead(pid)) return false;
+  if (performance.now() >= deadline) throw new Error(`Timed out waiting for DAST output lock naming live PID ${pid}: ${path}`);
+  return true;
+}
+
 // A nonempty directory cannot be replaced by rename. Only the writer that owns
 // this exact stamp, or a contender that proves its PID is dead, can empty it.
-function waitForOwner(path: string): boolean {
+function waitForOwner(path: string, deadline: number): boolean {
   const stat = lstatSync(path, { throwIfNoEntry: false });
   if (!stat) return false;
-  if (stat.isFile()) return waitForLegacy(path);
+  if (stat.isFile()) return waitForLegacy(path, deadline);
   if (!stat.isDirectory()) throw new Error(`Unrecognized DAST output lock: ${path}`);
   let stamps: string[];
   try {
@@ -153,7 +160,7 @@ function waitForOwner(path: string): boolean {
     const match = stampPattern.exec(stamp);
     if (stamps.length !== 1 || !match) throw new Error(`Unrecognized DAST output lock: ${path}`);
     const pid = Number(match[1]);
-    if (!dead(pid)) return true;
+    if (waitForPid(pid, path, deadline)) return true;
     if (unlinkIfPresent(join(path, stamp))) recovered(path, pid);
   }
   removeEmpty(path);
@@ -193,6 +200,7 @@ export async function withOutputLock(out: string, games: string, publish: () => 
   mkdirSync(stage);
   let held = false;
   let waiting = false;
+  const deadline = performance.now() + liveLockWaitMs;
   try {
     writeFileSync(join(stage, token), `${process.pid}\n`, { flag: 'wx' });
     for (;;) {
@@ -207,7 +215,7 @@ export async function withOutputLock(out: string, games: string, publish: () => 
           if (!lstatSync(path, { throwIfNoEntry: false })) throw e;
         } else if (!['ENOTDIR', 'EISDIR', 'ENOTEMPTY', 'EEXIST'].includes(code ?? '')) throw e;
       }
-      if (!waitForOwner(path)) continue;
+      if (!waitForOwner(path, deadline)) continue;
       if (!waiting) console.log(`Waiting for DAST output lock: ${path}`);
       waiting = true;
       await setTimeout(100);
