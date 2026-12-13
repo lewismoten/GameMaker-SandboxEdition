@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { createServer as createPortServer } from 'node:net';
 import { resolve, join } from 'node:path';
 import { createServer, type InlineConfig } from 'vite';
+import { forceTheme } from '../scripts/forceTheme';
 import { chromium, type BrowserContextOptions } from 'playwright-core';
 
 async function reservePort() {
@@ -34,7 +35,7 @@ async function listenOnAvailablePort(config: InlineConfig) {
   }
 }
 
-export async function editorBrowser(firstPort?: number, options?: BrowserContextOptions) {
+export async function editorBrowser(firstPort?: number, { siteTheme, ...options }: BrowserContextOptions & { siteTheme?: 'light' | 'dark' } = {}) {
   const root = resolve(import.meta.dirname, '..');
   const cacheDir = mkdtempSync(join(tmpdir(), 'editor-fixture-'));
   const alias = ['engine', 'tools', 'archives'].flatMap((name) => {
@@ -69,9 +70,15 @@ export async function editorBrowser(firstPort?: number, options?: BrowserContext
     if (!address || typeof address === 'string') throw new Error('Fixture port unavailable');
     const url = `http://127.0.0.1:${address.port}`;
     browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+    if (siteTheme) await forceTheme(context, siteTheme);
+    const page = await context.newPage();
     await page.route(url + '/', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><main id="host"></main>' }));
     await page.goto(url);
+    if (siteTheme) {
+      // This fixture has no app shell. Apply the stored choice the same way the Settings menu does.
+      await page.evaluate("Promise.all([import('/src/editor/shell/editor.css'), import('/src/theme.ts')]).then(([, m]) => { m.themeItem(); })");
+    }
     return {
       page,
       close: async () => {
