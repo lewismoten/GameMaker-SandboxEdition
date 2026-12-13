@@ -77,6 +77,24 @@ describe('reading a one-page export back', () => {
     }
   });
 
+  it('honors Cancel during decoding of a picked HTML file', async () => {
+    const { gameFromPageFiles } = await import('../src/project/importPage');
+    const game = await encodeGame({ id: 'test', title: 'Test', gam: 'game.gam' }, files);
+    const file = new File([fillPage(GAME_MARK, game)], 'game.html');
+    const abort = new AbortController();
+    const decode = globalThis.atob;
+    const firstRead = vi.spyOn(globalThis, 'atob').mockImplementationOnce((text) => {
+      queueMicrotask(() => abort.abort());
+      return decode(text);
+    });
+    try {
+      await expect(gameFromPageFiles([file], abort.signal)).rejects.toMatchObject({ name: 'AbortError' });
+      expect(firstRead).toHaveBeenCalledOnce();
+    } finally {
+      firstRead.mockRestore();
+    }
+  });
+
   it('finds the embedded game in a filled page', async () => {
     const game = await encodeGame({ id: 'x', title: 'A </script> title', gam: 'game.gam' }, files);
     const page = fillPage(`<html><head><title>${TITLE_MARK}</title></head><body>${GAME_MARK}<script>var a=1</script></body></html>`, game);
