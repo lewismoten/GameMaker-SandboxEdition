@@ -34,9 +34,10 @@ function game(exits: number): Game {
   return g;
 }
 
-async function setup(exits: number) {
+async function setup(exits: number, arrange?: (g: Game) => void) {
   const { linkMarkers } = await import('./linkMarkers');
   let g = game(exits);
+  arrange?.(g);
   const listeners: ((name: string) => void)[] = [];
   const project = {
     gam: 'GAME.GAM',
@@ -64,6 +65,41 @@ async function setup(exits: number) {
 }
 
 describe('placing an added exit', () => {
+  it('can add two exits from the same viewport center and place the second', async () => {
+    const { markers, froms } = await setup(0);
+    const center = { x: 50, y: 50 };
+    expect(markers.addExit(center)).toBe('out:2:0');
+    expect(markers.addExit(center)).toBe('out:2:1');
+    expect(markers.placeExit({ x: 12, y: 5 })).toBe(true);
+    expect(froms()).toEqual([center, { x: 12, y: 5 }]);
+  });
+
+  it('keeps the new exit clear of multiple arrivals near the right edge', async () => {
+    const { markers, froms } = await setup(0, (g) => {
+      g.scenes[0].links[0].to = { x: 89, y: 5 };
+      g.scenes[3].links[0] = { toScene: 2, from: { x: 10, y: 5 }, to: { x: 93, y: 5 } };
+    });
+    expect(markers.addExit({ x: 89, y: 5 })).toBe('out:2:0');
+    const [at] = froms();
+    expect(Math.abs(at.y - 5) > 2 || at.x < 87 || at.x > 95).toBe(true);
+  });
+
+  it('finds an arrival when the destination already has an exit on its default block', async () => {
+    const { markers } = await setup(0, (g) => {
+      g.scenes[3].links[0] = { toScene: 1, from: { x: 50, y: 50 }, to: { x: 0, y: 0 } };
+    });
+    expect(markers.addExit({ x: 20, y: 20 })).toBe('out:2:0');
+  });
+
+  it('can add an exit to an imported map with an off-map arrival', async () => {
+    const { markers, froms } = await setup(0, (g) => {
+      g.scenes[0].links[0].to = { x: 255, y: 255 };
+    });
+    const center = { x: 20, y: 20 };
+    expect(markers.addExit(center)).toBe('out:2:0');
+    expect(froms()).toEqual([center]);
+  });
+
   it('moves the new exit to the tapped block and leaves the old one', async () => {
     const { markers, froms } = await setup(1);
     expect(markers.addExit({ x: 20, y: 20 })).toBe('out:2:1');

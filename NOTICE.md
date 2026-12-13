@@ -2218,3 +2218,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) found and fixed a race that changed a submitted backup restore from Merge to Replace and wrote the Chromium regression test.
 - OpenAI Codex (gpt-6.2-astra) updated Take the Wheel’s title demo, adjusted the timeout for the DAST report preservation test, and fixed and tested the disk comparison summaries for reordered text and renamed animations.
 - OpenAI Codex (gpt-6.2-astra) fixed the DOS view switch for saved projects and wrote its regression tests.
+- OpenAI Codex (gpt-6.2-astra) fixed default exit and arrival placement in the map editor and wrote the regression tests.
