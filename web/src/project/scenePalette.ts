@@ -1,6 +1,6 @@
 // The palette a file is shown with, from the game's scenes: one pure function the editor's Project and the
 // Assistant's render tools (and the MCP server) share, so all of them see the same picture.
-import { normalize, type GameFiles } from './files';
+import { normalize, referenceName, type GameFiles } from './files';
 import type { Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { defaultPalette, parsePalette, type Palette } from '@lewismoten/gamemaker-sandbox-engine/formats/palette';
 import { decodeGif, isGif } from '@lewismoten/gamemaker-sandbox-engine/formats/gif';
@@ -50,23 +50,25 @@ export function scenePalette(files: GameFiles, game: Game, file: string, used?: 
   // several scenes may use one file with different palettes: the palette most of them use wins, the first on a tie
   const tally = new Map<string, { n: number; name: string }>();
   // a slot left blank keeps the file of the level scene before it (loadscene's globals), so a scene counts as using what it inherits
-  const want = normalize(file);
+  // compared as the stored file each reference opens, so a CD alias (zoom!.bbl stored as zoom_.bbl) still matches
+  const ref = (name: string) => referenceName(files, name);
+  const want = ref(file);
   const counts = new Map<string, number>();
   for (const scene of game.scenes) {
     if (scene.gametype === 10 || !scene.files[0]) continue;
-    const pal = normalize(scene.files[0]);
+    const pal = ref(scene.files[0]);
     counts.set(pal, (counts.get(pal) ?? 0) + 1);
   }
   for (const { files: held } of levelFiles(game)) {
     const pal = held[0];
-    if (pal) counts.set(normalize(pal), (counts.get(normalize(pal)) ?? 0) + 1);
-    if (!want || !pal || !files.has(pal) || !held.some((f) => f && normalize(f) === want)) continue;
+    if (pal) counts.set(ref(pal), (counts.get(ref(pal)) ?? 0) + 1);
+    if (!want || !pal || !files.has(pal) || !held.some((f) => f && ref(f) === want)) continue;
     // a pass-through scene that loads a black .pal (to hide PLAYGAME's map fade) shows nothing of the file,
     // even when that .pal keeps the menu colors PLAYGAME draws with
     if (isBlankPalette(files.get(pal)!)) continue;
-    const hit = tally.get(normalize(pal));
+    const hit = tally.get(ref(pal));
     if (hit) hit.n++;
-    else tally.set(normalize(pal), { n: 1, name: pal });
+    else tally.set(ref(pal), { n: 1, name: pal });
   }
   if (tally.size) {
     const ranked = [...tally.values()].sort((a, b) => b.n - a.n); // stable: the first scene breaks a tie
@@ -86,7 +88,7 @@ export function scenePalette(files: GameFiles, game: Game, file: string, used?: 
     // the one the scenes use most first
     const usable = pals.filter((p) => !isBlankPalette(files.get(p)!));
     if (usable.length) {
-      const uses = (p: string) => counts.get(normalize(p)) ?? 0;
+      const uses = (p: string) => counts.get(ref(p)) ?? 0;
       pals = usable
         .map((p, i) => ({ p, i }))
         .sort((a, b) => uses(b.p) - uses(a.p) || a.i - b.i)
