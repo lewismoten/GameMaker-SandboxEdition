@@ -2220,6 +2220,6 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) fixed the DOS view switch for saved projects and wrote its regression tests.
 - OpenAI Codex (gpt-6.2-astra) fixed default exit and arrival placement in the map editor and wrote the regression tests.
 - OpenAI Codex (GPT-6) found and fixed the tools PNG reader accepting unsupported interlaced images and wrote the Adam7 regression test.
-- Claude (Opus) fixed the Level check panel, toast, report dialog, and checklist/CSV status to mark a failed Slower hands playtest as incomplete exploration, not a dismissed design choice, and wrote the regression test.
-- Claude (Opus) fixed editor previews using the wrong scene's palette for a file stored under its CD alias (such as Orb's orb_l1.chr) and wrote the regression test.
+- Claude Opus (Anthropic) fixed the Level check panel, toast, report dialog, and checklist/CSV status to mark a failed Slower hands playtest as incomplete exploration, not a dismissed design choice, and wrote the regression test.
+- Claude Opus (Anthropic) fixed editor previews using the wrong scene's palette for a file stored under its CD alias (such as Orb's orb_l1.chr) and wrote the regression test.
 - OpenAI Codex (GPT-6) fixed cancellation during local HTML game decoding and wrote the regression test.
