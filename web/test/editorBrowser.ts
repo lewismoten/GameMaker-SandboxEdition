@@ -5,7 +5,7 @@ import { createServer as createPortServer } from 'node:net';
 import { resolve, join } from 'node:path';
 import { createServer, type InlineConfig } from 'vite';
 import { forceTheme } from '../scripts/forceTheme';
-import { chromium, type BrowserContextOptions } from 'playwright-core';
+import { chromium, type BrowserContextOptions, type Page } from 'playwright-core';
 
 async function reservePort() {
   // Vite treats port 0 as its default, so ask the OS for a port before starting Vite.
@@ -33,6 +33,33 @@ async function listenOnAvailablePort(config: InlineConfig) {
       if (attempt >= 3 || !(error instanceof Error) || error.message !== `Port ${port} is already in use`) throw error;
     }
   }
+}
+
+/** How long the fixture page may take to load and apply its theme (well inside a 30 s case). */
+const READY_MS = 15_000;
+
+/**
+ * The bare fixture page. With a site theme it applies the stored choice itself, like index.html
+ * before first paint and then the Settings menu's themeItem(), so a reload keeps the palette.
+ * Its `data-fixture` root attribute says `ready` (or the startup error) once the page can be used.
+ */
+function fixtureHtml(themed: boolean) {
+  const start = themed
+    ? `<script>try { document.documentElement.dataset.theme = /^(dark|light|auto)$/.test(localStorage.getItem('gm-theme')) ? localStorage.getItem('gm-theme') : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }</script>
+<script type="module">
+Promise.all([import('/src/editor/shell/editor.css'), import('/src/theme.ts')])
+  .then(([, m]) => { m.themeItem(); document.documentElement.dataset.fixture = 'ready'; })
+  .catch((error) => { document.documentElement.dataset.fixture = 'error: ' + error; });
+</script>`
+    : '';
+  return `<!doctype html>${start}<main id="host"></main>`;
+}
+
+/** Wait (bounded) for a themed fixture page, after the first load or a reload. */
+export async function fixtureReady(page: Page) {
+  await page.waitForFunction(() => document.documentElement.dataset.fixture, undefined, { timeout: READY_MS });
+  const state = await page.evaluate(() => document.documentElement.dataset.fixture);
+  if (state !== 'ready') throw new Error(`Fixture page failed to start: ${state}`);
 }
 
 export async function editorBrowser(firstPort?: number, { siteTheme, ...options }: BrowserContextOptions & { siteTheme?: 'light' | 'dark' } = {}) {
@@ -73,12 +100,10 @@ export async function editorBrowser(firstPort?: number, { siteTheme, ...options 
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
     if (siteTheme) await forceTheme(context, siteTheme);
     const page = await context.newPage();
-    await page.route(url + '/', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><main id="host"></main>' }));
-    await page.goto(url);
-    if (siteTheme) {
-      // This fixture has no app shell. Apply the stored choice the same way the Settings menu does.
-      await page.evaluate("Promise.all([import('/src/editor/shell/editor.css'), import('/src/theme.ts')]).then(([, m]) => { m.themeItem(); })");
-    }
+    await page.route(url + '/', (route) => route.fulfill({ contentType: 'text/html', body: fixtureHtml(Boolean(siteTheme)) }));
+    // Bounded: a stuck import or load must fail here and reach the cleanup below, not hang the caller.
+    await page.goto(url, { timeout: READY_MS });
+    if (siteTheme) await fixtureReady(page);
     return {
       page,
       close: async () => {

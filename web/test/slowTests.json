@@ -153,6 +153,7 @@
     "test/cdBackdrops.test.ts",
     "test/devGames.test.mjs",
     "test/editorBrowser.test.ts",
+    "test/editorBrowserTheme.browser.test.ts",
     "test/fliRuns.test.ts",
     "test/goatTrinket.test.ts",
     "test/graduationRelease.test.ts",
