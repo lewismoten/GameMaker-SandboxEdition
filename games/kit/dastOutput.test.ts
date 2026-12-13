@@ -8,8 +8,8 @@ vi.mock('node:fs', async (original) => ({
   ...(await original<typeof import('node:fs')>()),
   existsSync: vi.fn(() => true),
   mkdirSync: vi.fn(),
-  openSync: vi.fn(() => 42),
-  closeSync: vi.fn(),
+  renameSync: vi.fn(),
+  rmdirSync: vi.fn(),
   unlinkSync: vi.fn(),
   rmSync: vi.fn(() => {
     throw new Error('unexpected removal');
@@ -43,7 +43,8 @@ it('preserves an existing index in an unmarked output root', async () => {
   process.argv = ['node', 'dast.ts', '--out', join(out, 'web'), 'src'];
   await expect(import('./dast')).rejects.toThrow(/DAST output/i);
   expect(rmSync).not.toHaveBeenCalled();
-  expect(writeFileSync).not.toHaveBeenCalled();
+  expect(writeFileSync).toHaveBeenCalledTimes(1);
+  expect(writeFileSync).toHaveBeenCalledWith(expect.stringContaining('.dast-claim-'), `${process.pid}\n`, { flag: 'wx' });
 });
 
 it('preserves an unmarked game directory even inside an accepted output root', async () => {
