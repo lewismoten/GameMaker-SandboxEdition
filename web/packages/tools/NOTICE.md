@@ -71,7 +71,8 @@ All of it is distributed under this project's MIT License.
 [PNG specification (W3C)](https://www.w3.org/TR/png/)
 ([archived specification](https://web.archive.org/web/20261203223606/https://www.w3.org/TR/png/)).
 No third-party implementation code is included. It was written for this project's badge look-alike check by Claude Sonnet 5.5 under
-Lewis Moten's direction and moved here by Claude Opus 5.5. It is distributed under this
+Lewis Moten's direction and moved here by Claude Opus 5.5. OpenAI Codex (GPT-6) fixed rejection
+of unsupported interlaced images and wrote the Adam7 regression test. It is distributed under this
 project's MIT License.
 
 ## Additional micro-font glyphs and variants
