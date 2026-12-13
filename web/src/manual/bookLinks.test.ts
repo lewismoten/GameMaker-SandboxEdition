@@ -155,9 +155,17 @@ it('keeps the Programmer’s Guide chapter map in reading order through the appe
 it('resolves the documentation’s Markdown heading links in their destination files', () => {
   const docs = import.meta.glob<string>('../../../docs/**/*.md', { eager: true, query: '?raw', import: 'default' });
   for (const [file, markdown] of Object.entries(docs)) {
-    for (const [, path, anchor] of markdown.matchAll(/\]\(([^():#\s]*)#([\w-]+)\)/g)) {
+    for (const [, path, anchor] of markdown.matchAll(/\]\(([^():#\s?]*)(?:\?plain=1)?#([\w-]+)\)/g)) {
       const destination = path ? resolve(here, file, '..', path) : resolve(here, file);
-      const contents = readFileSync(destination, 'utf8').replace(/^```[^\n]*[\s\S]*?^```/gm, '');
+      const source = readFileSync(destination, 'utf8');
+      // A GitHub source-line link (#L21, #L161-L162) names lines, not a heading.
+      const lines = /^L(\d+)(?:-L(\d+))?$/.exec(anchor);
+      if (lines) {
+        const last = Number(lines[2] ?? lines[1]);
+        expect(source.split('\n').length, `${file} links to ${path}#${anchor}`).toBeGreaterThanOrEqual(last);
+        continue;
+      }
+      const contents = source.replace(/^```[^\n]*[\s\S]*?^```/gm, '');
       const anchors = [...contents.matchAll(/^#{1,6} (.+)$/gm)].map((m) =>
         m[1]
           .toLowerCase()
