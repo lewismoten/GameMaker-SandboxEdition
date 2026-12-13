@@ -28,14 +28,15 @@ async function moreMenu(page: Page, item: string | RegExp): Promise<void> {
 
 const menuScene = (id: string, item: string | RegExp): Scene => ({ id, open: (p) => moreMenu(p, item) });
 
-/** A button on home with this exact label (first one shown). */
-const homeButton = (id: string, label: string | RegExp, route = '/#/game/cd:nebula'): Scene => ({
+/** Open a game action and, for an asynchronous dialog, wait for its content. */
+const homeButton = (id: string, label: string | RegExp, ready?: string): Scene => ({
   id,
-  route,
+  route: '/#/game/cd:nebula',
   open: async (p) => {
     await web(p);
     await p.waitForTimeout(1500);
     await p.getByRole('button', { name: label }).first().click({ timeout: 8000 });
+    if (ready) await p.locator(ready).waitFor({ state: 'visible' });
   },
 });
 
@@ -147,7 +148,7 @@ export const scenes: Scene[] = [
   menuScene('backup-restore', /Back up/),
   menuScene('play-offline', /Play offline/),
   homeButton('download', 'Download'),
-  homeButton('saves-and-scores', /Saves/),
+  homeButton('saves-and-scores', /Saves/, '.sv-dialog[open] .sv-nav button[aria-current="true"]'),
   homeButton('walkthrough', 'Walkthrough'),
   startersButton('how-do-i', /How do I/),
   startersButton('how-it-works', /How it works/, '.lib-how'),
