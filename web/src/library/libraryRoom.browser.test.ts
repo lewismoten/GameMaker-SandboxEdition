@@ -65,6 +65,9 @@ it('fits spines and the More button on short shelves, and restores both rows aft
         }),
       );
     const shortCapacity = await capacity();
+    const stacks = page.locator('.lib-o-stacks');
+    await stacks.focus();
+    await stacks.locator('.lib-tag').click({ trial: true });
     // Check clipping, rather than only the button's own bounding box.
     for (const area of await hitAreas()) {
       expect(area.width).toBeGreaterThanOrEqual(24);
