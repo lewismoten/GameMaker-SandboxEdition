@@ -1,7 +1,7 @@
 // The Level check's checklist rows: grouped by kind as the panel names them, with a status, and
 // a CSV whose every field is quoted so commas, quotes and line breaks stay in their column.
 import { describe, expect, it } from 'vitest';
-import type { Finding } from '../check/findings';
+import { STEADY_PLAYTEST_FAILURE, type Finding } from '../check/findings';
 import { findingKey } from '../check/accepted';
 import { csvField, csvName, CSV_COLUMNS, findingRows, groupRows, toCsv } from './checkRows';
 
@@ -55,6 +55,27 @@ describe('the Level check checklist', () => {
       ['stuck', 'accepted'],
       ['hazard-landing', 'open'],
       ['maze', 'that’s on purpose'],
+    ]);
+  });
+
+  it('keeps a failed playtest under Slower hands as a warning, accepted rather than on purpose', () => {
+    const failed: Finding = {
+      check: 'steady',
+      severity: 'warning',
+      title: 'Slower hands could not be checked in scene 2',
+      detail: `${STEADY_PLAYTEST_FAILURE} The map is missing.`,
+      where: { scene: 2 },
+    };
+    const paced: Finding = {
+      check: 'steady',
+      severity: 'warning',
+      title: 'In the bot’s runs with slower hands, it did not get past (3, 4)',
+      where: { scene: 2 },
+    };
+    const rows = findingRows([failed, paced], [findingKey(failed), findingKey(paced)]);
+    expect(rows.map((r) => [r.finding.title.slice(0, 12), r.kind, r.status])).toEqual([
+      ['Slower hands', 'warning', 'accepted'],
+      ['In the bot’s', 'suggestion', 'that’s on purpose'],
     ]);
   });
 

@@ -1,7 +1,7 @@
 // Finding lists, acceptance controls and fix undo for the map's Level check.
 import { h, clear, toast } from '../../../core/ui';
 import type { Project } from '../../../core/project';
-import { CHECKS, at, isHard, kindOf, type Finding, type Kind } from '../../../check/findings';
+import { CHECKS, at, isHard, isTaste, kindOf, type Finding, type Kind } from '../../../check/findings';
 import { guideLink } from '../../../widgets/guideLink';
 import { fixFor } from '../../../check/generators/fixes';
 import { unlockAchievement } from '../../../../achievements';
@@ -79,11 +79,7 @@ export function checkFindings(
   /** Accepts a finding as meant to be, or (with `on` false) brings it back to the list. */
   function announceAcceptance(f: Finding, on: boolean): void {
     ui.render();
-    toast(
-      on
-        ? `${'taste' in CHECKS[f.check] ? 'Kept as you chose it' : 'Marked as checked'}: the finding is kept under “accepted”.`
-        : 'The finding is back in the list.',
-    );
+    toast(on ? `${isTaste(f) ? 'Kept as you chose it' : 'Marked as checked'}: the finding is kept under “accepted”.` : 'The finding is back in the list.');
   }
 
   function item(f: Finding, accepted = false, refreshReport?: () => void): HTMLElement {
@@ -92,7 +88,7 @@ export function checkFindings(
     const fix = fixFor(f, project);
     const same = sameKeyOf(f);
     const kind = kindOf(f);
-    const taste = 'taste' in info;
+    const taste = isTaste(f);
     const hard = isHard(f);
     return h(
       'li',
