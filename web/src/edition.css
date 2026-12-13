@@ -42,24 +42,10 @@
     padding: 0 4px;
     font-size: 8px;
   }
-  .topbar > :nth-child(2) {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 
-/* a phone held sideways: the open game's name stays on the header's one row, cut with … */
+/* a phone held sideways: a thinner header (the open game's name stays on one row, cut with …, as at every width) */
 @media (max-height: 480px) and (min-width: 601px) and (max-width: 900px) {
-  .topbar > :nth-child(2) {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   .topbar {
     --topbar-pad-y: 3px;
     --topbar-pad-x: 12px;
@@ -194,9 +180,22 @@
   color: inherit;
 }
 
+/* the open game's name: one line at every width, cut with … when the bar is crowded (wrapping
+   it made the bar about 25px taller from 725px to about 880px, where the full-size logo leaves it little room) */
 .topbar > :nth-child(2) {
   flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* from 725px the full-size logo returns and leaves the name under about 50px: a lone "· …", so hide it
+   (as phones do below 490px); by 790px a word of the name shows */
+@media (min-width: 725px) and (max-width: 789px) {
+  .topbar > :nth-child(2) {
+    display: none;
+  }
 }
 
 .topbar > a,
