@@ -1000,8 +1000,9 @@ a.button.with-ico {
   }
 }
 
-/* six tabs in a narrower row: no icons, tighter, so each name and count fits */
-@container library (min-width: 481px) and (max-width: 900px) {
+/* seven tabs in a narrower row: no icons, tighter, so each name and count fits; with icons
+   they need about 1020px, so below that (1366 and 1440 windows) CD wrapped onto a row alone */
+@container library (min-width: 481px) and (max-width: 1040px) {
   .lib-cat {
     gap: 5px;
     padding: 5px 6px;
