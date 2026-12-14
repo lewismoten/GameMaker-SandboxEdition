@@ -106,3 +106,22 @@ describe('Scoot’s card trips when storage is full', () => {
     expect(loadCourier().out).toBeUndefined();
   });
 });
+
+describe('Scoot’s card tabs', () => {
+  it('move with ←→ (wrapping), Home and End, and keep one Tab stop', () => {
+    const el = courierCard(doc.createElement('div') as unknown as HTMLElement).el as unknown as FakeEl;
+    const list = all(el).find((e) => e.attrs.role === 'tablist')!;
+    const selected = () => all(el).find((e) => e.attrs.role === 'tab' && e.attrs['aria-selected'] === 'true')!;
+    const press = (key: string) => {
+      list.fire('keydown', { key });
+      return text(selected());
+    };
+    expect(text(selected())).toBe('Mail');
+    expect(press('ArrowLeft')).toBe('Setup');
+    expect(press('ArrowRight')).toBe('Mail');
+    expect(press('End')).toBe('Setup');
+    expect(press('Home')).toBe('Mail');
+    expect(doc.activeElement).toBe(selected());
+    expect(all(el).filter((e) => e.attrs.role === 'tab' && (e as unknown as HTMLElement).tabIndex === 0)).toHaveLength(1);
+  });
+});

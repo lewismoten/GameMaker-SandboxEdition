@@ -63,7 +63,7 @@ export function pickFile(project: Project, kind: FileKind, opts: PickOptions = {
     };
     const grid = h('div', { class: 'pick-grid', dataset: { listArea: '' } });
     const filters = h('div', { class: 'pick-filters', role: 'group', 'aria-label': 'Sound groups' });
-    const tabs = h('div', { class: 'pick-tabs', role: 'tablist' });
+    const tabs = h('div', { class: 'pick-tabs', role: 'tablist', 'aria-label': 'Where to pick from' });
     let filter: SoundGroup | 'all' = 'all';
     let io: IntersectionObserver | undefined;
     let shown = 0; // which listing is current, so a slow library load doesn't land on another tab

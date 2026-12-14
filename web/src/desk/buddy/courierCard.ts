@@ -1,6 +1,6 @@
 // Scoot's card's four sections, the easy web face of SCOOT.EXE: Mail (letters a BBS call brought,
 // read and deleted here or on the PC), Postcards, Packages and Setup (the Quiet switch). Tabs
-// along the top (←→ between them); Setup also sends Scoot on a trip and opens a trip file
+// along the top (←→, Home and End between them); Setup also sends Scoot on a trip and opens a trip file
 // (courier/trips.ts). It reads and writes the courier store (courier/courierStore.ts) and redraws when either side changes it.
 import './courierCard.css';
 import { h } from '../../editor/core/ui';
@@ -240,10 +240,11 @@ export function courierCard(setup: HTMLElement): CourierCard {
     }),
   );
   tablist.addEventListener('keydown', (e) => {
-    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
+    const at = SECTIONS.indexOf(open);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: SECTIONS.length - 1 }[e.key];
+    if (to === undefined) return;
     e.preventDefault();
-    const i = (SECTIONS.indexOf(open) + step + SECTIONS.length) % SECTIONS.length;
+    const i = (to + SECTIONS.length) % SECTIONS.length;
     open = SECTIONS[i];
     reading = undefined;
     asking = false;
