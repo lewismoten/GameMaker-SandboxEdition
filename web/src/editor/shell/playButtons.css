@@ -98,6 +98,12 @@
   background: var(--accent-soft);
 }
 
+@media (any-pointer: coarse) {
+  .pb-menu [role='menuitemradio'] {
+    min-height: 44px;
+  }
+}
+
 .pb-menu .pb-check {
   flex: none;
   width: 1em;
