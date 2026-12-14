@@ -214,7 +214,7 @@ function arrange(spec: SongSpec, only?: number[]): Uint8Array {
   return encodeCmf({ instruments, events, ticksPerBeat: tpb });
 }
 
-/** The fourteen songs of the Hundred Worlds. */
+/** The fifteen songs of the Hundred Worlds. */
 export const SONGS: SongSpec[] = [
   {
     name: 'title',

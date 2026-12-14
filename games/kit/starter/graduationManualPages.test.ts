@@ -1,8 +1,8 @@
-// Each graduation's manual.json carries the Welcome and "What the honors mean" pages graduationManual.ts makes now,
-// so a change to the unlock rule, a stage's groups or a level's title can't leave a manual behind.
+// Each graduation's manual.json carries the generated Welcome, honors and hall pages, so changes to
+// the unlock rule, a stage's groups, signs or a level's title cannot leave a manual behind.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { honorsPage, welcomePage } from './graduationManualPages';
+import { hallMadePage, hallPage, honorsPage, welcomePage } from './graduationManualPages';
 import { CEREMONIES, DIPLOMA, needed, stageGames } from '../../../web/src/project/ceremonies';
 import { cfg as basics } from '../../graduation-basics/src/config';
 import { cfg as moving } from '../../graduation-moving/src/config';
@@ -22,6 +22,11 @@ describe('graduation manuals', () => {
     it(`${cfg.id} has the Welcome and honors pages graduationManual.ts writes (rerun it if this fails)`, () => {
       expect(page(cfg.id, 'Welcome')).toBe(welcomePage(cfg));
       expect(page(cfg.id, 'What the honors mean')).toBe(honorsPage(cfg));
+      expect(page(cfg.id, `Level 2: ${cfg.level.title}`)).toBe(hallPage(cfg));
+      const pages = (JSON.parse(readFileSync(new URL(`../../${cfg.id}/manual.json`, import.meta.url), 'utf8')) as { pages: { head: string; html: string }[] })
+        .pages;
+      const hall = pages.findIndex((p) => p.head === `Level 2: ${cfg.level.title}`);
+      expect(pages[hall + 1].html).toBe(hallMadePage(cfg));
     });
 
   it('names each stage and its own B-or-better count', () => {
