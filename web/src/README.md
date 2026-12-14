@@ -205,7 +205,7 @@ SDK implementation lives in the packages below; the app imports their declared e
   - [`editor/editors/sounds/`](editor/editors/sounds/README.md): SND speaker and Sound Blaster effect editing.
   - [`editor/editors/textScreen/`](editor/editors/textScreen/README.md): TXT page editing and game-accurate preview.
   - [`editor/keymap/`](editor/keymap/README.md): computed game controls and reusable Keys dialog.
-  - [`editor/shell/`](editor/shell/README.md): home, workspace, asset browsing and project actions.
+  - [`editor/shell/`](editor/shell/README.md) builds Home, the Starters tab with its Transcript and Honors, and the project workspace.
   - [`editor/tools/`](editor/tools/README.md): file-maker registry, import/conversion and generators.
   - [`editor/tools/cards/`](editor/tools/cards/README.md): instruction and level-card dialogs and generated files.
   - [`editor/tools/opening/`](editor/tools/opening/README.md): opening-sting selection, previews and scene wiring.

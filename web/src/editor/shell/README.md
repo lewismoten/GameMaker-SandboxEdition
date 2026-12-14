@@ -1,8 +1,8 @@
-# `editor/shell/`: home, workspace, asset browsing and project actions
+# `editor/shell/` — Home, Starters and the project workspace
 
 Part of the [source map](../../README.md).
 
-Builds Home and the project workspace, including asset browsing, import/save actions, content search and editor lifetime.
+The Starters tab on Home opens the Transcript dialog for course grades and its Honors tab for certificates. The workspace handles asset browsing, search, imports, saves and editor lifetime.
 
 ## Main files
 
