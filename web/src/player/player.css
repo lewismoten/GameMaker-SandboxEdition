@@ -294,6 +294,7 @@
 }
 
 .gm-sys {
+  --touch-alpha: 0.68;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -436,7 +437,7 @@
   padding: 4px 10px;
   border: 1px solid #ffd400;
   border-radius: 6px;
-  background: rgba(0, 0, 128, 0.7);
+  background: #000080;
   color: #ffd400;
   font:
     600 13px system-ui,
