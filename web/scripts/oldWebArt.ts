@@ -2,6 +2,7 @@
 // background and four textured buttons, drawn pixel by pixel with a few colors, the way a 1995
 // GIF was, and written as small indexed PNGs (data URIs). Bevels and shadows are baked into the
 // pixels, since a page could not draw them. Drawn fresh for this repo: no real logo or font.
+import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { deflateSync } from 'node:zlib';
 
 const FONT: Record<string, string> = {
@@ -127,15 +128,6 @@ class Canvas {
     ]);
     return `data:image/png;base64,${png.toString('base64')}`;
   }
-}
-
-function crc32(b: Buffer): number {
-  let c = ~0;
-  for (const byte of b) {
-    c ^= byte;
-    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
-  }
-  return ~c;
 }
 
 const YEL: Rgb = [255, 225, 74];

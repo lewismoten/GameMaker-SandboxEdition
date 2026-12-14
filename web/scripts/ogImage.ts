@@ -2,6 +2,7 @@
 // at build time: the game's title screen (or its menu, story or credits picture) scaled up
 // by whole pixels, with the game's title and "Play in your browser · Game-Maker: Sandbox
 // Edition" in the PC's 8x8 font. Original games use their box colors.
+import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { deflateSync } from 'node:zlib';
 import type { CdCatalogEntry } from './cdGames';
 import { decodeGif, isGif } from '@lewismoten/gamemaker-sandbox-engine/formats/gif';
@@ -201,22 +202,6 @@ export function wrap(text: string, cols: number): string[] {
 
 // ------------------------------------------------------------------ PNG
 
-const CRC = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    t[n] = c >>> 0;
-  }
-  return t;
-})();
-
-function crc(buf: Uint8Array): number {
-  let c = 0xffffffff;
-  for (const b of buf) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
 /** A PNG chunk: length, type, data and CRC (also for scripts/gameShots.ts). */
 export function pngChunk(type: string, data: Uint8Array): Uint8Array {
   return chunk(type, data);
@@ -228,7 +213,7 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
   dv.setUint32(0, data.length);
   for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
   out.set(data, 8);
-  dv.setUint32(8 + data.length, crc(out.subarray(4, 8 + data.length)));
+  dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
   return out;
 }
 
