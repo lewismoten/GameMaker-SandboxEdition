@@ -65,6 +65,8 @@ try {
 
           if (scene.themeFirst) {
             await page.waitForSelector('.topbar', { timeout: 15000 });
+            // Under load the home's <main> can mount after the 1.5 s settle, leaving no surface to certify.
+            await page.waitForSelector('#content main', { timeout: 15000 });
             await page.waitForTimeout(1500);
             await assertTheme(page, theme);
           }
