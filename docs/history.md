@@ -104,7 +104,7 @@ Wayback snapshot; the snapshot dates below are in UTC.
 
 That sound editor kept coming back in my own projects:
 
-- [Creating a UFO game](https://lewismoten.com/2024/04/15/creating-a-ufo-game/) ([Wayback, November 22, 2026](https://web.archive.org/web/20261122130202/https://lewismoten.com/2024/04/15/creating-a-ufo-game/)): a game I
+- [Creating a UFO game](https://lewismoten.com/2024/04/15/creating-a-ufo-game/) ([Wayback, December 14, 2026](https://web.archive.org/web/20261214014159/https://lewismoten.com/2024/04/15/creating-a-ufo-game/)): a game I
   began in Second Life in 2009, where you hunt for aliens with a flashlight, and brought to
   the web with drawn sound effects in the spirit of Game-Maker's.
 - [Data over audio](https://lewismoten.com/2024/05/01/data-over-audio/) ([Wayback, November 22, 2026](https://web.archive.org/web/20261122130223/https://lewismoten.com/2024/05/01/data-over-audio/)): sending data
