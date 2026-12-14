@@ -1,11 +1,13 @@
-// "Already done?" before a brief: `npm run already -- <words...>` prints the best 10 matches, with dates, among
+// "Already done?" before a brief: `npm run already -- [--code] <words...>` prints the best 10 matches, with dates, among
 //   commits   subjects and bodies on origin/develop (git log -i --grep, one search per word)
-//   code      tracked files (git grep -i -n; a line with several words counts once), the most distinct words first
 //   notes     .for-lewis/research/**/*.md, by path, title and headings (the folder is git-ignored, so it is
-//             looked for here and in the main checkout; symlinks, dot folders and node_modules are skipped)
+//             looked for here and in the main checkout; symlinks, dot folders and node_modules are skipped, and
+//             the folder itself must resolve to this worktree's or the main checkout's own research folder)
+//   code      only with --code: tracked files (git grep -i -n; a line with several words counts once), the most
+//             distinct words first. Off by default, since it names files (staged ones too) beyond those two sources.
 // A hit that matches more of your words ranks higher; ties go to the newer one. No dependencies.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -95,12 +97,34 @@ function fileHits(words, cwd) {
   return counts;
 }
 
-function researchDir(cwd) {
-  const top = git(['rev-parse', '--show-toplevel'], cwd).trim();
-  const common = resolve(cwd, git(['rev-parse', '--git-common-dir'], cwd).trim());
-  for (const root of [top, dirname(common)]) {
+/** Splits the command line into the --code flag and the search words. */
+export function parseArgs(args) {
+  return { code: args.includes('--code'), words: searchWords(args.filter((a) => a !== '--code')) };
+}
+
+function real(p) {
+  try {
+    return realpathSync(p);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The research folder to read, or undefined. `top` is this worktree, `main` the main checkout. The folder must
+ *  resolve to `research` directly inside a trusted .for-lewis: the main checkout's (the shared folder, which may
+ *  itself be a link) or this worktree's, when that is a real folder or a link to the same shared folder. A
+ *  `research` that is a link elsewhere is refused, so it can't expose another folder's notes. */
+export function researchDir(top, main) {
+  const shared = real(join(main, '.for-lewis'));
+  const trusted = new Set(shared ? [join(shared, 'research')] : []);
+  const own = join(top, '.for-lewis');
+  const ownReal = real(own);
+  if (ownReal && (!lstatSync(own).isSymbolicLink() || ownReal === shared)) trusted.add(join(ownReal, 'research'));
+  for (const root of [top, main]) {
     const d = join(root, '.for-lewis', 'research');
-    if (existsSync(d)) return d;
+    if (!existsSync(d)) continue;
+    const r = real(d);
+    return r && trusted.has(r) && statSync(r).isDirectory() ? d : null;
   }
   return undefined;
 }
@@ -127,9 +151,10 @@ function notes(dir) {
 }
 
 function main() {
-  const words = searchWords(process.argv.slice(2));
+  const { code, words } = parseArgs(process.argv.slice(2));
   if (!words.length) {
-    console.error('Usage: npm run already -- <words...>   (words of 3+ characters)');
+    console.error('Usage: npm run already -- [--code] <words...>   (words of 3+ characters)');
+    console.error('Searches commits on origin/develop and .for-lewis/research notes; --code also searches tracked files.');
     process.exit(2);
   }
   const cwd = process.cwd();
@@ -140,17 +165,21 @@ function main() {
   for (const c of commits) console.log(`  ${c.date} ${c.hash} [${c.words.length}/${words.length}] ${c.subject.slice(0, 110)}`);
   if (!commits.length) console.log('  none');
 
-  console.log('\nCode (tracked files):');
-  const files = rankFiles(fileHits(words, cwd)).slice(0, 10);
-  for (const f of files) {
-    const date = git(['log', '-1', '--date=short', '--format=%ad', '--', f.file], cwd).trim();
-    console.log(`  ${date} ${f.file} [${f.words.length}/${words.length}, ${f.lines} ${f.lines === 1 ? 'line' : 'lines'}]`);
+  if (code) {
+    console.log('\nCode (tracked files):');
+    const files = rankFiles(fileHits(words, cwd)).slice(0, 10);
+    for (const f of files) {
+      const date = git(['log', '-1', '--date=short', '--format=%ad', '--', f.file], cwd).trim();
+      console.log(`  ${date} ${f.file} [${f.words.length}/${words.length}, ${f.lines} ${f.lines === 1 ? 'line' : 'lines'}]`);
+    }
+    if (!files.length) console.log('  none');
   }
-  if (!files.length) console.log('  none');
 
   console.log('\nResearch notes (.for-lewis/research):');
-  const dir = researchDir(cwd);
-  if (!dir) console.log('  folder not found');
+  const top = git(['rev-parse', '--show-toplevel'], cwd).trim();
+  const dir = researchDir(top, dirname(resolve(cwd, git(['rev-parse', '--git-common-dir'], cwd).trim())));
+  if (dir === null) console.log('  skipped: the research folder resolves outside this worktree and the main checkout');
+  else if (!dir) console.log('  folder not found');
   else {
     const ranked = notes(dir)
       .map((n) => ({ ...n, score: scoreNote(n, words) }))

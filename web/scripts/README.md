@@ -502,7 +502,7 @@ The specialized web commands are listed with their scripts above or in the [kit 
 - `npm run pretest` — web hook: refreshes generated games before the full test suite.
 - `npm run pretest:fast` — web hook: refreshes generated games before the fast test suite.
 - `npm run precheck:games` — web hook: refreshes generated games before their checks.
-- `npm run already` — root only: searches commits, tracked code and private notes for prior work matching task words.
+- `npm run already` — root only: searches commits and private research notes for prior work matching task words; tracked code only with `--code`, and it skips a research folder that resolves outside this worktree's or the main checkout's own.
 - `npm run heavy` — root or `web/`: runs a command through the shared heavy-job scheduler.
 - `npm run look` — root only: captures the current view or a saved shot through the Ghost Jack camera bridge, with optional OCR.
 - `npm run phone:build` — root only: rebuilds both phone variants’ boards, checks, Gerbers, parts, previews and shells; physical output is hardware-untested by the build.
