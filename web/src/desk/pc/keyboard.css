@@ -53,6 +53,10 @@
   background-image: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16));
 }
 
+.keyboard .kt-esc:hover {
+  color: #ffb4b4;
+}
+
 .keyboard button.kt-label:focus-visible {
   outline: 2px solid #ffd400;
   outline-offset: 1px;

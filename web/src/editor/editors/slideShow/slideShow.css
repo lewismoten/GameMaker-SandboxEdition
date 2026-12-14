@@ -212,13 +212,15 @@
   pointer-events: none;
 }
 .sl-name {
+  /* The caption crosses both the thumbnail and the selected clip's resize handles. */
+  z-index: 4;
   left: 0;
   right: 0;
   bottom: 0;
   padding: 10px 6px 5px;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+  background: linear-gradient(transparent, rgb(0 0 0 / 72%) 10px);
 }
 .sl-badge {
   top: 4px;
