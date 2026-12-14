@@ -159,6 +159,7 @@ try {
       await measure(page, 'home: Another featured game', click(page.getByRole('button', { name: /^Another/ })));
       await measure(page, 'home: Look inside', click(page.getByRole('button', { name: /^Look inside/ })));
       // Look inside opens the editor (#/p/look:<id>): back home (not timed) for the shelf, now a tab
+      await page.locator('main.editor').waitFor({ timeout: 30000 }); // else the late editor load pulls the page back
       await go('#/');
       await page.waitForTimeout(1500);
       // a fresh run starts on the Sandbox tab: select another one first (not timed), so the timed click opens a shelf
