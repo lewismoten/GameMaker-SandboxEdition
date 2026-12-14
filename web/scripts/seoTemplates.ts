@@ -217,7 +217,7 @@ function gameBody(g: CdCatalogEntry): string {
       <noscript><p><strong>The game runs in your browser: please turn on JavaScript to play.</strong></p></noscript>
       ${!starter && g.kind === 'shareware' && g.notice ? `<p>Shareware: the author’s notice and how to register are in the game, shown before it starts.</p>` : ''}
       <p><a href="./play.html">More games to play</a> · <a href="./">${escapeHtml(PRODUCT)}</a>: make your own game in your browser.</p>
-      <p class="seo-note">Made with <a href="./">${escapeHtml(PRODUCT)}</a> · <a href="${REPO_URL}">source code</a> · ${escapeHtml(FORK_NOTE)}.</p>
+      <p class="seo-note">Playable with <a href="./">${escapeHtml(PRODUCT)}</a> · <a href="${REPO_URL}">source code</a> · ${escapeHtml(FORK_NOTE)}.</p>
     </main>${BODY_END}`;
 }
 

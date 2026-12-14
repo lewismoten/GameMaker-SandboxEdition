@@ -345,9 +345,19 @@ describe('seoBuild', () => {
       expect(v.name).toBe(g.title);
       expect(v.url).toBe(`${SITE_URL}${gamePage(g.id)}`);
       // a game made for this project (a Starter too) has an in-story year, not a publication date
-      if (g.original) expect(v.datePublished, g.id).toBeUndefined();
-      else if (g.year) expect(v.datePublished).toBe(String(g.year));
-      for (const key of ['aggregateRating', 'review', 'offers', 'award']) expect(v[key], `${g.id} ${key}`).toBeUndefined();
+      expect(v.datePublished, g.id).toBe(!g.original && g.year ? String(g.year) : undefined);
+      if (g.original) {
+        expect(v.author, g.id).toBeUndefined();
+        expect(v.publisher, g.id).toBeUndefined();
+        for (const name of [g.author, g.company].filter(Boolean)) expect(v.creditText, g.id).toContain(name);
+        if (g.year) expect(v.description, g.id).not.toContain(`(${g.year}):`);
+      } else {
+        const authors = [...(g.author ? [{ '@type': 'Person', name: g.author }] : []), ...(g.company ? [{ '@type': 'Organization', name: g.company }] : [])];
+        expect(v.author, g.id).toEqual(authors.length > 1 ? authors : authors[0]);
+        expect(v.publisher, g.id).toEqual(g.company ? { '@type': 'Organization', name: g.company } : undefined);
+        expect(v.creditText, g.id).toContain('Made with Game-Maker.');
+      }
+      for (const key of ['aggregateRating', 'ratingValue', 'review', 'offers', 'award', 'dateModified']) expect(v[key], `${g.id} ${key}`).toBeUndefined();
       expect(secretHits(html), g.id).toEqual([]);
     }
   });
