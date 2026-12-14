@@ -163,9 +163,9 @@ are not published.
 local working data. The passphrase comes from `BACKUP_PASSPHRASE` or a prompt.
 Restore into an empty folder for a drill; inspect the script's input list before use.
 
-`already.mjs` (`npm run already -- <words...>`) searches commit history, tracked files
-and optional local research notes for earlier work. Results rank by matching words and
-date. Tests: `web/test/already.test.mjs`.
+`already.mjs` (`npm run already -- <words...>`) searches commit history and optional
+local research notes for earlier work by default; `--code` additionally searches tracked
+files. Results rank by matching words and date. Tests: `web/test/already.test.mjs`.
 
 `look.mjs` (`npm run look -- [<shot>] [--out f.jpg] [--width 1280] [--crop x,y,w,h] [--ocr] [--expect "text"]`)
 looks at a screen through the Ghost Jack camera bridge (127.0.0.1:8787, token in
