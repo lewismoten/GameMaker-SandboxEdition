@@ -1,6 +1,7 @@
 // The Library's card catalog (libraryPage.ts): a wooden cabinet with a drawer for each group of the
 // sort, a brass label holder on each with its call number (tinyShelf.ts), name and count. The
-// drawers are ARIA tabs (arrow keys, Home and End, one tab stop) that switch the stacks below.
+// drawers are ARIA tabs (arrow keys, Home and End move, one tab stop; Enter or Space opens a
+// drawer, which closes the catalog's dialog) that switch the stacks.
 import { h } from '../editor/core/ui';
 import type { ShelfGroup, ShelfOrder } from './shelf';
 import { drawerCall } from './tinyShelf';
@@ -32,9 +33,10 @@ export function makeCabinet(onPick: (key: string) => void): Cabinet {
     const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
+    // the keys only move between drawers: picking one closes the catalog's dialog, so Enter or Space picks
     const next = all[(to + all.length) % all.length];
+    all.forEach((t) => (t.tabIndex = t === next ? 0 : -1));
     next.focus();
-    onPick(next.dataset.key!);
   });
   return {
     el,
