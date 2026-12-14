@@ -145,8 +145,21 @@ const iso = createIso([
   `reachFrom(area, physics, start, locksOpen, options?)`. The reach model tracks touched
   and standing cells; `{ route: true }` enables `routeTo(cell)`. It treats space above the
   generated rectangle as unknown and rejects moves through ledges that require uncertain
-  engine correction. Its proof does not judge monsters or fun. Its parts (`kit/levelGen/grid`,
-  `jumpModel`, `platformReach` and the rest) can also be imported on their own, in Node only.
+  engine correction. Its proof does not judge monsters or fun. Node callers can also import individual modules under `kit/levelGen/`.
+  - `grid` supplies the seeded random stream, cell codes and distance fills shared by the generators.
+  - `needs` lists the block roles each layout requires and which extra roles it can use.
+  - `dungeon` joins rooms with corridors so every room is reachable.
+  - `forest` keeps the largest connected stretch of open ground and can add a trail from entry to exit.
+  - `castle` puts a dungeon keep inside a walled courtyard with a south gate.
+  - `interior` lays out homes and shops with a clear lane from the door.
+  - `furnish` places furniture only where the hero can still reach the open floor and each piece.
+  - `props` places keys before their locks and checks that the hero can reach the pickups.
+  - `town` connects building doors to a street and proposes links to shops and homes.
+  - `overworld` joins sites by roads over land and returns their doors as proposed scene links.
+  - `jumpModel` reads the hero’s movement from the character file and computes jump and fall arcs tick by tick.
+  - `platformReach` follows those moves through a grid and records where the hero can land and what cells the hero can touch.
+  - `platformCap` measures the hero’s gap and step limits on small test grids.
+  - `platform` sizes obstacles from those limits and retries with an easier layout if the reach check fails.
 - `kit/fliShrink`: `fliReport`, decoding/encoding, lossless sparse palettes and optional
   lossy shrink steps with visibility scores. `kit/fliClips` splits clips; `kit/fadeOut`
   adds palette fades; `kit/recordedDemo` builds native demos.
@@ -246,6 +259,8 @@ and [NOTICE.md](https://github.com/lewismoten/GameMaker-SandboxEdition/blob/mast
 Source is MIT licensed; no game assets or decoder binaries are bundled.
 
 ## Tiled signs
+
+`kit/tiledSignFont` draws compact and micro sign letters and wraps micro text at word boundaries.
 
 `kit/tiledSigns` exports `buildTiledSigns(texts, options)` and `stampTiledSign(map, x, y, sign, postHeight = 1, options = {})`.
 Supply every sign from every level together as a record of `{ rows: string[][], post?: boolean }`.

@@ -2227,3 +2227,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) corrected the stored-theme setup and palette checks in the Sound Boaster switch and Library TV browser tests.
 - OpenAI Codex (GPT-6) updated the dialog layout check to wait for the selected Saves and scores chip.
 - OpenAI Codex (GPT-6) moved the Library’s stacks label clear of Joe and added its browser regression check.
+- OpenAI Codex (gpt-6.2-astra) documented the level generator modules and sign fonts and updated the editor shell and assistant recipe indexes.

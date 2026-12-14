@@ -193,3 +193,4 @@ Hermes Agent running OpenAI Codex GPT-6.2 Astra made the DAST debug output safe 
 bundles.
 Hermes Agent running OpenAI Codex GPT-6.1 Terra kept generated jumps inside known map
 boundaries under his direction.
+OpenAI Codex (gpt-6.2-astra) documented the level generator modules and tiled sign font helpers in the package README.

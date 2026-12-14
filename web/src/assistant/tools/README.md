@@ -8,11 +8,12 @@ Entry points: `index.ts` lists the tools in the order a model sees them. The cha
 - `run.ts`: checks arguments, refuses writes while read-only, and gives every write its `dry_run`.
 - `common.ts`: what the tools share (reading the game and its files, with clear errors).
 - `gameTools.ts`: summary, files, scenes and links. `mapTools.ts`: a level's map. `blockTools.ts`: block sets. `actorTools.ts`: monsters and the hero. `screenTools.ts`: palettes, text, slide lists. `playerTools.ts`: DOS player patches.
-- `checkTools.ts`: validate, the Level check and the walkthrough bot. `renderTools.ts`: PNG pictures. `recipeTools.ts`: how-tos for kinds of levels (data in `recipes/`).
+- `checkTools.ts`: validate, the Level check and the walkthrough bot. `renderTools.ts`: PNG pictures.
+- `recipeTools.ts` looks up recipes for [level types](recipes/kinds.ts) and [individual mechanics](recipes/parts.ts).
 - `memoryContext.ts`: a `GameContext` over files in memory, for the MCP server and tests.
 
-Must not: touch the DOM in a handler, so the same tool runs in Node and in a worker. Add a tool in one place only; `recipes/` tests keep the tools and arguments they name real.
+Handlers run in Node and in a worker, so keep them independent of the DOM. Define each tool once.
 
-Tests: two `.test.ts` files here, plus the recipes' own.
+[`tools.test.ts`](tools.test.ts) exercises the shared handlers, [`paletteFor.test.ts`](paletteFor.test.ts) checks scene palette selection, and [`recipeTools.test.ts`](recipeTools.test.ts) checks the tool names and arguments used in recipe steps.
 
 Check: `cd web && npx vitest run src/assistant`.
