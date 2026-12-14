@@ -346,6 +346,11 @@ button.danger-solid:not(:disabled) {
     min-width: 44px;
     min-height: 44px;
   }
+
+  .ach-start-over > summary,
+  .ach-start-over > button {
+    min-height: 44px;
+  }
 }
 
 .ach-tab[aria-selected='true'] {
