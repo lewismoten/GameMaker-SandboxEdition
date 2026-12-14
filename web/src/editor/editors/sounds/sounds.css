@@ -110,8 +110,8 @@
 .snd-speaker > .toolbar button {
   padding: 4px 10px;
 }
-/* short windows (landscape tablets): smaller recipe buttons, more to a row, and a shorter
-   pitch drawing, so the effect still fits */
+/* short windows (landscape tablets): smaller recipe and top-panel buttons, more to a row, and a
+   shorter pitch drawing, so the effect still fits */
 @media (min-width: 641px) and (max-height: 800px) {
   .snd-speaker .sfx-grid {
     grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
@@ -120,7 +120,8 @@
   .snd-speaker .sfx-grid button {
     padding: 3px 6px;
   }
-  .snd-speaker > .toolbar button {
+  .snd-speaker > .toolbar button,
+  .snd-top button {
     padding: 3px 8px;
   }
   .snd-pitch {
@@ -147,19 +148,23 @@
   border: 1px dashed var(--border);
   border-radius: 6px;
 }
-/* the Fit choice for making the PC speaker version from a .voc: two options, a line each */
+/* the Fit choice for making the PC speaker version from a .voc: the legend and two options on
+   one row, one line under them, so the pitch drawing below stays in view on short windows */
 .snd-fit {
   flex: 1 1 100%;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  align-items: center;
+  gap: 2px 16px;
+  min-width: 0;
   margin: 0;
-  padding: 6px 10px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  padding: 0;
+  border: 0;
 }
+/* floated, the legend lays out as a flex item on the options' row */
 .snd-fit legend {
-  padding: 0 4px;
+  float: left;
+  padding: 0;
   font-weight: 600;
 }
 .editor .snd-fit .snd-fit-note {
@@ -168,8 +173,7 @@
 }
 .snd-fit-option {
   display: flex;
-  flex: 1 1 220px;
-  align-items: flex-start;
+  align-items: center;
   gap: 6px;
   min-height: 24px;
   cursor: pointer;
@@ -177,14 +181,10 @@
 .snd-fit-option input {
   width: 18px;
   height: 18px;
-  margin: 2px 0 0;
+  margin: 0;
 }
-.snd-fit-option span {
-  display: flex;
-  flex-direction: column;
-}
-.snd-fit-option small {
-  color: var(--muted, inherit);
+.snd-fit-option b {
+  font-weight: 600;
 }
 
 /* Touch: the effect rows, their play buttons and the buttons beside them are 44 px. */
