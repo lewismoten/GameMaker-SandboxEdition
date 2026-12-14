@@ -19,6 +19,17 @@ export function welcomePage(cfg: Pick<Graduation, 'id' | 'stage' | 'groups' | 'a
   return `<h1>Welcome</h1><p><b>${title}</b> is a Starter of a different kind. It is a short walk, not a lesson. ${before}</p><p>It takes a couple of minutes. Play it first, then open it in Game-Maker (<b>Edit a copy</b> on the home page keeps the original safe) and read the pages below.</p><p>There are two levels. First, <b>${cfg.arrive.title}</b>: ${cfg.arrive.hint} Along the way are a few small nods to lessons you took. Then <b>${cfg.level.title}</b>: ${cfg.level.hint}</p><h2>The keys</h2><p><kbd>Left</kbd> and <kbd>Right</kbd> walk, <kbd>Space</kbd> hops, and <kbd>Up</kbd> and <kbd>Down</kbd> climb a ladder. There is nothing to fight and nothing that hurts. Walk into the scroll on the lectern and the game ends with your ${diploma ? 'diploma' : 'honors'}.</p>`;
 }
 
+/** The second level's name and signs come from the same config as the map. */
+export function hallPage(cfg: Pick<Graduation, 'id' | 'level' | 'signs'>): string {
+  const signs = [cfg.signs.start, cfg.signs.helpers, cfg.signs.cheer, cfg.signs.doc].map((s) => `<b>${s}</b>`).join(', ');
+  return `<h1>Level 2: ${cfg.level.title}</h1><p>${cfg.level.hint} Four signs along the way read ${signs}. Kit and the eight helpers clap in their graduation gowns along the aisle. Friends from the Cast watch from the balcony, and Doc Leo waits beside the lectern under the banner.</p><p>Walk onto the stage and touch the scroll on the lectern. It is worth a hundred points and takes you to the ending with your ${isDiploma(cfg) ? 'diploma' : 'honors'}.</p>`;
+}
+
+/** The shared hall construction, including the current aisle crowd. */
+export function hallMadePage(cfg: Pick<Graduation, 'level'>): string {
+  return `<h1>How this level is made</h1><ul><li><b>The room.</b> Open <b>hall.map</b> in the map editor. The floor uses <b>carpet</b> and <b>stage</b> blocks, with <b>subfloor</b> underneath. Each graduation draws its own room around that layout.</li><li><b>The friends.</b> Kit and the eight helpers each have a head block and two body blocks in <b>grad.bbl</b>, such as <b>friend.mia.top</b>, <b>friend.mia.0</b> and <b>friend.mia.1</b>. The body blocks turn into each other on different timers, so the friends clap out of step. Their gowns and colors distinguish them.</li><li><b>The guests.</b> Cast guests sit on the balcony. Their blocks begin with <b>cameo.</b>; they can animate or stay still.</li><li><b>Doc Leo.</b> Two blocks stand beside the lectern. His top block cycles through standing, grinning and blinking.</li><li><b>The scroll.</b> The <b>scroll</b> block scores 100 points and becomes <b>lecternTop</b>, the bare lectern. Open <b>grad.gam</b> in the scenes editor and look at the links of ${cfg.level.title}: a link at the lectern leads to the ending.</li><li><b>The signs.</b> Each sign uses blocks with its words drawn on them. The banner hangs above the stage.</li></ul>`;
+}
+
 const TRANSCRIPT =
   '<p>On the home page’s <b>Starters</b> tab, the <b>Transcript</b> button lists every course with your grade, and its <b>Honors</b> tab shows the honors you have.</p>';
 

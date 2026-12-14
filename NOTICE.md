@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) corrected Graduation manuals and the Ultimate Owner's Guide ad, and added a manual continuity check.
 - OpenAI Codex (gpt-6.2-astra) corrected game credits and dates in play-page metadata and extended the catalog-wide structured data test.
 - OpenAI Codex (GPT-6) revised desk progress messages, the music-box credit, download inventories and release notes, and tested the desk inspector, offline backups and build progress totals.
 - Claude (Anthropic: Opus 5.5, claude-opus-5-5) fixed Cancel/close during a backup restore leaving the project changed with no Restored dialog, fixed Cancel during a backup download still saving the file, made the import dialog's progress bar start indeterminate instead of a misleading 0% bar, and verified each fix with a headless Chromium probe.

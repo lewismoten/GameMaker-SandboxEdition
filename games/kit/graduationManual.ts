@@ -1,12 +1,12 @@
-// Writes the arrival level's pages and questions, the Welcome page and "What the honors mean" into each graduation's
+// Writes the arrival and hall pages, questions, Welcome and honors into each graduation's
 // manual.json (run it again after changing a nod's words, a game's list or the unlock rule in web/src/project/ceremonies.ts:
-// it replaces what it wrote before and leaves the rest of the manual alone).
+// it replaces its pages and the shared suggestions before writing them again).
 //   cd web && npx vite-node ../games/kit/graduationManual.ts
 // The arrival is level 1 (scene 2) and the hall level 2 (scene 3); the pages and "How do I...?" entries of the
 // hall (written when it was the only level) are renumbered.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { arrivalLayout } from './starter/graduationArrive';
-import { honorsPage, welcomePage } from './starter/graduationManualPages';
+import { hallMadePage, hallPage, honorsPage, welcomePage } from './starter/graduationManualPages';
 
 import { cfg as basics } from '../graduation-basics/src/config';
 import { cfg as moving } from '../graduation-moving/src/config';
@@ -57,6 +57,13 @@ for (const [id, cfg] of Object.entries(GAMES)) {
   }
   manual.pages.find((p) => p.head === 'Welcome')!.html = welcomePage(cfg);
   manual.pages.find((p) => p.head === 'What the honors mean')!.html = honorsPage(cfg);
+  const hall = manual.pages.findIndex((p) => p.head.startsWith('Level 2:'));
+  manual.pages[hall] = { head: `Level 2: ${cfg.level.title}`, html: hallPage(cfg) };
+  manual.pages[hall + 1] = { head: 'How this level is made', html: hallMadePage(cfg) };
+  manual.pages.find((p) => p.head === 'Make it yours')!.html =
+    '<h1>Make it yours</h1><ul><li>Change the words on a sign or the banner in the blocks editor.</li><li>Change a friend’s animation times to make the crowd clap in step. Does it look better or worse?</li><li>Draw a new person in the <b>friend.mia</b> blocks and put them in the room.</li><li>Move the lectern, or put a second scroll on the stage.</li></ul><p>The home page’s <b>Starters</b> tab has more small games like this one.</p>';
+  manual.pages.find((p) => p.head === 'What it cannot do')!.html =
+    '<h1>What it cannot do</h1><ul><li>A DOS game cannot ask your name, so the honors here do not have one. It says what you did.</li><li>The crowd claps all the time. A block’s animation runs on its own clock; it cannot wait until you walk past.</li><li>A block’s loop is the same everywhere it is on the map, so copies of one friend’s body would clap together.</li></ul>';
 
   const course = (p: (typeof placed)[number]): string => `Course ${p.course ?? ''}, ${titleOf(p.nod.course)}`.replace(' ,', ',');
   const level = `<h1>Level 1: ${cfg.arrive.title}</h1><p>${cfg.arrive.hint} You start on the path with a welcome sign beside you, and the doors are at the far end. Along the way are ${placed.length} small moments. Each one is a nod to a Starter you took, and each has a sign that gives its course number. Nothing here hurts, and nothing can trap you: every climb has a way back down.</p><ul>${placed.map((p) => `<li><b>${course(p)}.</b> ${p.nod.note}</li>`).join('')}</ul><p>Walk through the doors under the banner to go inside.</p>`;
