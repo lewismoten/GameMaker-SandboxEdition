@@ -605,7 +605,7 @@ registerEditor(['lst'], (host, project, file) => {
       'div',
       { class: 'sl-bin-head' },
       h('h2', null, 'Media'),
-      h('span', { class: 'meta' }, 'Drag onto the timeline, or tap to add after the selected slide. Drag a slide here to take it out.'),
+      h('span', { class: 'meta' }, 'Tap or drag to add after the selected slide; drag one back here to take it out.'),
       h('span', { class: 'spacer' }),
       h('button', { onclick: () => void addFromPicker('gif', true) }, '📀 From the library…'),
       h('button', { onclick: () => void addFromPicker('gif', false) }, '⬆ Other…'),

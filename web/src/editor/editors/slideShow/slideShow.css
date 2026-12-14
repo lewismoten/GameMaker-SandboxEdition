@@ -104,7 +104,7 @@
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  margin: 14px 0 6px;
+  margin: 10px 0 6px;
 }
 .sl-transport .spacer {
   flex: 1;
@@ -127,7 +127,8 @@
   position: relative;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 22px 14px;
+  /* the sprocket holes sit 6-14 px from each edge */
+  padding: 17px 14px;
   border-radius: 10px;
   background:
     repeating-linear-gradient(90deg, #2a2a38 0 10px, transparent 10px 22px) 0 6px / 100% 8px repeat-x,
@@ -370,8 +371,9 @@
   pointer-events: none;
 }
 .sl-legend {
-  margin-top: 6px;
+  margin-top: 4px;
   font-size: 12px;
+  line-height: 1.3;
 }
 
 .sl-menu {
@@ -396,8 +398,8 @@
 
 /* media bin */
 .sl-bin {
-  margin-top: 10px;
-  padding: 12px;
+  margin-top: 8px;
+  padding: 6px 12px 10px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--panel);
@@ -413,7 +415,7 @@
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 .sl-bin-head h2 {
   margin: 0;
@@ -429,6 +431,8 @@
 .sl-bin-head .meta {
   flex: 1 1 240px;
   min-width: 0;
+  font-size: 12px;
+  line-height: 1.3;
 }
 .sl-bin-grid .sl-bin-empty {
   grid-column: 1 / -1;
@@ -445,7 +449,7 @@
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 8px;
   /* fills what is left of the window, so the page itself doesn't scroll */
-  max-height: clamp(84px, var(--room, calc(var(--ws-vh, 100dvh) - 670px)) - 24px, 340px);
+  max-height: clamp(84px, var(--room, calc(var(--ws-vh, 100dvh) - 640px)) - 11px, 340px); /* 11: the bin's bottom padding and border */
   overflow-y: auto;
 }
 .sl-media {
