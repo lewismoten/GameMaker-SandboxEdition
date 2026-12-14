@@ -6,12 +6,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deflateSync } from 'node:zlib';
-import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { parseMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { parseBlocks } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { vga8 } from '@lewismoten/gamemaker-sandbox-engine/formats/palette';
 import { renderRegion } from '@lewismoten/gamemaker-sandbox-tools/kit/levelPicture';
+import { pngFromRgb } from '@lewismoten/gamemaker-sandbox-tools/kit/png';
 import { pocketRepoDir, requirePocketRepo } from './pocketRepo';
 
 requirePocketRepo('pocketColorCheck');
@@ -112,23 +111,7 @@ const img = new Uint8Array(TW * H * 3).fill(40);
 shots.forEach((s, n) => {
   for (let y = 0; y < H; y++) img.set(s.subarray(y * W * 3, (y + 1) * W * 3), (y * TW + n * (W + G)) * 3);
 });
-const raw = new Uint8Array((TW * 3 + 1) * H);
-for (let y = 0; y < H; y++) raw.set(img.subarray(y * TW * 3, (y + 1) * TW * 3), y * (TW * 3 + 1) + 1);
-const chunk = (t: string, b: Uint8Array) => {
-  const o = new Uint8Array(12 + b.length);
-  const dv = new DataView(o.buffer);
-  dv.setUint32(0, b.length);
-  for (let i = 0; i < 4; i++) o[4 + i] = t.charCodeAt(i);
-  o.set(b, 8);
-  dv.setUint32(8 + b.length, crc32(o.subarray(4, 8 + b.length)));
-  return o;
-};
-const ihdr = new Uint8Array(13);
-new DataView(ihdr.buffer).setUint32(0, TW);
-new DataView(ihdr.buffer).setUint32(4, H);
-ihdr.set([8, 2, 0, 0, 0], 8);
-const parts = [Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array(0))];
-writeFileSync(process.argv[2] ?? 'expected-vs-firmware.png', Buffer.concat(parts));
+writeFileSync(process.argv[2] ?? 'expected-vs-firmware.png', pngFromRgb(TW, H, img));
 // 565 keeps 5 or 6 bits, so a channel can differ by up to 7 from the 8 bit original.
 console.log(`worst channel difference, new firmware vs engine render: ${worst} (565 rounding allows up to 7)`);
 console.log(`pixels whose RGB565 word is not the engine color's top 5/6/5 bits: ${wrong} of ${W * H}`);
