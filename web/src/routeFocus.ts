@@ -50,6 +50,12 @@ export function trackPersonInput(): void {
   });
 }
 
+/** A person's action that navigates only after asynchronous work (New game, Import, Make a copy) claims the focus move. */
+export function claimNavigationFocus(hash: string): void {
+  const to = new URL(hash, location.href).href;
+  if (to !== location.href) intent = { from: location.href, to };
+}
+
 export function takeNavigationFocus(event: HashChangeEvent): boolean {
   const requested = intent;
   intent = undefined;
