@@ -17,7 +17,7 @@ import { viewSwitch } from './viewSwitch';
 import { tourButton } from './tour/tourButton';
 import { touring } from './tour/tourPages';
 import { parseHash } from './urlState';
-import { focusNewView, takeFilenameFocus, takeNavigationFocus, trackPersonInput } from './routeFocus';
+import { claimNavigationFocus, focusNewView, takeFilenameFocus, takeNavigationFocus, trackPersonInput } from './routeFocus';
 import { noteLibraryContext } from './libraryStart';
 import { parseLinkRequest, type LinkRequest } from './linkIn/protocol';
 import { beginPage } from './pageLife';
@@ -207,7 +207,9 @@ function skipToContent(e: Event): void {
 }
 
 const nav = {
+  // every caller is a person's own choice, some only after saving a new game: focus the new page as for a click
   openProject: (id: string) => {
+    claimNavigationFocus(`#/p/${id}`);
     location.hash = `#/p/${id}`;
   },
 };
