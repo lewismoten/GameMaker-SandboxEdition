@@ -10,15 +10,13 @@ import { MONBL } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { MAXFRAME, emptyFrame, type Character, type Frame } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
 import type { Book } from '../../kit/starter/book';
 import { buildHero } from '../../kit/starter/heroChar';
-import { SEQ } from '../../kit/starter/ids';
+import { KEY, SEQ } from '../../kit/starter/ids';
 import { MONS } from './monsters';
 import { SND } from './sounds';
 
 /** Where below the top of Mr. Plume a kick is born: each strike lands high (a balloon at chest height) and low (a lawn turkey). */
 const HIGH = 0;
 const LOW = 20;
-/** Enter, as Game-Maker names a key: scan code 28 in the high byte, ASCII 13 in the low byte. */
-const KEY_ENTER = 0x1c0d;
 /** The PC scan code the bot presses. */
 export const SCAN_ENTER = 28;
 
@@ -33,7 +31,7 @@ function enterMove(ch: Character, frames: Frame[], sound: number): void {
   frames.forEach((fr, i) => (s.frames[i] = fr));
   for (let i = frames.length; i < s.frames.length; i++) s.frames[i] = emptyFrame(true);
   // once started it plays out (ground: 1, so it is never a move that hangs in the air)
-  Object.assign(s, { key: KEY_ENTER, sound, norepeat: 1, ground: 1, jstkMov: 9, jstkBut: 2 });
+  Object.assign(s, { key: KEY.enter, sound, norepeat: 1, ground: 1, jstkMov: 9, jstkBut: 2 });
 }
 
 /**

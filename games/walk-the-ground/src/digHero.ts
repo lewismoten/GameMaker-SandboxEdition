@@ -9,11 +9,9 @@ import type { Pixels } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
 import { Book } from '../../kit/starter/book';
 import { buildHero, CLIMB_STEP } from '../../kit/starter/heroChar';
 import { body, head, outlinedPair, type Legs } from '../../kit/starter/hero';
-import { SEQ } from '../../kit/starter/ids';
+import { KEY, SEQ } from '../../kit/starter/ids';
 import type { Pal } from '../../kit/starter/palette';
 
-/** Enter (scan code 28, ASCII 13). */
-const KEY_ENTER = 0x1c0d;
 /** Pixels a scoop frame pushes down: the same as a climb step, so a dug hole is walked down at the same pace. */
 const SCOOP_STEP = CLIMB_STEP;
 
@@ -84,6 +82,6 @@ export function buildDigHeroBlocks(pal: Pal): Book {
 export function buildDigHero(cb: Book): Character {
   const ch = buildHero(cb);
   const f = (bottom: string, y: number, pause: number) => ({ ...emptyFrame(), pic1: cb.n('stand.top'), pic2: cb.n(bottom), y, pause });
-  set(ch.sequences[SEQ.dig], [f('dig0', 0, 2), f('dig1', SCOOP_STEP, 2), f('dig1', 0, 2), f('dig2', 0, 3)], { key: KEY_ENTER, jstkBut: 2 });
+  set(ch.sequences[SEQ.dig], [f('dig0', 0, 2), f('dig1', SCOOP_STEP, 2), f('dig1', 0, 2), f('dig2', 0, 3)], { key: KEY.enter, jstkBut: 2 });
   return ch;
 }

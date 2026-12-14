@@ -13,14 +13,13 @@ import { set } from '@lewismoten/gamemaker-sandbox-tools/kit/actors';
 import type { Book } from '../../kit/starter/book';
 import { buildHero } from '../../kit/starter/heroChar';
 import { buildHeroBlocks } from '../../kit/starter/hero';
-import { SEQ } from '../../kit/starter/ids';
+import { KEY, SEQ } from '../../kit/starter/ids';
 import type { Pal } from '../../kit/starter/palette';
 import { FLAME, STAR } from './monsters';
 import { SEQ_FLAME, SEQ_NONE, SEQ_STAR } from './items';
 import { SND_DROP, SND_FLAME, SND_NONE, SND_PICK, SND_THROW } from './sounds';
 
 /** Keys, as Game-Maker names them: scan code in the high byte, ASCII in the low byte. */
-export const KEY_ENTER = 0x1c0d;
 export const KEY_PICK = 0x1970; // P
 export const KEY_DROP = 0x2064; // D
 /** The PC scan codes the bot and the demo press. */
@@ -74,11 +73,11 @@ export function buildItemHero(cb: Book, items: { star: number; flame: number }):
     ];
     s.frames.forEach((_, i) => (s.frames[i] = frames[i] ?? emptyFrame(true)));
     // one toss a press (norepeat); it cannot be cut short (ground); bloc ties it to the item
-    Object.assign(s, { key: KEY_ENTER, sound, norepeat: 1, ground: 1, jstkMov: 9, jstkBut: 2, bloc: tie });
+    Object.assign(s, { key: KEY.enter, sound, norepeat: 1, ground: 1, jstkMov: 9, jstkBut: 2, bloc: tie });
   };
   toss(['fire0', 'fire1', 'fire2'], FLAME, SND_FLAME, SEQ_FLAME, items.flame);
   toss(['throw0', 'throw1', 'throw2'], STAR, SND_THROW, SEQ_STAR, items.star);
-  set(ch.sequences[SEQ_NONE], [f('stand.top', 'stand', { pause: 4 })], { key: KEY_ENTER, sound: SND_NONE, norepeat: 1 });
+  set(ch.sequences[SEQ_NONE], [f('stand.top', 'stand', { pause: 4 })], { key: KEY.enter, sound: SND_NONE, norepeat: 1 });
   // never used up: the ties are what switch them on and off
   ch.meter[SEQ_FLAME] = INF_REPEAT;
   ch.meter[SEQ_STAR] = INF_REPEAT;

@@ -13,13 +13,12 @@ import { set } from '@lewismoten/gamemaker-sandbox-tools/kit/actors';
 import type { Book } from '../../kit/starter/book';
 import { buildHero } from '../../kit/starter/heroChar';
 import { buildHeroBlocks } from '../../kit/starter/hero';
+import { KEY } from '../../kit/starter/ids';
 import type { Pal } from '../../kit/starter/palette';
 import { FLAME, STAR } from './monsters';
 import { FLAMES_PER_POUCH, SEQ_FLAME, SEQ_NONE, SEQ_STAR, STARS_PER_POUCH } from './weapons';
 import { SND_FLAME, SND_NONE, SND_THROW } from './sounds';
 
-/** Enter, as Game-Maker names a key: scan code 28 in the high byte, ASCII 13 in the low byte. */
-export const KEY_ENTER = 0x1c0d;
 /** The PC scan code the bot and the demo press. */
 export const SCAN_ENTER = 28;
 /** Hit points and lives at the start (nothing here takes any, but Game-Maker wants a number). */
@@ -56,12 +55,12 @@ export function buildWeaponHero(cb: Book): Character {
     ];
     s.frames.forEach((_, i) => (s.frames[i] = frames[i] ?? emptyFrame(true)));
     // one toss a press (norepeat); it cannot be cut short (ground), so nothing is born without the arm swinging
-    Object.assign(s, { key: KEY_ENTER, sound, norepeat: 1, ground: 1, jstkMov: 9, jstkBut: 2 });
+    Object.assign(s, { key: KEY.enter, sound, norepeat: 1, ground: 1, jstkMov: 9, jstkBut: 2 });
   };
   toss(['fire0', 'fire1', 'fire2'], FLAME, SND_FLAME, SEQ_FLAME);
   toss(['throw0', 'throw1', 'throw2'], STAR, SND_THROW, SEQ_STAR);
   // nothing to throw: a half-second shrug in place and a low blip
-  set(ch.sequences[SEQ_NONE], [f('stand.top', 'stand', { pause: 4 })], { key: KEY_ENTER, sound: SND_NONE, norepeat: 1 });
+  set(ch.sequences[SEQ_NONE], [f('stand.top', 'stand', { pause: 4 })], { key: KEY.enter, sound: SND_NONE, norepeat: 1 });
   // the counters: no flames, no stars until a pouch gives some; the shrug is never used up
   ch.meter[SEQ_FLAME] = 0;
   ch.meter[SEQ_STAR] = 0;

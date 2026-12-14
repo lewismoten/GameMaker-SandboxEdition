@@ -5,13 +5,13 @@
 import { MONBL } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { INF_REPEAT, emptyFrame, type Character } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
 import { KEYS } from '../../kit/starter/blocks';
-import { SEQ } from '../../kit/starter/ids';
+import { KEY, SEQ } from '../../kit/starter/ids';
 import { buildHero } from '../../kit/starter/heroChar';
 import { ROCKET } from './monsters';
 import { SND_LAUNCH } from './sounds';
 
 /** Enter, as Game-Maker names a key: scan code 28 in the high byte, ASCII 13 in the low byte. */
-export const KEY_ENTER = 0x1c0d;
+export const KEY_ENTER = KEY.enter;
 /** The PC scan code the bot and the demo press. */
 export const SCAN_ENTER = 28;
 /** Hit points at the start (nothing in this game takes any, but Game-Maker wants a number). */

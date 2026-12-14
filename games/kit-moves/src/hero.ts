@@ -12,8 +12,6 @@ import type { Character } from '@lewismoten/gamemaker-sandbox-engine/formats/cha
 /** Hit points and lives at the start (nothing here takes any). */
 export const HERO_HIT_POINTS = 50;
 export const HERO_LIVES = 3;
-/** The Enter key: scan code 28, ASCII 13. */
-export const KEY_ENTER = 0x1c0d;
 /** The dash is sequence 17 (0 to 4 are Game-Maker's own, 5 to 16 are the Starter hero's). */
 export const SEQ_DASH = 17;
 /** The lift pushes up this much a frame (momentum, so gravity can take it back), one frame a tick. */
@@ -38,6 +36,6 @@ export function buildKit(cb: Book): Character {
   set(S[SEQ.up], lift, { key: KEY.up, momentum: 1, norepeat: 0 });
   set(S[SEQ.upW], lift, { key: KEY.w, momentum: 1, norepeat: 0 });
   const dash = Array.from({ length: DASH_FRAMES }, (_, i) => f('cheer.top', `walk${i % 4}`, { x: DASH_STEP }));
-  set(S[SEQ_DASH], dash, { key: KEY_ENTER, norepeat: 1, ground: 1 });
+  set(S[SEQ_DASH], dash, { key: KEY.enter, norepeat: 1, ground: 1 });
   return ch;
 }
