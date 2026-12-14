@@ -147,7 +147,7 @@ export const GAME_IMAGE_SIZE = [1200, 630] as const;
 /** A sentence or two about a game, for its description tag. */
 export function gameDescription(game: GameSeo): string {
   const by = game.author ?? game.company;
-  const made = [by && `by ${by}`, game.year && `(${game.year})`].filter(Boolean).join(' ');
+  const made = [by && `by ${by}`, !game.original && game.year && `(${game.year})`].filter(Boolean).join(' ');
   const what =
     game.original && game.series === 'starter'
       ? 'A small Starter game made with Game-Maker to show one idea'
@@ -256,14 +256,27 @@ export function repoJsonLd(): Record<string, unknown> {
   };
 }
 
-/** What made a game: this app, its site and its source code. */
-function madeWith(): Record<string, unknown> {
+/** The app that plays the game, its site and its source code. */
+function playerSoftware(): Record<string, unknown> {
   return { '@type': 'SoftwareApplication', name: PRODUCT, url: SITE_URL, sameAs: [REPO_URL], applicationCategory: 'GameApplication' };
+}
+
+function gameCredits(game: GameSeo): Record<string, unknown> {
+  if (game.original) {
+    // These catalog bylines include AI tools, stage names and fictional labels.
+    const names = new Set([game.author, game.company].filter(Boolean));
+    return { creditText: [...names, `Made with ${PRODUCT}`].join(' · ') };
+  }
+  const people = [game.author && { '@type': 'Person', name: game.author }, game.company && { '@type': 'Organization', name: game.company }].filter(Boolean);
+  return {
+    author: people.length === 1 ? people[0] : people.length ? people : undefined,
+    publisher: game.company ? { '@type': 'Organization', name: game.company } : undefined,
+    creditText: game.kind ? `Made with Game-Maker. Playable with ${PRODUCT}.` : `Made with ${PRODUCT}`,
+  };
 }
 
 /** A game as a schema.org VideoGame. `url` is where it plays (absolute), when known. */
 export function gameJsonLd(game: GameSeo, url?: string, image?: string): Record<string, unknown> {
-  const people = [game.author && { '@type': 'Person', name: game.author }, game.company && { '@type': 'Organization', name: game.company }].filter(Boolean);
   return strip({
     '@type': 'VideoGame',
     '@id': url ? `${url}#game` : undefined,
@@ -271,8 +284,7 @@ export function gameJsonLd(game: GameSeo, url?: string, image?: string): Record<
     description: gameDescription(game),
     url,
     image,
-    author: people.length === 1 ? people[0] : people.length ? people : undefined,
-    publisher: game.company ? { '@type': 'Organization', name: game.company } : undefined,
+    ...gameCredits(game),
     // the 1990s year of a game made for this project is in-story, so only the CD's games state one
     datePublished: game.year && !game.original ? String(game.year) : undefined,
     gamePlatform: ['Web browser', 'MS-DOS'],
@@ -280,8 +292,7 @@ export function gameJsonLd(game: GameSeo, url?: string, image?: string): Record<
     applicationCategory: 'Game',
     operatingSystem: 'Any (web browser)',
     isAccessibleForFree: true,
-    creditText: `Made with ${PRODUCT}`,
-    mentions: madeWith(),
+    mentions: playerSoftware(),
   });
 }
 

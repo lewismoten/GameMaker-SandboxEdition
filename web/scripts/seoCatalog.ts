@@ -5,7 +5,7 @@ import { hasBizarreTab, isBizarreGame } from '../src/project/bizarre';
 
 // a Special (series "special") is out only in its window, so it has no page of its own, no sitemap line and no download card
 export const playable = (catalog: CdCatalogEntry[]) => catalog.filter((g) => g.gam && g.series !== 'special');
-export const credit = (g: CdCatalogEntry) => [g.author ?? g.company, g.year].filter(Boolean).join(', ');
+export const credit = (g: CdCatalogEntry) => [g.author ?? g.company, !g.original && g.year].filter(Boolean).join(', ');
 export const pageHref = (g: CdCatalogEntry) => `./${gamePage(g.id)}`;
 
 export function groups(catalog: CdCatalogEntry[]): [string, string, CdCatalogEntry[]][] {
