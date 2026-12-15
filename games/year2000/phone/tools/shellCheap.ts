@@ -120,15 +120,16 @@ export function buildCheapShell(v: Variant): {
       ...boardScrews.map(([x, z]) => extrude(circle2(bossR(x, z), x, z), fbB - fb2 - 1, -0.075 - fb2)),
       ...lowScrews.map(([x, z]) => extrude(circle2(4.6, x, z), -1, 1.5 - fb2)),
     );
-    // crush ribs that hold the holder (0.3 mm of slack); the dial base lies 0.2 mm over the holder like a lid
+    // crush ribs that hold the holder (0.3 mm of slack); the dial base lies 0.2 mm over the holder like a lid. The tray's 0.6 mm mesh
+    // pulls a 1.2 mm rib's face up to about 0.16 mm toward the holder and the bay check wants 0.15, so the side ribs stand 0.4 mm off
     const ribs: D3[] = [];
     for (const zr of [hz0 + 8, hz1 - 9.2]) {
-      ribs.push(slabY(rect(hx0 - 3.3, zr, hx0 - 0.3, zr + 1.2, 0.3), fb2 + FLOOR - 0.5, hy1));
-      ribs.push(slabY(rect(hx1 + 0.3, zr, hx1 + 3.3, zr + 1.2, 0.3), fb2 + FLOOR - 0.5, hy1));
+      ribs.push(slabY(rect(hx0 - 3.4, zr, hx0 - 0.4, zr + 1.2, 0.3), fb2 + FLOOR - 0.5, hy1));
+      ribs.push(slabY(rect(hx1 + 0.4, zr, hx1 + 3.4, zr + 1.2, 0.3), fb2 + FLOOR - 0.5, hy1));
     }
     for (const xr of [hx0 + 6, hx1 - 7.2]) {
       ribs.push(slabY(rect(xr, hz1 + 0.3, xr + 1.2, hz1 + 2.5, 0.3), fb2 + FLOOR - 0.5, hy1));
-      ribs.push(slabY(rect(xr, pz0 - 0.5, xr + 1.2, hz0 - 0.2, 0.3), fb2 + FLOOR - 0.5, hy1));
+      ribs.push(slabY(rect(xr, pz0 - 0.5, xr + 1.2, hz0 - 0.3, 0.3), fb2 + FLOOR - 0.5, hy1));
     }
     const cuts: D3[] = [...notchesFor(v, 'back')];
     for (const [x, z] of boardScrews) cuts.push(extrude(circle2(SCREW.clearance, x, z), fbB - fb2 - 1, 5 - fb2));
