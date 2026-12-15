@@ -11,7 +11,8 @@ import { canLeave, stuckAreas } from './stuck';
  * Before an area is called a place to get stuck, the hero is taken to its way in again (the
  * moves that found it, replayed from the start) and every key, and every two keys together, is
  * held for a few lengths of time: a hop steered just so, or a key with a walk, may get him out
- * where the explorer's own moves didn't. Places of an area he gets out of are marked freed.
+ * where the explorer's own moves didn't. Only places in that component are marked freed:
+ * another component at the same cells may have arrived without the supplies needed to escape.
  */
 export async function confirmStuck(
   ex: Pick<Exploration, 'places' | 'moves'>,
@@ -46,8 +47,7 @@ export async function confirmStuck(
     const escaped = await frees(sim, keys, way, shouldStop);
     if (escaped === undefined) return;
     if (escaped) {
-      const cells = new Set(a.cells);
-      for (const p of ex.places) if (cells.has(p.cell)) p.escapeProbe = 'freed';
+      for (const p of a.members) ex.places[p].escapeProbe = 'freed';
     } else ex.places[a.entry].escapeProbe = 'trapped';
   }
 }
