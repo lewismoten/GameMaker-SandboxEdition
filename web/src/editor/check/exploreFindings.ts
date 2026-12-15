@@ -13,8 +13,15 @@ import { canLeave, stuckAreas } from './stuck';
  * held for a few lengths of time: a hop steered just so, or a key with a walk, may get him out
  * where the explorer's own moves didn't. Places of an area he gets out of are marked freed.
  */
-export async function confirmStuck(ex: Exploration, sim: SceneSim, start: Snap, map: Uint8Array, bg: Block[]): Promise<void> {
-  const areas = stuckAreas(ex, map, bg).slice(0, 12);
+export async function confirmStuck(
+  ex: Pick<Exploration, 'places' | 'moves'>,
+  sim: SceneSim,
+  start: Snap,
+  map: Uint8Array,
+  bg: Block[],
+  shouldStop: () => boolean,
+): Promise<void> {
+  const areas = stuckAreas(ex, map, bg, true).slice(0, 12);
   if (!areas.length) return;
   const ok = canLeave(ex);
   // cells with a way out, but none of a stuck area's (a cell can be both, carrying a key or not)
@@ -26,17 +33,22 @@ export async function confirmStuck(ex: Exploration, sim: SceneSim, start: Snap, 
     return t === 'dead' ? 'dead' : t ? t.link : undefined;
   };
   for (const a of areas) {
+    if (shouldStop()) return;
+    if (ex.places[a.entry].escapeProbe === 'freed') continue;
     const chain: number[] = [];
     for (let p = a.entry; ex.places[p].via; p = ex.places[p].via!.parent) chain.unshift(p);
     sim.restore(start);
     for (const p of chain) {
       const v = ex.places[p].via!;
-      await driveMove(sim, ex.moves[v.move], { tick, limit: v.ticks });
+      const replay = await driveMove(sim, ex.moves[v.move], { tick, limit: v.ticks, shouldStop });
+      if (replay.ticks < v.ticks) return;
     }
-    if (await frees(sim, keys, way)) {
+    const escaped = await frees(sim, keys, way, shouldStop);
+    if (escaped === undefined) return;
+    if (escaped) {
       const cells = new Set(a.cells);
-      for (const p of ex.places) if (cells.has(p.cell)) p.freed = true;
-    }
+      for (const p of ex.places) if (cells.has(p.cell)) p.escapeProbe = 'freed';
+    } else ex.places[a.entry].escapeProbe = 'trapped';
   }
 }
 

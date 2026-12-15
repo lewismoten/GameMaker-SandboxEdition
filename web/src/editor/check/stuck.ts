@@ -21,7 +21,7 @@ export interface StuckArea {
 }
 
 /** Places that lead to a way out of the scene (an exit or any link). */
-export function canLeave(ex: Exploration): Uint8Array {
+export function canLeave(ex: Pick<Exploration, 'places'>): Uint8Array {
   const n = ex.places.length;
   const ok = new Uint8Array(n);
   const back: number[][] = Array.from({ length: n }, () => []);
@@ -49,9 +49,9 @@ function lockBlocks(bg: Block[]): Set<number> {
 
 /**
  * The stuck areas of an exploration. `map` is the scene's map as loaded and `bg` its blocks,
- * to spot locks beside an area.
+ * to spot locks beside an area. Confirmation itself also needs the untested candidates.
  */
-export function stuckAreas(ex: Exploration, map: Uint8Array, bg: Block[]): StuckArea[] {
+export function stuckAreas(ex: Pick<Exploration, 'places'>, map: Uint8Array, bg: Block[], includeUntested = false): StuckArea[] {
   if (!ex.places.some((p) => p.exits.length)) return [];
   const ok = canLeave(ex);
   const n = ex.places.length;
@@ -69,7 +69,7 @@ export function stuckAreas(ex: Exploration, map: Uint8Array, bg: Block[]): Stuck
   while (q.length) for (const pr of back[q.pop()!]) if (!unknown[pr] && !ok[pr]) ((unknown[pr] = 1), q.push(pr));
   // a place where every move dies (a death sequence under way, a hold that kills) costs a life,
   // and the scene starts over: that is a death, not a softlock
-  const stuck = ex.places.map((p, i) => !ok[i] && !unknown[i] && !p.doomed && !p.freed);
+  const stuck = ex.places.map((p, i) => !ok[i] && !unknown[i] && !p.doomed && p.escapeProbe !== 'freed');
   const locks = lockBlocks(bg);
   // areas: stuck places joined by their moves
   const area = new Int32Array(n).fill(-1);
@@ -87,6 +87,7 @@ export function stuckAreas(ex: Exploration, map: Uint8Array, bg: Block[]): Stuck
     }
     // the way in: the earliest member reached from a place that isn't stuck
     const entry = members.reduce((a, b) => (ex.places[b].tick < ex.places[a].tick ? b : a));
+    if (!includeUntested && ex.places[entry].escapeProbe !== 'trapped') continue;
     const cells = [...new Set(members.map((m) => ex.places[m].cell))];
     let reason: StuckReason = 'unknown';
     let at: number | undefined;

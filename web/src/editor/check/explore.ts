@@ -123,7 +123,6 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
   const fresh: number[] = [];
   const queue: number[] = [];
   let head = 0;
-  let ticks = 0;
   let newCells = 0;
   let via: Via | undefined;
   let moveTicks = 0;
@@ -283,7 +282,6 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
     opt.onTick?.(w);
     // the death sequence has started: nothing the player does stops it (touch.ts sets it at 0 hit points)
     const r = t === undefined && w.chr.cseq === DIESEQ ? 'dead' : t;
-    ticks++;
     moveTicks++;
     const tick = w.clock - startClock;
     const nt = sim.touching(touch);
@@ -467,7 +465,8 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
     if (tried && deaths === tried && !reachedStop) p.doomed = true;
   }
   for (const p of places) p.snap = undefined;
-  const ex: Exploration = {
+  if (!stopped) await confirmStuck({ places, moves }, sim, startSnap, baseMap, bg, shouldStop);
+  return {
     scene,
     places,
     heat,
@@ -478,13 +477,11 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
     incidents,
     deaths: deathsAt,
     complete: !stopped && !reachedStop,
-    ticks,
+    ticks: sim.totalTicks,
     ms: now() - t0,
     gravity,
     moves,
     links: game.scenes[scene].links,
     ...(reached !== undefined ? { reached } : {}),
   };
-  await confirmStuck(ex, sim, startSnap, baseMap, bg);
-  return ex;
 }

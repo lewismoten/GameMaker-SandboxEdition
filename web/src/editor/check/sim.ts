@@ -150,6 +150,8 @@ export function startCharInfo(): CharInfo {
 
 export class SceneSim {
   readonly w: World;
+  /** Total simulation work, including ticks replayed after restoring a snapshot. */
+  totalTicks = 0;
   /** The map and its monster layer as loaded, which snapshots are kept against. */
   private readonly baseMap: Uint8Array;
   private readonly baseMon: Uint8Array;
@@ -248,6 +250,7 @@ export class SceneSim {
 
   /** One 18.2 Hz game tick, as playscene's tick() does it. */
   async tick(): Promise<TickResult> {
+    this.totalTicks++;
     const w = this.w;
     this.sounds.length = 0;
     for (let i = 0; i < 8; i++) if (this.doScroll) drawScroll(w);

@@ -97,3 +97,22 @@ it('waits the full 91 ticks between releasing a key and pressing it for the next
     [LEFT | 0x80, 273],
   ]);
 });
+
+it('allows an airborne checkpoint on the last tick of the required pause', async () => {
+  const t = testGame([...Array<string>(60).fill('..........'), '.........E']);
+  const sim = new SceneSim(t.game, 2, t, { x: 3, y: 1 });
+  const [move] = steadyMoves([{ name: 'left', steps: [{ keys: [LEFT], until: 'ticks', max: 1 }] }], 12);
+  let released = 0;
+  sim.onKey = (key) => {
+    if (key & 0x80) released = sim.w.clock;
+  };
+  const checkpoints: number[] = [];
+  await driveMove(sim, move, {
+    tick: async () => {
+      const r = await sim.tick();
+      return r === 'dead' ? r : r?.link;
+    },
+    airborne: () => checkpoints.push(sim.w.clock - released),
+  });
+  expect(checkpoints[0]).toBe(12);
+});
