@@ -21,7 +21,7 @@ export async function confirmStuck(
   bg: Block[],
   shouldStop: () => boolean,
 ): Promise<void> {
-  const areas = stuckAreas(ex, map, bg, true).slice(0, 12);
+  const areas = stuckAreas(ex, map, bg, true);
   if (!areas.length) return;
   const ok = canLeave(ex);
   // cells with a way out, but none of a stuck area's (a cell can be both, carrying a key or not)
