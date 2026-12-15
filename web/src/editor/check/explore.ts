@@ -465,7 +465,7 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
     if (tried && deaths === tried && !reachedStop) p.doomed = true;
   }
   for (const p of places) p.snap = undefined;
-  if (!stopped) await confirmStuck({ places, moves }, sim, startSnap, baseMap, bg, shouldStop);
+  if (!stopped && !reachedStop) await confirmStuck({ places, moves }, sim, startSnap, baseMap, bg, shouldStop);
   return {
     scene,
     places,

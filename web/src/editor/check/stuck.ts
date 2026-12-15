@@ -11,6 +11,8 @@ import type { Exploration } from './explore';
 type StuckReason = 'pit' | 'drop' | 'lock' | 'unknown';
 
 export interface StuckArea {
+  /** Exploration place indices in this component, keeping different carried states separate. */
+  members: number[];
   /** Map cells of the places in the area. */
   cells: number[];
   /** The place the hero first arrives in it at. */
@@ -102,7 +104,7 @@ export function stuckAreas(ex: Pick<Exploration, 'places'>, map: Uint8Array, bg:
       reason = 'lock';
       at = lockCell;
     } else if (cells.length <= 6) reason = 'pit';
-    out.push({ cells, entry, reason, at });
+    out.push({ members, cells, entry, reason, at });
   }
   return out;
 }
