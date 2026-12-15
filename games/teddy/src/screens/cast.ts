@@ -8,7 +8,7 @@
 // only the colors move (current running down the charging cable, fireflies blinking), so
 // those frames are nothing but a color chunk each and cost the file almost nothing.
 import { encodeFli } from '@lewismoten/gamemaker-sandbox-engine/formats/fli';
-import { Pixels, rng } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
+import { Pixels, fillPolygon, rng } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
 import { CLEAR, centered, gradient, clubArt, micro, outline, outlined, scaleBlit, speckle } from '../art/draw';
 import { buildScreenPalette, type Pal } from '../art/pal';
 import { drawArt } from './castArt';
@@ -36,22 +36,6 @@ const c = (n: string, k: number) => CP.c(n, k);
 const r = (n: string) => CP.r(n);
 
 type Pt = [number, number];
-
-/** Fills a polygon, coloring each pixel with `fill(x, y)`. */
-function poly(p: Pixels, pts: Pt[], fill: (x: number, y: number) => number): void {
-  const ys = pts.map((q) => q[1]);
-  for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) {
-    const xs: number[] = [];
-    for (let i = 0; i < pts.length; i++) {
-      const [x0, y0] = pts[i];
-      const [x1, y1] = pts[(i + 1) % pts.length];
-      if (y0 === y1 || y + 0.5 < Math.min(y0, y1) || y + 0.5 >= Math.max(y0, y1)) continue;
-      xs.push(x0 + ((y + 0.5 - y0) * (x1 - x0)) / (y1 - y0));
-    }
-    xs.sort((a, b) => a - b);
-    for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.round(xs[i]); x < Math.round(xs[i + 1]); x++) p.set(x, y, fill(x, y));
-  }
-}
 
 /** A sheet of frames (all on one palette unless a frame brings its own). */
 class Reel {
@@ -259,7 +243,7 @@ function leoScene(reel: Reel): void {
     if (on) drawArt(l, LEO_NOSE, c, 0, bob);
     if (f === 8 || f === 40) drawArt(l, LEO_BLINK, c, 0, bob);
     // his right arm up, in its corduroy sleeve, the chicken in his fist and its leash hanging
-    poly(
+    fillPolygon(
       l,
       [
         [194, 200],
@@ -319,7 +303,7 @@ function carScene(reel: Reel): void {
   speckle(p, 0, 122, W, 78, r('asphalt'), 1, 1, 13, 0.2);
   p.rect(250, 122, 70, 78, c('grass', 2));
   speckle(p, 250, 122, 70, 78, r('grass'), 2, 1, 7, 0.3);
-  poly(
+  fillPolygon(
     p,
     [
       [246, 122],

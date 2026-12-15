@@ -5,7 +5,7 @@
 // by palette cycling. The portraits are the first two games' pixel art (castArt.ts), drawn over
 // the family's photos.
 import { encodeFli } from '@lewismoten/gamemaker-sandbox-engine/formats/fli';
-import { Pixels } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
+import { Pixels, fillPolygon } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
 import { CLEAR, gradient, outline, outlined, speckle } from '../art/draw';
 import { drawArt } from './castArt';
 import { chezSide } from '../../../kit/chez';
@@ -14,7 +14,7 @@ import { CHICKEN, CHICKEN_BAWK } from '../../../teddy2/src/screens/castLeo';
 import { GRASS_GWINN, GRASS_TEDDY, GRASS_TEDDY_PANT, GWINN_BLINK, GWINN_RUN1, GWINN_RUN2, JEANS } from '../../../teddy2/src/screens/castGwinn';
 import { TEDDY, TEDDY_BLINK, TEDDY_PANT } from '../../../teddy2/src/screens/castTeddy';
 import { drawLeo } from './castLeo';
-import { CP, CastReel, H, W, big, c, cycled, poly, r, rope, say, type Pt } from './castKit';
+import { CP, CastReel, H, W, big, c, cycled, r, rope, say, type Pt } from './castKit';
 
 /** Scene 1: Teddy, grinning up at the camera on the kitchen floor. */
 function teddyScene(reel: CastReel): void {
@@ -166,7 +166,7 @@ function leoScene(reel: CastReel): void {
     const bob = f >= 22 && f % 2 ? 1 : 0;
     drawLeo(l, bob, f === 8 || f === 40);
     // his right arm up, in its jacket sleeve, the chicken in his fist and its leash hanging
-    poly(
+    fillPolygon(
       l,
       [
         [194, 200],
@@ -219,7 +219,7 @@ function carScene(reel: CastReel): void {
   speckle(p, 0, 122, W, 78, r('asphalt'), 1, 1, 13, 0.2);
   p.rect(250, 122, 70, 78, c('grass', 2));
   speckle(p, 250, 122, 70, 78, r('grass'), 2, 1, 7, 0.3);
-  poly(
+  fillPolygon(
     p,
     [
       [246, 122],

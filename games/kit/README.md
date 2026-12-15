@@ -39,7 +39,7 @@ Pocket discovery; never add their output to a top-level game or the public tree.
 
 Making the files:
 
-- `@lewismoten/gamemaker-sandbox-tools/kit/pixels` — an indexed-color canvas for 20x20 blocks and 320x200 screens, seeded randomness, dithering.
+- `@lewismoten/gamemaker-sandbox-tools/kit/pixels` — an indexed-color canvas for 20x20 blocks and 320x200 screens, seeded randomness, dithering, and an even-odd polygon fill with a per-pixel color callback.
 - `@lewismoten/gamemaker-sandbox-tools/kit/palette` — named color ramps for a 256-color VGA palette.
 - `@lewismoten/gamemaker-sandbox-tools/kit/palRamps` — `Pal`, a built palette with its ramps looked up by name, and `wrap`, which makes one from a
   `PaletteBuilder`.

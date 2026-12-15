@@ -1,5 +1,5 @@
 // What cast.fli is drawn with (after the sequel's cast.ts): the screens' palette plus the
-// portraits' extra ramps, a polygon fill, a twisted rope leash, a reel whose frames may each
+// portraits' extra ramps, a twisted rope leash, a reel whose frames may each
 // bring their own palette (palette cycling), and captions.
 import { Pixels } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
 import { centered, clubArt } from '../art/draw';
@@ -21,22 +21,6 @@ export const c = (n: string, k: number) => CP.c(n, k);
 export const r = (n: string) => CP.r(n);
 
 export type Pt = [number, number];
-
-/** Fills a polygon, coloring each pixel with `fill(x, y)`. */
-export function poly(p: Pixels, pts: Pt[], fill: (x: number, y: number) => number): void {
-  const ys = pts.map((q) => q[1]);
-  for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) {
-    const xs: number[] = [];
-    for (let i = 0; i < pts.length; i++) {
-      const [x0, y0] = pts[i];
-      const [x1, y1] = pts[(i + 1) % pts.length];
-      if (y0 === y1 || y + 0.5 < Math.min(y0, y1) || y + 0.5 >= Math.max(y0, y1)) continue;
-      xs.push(x0 + ((y + 0.5 - y0) * (x1 - x0)) / (y1 - y0));
-    }
-    xs.sort((a, b) => a - b);
-    for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.round(xs[i]); x < Math.round(xs[i + 1]); x++) p.set(x, y, fill(x, y));
-  }
-}
 
 /**
  * A rope leash along a path, `w0` thick at its start and `w1` at its end (closer to the

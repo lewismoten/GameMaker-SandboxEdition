@@ -74,6 +74,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.1-terra) found that release fragment checks missed tab-delimited headings after a bare carriage return. OpenAI Codex (gpt-6.2-astra) fixed the check and added the regression test (Q720).
 - OpenAI Codex (gpt-6.1-terra) fixed release fragment bare-CR scanning and wrote regression tests (Q719).
 - OpenAI Codex (gpt-6.1-terra) added a conditional scroll cue to the Pi remote keyboard.
+- OpenAI Codex (GPT-6) shared the games’ scanline polygon fill in the tools package and wrote its regression tests and documentation.
 - OpenAI Codex (GPT-6.1 Terra) moved the shared path interpolation helper into the tools package and checked its callers.
 - OpenAI Codex (gpt-6.1-terra) added an empty-path error contract and regression test for the shared path interpolation helper (Q708).
 - OpenAI Codex (GPT-6.1 Sol) clarified the editor’s game file labels and sequence counter descriptions.
