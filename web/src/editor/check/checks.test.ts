@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { GameFiles } from '../../project/files';
 import { parseBlocks, serializeBlocks, BACKBL } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { emptyScene, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
-import { hazardArt, opposites, everyTickBlocks, waits } from './checks/blockChecks';
+import { hazardArt, opposites, everyTickBlocks, waits, TICK_S } from './checks/blockChecks';
 import { mentions } from './checks/gameChecks';
 import { sealed } from './checks/sealed';
 import { kindOf } from './findings';
 import { runChecks } from './report';
+import * as playtest from './playtest';
 import { scenesOf } from './sceneData';
 import { SceneSim } from './sim';
 import { COIN, SPIKES, testGame } from './testGame';
@@ -108,6 +109,22 @@ describe('the level check’s file checks', () => {
     expect(r.findings.find((f) => f.check === 'coverage')?.title).toBe('The bot stopped after 1 place (0 s)');
     expect(r.findings.find((f) => f.check === 'steady')?.detail).toContain('before the search stopped');
     expect(r.findings.map((f) => `${f.title} ${f.detail ?? ''}`).join(' ')).not.toMatch(/ran out of time|in the time it had/);
+  });
+
+  it.each([50, 55, 100, 275, 300, 550, 1000, 2000])('honors a %i ms minimum between steady key changes', async (steadyMs) => {
+    const replay = vi.spyOn(playtest, 'replayScene');
+    try {
+      await runChecks(new GameFiles(testGame(ROWS).files), { scene: 2, steadyMs, maxNodes: 1, budgetMs: Infinity });
+      expect(replay).toHaveBeenCalled();
+      for (const [, , , options] of replay.mock.calls) {
+        const ticks = options!.steadyTicks!;
+        expect(ticks * TICK_S * 1000).toBeGreaterThanOrEqual(steadyMs);
+        expect((ticks - 1) * TICK_S * 1000).toBeLessThan(steadyMs);
+        if (steadyMs === 300) expect(ticks).toBe(6);
+      }
+    } finally {
+      replay.mockRestore();
+    }
   });
 
   it.each([3, undefined])('names an unnamed scene only once after an unused slot (scene %s)', async (scene) => {
