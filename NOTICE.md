@@ -2234,4 +2234,5 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) moved the Library’s stacks label clear of Joe and added its browser regression check.
 - OpenAI Codex (gpt-6.2-astra) documented the level generator modules and sign fonts and updated the editor shell and assistant recipe indexes.
 - OpenAI Codex (GPT-6) checked phone touch targets and increased their height in the Play Level menu and the achievements reset controls.
-- OpenAI Codex (GPT-6) fixed Level check trap confirmation across different inventory states and route searches continuing confirmation after reaching their goal, and wrote the regression tests (Q811/Q812).
+- OpenAI Codex (gpt-6.1-sol) fixed Level check trap confirmation across different inventory states and route searches continuing confirmation after reaching their goal, and wrote the regression tests (Q811/Q812).
+- Claude Opus 5.5 fixed Level check trap confirmation clearing places reached by spending a counter one way, and wrote the regression test (Q818).

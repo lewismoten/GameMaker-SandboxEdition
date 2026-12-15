@@ -119,6 +119,66 @@ it('keeps an empty-handed trap warning when a later candidate escapes from the s
   }
 }, 120_000);
 
+it('keeps a trap warning for a spent counter when the loaded way in to the same pit escapes', async () => {
+  const rows = Array.from({ length: 23 }, (_, y) => (y >= 1 && y <= 5 ? '#' + '.'.repeat(60) + '#' : '#'.repeat(62)));
+  rows[5] = '#E.S.' + '.'.repeat(56) + '#';
+  const t = testGame(rows);
+  const map = parseMap(t.get('test.map')!);
+  for (let y = 6; y <= 21; y++) for (const x of [42, 43]) map.blocks[y * 100 + x] = 0;
+  for (let y = 7; y <= 21; y++) for (const x of [44, 45]) map.blocks[y * 100 + x] = 0;
+  map.blocks[744] = 1;
+  // the gate out wants two, a block on the pit floor spends one, and a lid stops a hop back up
+  map.blocks[845] = 4;
+  map.blocks[2142] = 5;
+  map.blocks[642] = 6;
+  map.blocks[643] = 6;
+  t.files.set('test.map', serializeMap(map));
+  t.game.scenes[2].links[1] = { toScene: 1, from: { x: 45, y: 7 }, to: { x: 0, y: 0 } };
+  t.files.set('test.gam', serializeGame(t.game));
+  const bg = parseBlocks(t.get('test.bbl')!, BACKBL);
+  Object.assign(bg[4], { solid: 15, effect: 3, eamt: -1, touchBl: 0 });
+  Object.assign(bg[5], { grav: 4, effect: 3, eamt: -1, touchBl: 0 });
+  Object.assign(bg[6], { grav: 4, solid: 4, touchBl: 6 });
+  t.files.set('test.bbl', serializeBlocks(bg));
+  const chr = parseCharacter(t.get('test.chr')!);
+  chr.meter[3] = 2;
+  for (const s of chr.sequences) for (const f of s.frames) if (f.pic2 < 50) f.pic1 = 50;
+  for (const [seq, scan, x, y, norepeat] of [
+    [7, 72, 0, -32, 0],
+    [8, 73, -20, -12, 1],
+    [9, 74, 10, -12, 1],
+  ]) {
+    Object.assign(chr.sequences[seq], { key: scan << 8, norepeat });
+    for (const f of chr.sequences[seq].frames.slice(0, 4)) Object.assign(f, { x, y, pic1: 50, pic2: 0, pause: 1 });
+  }
+  chr.sequences[3].key = 32 << 8;
+  Object.assign(chr.sequences[3].frames[0], { x: 0, y: 0, pic1: 50, pic2: 0, pause: 1 });
+  t.files.set('test.chr', serializeCharacter(chr));
+  const files = new GameFiles();
+  for (const [name, bytes] of t.files) files.set(name, bytes);
+
+  const probes: { cell: number; counter: number; escaped: boolean | undefined }[] = [];
+  const frees = escape.frees;
+  const probe = vi.spyOn(escape, 'frees').mockImplementation(async (sim, ...args) => {
+    const result = { cell: sim.w.chr.y[0] * 100 + sim.w.chr.x[0], counter: sim.w.ci.meter[3], escaped: await frees(sim, ...args) };
+    probes.push(result);
+    return result.escaped;
+  });
+  try {
+    const report = await runChecks(files, { scene: 2, budgetMs: Infinity, maxNodes: 10_000 });
+    expect(report.runs[0].complete).toBe(true);
+    // the loaded way in escapes first; the spent places it leads to are probed on their own
+    const loaded = probes.findIndex((p) => p.counter === 2 && p.escaped === true);
+    const spent = probes.findIndex((p) => p.counter === 1 && p.escaped === false);
+    expect(loaded).toBeGreaterThanOrEqual(0);
+    expect(spent).toBeGreaterThan(loaded);
+    expect(report.findings.filter((f) => f.check === 'stuck' && f.where.cells?.some((c) => c === 2144 || c === 2145))).toHaveLength(1);
+    expect(report.findings.filter((f) => f.check === 'coverage')).toHaveLength(0);
+  } finally {
+    probe.mockRestore();
+  }
+}, 120_000);
+
 it('returns a replayable goal route without confirming traps after reaching the requested place', async () => {
   const width = 94;
   const rows = Array.from({ length: 12 }, (_, y) => (y === 0 || y === 11 ? '#'.repeat(width) : '#' + '.'.repeat(width - 2) + '#'));
