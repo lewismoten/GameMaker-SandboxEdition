@@ -39,6 +39,13 @@ helpers such as `kit/disk`, `kit/photo`, `kit/png`, `kit/laserPreview` and
 
 ## Main entries
 
+`fillPolygon(canvas, points, (x, y) => colorIndex)` is available from `drawing` and
+`kit/pixels`. Give it a `Pixels` canvas and an ordered list of `[x, y]` vertices.
+It closes the last edge automatically and fills concave shapes using the even-odd rule.
+Each row samples edges at `y + 0.5` and fills from the rounded left crossing up to
+the rounded right crossing, exclusive. The callback runs in row order, including
+covered coordinates outside the canvas. Only in-bounds pixels are written.
+
 `drawing` exports `Pixels`, `PaletteBuilder`, fonts, text rendering, compositing, shading,
 transforms and cartoon reels. Native format subpaths re-export engine codecs:
 `formats/blocks`, `character`, `cmf`, `fli`, `fliLimits`, `game`, `gif`, `graphicScripts`,

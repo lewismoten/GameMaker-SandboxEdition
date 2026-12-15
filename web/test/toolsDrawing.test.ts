@@ -7,6 +7,7 @@ import {
   renderText,
   dropShadow,
   Pixels,
+  fillPolygon,
   adjustPalette,
   lightColor,
   colorRamp,
@@ -72,6 +73,67 @@ describe('toolkit fonts and indexed text', () => {
     expect(src.get(2, 2)).toBe(255);
     expect(() => renderText('A', { scale: 0 })).toThrow();
     expect(() => renderText('A', { color: 255 })).toThrow();
+  });
+});
+
+describe('indexed polygon fill', () => {
+  it('fills both spans of a concave polygon in either winding', () => {
+    const points: [number, number][] = [
+      [0, 0],
+      [5, 0],
+      [5, 3],
+      [4, 3],
+      [4, 1],
+      [2, 1],
+      [2, 3],
+      [0, 3],
+    ];
+    for (const vertices of [points, points.slice().reverse()]) {
+      const canvas = new Pixels(5, 3);
+      fillPolygon(canvas, vertices, (x, y) => 1 + x + 5 * y);
+      expect([...canvas.px]).toEqual([1, 2, 3, 4, 5, 6, 7, 0, 0, 10, 11, 12, 0, 0, 15]);
+    }
+  });
+
+  it('samples edges at half rows and rounds crossings before clipping writes', () => {
+    const canvas = new Pixels(3, 2);
+    const visits: [number, number][] = [];
+    fillPolygon(
+      canvas,
+      [
+        [-2, 0],
+        [3, 0],
+        [1, 2],
+      ],
+      (x, y) => {
+        visits.push([x, y]);
+        return 7;
+      },
+    );
+    expect(visits).toEqual([
+      [-1, 0],
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [0, 1],
+      [1, 1],
+    ]);
+    expect([...canvas.px]).toEqual([7, 7, 7, 7, 7, 0]);
+  });
+
+  it('skips an empty path and horizontal edges with no area', () => {
+    const canvas = new Pixels(2, 2, 9);
+    fillPolygon(canvas, [], () => 1);
+    fillPolygon(
+      canvas,
+      [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+      ],
+      () => 1,
+    );
+    expect([...canvas.px]).toEqual([9, 9, 9, 9]);
   });
 });
 

@@ -83,6 +83,28 @@ export class Pixels {
   }
 }
 
+/** Fills an indexed polygon using even-odd spans, visiting pixels from left to right on each row. */
+export function fillPolygon(canvas: Pixels, points: readonly (readonly [number, number])[], fill: (x: number, y: number) => number): void {
+  const ys = points.map(([, y]) => y);
+  const firstRow = Math.floor(Math.min(...ys));
+  const lastRow = Math.ceil(Math.max(...ys));
+  for (let y = firstRow; y <= lastRow; y++) {
+    const scanY = y + 0.5;
+    const crossings: number[] = [];
+    for (let i = 0; i < points.length; i++) {
+      const [x0, y0] = points[i];
+      const [x1, y1] = points[(i + 1) % points.length];
+      if (scanY < Math.min(y0, y1) || scanY >= Math.max(y0, y1)) continue;
+      crossings.push(x0 + ((scanY - y0) * (x1 - x0)) / (y1 - y0));
+    }
+    crossings.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < crossings.length; i += 2) {
+      const end = Math.round(crossings[i + 1]);
+      for (let x = Math.round(crossings[i]); x < end; x++) canvas.set(x, y, fill(x, y));
+    }
+  }
+}
+
 /** A seeded random number generator (mulberry32), so builds are reproducible. */
 export function rng(seed: number): () => number {
   let a = seed >>> 0;

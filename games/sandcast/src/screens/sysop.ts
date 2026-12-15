@@ -3,7 +3,7 @@
 // (Lewis in his red polo and violet sunglasses, a sly half-smile; Teddy all ears, grinning,
 // on his blue leash). Painted in code in a palette of its own, and shown by sysopFli()
 // arriving over the modem as an interlaced GIF.
-import { Pixels, dither, rng } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
+import { Pixels, fillPolygon, dither, rng } from '@lewismoten/gamemaker-sandbox-tools/kit/pixels';
 import { PaletteBuilder } from '@lewismoten/gamemaker-sandbox-tools/kit/palette';
 import { encodeFli } from '@lewismoten/gamemaker-sandbox-engine/formats/fli';
 import { text } from './screens';
@@ -64,22 +64,6 @@ function oval(p: Pixels, cx: number, cy: number, rx: number, ry: number, fill: (
       const v = (y - cy) / ry;
       if (u * u + v * v <= 1) p.set(x, y, fill(x, y, u, v));
     }
-}
-
-/** Fills a polygon (even-odd), coloring each pixel with `fill`. */
-function poly(p: Pixels, pts: Pt[], fill: (x: number, y: number) => number): void {
-  const ys = pts.map((q) => q[1]);
-  for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) {
-    const xs: number[] = [];
-    for (let i = 0; i < pts.length; i++) {
-      const [x0, y0] = pts[i];
-      const [x1, y1] = pts[(i + 1) % pts.length];
-      if (y0 === y1 || y + 0.5 < Math.min(y0, y1) || y + 0.5 >= Math.max(y0, y1)) continue;
-      xs.push(x0 + ((y + 0.5 - y0) * (x1 - x0)) / (y1 - y0));
-    }
-    xs.sort((a, b) => a - b);
-    for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.round(xs[i]); x < Math.round(xs[i + 1]); x++) p.set(x, y, fill(x, y));
-  }
 }
 
 /** A thick line of round dabs. */
@@ -153,7 +137,7 @@ function background(p: Pixels): void {
     const y = 30 + r() * 34;
     p.disc(x, y, 2 + r() * 3, sh(LEAF, 1 + r() * 3, Math.round(x), Math.round(y)));
   }
-  poly(
+  fillPolygon(
     p,
     [
       [214, 30],
@@ -196,7 +180,7 @@ function background(p: Pixels): void {
 function gazebo(p: Pixels): void {
   const cx = 150;
   // Roof: a low green dome with a little cupola.
-  poly(
+  fillPolygon(
     p,
     [
       [cx - 56, 20],
@@ -245,7 +229,7 @@ function gazebo(p: Pixels): void {
 /** Lewis: the selfie's big friendly face in the lower left. */
 function lewis(p: Pixels): void {
   // Red polo shoulders and collar.
-  poly(
+  fillPolygon(
     p,
     [
       [0, 150],
@@ -257,7 +241,7 @@ function lewis(p: Pixels): void {
     ],
     (x, y) => sh(POLO, 2.6 - (x - 60) / 120 + (y - 160) / 60, x, y),
   );
-  poly(
+  fillPolygon(
     p,
     [
       [44, 156],
@@ -268,7 +252,7 @@ function lewis(p: Pixels): void {
     ],
     (x, y) => sh(POLO, 3.4 - (y - 160) / 30, x, y),
   );
-  poly(
+  fillPolygon(
     p,
     [
       [116, 164],
@@ -279,7 +263,7 @@ function lewis(p: Pixels): void {
     (x, y) => sh(POLO, 1.6, x, y),
   );
   // Neck in shadow.
-  poly(
+  fillPolygon(
     p,
     [
       [58, 140],
@@ -377,7 +361,7 @@ function teddy(p: Pixels): void {
   }
   // Front legs and chest: white, with fur coming round the shoulders.
   for (const lx of [210, 244]) {
-    poly(
+    fillPolygon(
       p,
       [
         [lx, 150],
@@ -394,8 +378,8 @@ function teddy(p: Pixels): void {
   oval(p, 262, 136, 12, 32, (x, y, u) => sh(FUR, 3.2 - u, x, y));
   // Ears: the tall right one (on our left) straight up, the left one tipped out.
   const ear = (pts: Pt[], inner: Pt[]) => {
-    poly(p, pts, (x, y) => sh(FUR, 4.6 - (y - pts[1][1]) / 30, x, y));
-    poly(p, inner, (x, y) => sh(PINK, 2.2 - (y - inner[1][1]) / 40, x, y));
+    fillPolygon(p, pts, (x, y) => sh(FUR, 4.6 - (y - pts[1][1]) / 30, x, y));
+    fillPolygon(p, inner, (x, y) => sh(PINK, 2.2 - (y - inner[1][1]) / 40, x, y));
   };
   ear(
     [
@@ -425,7 +409,7 @@ function teddy(p: Pixels): void {
   oval(p, 230, 82, 38, 34, (x, y, u, v) => sh(FUR, 5 - u * 1.1 - v * 0.7, x, y));
   oval(p, 226, 112, 26, 18, (x, y, u, v) => sh(WHITE, 6 - u * 0.9 - v * 0.6, x, y));
   // The white blaze: a stripe up the middle to his forehead.
-  poly(
+  fillPolygon(
     p,
     [
       [222, 50],
@@ -448,7 +432,7 @@ function teddy(p: Pixels): void {
   oval(p, 224, 106, 10, 7, (_x, _y, u, v) => (u + v < -0.9 ? WHITE[2] : WHITE[0]));
   p.set(221, 103, WHITE[4]).set(222, 102, WHITE[4]);
   p.line(224, 113, 224, 118, WHITE[1]);
-  poly(
+  fillPolygon(
     p,
     [
       [208, 118],
