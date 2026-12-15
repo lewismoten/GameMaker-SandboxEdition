@@ -6,7 +6,7 @@ import { playtestGame } from './playtest';
 import { SceneSim, startCharInfo } from './sim';
 import { stuckAreas } from './stuck';
 import { pathTo, replayPath } from './walk/replayPath';
-import { RIGHT, testGame } from './testGame';
+import { LEFT, RIGHT, testGame } from './testGame';
 import { parseMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { parseCharacter, serializeCharacter } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
 import { BACKBL, parseBlocks, serializeBlocks } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
@@ -39,6 +39,33 @@ describe('the level check explorer', () => {
     for (let i = 0; i < 6; i++) await sim.tick();
     expect(sim.px).toEqual(a);
     expect(a.x).toBeGreaterThan(3 * 20);
+  });
+
+  it('honors cancellation while settling the first steady move', async () => {
+    const t = testGame(['######', '#S...#', '######']);
+    let ms = 0;
+    const ex = await explore(
+      t.game,
+      2,
+      t,
+      { start: { x: 1, y: 1 }, ci: startCharInfo(), clock: 1 },
+      {
+        maxNodes: 2,
+        steadyTicks: 37,
+        budgetMs: Infinity,
+        moveFilter: (m) => m.name === `walk ${LEFT}`,
+        now: () => ms,
+        onTick: (w) => {
+          ms = (w.clock - 1) * 5;
+        },
+        progress: () => true,
+      },
+    );
+    expect(ex.ticks).toBeGreaterThan(37);
+    expect(ex.ticks).toBeLessThan(74);
+    expect(ex.complete).toBe(false);
+    expect(ex.places).toHaveLength(1);
+    expect(ex.places[0].done).toBe(false);
   });
 
   it('finds the exit, the floor it walked, the pit it falls into, and leaves the sealed coin', async () => {

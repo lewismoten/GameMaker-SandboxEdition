@@ -84,7 +84,7 @@ export interface CheckOptions {
   now?: () => number;
   /** Heroes and monsters marked as looking the same from every side (facing.ts sameKey). */
   sameEverySide?: string[];
-  /** Also play each scene with steady hands: single keys first, then paced held steering. */
+  /** Also play each scene with steady hands. Positive finite durations are clamped to 50–2000 ms. */
   steadyMs?: number;
   /** A whole game is played again carrying the least it can into each scene (off: only once). */
   leaveBehind?: boolean;
@@ -196,6 +196,8 @@ export async function runChecks(files: GameFiles, opt: CheckOptions = {}): Promi
     );
   const report: Report = { findings, runs: [], unreached: [], canceled: false, ms: 0 };
   if (opt.play !== false) {
+    const requestedMs = opt.steadyMs ?? 0;
+    const steadyMs = Number.isFinite(requestedMs) && requestedMs > 0 ? Math.max(50, Math.min(2000, requestedMs)) : 0;
     const feed = new LiveFeed(now);
     const budgetMs = opt.budgetMs ?? 10_000;
     const progress = (scene: number, done: number, total: number, places: number, queued: number, live: ExploreLive) => {
@@ -214,7 +216,7 @@ export async function runChecks(files: GameFiles, opt: CheckOptions = {}): Promi
         r = await playtestScene(game, files, opt.scene, search);
         if (!r) report.canceled = true;
       } catch (e) {
-        findings.push(couldNotPlay(opt.scene, name(opt.scene), e instanceof Error ? e.message : String(e), opt.steadyMs));
+        findings.push(couldNotPlay(opt.scene, name(opt.scene), e instanceof Error ? e.message : String(e), steadyMs));
       }
       if (r) runs.push(r);
     } else {
@@ -223,7 +225,7 @@ export async function runChecks(files: GameFiles, opt: CheckOptions = {}): Promi
       report.won = p.won;
       report.unreached = p.unreached;
       report.canceled = p.canceled;
-      findings.push(...curve(runs), ...p.failed.map((f) => couldNotPlay(f.scene, name(f.scene), f.error, opt.steadyMs)));
+      findings.push(...curve(runs), ...p.failed.map((f) => couldNotPlay(f.scene, name(f.scene), f.error, steadyMs)));
       // and again, leaving behind everything it can: is the end still in reach?
       if (p.won && !p.canceled && opt.leaveBehind !== false) {
         const poor = await playtestGame(game, files, { ...search, leaveBehind: true });
@@ -236,8 +238,8 @@ export async function runChecks(files: GameFiles, opt: CheckOptions = {}): Promi
       findings.push(...playFindings(r, d), ...oneWay(r, d));
       report.runs.push(summarize(r, d?.names.map));
     }
-    if (opt.steadyMs && !report.canceled) {
-      const ticks = Math.max(1, Math.ceil((opt.steadyMs / 1000) * 18.2));
+    if (steadyMs && !report.canceled) {
+      const ticks = Math.ceil((steadyMs / 1000) * 18.2);
       for (const r of runs) {
         let steady = await replayScene(game, files, r, { ...search, steadyTicks: ticks });
         // A slow cadence need not mean letting go of a direction before pressing Jump.

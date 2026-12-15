@@ -71,6 +71,20 @@ describe('summaries by type', () => {
     expect(summarizeChange('x.mon', serializeMonsters(m), serializeMonsters(n)).summary[0]).toBe('1 monster changed: 2');
   });
   it('text', () => expect(summarizeChange('a.txt', enc('a\nb\n'), enc('a\nc\nd\n')).summary).toEqual(['2 lines added, 1 line removed']));
+  it.each([
+    ['a', '1 line'],
+    ['a\n', '1 line'],
+    ['a\r\n', '1 line'],
+    ['\n', '1 line'],
+    ['a\r\nb', '2 lines'],
+    ['a\r\n\r\n', '2 lines'],
+  ])('counts the lines in %j against an empty file in both directions', (content, count) => {
+    expect(summarizeChange('x.txt', enc(''), enc(content)).summary).toEqual([`${count} added`]);
+    expect(summarizeChange('x.txt', enc(content), enc('')).summary).toEqual([`${count} removed`]);
+  });
+  it('keeps a final newline change visible between nonempty files', () => {
+    expect(summarizeChange('x.txt', enc('a'), enc('a\n')).summary).toEqual(['1 line added, 0 lines removed']);
+  });
   it('reports a reorder exactly when it fits the line comparison limit', () => {
     expect(summarizeChange('a.txt', enc('a\nb\nc'), enc('c\nb\na')).summary).toEqual(['2 lines added, 2 lines removed']);
   });

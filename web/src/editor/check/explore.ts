@@ -247,6 +247,19 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
     return id;
   };
 
+  let stopped = false;
+  let lastReport = now();
+  const shouldStop = () => {
+    if (stopped) return true;
+    const time = now();
+    if (time - lastReport > 200) {
+      lastReport = time;
+      stopped = !!opt.progress?.(places.length, queue.length - head + fresh.length + heap.size, { heat, first, deaths: deathsAt, ms: time - t0 });
+    }
+    stopped ||= time - t0 >= budget;
+    return stopped;
+  };
+
   /** Hurt-lock tests run (by culprit, else cell; -1 once one found a lock), and how many more may run. */
   const lockTests = new Map<string, number>();
   let lockTestsLeft = 40;
@@ -301,7 +314,8 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
         const tried = lockTests.get(k) ?? 0;
         if (tried >= 0 && tried < 2 && lockTestsLeft > 0) {
           lockTestsLeft--;
-          const away = await getsAway(sim, moves);
+          const away = await getsAway(sim, moves, shouldStop);
+          if (stopped) return undefined;
           lockTests.set(k, away ? tried + 1 : -1);
           if (!away)
             note({
@@ -404,10 +418,12 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
     moveTicks = 0;
     const r = await driveMove(sim, m, {
       tick: step,
+      shouldStop,
       carried: () => recordPlace(),
       active: opt.steerAirborne && (gravity || turning) && !flying ? () => recordPlace() : undefined,
       airborne: opt.steerAirborne ? () => recordPlace() : undefined,
     });
+    if (stopped) return { to, exits: [] };
     if (typeof r.end === 'number') return { to, exits: [r.end] };
     if (r.end === 'dead') return { to, exits: [], dead: true };
     const rows = Math.floor(moveY / BLEN);
@@ -418,12 +434,10 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
   opt.onTick?.(w);
   addPlace();
   const startSnap = places[0].snap!;
-  let stopped = false;
-  let lastReport = now();
   for (;;) {
     const id = goal ? heap.pop() : fresh.length ? fresh.shift()! : head < queue.length ? queue[head++] : -1;
     if (id < 0 || reachedStop) break;
-    if (places.length >= maxNodes || now() - t0 > budget) {
+    if (places.length >= maxNodes || shouldStop()) {
       stopped = true;
       break;
     }
@@ -444,19 +458,13 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
       if (r.dead) deaths++;
       for (const t of r.to) if (t >= 0 && t !== id && !p.out.includes(t)) p.out.push(t);
       for (const e of r.exits) if (!p.exits.includes(e)) p.exits.push(e);
-      if (reachedStop) break;
+      if (stopped || reachedStop) break;
     }
+    if (stopped) break;
     // a place is tried once: its snapshot (a few kilobytes) is no longer needed
     p.snap = undefined;
     p.done = true;
     if (tried && deaths === tried && !reachedStop) p.doomed = true;
-    if (now() - lastReport > 200) {
-      lastReport = now();
-      if (opt.progress?.(places.length, queue.length - head + fresh.length + heap.size, { heat, first, deaths: deathsAt, ms: now() - t0 })) {
-        stopped = true;
-        break;
-      }
-    }
   }
   for (const p of places) p.snap = undefined;
   const ex: Exploration = {

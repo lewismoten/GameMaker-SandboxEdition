@@ -127,6 +127,35 @@ describe('the level check’s file checks', () => {
     }
   });
 
+  it('caps an oversized steady duration and stops mid-move at the search deadline', async () => {
+    const replay = vi.spyOn(playtest, 'replayScene');
+    const tick = vi.spyOn(SceneSim.prototype, 'tick');
+    // Charge ten milliseconds per real simulation tick, independent of host speed.
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => tick.mock.calls.length * 10);
+    try {
+      await runChecks(new GameFiles(testGame(ROWS).files), { scene: 2, steadyMs: 10_000, maxNodes: 2, budgetMs: 100 });
+      expect(replay).toHaveBeenCalled();
+      expect(replay.mock.calls[0][3]?.steadyTicks).toBe(37);
+      const steady = await replay.mock.results[0].value;
+      expect(steady?.ex).toMatchObject({ complete: false, ticks: 10, ms: 100 });
+      expect(steady?.ex.places[0].done).toBe(false);
+    } finally {
+      clock.mockRestore();
+      tick.mockRestore();
+      replay.mockRestore();
+    }
+  });
+
+  it.each([0, -1, NaN, Infinity])('skips the steady replay for a disabled or invalid duration (%s)', async (steadyMs) => {
+    const replay = vi.spyOn(playtest, 'replayScene');
+    try {
+      await runChecks(new GameFiles(testGame(ROWS).files), { scene: 2, steadyMs, maxNodes: 1 });
+      expect(replay).not.toHaveBeenCalled();
+    } finally {
+      replay.mockRestore();
+    }
+  });
+
   it.each([3, undefined])('names an unnamed scene only once after an unused slot (scene %s)', async (scene) => {
     const t = testGame(ROWS);
     t.game.scenes.splice(2, 0, emptyScene());

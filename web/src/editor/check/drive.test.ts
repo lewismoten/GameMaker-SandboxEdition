@@ -4,7 +4,7 @@ import { parseCharacter, serializeCharacter } from '@lewismoten/gamemaker-sandbo
 import { driveMove } from './drive';
 import { steadyMoves } from './inputs';
 import { SceneSim } from './sim';
-import { testGame } from './testGame';
+import { LEFT, testGame } from './testGame';
 
 it.each([9, 12])('lands a jump steered after a %i-tick rise without drifting off the ledge', async (press) => {
   const t = testGame([
@@ -75,4 +75,25 @@ it('replays an active checkpoint before the next step changes its held keys', as
   });
   expect(result.end).toBe('limit');
   expect([...sim.held]).toEqual([77]);
+});
+
+it('waits the full 91 ticks between releasing a key and pressing it for the next move', async () => {
+  const t = testGame(['######', '#S...#', '######']);
+  const sim = new SceneSim(t.game, 2, t, { x: 1, y: 1 });
+  const [move] = steadyMoves([{ name: 'left', steps: [{ keys: [LEFT], until: 'ticks', max: 1 }] }], 91);
+  const start = sim.w.clock;
+  const events: [number, number][] = [];
+  sim.onKey = (key) => events.push([key, sim.w.clock - start]);
+  const tick = async () => {
+    const r = await sim.tick();
+    return r === 'dead' ? r : r?.link;
+  };
+  await driveMove(sim, move, { tick });
+  await driveMove(sim, move, { tick });
+  expect(events).toEqual([
+    [LEFT, 0],
+    [LEFT | 0x80, 91],
+    [LEFT, 182],
+    [LEFT | 0x80, 273],
+  ]);
 });
