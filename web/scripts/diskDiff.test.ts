@@ -74,11 +74,17 @@ describe('summaries by type', () => {
   it('reports a reorder exactly when it fits the line comparison limit', () => {
     expect(summarizeChange('a.txt', enc('a\nb\nc'), enc('c\nb\na')).summary).toEqual(['2 lines added, 2 lines removed']);
   });
-  it('reports the changed span when a reorder exceeds the line comparison limit', () => {
+  it('counts line edits in a 2001-line reversal, preserving shared ends', () => {
     const lines = Array.from({ length: 2001 }, (_, i) => String(i));
     const bulletin = (body: string[]) => enc(['header', ...body, 'footer'].join('\r\n'));
+    expect(lineDiff(lines, [...lines].reverse())).toEqual({ added: 2000, removed: 2000 });
+    expect(summarizeChange('bulletin.txt', bulletin(lines), bulletin([...lines].reverse())).summary).toEqual(['2000 lines added, 2000 lines removed']);
+  });
+  it('reports the changed span when a reorder exceeds the line comparison limit', () => {
+    const lines = Array.from({ length: 4001 }, (_, i) => String(i));
+    const bulletin = (body: string[]) => enc(['header', ...body, 'footer'].join('\r\n'));
     expect(summarizeChange('bulletin.txt', bulletin(lines), bulletin([...lines].reverse())).summary).toEqual([
-      'exact line changes unavailable (2001 lines before and 2001 lines after in the changed section)',
+      'exact line changes unavailable (4001 lines before and 4001 lines after in the changed section)',
     ]);
   });
   it('identifies a change in line endings alone', () => {

@@ -237,7 +237,7 @@ export async function runChecks(files: GameFiles, opt: CheckOptions = {}): Promi
       report.runs.push(summarize(r, d?.names.map));
     }
     if (opt.steadyMs && !report.canceled) {
-      const ticks = Math.max(1, Math.round((opt.steadyMs / 1000) * 18.2));
+      const ticks = Math.max(1, Math.ceil((opt.steadyMs / 1000) * 18.2));
       for (const r of runs) {
         let steady = await replayScene(game, files, r, { ...search, steadyTicks: ticks });
         // A slow cadence need not mean letting go of a direction before pressing Jump.

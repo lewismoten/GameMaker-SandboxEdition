@@ -73,7 +73,8 @@ export function lineDiff(a: string[], b: string[]): { added: number; removed: nu
   let ea = a.length;
   let eb = b.length;
   while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) (ea--, eb--);
-  if ((ea - s) * (eb - s) > 4_000_000) return { added: eb - s, removed: ea - s, exact: false };
+  // Keep exact counts for typical text files, including reversals of a few thousand lines.
+  if ((ea - s) * (eb - s) > 16_000_000) return { added: eb - s, removed: ea - s, exact: false };
   const x = a.slice(s, ea);
   const y = b.slice(s, eb);
   let prev = new Uint32Array(y.length + 1);
