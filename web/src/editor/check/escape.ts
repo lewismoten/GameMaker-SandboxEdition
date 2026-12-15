@@ -41,8 +41,9 @@ export async function getsAway(sim: SceneSim, moves: Move[], shouldStop?: () => 
 /**
  * Whether holding a key, or two together, for 1 to 24 ticks (the first then let go, the other
  * held on a while) brings the hero to rest alive on one of the `way` cells, or to a link.
+ * An interrupted probe leaves the result unknown.
  */
-export async function frees(sim: SceneSim, keys: number[], way: Set<number>): Promise<boolean> {
+export async function frees(sim: SceneSim, keys: number[], way: Set<number>, shouldStop: () => boolean): Promise<boolean | undefined> {
   const w = sim.w;
   const snap = sim.snapshot();
   try {
@@ -52,6 +53,7 @@ export async function frees(sim: SceneSim, keys: number[], way: Set<number>): Pr
           sim.restore(snap);
           sim.hold(k2 ? [k2, k1] : [k1]);
           for (let t = 0; t < 100; t++) {
+            if (shouldStop()) return undefined;
             if (t === hold) sim.hold(k2 ? [k2] : []);
             if (t === hold + 40) sim.hold([]);
             const r = await sim.tick();

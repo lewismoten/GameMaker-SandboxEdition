@@ -108,20 +108,21 @@ export async function driveMove(sim: SceneSim, m: Move, h: DriveHooks): Promise<
     if (r !== undefined) return { end: r, ticks };
     if (ticks >= limit) return { end: 'limit', ticks };
     const p = sim.px;
+    const canBranch = t + 1 >= minSettle;
     const resting = w.ci.gravx === 0 && w.ci.gravy === 0 && p.x === last.x && p.y === last.y && (w.chr.cseq === 0 || w.curkey === 0);
     // steady hands wait a while after letting go before the next key
     if (resting) {
-      if (++still >= 2 && t + 1 >= minSettle) break;
+      if (++still >= 2 && canBranch) break;
     } else still = 0;
     // bobbing in one cell (an updraft, water) is as still as the hero gets there
     if (cellOf() === cell) {
-      if (++sameCell >= 18 && t + 1 >= minSettle) break;
+      if (++sameCell >= 18 && canBranch) break;
     } else {
       sameCell = 0;
       cell = cellOf();
     }
-    if ((w.ci.gravx !== 0 || w.ci.gravy !== 0) && ++flying % 6 === 0) h.airborne?.();
-    if (w.ci.gravy === 0 && (p.x !== last.x || p.y !== last.y) && ++carried % 9 === 0) h.carried?.();
+    if ((w.ci.gravx !== 0 || w.ci.gravy !== 0) && ++flying % 6 === 0 && canBranch) h.airborne?.();
+    if (w.ci.gravy === 0 && (p.x !== last.x || p.y !== last.y) && ++carried % 9 === 0 && canBranch) h.carried?.();
     last = p;
   }
   return { end: undefined, ticks };

@@ -96,8 +96,8 @@ export interface Place {
   worth: number;
   /** Every move tried from here ended in a death: the hero is doomed here, not stuck. */
   doomed?: boolean;
-  /** In what looked like a stuck area, but a key or two held a while gets the hero out (frees()). */
-  freed?: boolean;
+  /** A completed escape probe freed this cell or confirmed a trap from this entry. */
+  escapeProbe?: 'freed' | 'trapped';
   /** With `paths`: what the way here cost (a move 1, and more off the paths). */
   cost?: number;
 }
@@ -140,8 +140,9 @@ export interface Exploration {
   incidents: Incident[];
   /** How many tries ended in a death, by cell. */
   deaths: Map<number, number>;
-  /** True when every place was tried before the budget ran out. */
+  /** True when the search and its trap confirmation ran to completion. */
   complete: boolean;
+  /** Total simulation ticks, including replays and escape attempts. */
   ticks: number;
   ms: number;
   /** The scene's gravity pulls somewhere (a platform game, not a top-down one). */

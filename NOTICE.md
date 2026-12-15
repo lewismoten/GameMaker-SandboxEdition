@@ -2218,6 +2218,7 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) verified paced steering across the Main Street fork in Stick Man Stars and added the scene to the slower-hands regression tests.
 - OpenAI Codex (gpt-6.2-astra) added the opt-in slower-hands test command, its verifier reminder, and a replay check for the Main Street exit cell.
 - OpenAI Codex (gpt-6.2-astra) bounded the slower-hands route tests by explored places, reported ordinary playtest failures in slower-hands findings, and wrote the regression tests.
+- OpenAI Codex (gpt-6.2-astra) reproduced and fixed early key changes on Slower hands routes and trap confirmation exceeding the Level check budget, and wrote the regression tests (Q783/Q784).
 - OpenAI Codex (gpt-6.2-astra) fixed the Slower hands warning filter for ordinary playtest failures and added regression coverage.
 - OpenAI Codex (gpt-6.1-sol) strengthened Take the Wheel’s paced-steering regression, corrected search-stop and playtest-failure wording, and wrote the regression tests (Q732–Q734).
 - OpenAI Codex (gpt-6.2-astra) found and fixed a race that changed a submitted backup restore from Merge to Replace and wrote the Chromium regression test.

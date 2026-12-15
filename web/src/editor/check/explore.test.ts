@@ -1,13 +1,12 @@
 // The level check's explorer and stuck finder on a tiny game built in memory (testGame.ts).
-import { describe, expect, it } from 'vitest';
-import { MLEN } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
+import { describe, expect, it, vi } from 'vitest';
+import { MLEN, parseMap, serializeMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { explore } from './explore';
 import { playtestGame } from './playtest';
 import { SceneSim, startCharInfo } from './sim';
 import { stuckAreas } from './stuck';
 import { pathTo, replayPath } from './walk/replayPath';
 import { LEFT, RIGHT, testGame } from './testGame';
-import { parseMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { parseCharacter, serializeCharacter } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
 import { BACKBL, parseBlocks, serializeBlocks } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 
@@ -82,6 +81,31 @@ describe('the level check explorer', () => {
     expect(stuck[0].reason).toBe('drop');
   });
 
+  it.each([
+    { during: 'replay', budgetMs: 267, stopTick: 267 },
+    { during: 'escape attempts', budgetMs: 500, stopTick: 500 },
+    { during: 'a cancellation callback', budgetMs: Infinity, stopTick: 402 },
+  ])('leaves the trap unconfirmed when stopped during $during', async ({ budgetMs, stopTick }) => {
+    const t = testGame(ROWS);
+    const entry = { start: { x: 3, y: 3 }, ci: startCharInfo(), clock: 1 };
+    const tick = vi.spyOn(SceneSim.prototype, 'tick');
+    try {
+      const ex = await explore(t.game, 2, t, entry, {
+        now: () => tick.mock.calls.length,
+        budgetMs,
+        progress: () => tick.mock.calls.length >= stopTick,
+      });
+      expect(tick.mock.calls.length).toBe(stopTick);
+      expect(ex.ticks).toBe(stopTick);
+      expect(ex.ms).toBe(stopTick);
+      expect(ex.complete).toBe(false);
+      expect(ex.places.every((p) => p.done)).toBe(true);
+      expect(stuckAreas(ex, parseMap(t.get('test.map')!).blocks, parseBlocks(t.get('test.bbl')!, BACKBL))).toEqual([]);
+    } finally {
+      tick.mockRestore();
+    }
+  });
+
   it('plays a whole game from the title link to the won scene', async () => {
     const t = testGame(ROWS);
     const run = await playtestGame(t.game, t);
@@ -105,6 +129,35 @@ describe('the level check explorer', () => {
     expect(ex.places.some((p) => p.cell === cell(6, 3) && p.hp < 100)).toBe(true);
     expect(ex.incidents.filter((i) => i.kind === 'hurt-lock')).toHaveLength(0);
   });
+});
+
+it.each([
+  { steadyTicks: 37, exitX: 30, pacedExitX: 51, maxNodes: 100 },
+  { steadyTicks: 120, exitX: 29, pacedExitX: 37, maxNodes: 130 },
+])('spaces replayed key changes by at least $steadyTicks ticks on a moving floor', async ({ steadyTicks, exitX, pacedExitX, maxNodes }) => {
+  const t = testGame(['S']);
+  const map = parseMap(t.get('test.map')!);
+  map.blocks.fill(0);
+  t.files.set('test.map', serializeMap(map));
+  const blocks = parseBlocks(t.get('test.bbl')!, BACKBL);
+  blocks[0].grav = 2;
+  t.files.set('test.bbl', serializeBlocks(blocks));
+  const chr = parseCharacter(t.get('test.chr')!);
+  for (const f of chr.sequences[6].frames.slice(0, 4)) Object.assign(f, { x: 0, y: -4 });
+  t.files.set('test.chr', serializeCharacter(chr));
+  t.game.scenes[2].links[0].from = { x: exitX, y: 1 };
+  // A second exit is reachable after the full pause, so there is always a route to replay.
+  t.game.scenes[2].links[1] = { ...t.game.scenes[2].links[0], from: { x: pacedExitX, y: 1 } };
+  const entry = { start: { x: 3, y: 3 }, ci: startCharInfo(), clock: 1 };
+  const ex = await explore(t.game, 2, t, entry, { steadyTicks, maxNodes, budgetMs: Infinity, stopAt: (link) => link === 1 });
+  expect(ex.exits.some((e) => e.link === 1)).toBe(true);
+  for (const exit of ex.exits) {
+    const replay = await replayPath(t.game, t, 2, entry, ex.moves, pathTo(ex, exit.via));
+    expect(replay?.link).toBe(exit.link);
+    const events = replay!.events;
+    expect(events.length).toBeGreaterThanOrEqual(3);
+    for (let i = 1; i < events.length; i++) expect(events[i].tick - events[i - 1].tick).toBeGreaterThanOrEqual(steadyTicks);
+  }
 });
 
 it('can replay a steering decision during a fall before the hero lands', async () => {
