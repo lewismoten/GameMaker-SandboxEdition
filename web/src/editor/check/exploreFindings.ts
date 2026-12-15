@@ -11,8 +11,10 @@ import { canLeave, stuckAreas } from './stuck';
  * Before an area is called a place to get stuck, the hero is taken to its way in again (the
  * moves that found it, replayed from the start) and every key, and every two keys together, is
  * held for a few lengths of time: a hop steered just so, or a key with a walk, may get him out
- * where the explorer's own moves didn't. Only places in that component are marked freed:
- * another component at the same cells may have arrived without the supplies needed to escape.
+ * where the explorer's own moves didn't. An escape frees only the places that lead to that way
+ * in by their moves: another component at the same cells may have arrived without the supplies
+ * needed to escape, and a place reached from it by a one-way spend (a counter drained) may have
+ * lost them. The places left over form their own areas, each probed from its own way in.
  */
 export async function confirmStuck(
   ex: Pick<Exploration, 'places' | 'moves'>,
@@ -22,20 +24,23 @@ export async function confirmStuck(
   bg: Block[],
   shouldStop: () => boolean,
 ): Promise<void> {
-  const areas = stuckAreas(ex, map, bg, true);
-  if (!areas.length) return;
+  const first = stuckAreas(ex, map, bg, true);
+  if (!first.length) return;
   const ok = canLeave(ex);
   // cells with a way out, but none of a stuck area's (a cell can be both, carrying a key or not)
-  const trapped = new Set(areas.flatMap((a) => a.cells));
+  const trapped = new Set(first.flatMap((a) => a.cells));
   const way = new Set(ex.places.flatMap((p, i) => (ok[i] && !trapped.has(p.cell) ? [p.cell] : [])));
   const keys = [...new Set(ex.moves.flatMap((m) => m.steps.flatMap((s) => s.keys)))];
   const tick = async () => {
     const t = await sim.tick();
     return t === 'dead' ? 'dead' : t ? t.link : undefined;
   };
-  for (const a of areas) {
-    if (shouldStop()) return;
-    if (ex.places[a.entry].escapeProbe === 'freed') continue;
+  const back: number[][] = ex.places.map(() => []);
+  ex.places.forEach((p, i) => p.out.forEach((t) => back[t].push(i)));
+  // an escape splits an area, so its leftovers are found again; each round probes one way in
+  for (let areas = first; ; areas = stuckAreas(ex, map, bg, true)) {
+    const a = areas.find((c) => ex.places[c.entry].escapeProbe === undefined);
+    if (!a || shouldStop()) return;
     const chain: number[] = [];
     for (let p = a.entry; ex.places[p].via; p = ex.places[p].via!.parent) chain.unshift(p);
     sim.restore(start);
@@ -47,7 +52,11 @@ export async function confirmStuck(
     const escaped = await frees(sim, keys, way, shouldStop);
     if (escaped === undefined) return;
     if (escaped) {
-      for (const p of a.members) ex.places[p].escapeProbe = 'freed';
+      // the members with moves leading to the way in (the way in among them) share its escape
+      const leads = new Set([a.entry]);
+      const q = [a.entry];
+      while (q.length) for (const pr of back[q.pop()!]) if (!leads.has(pr)) (leads.add(pr), q.push(pr));
+      for (const p of a.members) if (leads.has(p)) ex.places[p].escapeProbe = 'freed';
     } else ex.places[a.entry].escapeProbe = 'trapped';
   }
 }
