@@ -20,6 +20,8 @@ interface DriveHooks {
   active?(): void;
   /** A safe interval in flight where a search may start another move. */
   airborne?(): void;
+  /** Stop before another tick if the search ran out of time or was canceled. */
+  shouldStop?(): boolean;
   /** Stop after this many ticks of the move (a replay to a place found partway). */
   limit?: number;
 }
@@ -63,7 +65,7 @@ export async function driveMove(sim: SceneSim, m: Move, h: DriveHooks): Promise<
   let ticks = 0;
   const limit = h.limit ?? Infinity;
   const go = async (): Promise<Outcome | 'limit'> => {
-    if (ticks >= limit) return 'limit';
+    if (ticks >= limit || h.shouldStop?.()) return 'limit';
     ticks++;
     return h.tick();
   };
@@ -99,7 +101,9 @@ export async function driveMove(sim: SceneSim, m: Move, h: DriveHooks): Promise<
   let flying = 0;
   let sameCell = 0;
   let cell = cellOf();
-  for (let t = 0; t < 90; t++) {
+  const minSettle = m.settle ?? 0;
+  const maxSettle = Math.max(90, minSettle);
+  for (let t = 0; t < maxSettle; t++) {
     const r = await go();
     if (r !== undefined) return { end: r, ticks };
     if (ticks >= limit) return { end: 'limit', ticks };
@@ -107,11 +111,11 @@ export async function driveMove(sim: SceneSim, m: Move, h: DriveHooks): Promise<
     const resting = w.ci.gravx === 0 && w.ci.gravy === 0 && p.x === last.x && p.y === last.y && (w.chr.cseq === 0 || w.curkey === 0);
     // steady hands wait a while after letting go before the next key
     if (resting) {
-      if (++still >= 2 && t + 1 >= (m.settle ?? 0)) break;
+      if (++still >= 2 && t + 1 >= minSettle) break;
     } else still = 0;
     // bobbing in one cell (an updraft, water) is as still as the hero gets there
     if (cellOf() === cell) {
-      if (++sameCell >= 18 && t + 1 >= (m.settle ?? 0)) break;
+      if (++sameCell >= 18 && t + 1 >= minSettle) break;
     } else {
       sameCell = 0;
       cell = cellOf();

@@ -118,7 +118,14 @@ export function cellClusters(cells: number[], width: number): { count: number; x
   return out.sort((p, q) => p.y0 - q.y0 || p.x0 - q.x0);
 }
 
-const text = (b: Uint8Array) => new TextDecoder('latin1').decode(b);
+function textLines(bytes: Uint8Array, keepFinalDelimiter: boolean): string[] {
+  if (!bytes.length) return [];
+  const lines = new TextDecoder('latin1').decode(bytes).split(/\r?\n/);
+  // Between two existing texts the final delimiter participates in the diff.
+  // Against an empty file it terminates the last line counted.
+  if (!keepFinalDelimiter && lines.at(-1) === '') lines.pop();
+  return lines;
+}
 
 function byteSummary(a: Uint8Array, b: Uint8Array): string[] {
   const n = Math.min(a.length, b.length);
@@ -233,9 +240,11 @@ function describe(kind: string, a: Uint8Array, b: Uint8Array): string[] {
       return [`${plural(ch.length, 'monster')} changed: ${ranges(ch)}`];
     }
     case 'text': {
-      const { added, removed, exact } = lineDiff(text(a).split(/\r?\n/), text(b).split(/\r?\n/));
+      const { added, removed, exact } = lineDiff(textLines(a, b.length > 0), textLines(b, a.length > 0));
       if (exact === false)
         return [`exact line changes unavailable (${plural(removed, 'line')} before and ${plural(added, 'line')} after in the changed section)`];
+      if (!a.length && added) return [`${plural(added, 'line')} added`];
+      if (!b.length && removed) return [`${plural(removed, 'line')} removed`];
       if (!added && !removed && !same(a, b)) return ['only line endings changed'];
       return [`${plural(added, 'line')} added, ${plural(removed, 'line')} removed`];
     }

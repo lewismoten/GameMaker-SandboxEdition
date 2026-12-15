@@ -10,7 +10,7 @@ import type { SceneSim } from './sim';
 /** Ticks running without a hurt that count as away. */
 const CALM_TICKS = 9;
 
-export async function getsAway(sim: SceneSim, moves: Move[]): Promise<boolean> {
+export async function getsAway(sim: SceneSim, moves: Move[], shouldStop?: () => boolean): Promise<boolean> {
   const w = sim.w;
   const snap = sim.snapshot();
   let away = false;
@@ -28,9 +28,10 @@ export async function getsAway(sim: SceneSim, moves: Move[]): Promise<boolean> {
       if (t || calm >= CALM_TICKS) return ((away = true), 0);
       return undefined;
     };
-    await driveMove(sim, m, { tick });
+    const result = await driveMove(sim, m, { tick, shouldStop });
+    if (result.end === 'limit') break;
     // a move that came to rest early: stand a moment more and see whether harm follows
-    for (let t = 0; t < CALM_TICKS && !away && !dead; t++) await tick();
+    for (let t = 0; t < CALM_TICKS && !away && !dead && !shouldStop?.(); t++) await tick();
     if (away) break;
   }
   sim.restore(snap);
