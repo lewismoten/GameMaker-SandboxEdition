@@ -14,7 +14,7 @@ import type { Exploration, ExitReach } from '../explore';
 import type { Move } from '../inputs';
 import type { Playtest, SceneRun } from '../playtest';
 import type { SceneData } from '../sceneData';
-import { canLeave } from '../stuck';
+import { canLeave } from '../stuckGraph';
 import { TICK_S } from './blockChecks';
 
 /** One-way findings shown at most per scene, the first the hero comes to. */

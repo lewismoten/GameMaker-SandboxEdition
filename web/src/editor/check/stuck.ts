@@ -6,7 +6,8 @@
 // one the explorer found a way out of with held keys (exploreFindings.ts confirmStuck) is no trap.
 import { BACKBL, type Block } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { MLEN } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
-import type { Exploration } from './explore';
+import type { Exploration } from './exploreTypes';
+import { stuckGraph } from './stuckGraph';
 
 type StuckReason = 'pit' | 'drop' | 'lock' | 'unknown';
 
@@ -22,23 +23,6 @@ export interface StuckArea {
   at?: number;
 }
 
-/** Places that lead to a way out of the scene (an exit or any link). */
-export function canLeave(ex: Pick<Exploration, 'places'>): Uint8Array {
-  const n = ex.places.length;
-  const ok = new Uint8Array(n);
-  const back: number[][] = Array.from({ length: n }, () => []);
-  ex.places.forEach((p, i) => p.out.forEach((t) => back[t].push(i)));
-  const q: number[] = [];
-  ex.places.forEach((p, i) => {
-    if (p.exits.length) {
-      ok[i] = 1;
-      q.push(i);
-    }
-  });
-  while (q.length) for (const pr of back[q.pop()!]) if (!ok[pr]) ((ok[pr] = 1), q.push(pr));
-  return ok;
-}
-
 /** Lock blocks: a touch they refuse while a counter is short, standing in the way (solid). */
 function lockBlocks(bg: Block[]): Set<number> {
   const out = new Set<number>();
@@ -51,45 +35,29 @@ function lockBlocks(bg: Block[]): Set<number> {
 
 /**
  * The stuck areas of an exploration. `map` is the scene's map as loaded and `bg` its blocks,
- * to spot locks beside an area. Confirmation itself also needs the untested candidates.
+ * to spot locks beside an area. Set `includeUntested` to inspect candidate areas before confirmation finishes.
  */
 export function stuckAreas(ex: Pick<Exploration, 'places'>, map: Uint8Array, bg: Block[], includeUntested = false): StuckArea[] {
   if (!ex.places.some((p) => p.exits.length)) return [];
-  const ok = canLeave(ex);
+  const { back, candidate } = stuckGraph(ex);
   const n = ex.places.length;
-  // a place whose onward places weren't all tried might yet have a way out
-  const unknown = new Uint8Array(n);
-  const back: number[][] = Array.from({ length: n }, () => []);
-  ex.places.forEach((p, i) => p.out.forEach((t) => back[t].push(i)));
-  const q: number[] = [];
-  ex.places.forEach((p, i) => {
-    if (!p.done && !ok[i]) {
-      unknown[i] = 1;
-      q.push(i);
-    }
-  });
-  while (q.length) for (const pr of back[q.pop()!]) if (!unknown[pr] && !ok[pr]) ((unknown[pr] = 1), q.push(pr));
-  // a place where every move dies (a death sequence under way, a hold that kills) costs a life,
-  // and the scene starts over: that is a death, not a softlock
-  const stuck = ex.places.map((p, i) => !ok[i] && !unknown[i] && !p.doomed && p.escapeProbe !== 'freed');
+  const stuck = ex.places.map((p, i) => candidate[i] && (includeUntested ? p.escapeProbe !== 'freed' : p.escapeProbe === 'trapped'));
   const locks = lockBlocks(bg);
   // areas: stuck places joined by their moves
-  const area = new Int32Array(n).fill(-1);
+  const seen = new Uint8Array(n);
   const out: StuckArea[] = [];
   for (let i = 0; i < n; i++) {
-    if (!stuck[i] || area[i] >= 0) continue;
-    const id = out.length;
+    if (!stuck[i] || seen[i]) continue;
     const members: number[] = [];
     const stack = [i];
-    area[i] = id;
+    seen[i] = 1;
     while (stack.length) {
       const p = stack.pop()!;
       members.push(p);
-      for (const t of [...ex.places[p].out, ...back[p]]) if (stuck[t] && area[t] < 0) ((area[t] = id), stack.push(t));
+      for (const t of [...ex.places[p].out, ...back[p]]) if (stuck[t] && !seen[t]) ((seen[t] = 1), stack.push(t));
     }
     // the way in: the earliest member reached from a place that isn't stuck
     const entry = members.reduce((a, b) => (ex.places[b].tick < ex.places[a].tick ? b : a));
-    if (!includeUntested && ex.places[entry].escapeProbe !== 'trapped') continue;
     const cells = [...new Set(members.map((m) => ex.places[m].cell))];
     let reason: StuckReason = 'unknown';
     let at: number | undefined;

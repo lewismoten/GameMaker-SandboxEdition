@@ -15,6 +15,7 @@ Runs level checks against native game data and engine-backed exploration, return
 - [`platformGoals.ts`](platformGoals.ts): Ranks platform routes between footings with relaxed jump arcs, including map wrapping, so falling past an exit does not replace a stair route. Actual moves and replay determine reachability.
 - [`goalDistances.ts`](goalDistances.ts): Ranks goals by wrapped distance around permanent walls, allowing blocks that can open through touch or animation. It guides search without claiming that a jump or gate is reachable.
 - [`explore.ts`](explore.ts): Searches bucketed scene states using generated moves, recording heat, exits, incidents, and graph edges; retains the public exploration exports. Its types live in [`exploreTypes.ts`](exploreTypes.ts), timed terrain, priority heap and carried-supply helpers in [`exploreSearch.ts`](exploreSearch.ts), and stuck-area confirmation and touch-source lookup in [`exploreFindings.ts`](exploreFindings.ts).
+- [`stuckGraph.ts`](stuckGraph.ts) finds trap candidates and orders their strongly connected components so downstream escapes are tested first. [`stuck.ts`](stuck.ts) groups confirmed places for the report.
 
 ## Loading and development
 

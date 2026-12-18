@@ -96,7 +96,7 @@ export interface Place {
   worth: number;
   /** Every move tried from here ended in a death: the hero is doomed here, not stuck. */
   doomed?: boolean;
-  /** A completed escape probe freed this cell or confirmed a trap from this entry. */
+  /** A held-key escape is reachable from here, or a probe confirmed this component is trapped. */
   escapeProbe?: 'freed' | 'trapped';
   /** With `paths`: what the way here cost (a move 1, and more off the paths). */
   cost?: number;

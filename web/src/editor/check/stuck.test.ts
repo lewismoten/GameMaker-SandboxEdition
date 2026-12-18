@@ -119,7 +119,7 @@ it('keeps an empty-handed trap warning when a later candidate escapes from the s
   }
 }, 120_000);
 
-it('keeps a trap warning for a spent counter when the loaded way in to the same pit escapes', async () => {
+function spentPit(refill: boolean): GameFiles {
   const rows = Array.from({ length: 23 }, (_, y) => (y >= 1 && y <= 5 ? '#' + '.'.repeat(60) + '#' : '#'.repeat(62)));
   rows[5] = '#E.S.' + '.'.repeat(56) + '#';
   const t = testGame(rows);
@@ -132,6 +132,7 @@ it('keeps a trap warning for a spent counter when the loaded way in to the same 
   map.blocks[2142] = 5;
   map.blocks[642] = 6;
   map.blocks[643] = 6;
+  if (refill) map.blocks[2042] = 7;
   t.files.set('test.map', serializeMap(map));
   t.game.scenes[2].links[1] = { toScene: 1, from: { x: 45, y: 7 }, to: { x: 0, y: 0 } };
   t.files.set('test.gam', serializeGame(t.game));
@@ -139,6 +140,7 @@ it('keeps a trap warning for a spent counter when the loaded way in to the same 
   Object.assign(bg[4], { solid: 15, effect: 3, eamt: -1, touchBl: 0 });
   Object.assign(bg[5], { grav: 4, effect: 3, eamt: -1, touchBl: 0 });
   Object.assign(bg[6], { grav: 4, solid: 4, touchBl: 6 });
+  if (refill) Object.assign(bg[7], { grav: 4, effect: 3, eamt: 2, touchBl: 0 });
   t.files.set('test.bbl', serializeBlocks(bg));
   const chr = parseCharacter(t.get('test.chr')!);
   chr.meter[3] = 2;
@@ -156,28 +158,41 @@ it('keeps a trap warning for a spent counter when the loaded way in to the same 
   t.files.set('test.chr', serializeCharacter(chr));
   const files = new GameFiles();
   for (const [name, bytes] of t.files) files.set(name, bytes);
+  return files;
+}
 
-  const probes: { cell: number; counter: number; escaped: boolean | undefined }[] = [];
-  const frees = escape.frees;
-  const probe = vi.spyOn(escape, 'frees').mockImplementation(async (sim, ...args) => {
-    const result = { cell: sim.w.chr.y[0] * 100 + sim.w.chr.x[0], counter: sim.w.ci.meter[3], escaped: await frees(sim, ...args) };
-    probes.push(result);
-    return result.escaped;
-  });
-  try {
-    const report = await runChecks(files, { scene: 2, budgetMs: Infinity, maxNodes: 10_000 });
-    expect(report.runs[0].complete).toBe(true);
-    // the loaded way in escapes first; the spent places it leads to are probed on their own
-    const loaded = probes.findIndex((p) => p.counter === 2 && p.escaped === true);
-    const spent = probes.findIndex((p) => p.counter === 1 && p.escaped === false);
-    expect(loaded).toBeGreaterThanOrEqual(0);
-    expect(spent).toBeGreaterThan(loaded);
-    expect(report.findings.filter((f) => f.check === 'stuck' && f.where.cells?.some((c) => c === 2144 || c === 2145))).toHaveLength(1);
-    expect(report.findings.filter((f) => f.check === 'coverage')).toHaveLength(0);
-  } finally {
-    probe.mockRestore();
-  }
-}, 120_000);
+it.each([
+  { refill: false, warnings: 1 },
+  { refill: true, warnings: 0 },
+])(
+  'reports $warnings stuck findings for the spent pit with refill=$refill',
+  async ({ refill, warnings }) => {
+    const probes: { counter: number; escaped: boolean | undefined }[] = [];
+    const frees = escape.frees;
+    const probe = vi.spyOn(escape, 'frees').mockImplementation(async (sim, ...args) => {
+      const result = { counter: sim.w.ci.meter[3], escaped: await frees(sim, ...args) };
+      probes.push(result);
+      return result.escaped;
+    });
+    try {
+      const report = await runChecks(spentPit(refill), { scene: 2, budgetMs: Infinity, maxNodes: 10_000 });
+      expect(report.runs[0].complete).toBe(true);
+      const stuck = report.findings.filter((f) => f.check === 'stuck');
+      expect(stuck).toHaveLength(warnings);
+      if (!refill) {
+        expect(stuck[0].where.cells).toContain(2145);
+        expect(probes).toContainEqual({ counter: 1, escaped: false });
+        expect(probes).toContainEqual({ counter: 2, escaped: true });
+      } else {
+        expect(probes).toContainEqual({ counter: 3, escaped: true });
+      }
+      expect(report.findings.filter((f) => f.check === 'coverage')).toHaveLength(0);
+    } finally {
+      probe.mockRestore();
+    }
+  },
+  120_000,
+);
 
 it('returns a replayable goal route without confirming traps after reaching the requested place', async () => {
   const width = 94;
