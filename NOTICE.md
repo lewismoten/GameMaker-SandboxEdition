@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6.2-astra) fixed and tested holding Enter to open Recently deleted (Q1115).
 - OpenAI Codex (GPT-6) corrected Graduation manuals and the Ultimate Owner's Guide ad, and added a manual continuity check.
 - OpenAI Codex (gpt-6.2-astra) corrected game credits and dates in play-page metadata and extended the catalog-wide structured data test.
 - OpenAI Codex (gpt-6.1-terra) measured and corrected contrast on slide show filenames, map link markers, the desk keyboard's QUIT label, and player controls over game graphics.
@@ -131,7 +132,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6.2-astra) guarded Recently deleted against a held Enter restoring another game or closing the dialog and wrote the Chromium regression test (Q629).
 - OpenAI Codex (GPT-6) fixed keyboard focus after restoring games in Recently deleted and wrote the Chromium regression tests (Q628).
 - OpenAI Codex (GPT-6) extended the Chromium checks for the Library TV and Guide spine and for keyboard focus in the player’s speed picker.
-- OpenAI Codex (GPT-6.2 Astra) fixed missing slide show and backdrop owners in the editor's rename and delete warnings and wrote the owner-count and playback regression tests (Q623).
+- OpenAI Codex (GPT-6.2-astra) fixed missing slide show and backdrop owners in the editor's rename and delete warnings and wrote the owner-count and playback regression tests (Q623).
 - OpenAI Codex (GPT-6.2 Astra) fixed phantom picture counts from cyclic slide show backdrop references and added playback and converging-path regression tests (Q624).
 - OpenAI Codex (gpt-6.2-astra) fixed the editor's handling of slide show filename extensions in scene usage counts and tested those counts against player requests (Q622).
 - OpenAI Codex (GPT-6) fixed repeated container parsing, nested picture reachability and CD filename aliases in editor scene usage counts and wrote the regression tests.

@@ -56,6 +56,36 @@ it('updates the count and moves focus to the remaining Restore button and then C
   }
 });
 
+it('keeps Recently deleted open while Enter is held on its launcher', async () => {
+  const { page, close } = await editorBrowser(6150);
+  try {
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { renderHome } = await import('/src/editor/shell/home.ts');
+      const record = { id: 'a', name: 'Game A', gam: '', files: {}, updated: 1 };
+      await keepDeleted(browserShelf, { id: record.id, record, imported: false });
+      history.replaceState(null, '', '#/?tab=mine');
+      await renderHome(document.querySelector('#host'), { openProject() {} });
+    })()`);
+    const launcher = page.getByRole('button', { name: 'Recently deleted…' });
+    await launcher.focus();
+    await page.keyboard.down('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    await dialog.waitFor();
+    expect(await dialog.getByText('Close', { exact: true }).evaluate((button) => button === document.activeElement)).toBe(true);
+    for (let repeat = 0; repeat < 3; repeat++) {
+      await page.keyboard.down('Enter');
+      expect(await dialog.isVisible()).toBe(true);
+    }
+    await page.keyboard.up('Enter');
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({ state: 'detached' });
+    expect(await launcher.evaluate((button) => button === document.activeElement)).toBe(true);
+  } finally {
+    await close();
+  }
+});
+
 it('opens one Recently deleted dialog when Enter is pressed twice during loading', async () => {
   const { page, close } = await editorBrowser(undefined, { viewport: { width: 320, height: 812 } });
   let releaseImport!: () => void;

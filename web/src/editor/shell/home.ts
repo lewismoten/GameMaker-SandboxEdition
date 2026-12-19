@@ -10,7 +10,7 @@
 // kept in the address (#/game/cd:<id> or #/game/my:<id>), with the collection and search
 // (?tab=sandbox&q=snow), so a reload or a link shows the same.
 import { isCeremony } from '../../project/ceremonies';
-import { h, clear, toast } from '../core/ui';
+import { h, clear, keepEnterOnButton, toast } from '../core/ui';
 import { loadLeanGameList } from '../../project/files';
 import { hasBizarreTab } from '../../project/bizarre';
 import { listDamagedCopies, listProjects, pruneDamagedCopies } from '../../project/storage';
@@ -136,6 +136,7 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
       type: 'button',
       class: 'lib-remove-all',
       hidden: true,
+      onkeydown: keepEnterOnButton,
       onclick: async () => {
         if (activeShelfDialog) return;
         const watch = new AbortController();
