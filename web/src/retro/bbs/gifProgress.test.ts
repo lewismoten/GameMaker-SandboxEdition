@@ -17,4 +17,8 @@ describe('progressLine', () => {
     expect(fromCp437(progressLine(5_000, 20_000))).toBe('███░░░░░░░░░ 25%  5,000 of 20,000');
     expect(fromCp437(progressLine(20_000, 20_000))).toBe('████████████ 100%  20,000 of 20,000');
   });
+
+  it('keeps the bar incomplete while the percent is below 100%', () => {
+    expect(fromCp437(progressLine(96, 100))).toBe('███████████░ 96%  96 of 100');
+  });
 });

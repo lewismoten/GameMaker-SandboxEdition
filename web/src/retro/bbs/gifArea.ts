@@ -54,10 +54,11 @@ export async function gifGallery(t: Term, h: RetroHost): Promise<void> {
 /** The bottom line while a picture comes in: a bar, the percent and the bytes so far (40 columns at most). */
 export function progressLine(got: number, total: number): string {
   const f = total ? Math.min(1, got / total) : 1;
-  const bar = '█'.repeat(Math.round(f * 12)).padEnd(12, '░');
+  const bar = '█'.repeat(Math.floor(f * 12)).padEnd(12, '░');
   return toCp437(`${bar} ${Math.floor(f * 100)}%  ${commas(Math.floor(got))} of ${commas(total)}`);
 }
 
+/** Downloads a picture (from the Sandbox BBS's GIF Gallery or The Sofa's GIF area) into C:\IMAGES, painting it as it arrives. */
 export async function downloadGif(t: Term, h: RetroHost, f: GalleryFile): Promise<void> {
   if (f.board === 'sofa') t.line(`|15Zmodem|07.  ${f.name}, |14${commas(f.bytes)}|07 bytes: |14${downloadLine(f.bytes, '|07, |14')}|07.`);
   else t.line(`|07Protocol: |15Zmodem|07.  ${f.name} is |14${commas(f.bytes)}|07 bytes, ${expectText(f.bytes)}.`);
