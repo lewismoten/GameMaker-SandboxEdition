@@ -86,6 +86,38 @@ it('keeps Recently deleted open while Enter is held on its launcher', async () =
   }
 });
 
+it.each(['Close', '×'])('closes Recently deleted once while Enter is held on its %s button', async (label) => {
+  const { page, close } = await editorBrowser();
+  try {
+    await page.evaluate(`(async () => {
+      const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { renderHome } = await import('/src/editor/shell/home.ts');
+      const record = { id: 'a', name: 'Game A', gam: '', files: {}, updated: 1 };
+      await keepDeleted(browserShelf, { id: record.id, record, imported: false });
+      history.replaceState(null, '', '#/?tab=mine');
+      await renderHome(document.querySelector('#host'), { openProject() {} });
+      window.dialogsOpened = 0;
+      new MutationObserver((records) => {
+        for (const r of records) for (const n of r.addedNodes) if (n instanceof HTMLDialogElement) window.dialogsOpened++;
+      }).observe(document.body, { childList: true });
+    })()`);
+    const launcher = page.getByRole('button', { name: 'Recently deleted…' });
+    await launcher.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Recently deleted' });
+    await dialog.waitFor();
+    await (label === 'Close' ? dialog.getByText('Close', { exact: true }) : dialog.locator('.modal-close')).focus();
+    await page.keyboard.down('Enter');
+    await dialog.waitFor({ state: 'detached' });
+    for (let repeat = 0; repeat < 8; repeat++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    expect(await page.evaluate(() => (window as unknown as { dialogsOpened: number }).dialogsOpened)).toBe(1);
+    expect(await page.locator('dialog').count()).toBe(0);
+    expect(await launcher.evaluate((button) => button === document.activeElement)).toBe(true);
+  } finally {
+    await close();
+  }
+});
+
 it('opens one Recently deleted dialog when Enter is pressed twice during loading', async () => {
   const { page, close } = await editorBrowser(undefined, { viewport: { width: 320, height: 812 } });
   let releaseImport!: () => void;
