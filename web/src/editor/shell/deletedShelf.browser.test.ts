@@ -1261,3 +1261,31 @@ it.each(['Restore', 'Undo with an emptied shelf'])('%s preserves edits saved und
     await close();
   }
 });
+
+it('keeps a conflicted older copy when the newer game under the same ID is deleted (Q1112)', async () => {
+  const { page, close } = await editorBrowser();
+  try {
+    const result = await page.evaluate(`(async () => {
+      const { saveProject, loadRecord } = await import('/src/project/storage.ts');
+      const { browserShelf, listDeleted } = await import('/src/project/recentlyDeleted.ts');
+      const { deleteToShelf, bringBack } = await import('/src/editor/shell/deletedShelf.ts');
+      const gam = 'g.gam';
+      await saveProject('X', 'X', gam, new Map([['note.txt', Uint8Array.of(1)]]));
+      await deleteToShelf('X');
+      // The same ID is saved again with different content, so restoring the older copy conflicts.
+      await saveProject('X', 'X', gam, new Map([['note.txt', Uint8Array.of(2)]]));
+      await bringBack('X');
+      const stillShelved = !!(await browserShelf.get('X'));
+      await deleteToShelf('X');
+      const rows = await listDeleted(browserShelf, 0);
+      const older = rows.find((r) => r.id !== 'X');
+      const newer = rows.find((r) => r.id === 'X');
+      const back = older && (await bringBack(older.id));
+      const restored = older && (await loadRecord(older.id));
+      return { stillShelved, names: rows.map((r) => r.name).sort(), hasNewer: !!newer, back: back?.name, byte: restored?.files['note.txt']?.[0] };
+    })()`);
+    expect(result).toEqual({ stillShelved: true, names: ['X', 'X (restored)'], hasNewer: true, back: 'X (restored)', byte: 1 });
+  } finally {
+    await close();
+  }
+});
