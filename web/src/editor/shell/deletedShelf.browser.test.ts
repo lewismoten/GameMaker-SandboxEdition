@@ -57,7 +57,7 @@ it('updates the count and moves focus to the remaining Restore button and then C
 });
 
 it('keeps Recently deleted open while Enter is held on its launcher', async () => {
-  const { page, close } = await editorBrowser(6150);
+  const { page, close } = await editorBrowser();
   try {
     await page.evaluate(`(async () => {
       const { browserShelf, keepDeleted } = await import('/src/project/recentlyDeleted.ts');

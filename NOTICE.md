@@ -2239,3 +2239,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.1-sol) fixed Level check trap confirmation across different inventory states and route searches continuing confirmation after reaching their goal, and wrote the regression tests (Q811/Q812).
 - Claude Opus 5.5 fixed Level check trap confirmation clearing places reached by spending a counter one way, and wrote the regression test (Q818).
 - OpenAI Codex (gpt-6.2-astra) found and fixed the false Level check warning after a counter refill and repeated graph scans during trap confirmation, and wrote the regression tests (Q1074/Q1075).
+- OpenAI Codex (GPT-6) fixed held Enter on the Import history and Damaged copies launchers, updated browser test port selection, and added checks for stale fast-test exclusions.
