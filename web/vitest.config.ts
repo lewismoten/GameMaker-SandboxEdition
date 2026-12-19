@@ -43,7 +43,7 @@ export default mergeConfig(
       // The fast run uses vitest's default workers (cores - 1). It was capped at 2 for GitHub's
       // runners, which no longer run tests; the cap made it 2.4x slower on a 10-core Mac.
       ...(fast
-        ? { exclude: [...configDefaults.exclude, ...slow.files], setupFiles: ['./test/fastOnly.ts'] }
+        ? { exclude: [...configDefaults.exclude, ...Object.keys(slow.files)], setupFiles: ['./test/fastOnly.ts'] }
         : {
             // Full suites also launch Vite, Chromium and compression workers. Leave CPU for those children.
             maxWorkers: 2,

@@ -32,6 +32,7 @@ beforeEach(() => {
   mkdirSync(join(root, 'scripts'));
   copyFileSync('../scripts/verify-changed.mjs', join(root, 'scripts/verify-changed.mjs'));
   mkdirSync(join(root, 'web/test'), { recursive: true });
+  write('web/test/slowTests.json', JSON.stringify({ files: {}, tests: {} }));
   for (const cmd of ['npm', 'npx']) {
     write('bin/' + cmd, '#!/bin/sh\nexit 0\n');
     chmodSync(join(root, 'bin', cmd), 0o755);
@@ -153,3 +154,28 @@ if (args.includes('test/repoRootNotes.test.ts')) {
   expect(result.stdout).toContain('verify:changed: FAILED');
   expect(result.status).toBe(1);
 });
+
+it('requires fresh timings when a whole-file exclusion gains a test', () => {
+  const file = 'test/whole.test.ts';
+  const original = "import { it } from 'vitest';\nit.each([1, 2])('measured %i', () => {});\n";
+  write('web/' + file, original);
+  write('web/test/slowTests.json', JSON.stringify({ files: { [file]: 2 }, tests: {} }));
+  write('.gitignore', 'node_modules/\n');
+  write('web/vitest.config.mjs', 'export default {};');
+  write(
+    'bin/npx',
+    `#!${process.execPath}
+import { spawnSync } from 'node:child_process';
+const args = process.argv.slice(2);
+if (args[0] === 'vitest') process.exit(spawnSync(process.execPath, [${JSON.stringify(resolve('../node_modules/vitest/vitest.mjs'))}, ...args.slice(1)], { stdio: 'inherit' }).status ?? 1);
+`,
+  );
+  baseline();
+  write('web/' + file, original + "it('new fast case', () => {});\n");
+  const result = runVerify();
+  expect(result.stdout + result.stderr).toContain(file + ': recorded 2, collected 3');
+  expect(result.stdout).toContain('rerun npm run test:slow-list');
+  expect(result.status).toBe(1);
+  write('web/' + file, original + '// Same cases.\n');
+  expect(verify()).toContain('verify:changed: ok');
+}, 30_000);

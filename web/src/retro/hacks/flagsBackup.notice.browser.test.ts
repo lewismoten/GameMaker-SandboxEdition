@@ -46,7 +46,7 @@ it.each([
 ])(
   'announces backup guard outcomes at the DOS prompt: %s',
   async (outcome, message) => {
-    const { page, close } = await editorBrowser(6165, { hasTouch: true, isMobile: true, viewport: { width: 320, height: 812 } });
+    const { page, close } = await editorBrowser(undefined, { hasTouch: true, isMobile: true, viewport: { width: 320, height: 812 } });
     try {
       await page.route('**/games/catalog.json', (route) => route.fulfill({ json: [] }));
       await page.goto(new URL('/dos.html?run=dos', page.url()).href);

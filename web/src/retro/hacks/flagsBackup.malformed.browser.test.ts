@@ -12,7 +12,7 @@ declare global {
 it.each(['bill', 'ach'])(
   'preserves persisted progress when the backup has a malformed %s field',
   async (field) => {
-    const { page, close } = await editorBrowser(6176);
+    const { page, close } = await editorBrowser();
     try {
       await page.route('**/games/catalog.json', (route) => route.fulfill({ json: [] }));
       await page.goto(new URL('/dos.html?run=dos', page.url()).href);

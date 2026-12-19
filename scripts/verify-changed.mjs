@@ -1,7 +1,8 @@
 // Quick pre-merge check: only what this branch touched against a base (default origin/develop).
 // `npm run verify` stays the full check. Usage: npm run verify:changed [-- --base <ref>]
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -39,6 +40,7 @@ function step(name, cwd, cmd, cmdArgs, note = '') {
   const ok = r.status === 0;
   if (!ok) failed = true;
   rows.push([name, ok ? 'pass' : 'FAIL', `${((Date.now() - t0) / 1000).toFixed(1)}s`, note]);
+  return ok;
 }
 const skip = (name, note) => rows.push([name, 'skip', '-', note]);
 
@@ -59,13 +61,29 @@ else skip('eslint', 'no changed web scripts');
 // tsc cannot be limited to files safely (types flow between modules), so it checks the whole project.
 step('tsc', resolve(root, 'web'), 'npm', ['run', 'typecheck'], 'whole project (cannot be limited to files)');
 
-step(
-  'vitest',
-  resolve(root, 'web'),
-  'npx',
-  ['vitest', 'run', '--changed', mergeBase, '--maxWorkers=2', '--passWithNoTests'],
-  'vitest --changed (related tests only)',
-);
+// The full run already collects every case in a changed test file, including it.each rows.
+const web = resolve(root, 'web');
+const wholeFiles = JSON.parse(readFileSync(join(web, 'test/slowTests.json'), 'utf8')).files;
+const checkCounts = changed.map((f) => relative(web, join(root, f)).split(sep).join('/')).filter((f) => Object.hasOwn(wholeFiles, f));
+const reportDir = checkCounts.length ? mkdtempSync(join(tmpdir(), 'verify-changed-')) : undefined;
+try {
+  const args = ['vitest', 'run', '--changed', mergeBase, '--maxWorkers=2', '--passWithNoTests'];
+  const report = reportDir && join(reportDir, 'vitest.json');
+  if (report) args.push('--reporter=default', '--reporter=json', `--outputFile.json=${report}`);
+  const ok = step('vitest', web, 'npx', args, 'vitest --changed (related tests only)');
+  if (ok && report) {
+    const { testResults } = JSON.parse(readFileSync(report, 'utf8'));
+    const counts = new Map(testResults.map((f) => [relative(web, f.name).split(sep).join('/'), f.assertionResults.length]));
+    for (const file of checkCounts) {
+      const count = counts.get(file) ?? 0;
+      if (count === wholeFiles[file]) continue;
+      failed = true;
+      rows.push(['slow test count', 'FAIL', '-', `${file}: recorded ${wholeFiles[file]}, collected ${count}. From web/ rerun npm run test:slow-list.`]);
+    }
+  }
+} finally {
+  if (reportDir) rmSync(reportDir, { recursive: true, force: true });
+}
 
 // vitest --changed follows imports only. A test that reads a changed JSON or Markdown file with
 // fs (NOTICE.md, about.json...) is not "related", so find tests naming such a file and run them too.

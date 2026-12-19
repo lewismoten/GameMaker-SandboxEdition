@@ -120,7 +120,13 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
   );
   const historyBtn = h(
     'button',
-    { type: 'button', class: 'lib-remove-all', hidden: true, onclick: () => void import('./importHistoryDialog').then((m) => m.showImportHistory()) },
+    {
+      type: 'button',
+      class: 'lib-remove-all',
+      hidden: true,
+      onkeydown: keepEnterOnButton,
+      onclick: () => void import('./importHistoryDialog').then((m) => m.showImportHistory()),
+    },
     'Import history…',
   );
   // the Starters' transcript (grades by course) and honors, one dialog with two tabs (transcriptDialog.ts)
@@ -202,6 +208,7 @@ export async function renderHome(root: HTMLElement, nav: HomeNav): Promise<void>
       type: 'button',
       class: 'lib-remove-all',
       hidden: true,
+      onkeydown: keepEnterOnButton,
       onclick: () => void import('./damagedCopiesDialog').then((m) => m.showDamagedCopies(refreshProjects)),
     },
     'Damaged copies…',
