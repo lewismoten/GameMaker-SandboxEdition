@@ -173,6 +173,14 @@ export function modal<T>(title: string, build: (close: (v: T | undefined) => voi
     dlg.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') e.stopPropagation();
     });
+    // A button that closes the dialog returns focus to its opener: hold Enter there until release.
+    dlg.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) keepEnterOnButton(e);
+      },
+      true,
+    );
     dlg.addEventListener('cancel', (e) => {
       e.preventDefault();
       dismiss();
