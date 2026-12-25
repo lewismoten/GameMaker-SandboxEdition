@@ -1,8 +1,11 @@
 // Open the Sample CD with a separate home project and check what the browser actually stores.
 import { resolve } from 'node:path';
 import type { Page } from 'playwright-core';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { editorBrowser } from '../../test/editorBrowser';
+
+// The shared fixture opens Vite and Chromium and loads a real Sample disk for each case.
+vi.setConfig({ testTimeout: 30_000 });
 
 const test = it.extend<{ page: Page }>({
   page: async ({ task: _task }, use) => {

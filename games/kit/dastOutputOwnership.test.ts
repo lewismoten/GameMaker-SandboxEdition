@@ -33,6 +33,7 @@ afterEach(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
+// A CLI case starts vite-node two or three times to check the next command against the previous output.
 function run(...ids: string[]) {
   return spawnSync(process.execPath, [join(repo, 'node_modules/vite-node/vite-node.mjs'), join(games, 'kit/dast.ts'), '--', ...ids, '--out', out], {
     cwd: scratch,
@@ -55,7 +56,7 @@ it('preserves a foreign index on an unrelated retry after refusing a game destin
   expect(existsSync(join(out, '.dast-output'))).toBe(false);
   expect(existsSync(join(out, 'second'))).toBe(false);
   expect(readFileSync(join(out, 'fixture/keep.txt'), 'utf8')).toBe('Keep this file');
-});
+}, 30_000);
 
 it.each(['keep.txt', 'index.html', 'candidates.json', '.dast-output'])('preserves an unmarked root containing %s', (name) => {
   mkdirSync(out);
@@ -99,33 +100,41 @@ it.each(['games', 'parent', 'disk', 'descendant', 'symlink child'])('refuses an 
   expect(existsSync(join(games, 'new-output'))).toBe(false);
 });
 
-it.each([false, true])('renders and refreshes reports in an empty root (already exists: %s)', (existing) => {
-  if (existing) mkdirSync(out);
-  const first = run('fixture');
-  expect(first.status, first.stderr).toBe(0);
-  expect(readFileSync(join(out, '.dast-output'), 'utf8')).toBe('DAST reports\n');
-  expect(readFileSync(join(out, 'fixture/.dast-output'), 'utf8')).toBe('DAST game: fixture\n');
-  const index = readFileSync(join(out, 'index.html'), 'utf8');
-  const second = run('fixture');
-  expect(second.status, second.stderr).toBe(0);
-  expect(readFileSync(join(out, 'index.html'), 'utf8')).toBe(index);
-  expect(existsSync(join(out, 'fixture/index.html'))).toBe(true);
-});
+it.each([false, true])(
+  'renders and refreshes reports in an empty root (already exists: %s)',
+  (existing) => {
+    if (existing) mkdirSync(out);
+    const first = run('fixture');
+    expect(first.status, first.stderr).toBe(0);
+    expect(readFileSync(join(out, '.dast-output'), 'utf8')).toBe('DAST reports\n');
+    expect(readFileSync(join(out, 'fixture/.dast-output'), 'utf8')).toBe('DAST game: fixture\n');
+    const index = readFileSync(join(out, 'index.html'), 'utf8');
+    const second = run('fixture');
+    expect(second.status, second.stderr).toBe(0);
+    expect(readFileSync(join(out, 'index.html'), 'utf8')).toBe(index);
+    expect(existsSync(join(out, 'fixture/index.html'))).toBe(true);
+  },
+  30_000,
+);
 
 it.each([
   ['fixture', 'a/b'],
   ['..', 'fixture'],
   ['fixture', 'second', '.'],
-])('rejects invalid IDs %j before touching a seeded report', (...ids) => {
-  expect(run('fixture').status).toBe(0);
-  const files = ['index.html', 'candidates.json', '.dast-output', 'fixture/.dast-output', 'fixture/index.html'];
-  const before = files.map((f) => readFileSync(join(out, f)));
-  const result = run(...ids);
-  expect(result.status).not.toBe(0);
-  expect(result.stderr).toMatch(/game directory name/);
-  files.forEach((f, i) => expect(readFileSync(join(out, f)).equals(before[i]!), f).toBe(true));
-  expect(existsSync(join(out, 'second'))).toBe(false);
-});
+])(
+  'rejects invalid IDs %j before touching a seeded report',
+  (...ids) => {
+    expect(run('fixture').status).toBe(0);
+    const files = ['index.html', 'candidates.json', '.dast-output', 'fixture/.dast-output', 'fixture/index.html'];
+    const before = files.map((f) => readFileSync(join(out, f)));
+    const result = run(...ids);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/game directory name/);
+    files.forEach((f, i) => expect(readFileSync(join(out, f)).equals(before[i]!), f).toBe(true));
+    expect(existsSync(join(out, 'second'))).toBe(false);
+  },
+  30_000,
+);
 
 it('preserves the published page, images and root links when a real refresh fails after rendering images', () => {
   const disk = join(games, 'fixture/disk');
