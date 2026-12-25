@@ -289,7 +289,7 @@ MONEDIT writes MON sets and reads their partner MBL for previews. PLAYGAME loads
 | ------- | ----- | ---------- | -------------------------- |
 | 0,2,4,6 | 8     | 4 × i16    | Used, fly, jump, stick     |
 | 8       | 1     | u8         | Power                      |
-| 9       | 1     | i8         | Thru (reserved in player)  |
+| 9       | 1     | i8         | Thru: nonzero checks walls |
 | 10      | 84    | 21 pairs   | MBL picture / ticks: i16s  |
 | 94      | 4     | u32        | Preview clock              |
 | 98      | 1     | i8         | Becomes MON type; 64 none  |
