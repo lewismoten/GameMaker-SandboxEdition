@@ -2,11 +2,13 @@
 
 The web player is one `.html` file that plays Game-Maker games in the browser. Put it on any
 web host, next to folders of Game-Maker games as they were on a DOS disk, and it plays them.
-The engine, music and styles are inside the file. It fetches each game's files from its
-folder; `games.json`, which lists the folders, is optional.
+The engine, its music player and styles are inside the file. It fetches each game's files,
+its songs included, from its folder; `games.json`, which lists the folders, is optional.
 
-Try it with this project's games at
-<https://lewismoten.github.io/GameMaker-SandboxEdition/player/>, and download it from
+A copy at <https://lewismoten.github.io/GameMaker-SandboxEdition/player/> lists this
+project's games, but the site now keeps those games in .zip files rather than loose folders,
+so that copy cannot start them. To try the player, use a game's "Web player" download
+(below) on a local server. Download the player from
 <https://lewismoten.github.io/GameMaker-SandboxEdition/web-player.html> (or with "Download this
 player" at the bottom of any copy of it). Any game's Download button offers it too, as "Web
 player": a .zip with the player as `index.html`, the game's folder and a `games.json` listing
@@ -64,7 +66,7 @@ A plain array of games (without `"title"`) works too. For each game:
 | `"about"`    | no     | A line about the game, shown under the title.                                                                                                                                      |
 | `"autoplay"` | no     | `true` starts the game at once, without its "Play" screen. Set it on the list itself (beside `"games"`) for every game; a game's own setting wins.                                 |
 
-A web host cannot list a folder, so the player works out which files a game needs from the
+The player never asks the host for a folder listing, even where the server offers one, so it works out which files a game needs from the
 `.GAM`: every level's files and its high-score file, then the files those name (a sound set's
 sounds, a slide show's pictures, a backdrop's picture). It also fetches `README.TXT`,
 `LICENSE.TXT` and the usual order-form names, and shows a shareware author's notice from them.
@@ -122,11 +124,13 @@ played. The list page shows each game's saves and can:
   files as DOS wrote them (`nebula/NEBULA.HIS`, `nebula/GAME0.SAV`). A game's folder can
   also be copied into the DOS game's folder.
 - **Import (.zip)**: puts the files of such a zip back, each replacing the file of the same
-  name.
+  name. Ids are cut to 60 characters, so a repeated 60-character id that got a suffix such as
+  `-2` is too long to import, and that game's saves are skipped.
 - **Delete** a game's saves.
 
-When a browser does not allow storage (some private windows), saves last until the page
-closes; the page says so.
+When a browser does not allow storage (some private windows), saves are kept only in the
+open page: reloading it or going to another page can lose them, even with the tab still open.
+The list page says so; a game started straight from its address gives no warning.
 
 ## What it is
 
@@ -135,11 +139,12 @@ Game-Maker 3.0 (Game-Maker 3.0 by Recreational Software Designs, 1991–1995), u
 License. It is not a real DOS PC: PLAYGAME is re-implemented in the browser from its released
 C source, and no DOS or x86 code runs, so a game that relies on how real DOS or a real PC
 behaves may act differently. To run the original programs, use DOSBox. The games belong to
-their makers; the player only plays the files beside it.
+their makers; the player only plays the files it is pointed at, in folders beside it or in
+folders `games.json` lists.
 
 To open a game on this site instead (with the editor, the desk and DOS Game-Maker), see
 [Opening games from your site](embed.md).
 
 ## Full-window play page snapshots
 
-On the site’s `play.html` full-window player, the camera button (**Save screenshot**) saves an unscaled PNG using the current DOS palette. Levels use 312 × 196 pixels, matching PLAYGAME’s crop of the right 8 pixels and bottom 4 rows. Pictures, animations, text pages, menus and function-key screens use 320 × 200. Press F12 to save and focus the camera during play; Enter or Space saves again, and Escape returns focus to the game. Tab reaches it before play starts. It also works by click or tap. The button fades when the pointer rests and returns with movement or keyboard focus. File names contain the game id, `scene-<number>` or `screen`, and local `YYYYMMDD-HHMMSS` time.
+On the site’s `play.html` full-window player, the camera button (**Save screenshot**) saves an unscaled PNG using the current DOS palette. Levels use 312 × 196 pixels, matching PLAYGAME’s crop of the right 8 pixels and bottom 4 rows. Pictures, animations, text pages, menus and function-key screens use 320 × 200. Press F12 during play to save one; keyboard focus stays on the game, so Enter and Space still go to the game. Tab reaches the button before play starts; while the button has focus, Enter or Space saves and Escape returns focus to the game. It also works by click or tap. The button fades when the pointer rests and returns with movement or keyboard focus. File names contain the game id, `scene-<number>` or `screen`, and local `YYYYMMDD-HHMMSS` time.

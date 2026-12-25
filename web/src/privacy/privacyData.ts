@@ -24,7 +24,8 @@ export const KEPT: Record<SectionId, string> = {
 export const DATABASES: Record<string, string> = {
   'gamemaker-web': 'your games and saved games',
   'gamemaker-save-backups': 'copies of saved games taken before a change',
-  'gamemaker-recently-deleted': 'games you deleted in the last 7 days, kept so they can be brought back',
+  'gamemaker-recently-deleted':
+    'games you deleted, which can be brought back for 7 days. Older ones are emptied the next time the site keeps or lists deleted games, so they can stay here longer',
   'gamemaker-desk': 'the desk PC’s C: drive',
   'gamemaker-web-player': 'saved games for the separate web player that opens game folders',
   'gamemaker-deep-search': 'the words inside games that the home page’s search has read, so it can find them again quickly',
@@ -37,7 +38,7 @@ export const KNOWN_DATABASES: string[] = [...new Set([...Object.values(STORES).m
 export const CACHE_NAMES = [
   'gamemaker-site:<encoded site URL>:browse',
   'gm-site-v2 (older browsing cache)',
-  'gamemaker-site:<encoded site URL>:stage:<version> (only while a new version installs)',
+  'gamemaker-site:<encoded site URL>:stage:<version> (while a new version installs and until it takes over)',
   'gm-offline-control:<site URL>',
   'gm-offline-copy:<site URL>:<content hash>',
   'gm-site (older offline copy)',
