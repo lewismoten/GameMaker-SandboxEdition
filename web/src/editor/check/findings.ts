@@ -72,7 +72,7 @@ export interface Finding {
   fix?: FixId;
 }
 
-export interface CheckInfo {
+interface CheckInfo {
   name: string;
   /** Why players mind, in one line. */
   why: string;
