@@ -77,7 +77,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.1-terra) found that release fragment checks missed tab-delimited headings after a bare carriage return. OpenAI Codex (gpt-6.2-astra) fixed the check and added the regression test (Q720).
 - OpenAI Codex (gpt-6.1-terra) fixed release fragment bare-CR scanning and wrote regression tests (Q719).
 - OpenAI Codex (gpt-6.1-terra) added a conditional scroll cue to the Pi remote keyboard.
-- OpenAI Codex (GPT-6) shared the games’ scanline polygon fill in the tools package and wrote its regression tests and documentation.
+- OpenAI Codex (GPT-6.2 Astra) shared the games’ scanline polygon fill in the tools package and wrote its regression tests and documentation.
 - OpenAI Codex (GPT-6.1 Terra) moved the shared path interpolation helper into the tools package and checked its callers.
 - OpenAI Codex (gpt-6.1-terra) added an empty-path error contract and regression test for the shared path interpolation helper (Q708).
 - OpenAI Codex (GPT-6.1 Sol) clarified the editor’s game file labels and sequence counter descriptions.
@@ -2228,7 +2228,7 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) updated Take the Wheel’s title demo, adjusted the timeout for the DAST report preservation test, and fixed and tested the disk comparison summaries for reordered text and renamed animations.
 - OpenAI Codex (gpt-6.2-astra) fixed the DOS view switch for saved projects and wrote its regression tests.
 - OpenAI Codex (gpt-6.2-astra) fixed default exit and arrival placement in the map editor and wrote the regression tests.
-- OpenAI Codex (GPT-6) found and fixed the tools PNG reader accepting unsupported interlaced images and wrote the Adam7 regression test.
+- OpenAI Codex (GPT-6.1 Sol) found and fixed the tools PNG reader accepting unsupported interlaced images and wrote the Adam7 regression test.
 - Claude Opus (Anthropic) fixed the Level check panel, toast, report dialog, and checklist/CSV status to mark a failed Slower hands playtest as incomplete exploration, not a dismissed design choice, and wrote the regression test.
 - Claude Opus (Anthropic) fixed editor previews using the wrong scene's palette for a file stored under its CD alias (such as Orb's orb_l1.chr) and wrote the regression test.
 - OpenAI Codex (GPT-6) fixed cancellation during local HTML game decoding and wrote the regression test.

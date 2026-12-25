@@ -12,7 +12,7 @@ The reference engine is a TypeScript port of RSD Game-Maker 3.0 by Recreational 
 
 ## Polygon fill
 
-Lewis Moten and Anthropic Claude Opus 5.5 created the original polygon fill for Teddy’s cast cartoon. OpenAI Codex (GPT-6) moved it into `kit/pixels` and added regression tests and documentation. The code is distributed under the project’s MIT License.
+Lewis Moten and Anthropic Claude Opus 5.5 created the original polygon fill for Teddy’s cast cartoon. OpenAI Codex (GPT-6.2 Astra) moved it into `kit/pixels` and added regression tests and documentation. The code is distributed under the project’s MIT License.
 
 ## Path interpolation
 
@@ -75,7 +75,7 @@ All of it is distributed under this project's MIT License.
 [PNG specification (W3C)](https://www.w3.org/TR/png/)
 ([archived specification](https://web.archive.org/web/20261203223606/https://www.w3.org/TR/png/)).
 No third-party implementation code is included. It was written for this project's badge look-alike check by Claude Sonnet 5.5 under
-Lewis Moten's direction and moved here by Claude Opus 5.5. OpenAI Codex (GPT-6) fixed rejection
+Lewis Moten's direction and moved here by Claude Opus 5.5. OpenAI Codex (GPT-6.1 Sol) fixed rejection
 of unsupported interlaced images and wrote the Adam7 regression test. It is distributed under this
 project's MIT License.
 
