@@ -41,7 +41,7 @@ export function renderPrivacy(el: HTMLElement): void {
       h(
         'p',
         null,
-        'On your first visit, the published site installs a small offline helper (a service worker). It keeps a copy of the site’s own pages and files that you load, so they still work offline, and Play offline adds the larger copy you choose. Both are in the browser’s cache storage (named ',
+        'On your first visit, the published site installs a small offline helper (a service worker). It keeps copies of many of the site’s own pages and files as you load them, so they may still work offline, though loading something once does not promise it will be there offline. Play offline adds the larger copy you choose. Both are in the browser’s cache storage (named ',
         h('code', null, CACHE_NAMES.join(', ')),
         '). An exported web app keeps its own offline files where you run it, in ',
         h('code', null, 'gamemaker-export:<encoded app URL>:<version>'),
@@ -75,7 +75,7 @@ export function renderPrivacy(el: HTMLElement): void {
       h(
         'p',
         null,
-        'Playing and editing happen in your browser. Like any web host, the server receives requests for pages and files, including pictures, sounds and games. If a page address includes a link to a game to import, the server receives that link as part of the address.',
+        'Playing and editing happen in your browser. Like any web host, the server receives requests for pages and files, including pictures, sounds and games. If a page address includes a link to a game to import after ?open=, the server receives that link as part of the address. After #/open?url=, the link stays in your browser and is not sent to the server. Either way, once you agree, your browser fetches the game from wherever it is.',
       ),
       h(
         'p',
