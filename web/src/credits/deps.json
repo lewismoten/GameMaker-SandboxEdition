@@ -294,7 +294,7 @@
     },
     {
       "name": "@modelcontextprotocol/sdk",
-      "version": "1.32.2",
+      "version": "1.32.3",
       "license": "MIT",
       "runtime": false,
       "direct": true,
@@ -1353,7 +1353,7 @@
     },
     {
       "name": "globals",
-      "version": "17.15.0",
+      "version": "17.15.1",
       "license": "MIT",
       "runtime": false,
       "direct": true,
@@ -1411,7 +1411,7 @@
     },
     {
       "name": "hono",
-      "version": "4.13.18",
+      "version": "4.13.28",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -2064,7 +2064,7 @@
     },
     {
       "name": "prettier",
-      "version": "3.10.2",
+      "version": "3.10.3",
       "license": "MIT",
       "runtime": false,
       "direct": true,
@@ -2586,7 +2586,7 @@
     },
     {
       "name": "ws",
-      "version": "8.23.2",
+      "version": "8.23.4",
       "license": "MIT",
       "runtime": false,
       "direct": true,
