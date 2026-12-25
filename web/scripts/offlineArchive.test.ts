@@ -51,4 +51,4 @@ it('emits a production manifest without an archive and no offline ZIP', () => {
     expect(String(inventory.source), fileName).not.toContain(reward);
   }
   expect(emitted.some((file) => /^offline\..*\.zip$/.test(file.fileName ?? ''))).toBe(false);
-});
+}, 30_000);

@@ -1,6 +1,9 @@
 // A slow shelf read must leave a newer collection selection's controls alone.
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { editorBrowser } from '../../../test/editorBrowser';
+
+// Each case starts a fresh Vite server and Chromium before exercising the held shelf read.
+vi.setConfig({ testTimeout: 30_000 });
 
 it('updates the selected collection while its shelf read is pending and ignores it after switching back', async () => {
   const { page, close } = await editorBrowser();

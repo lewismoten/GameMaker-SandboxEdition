@@ -1,7 +1,10 @@
 // Follow the Library and standalone player routes from the keyboard and pointer accessibility sweep.
 import { chromium, type Locator, type Page } from 'playwright-core';
-import { expect, inject, it } from 'vitest';
+import { expect, inject, it, vi } from 'vitest';
 import { assertTheme, forceTheme } from '../scripts/forceTheme';
+
+// Each navigation case launches Chromium and loads the Library or player before checking its controls.
+vi.setConfig({ testTimeout: 30_000 });
 
 declare const axe: typeof import('axe-core');
 
