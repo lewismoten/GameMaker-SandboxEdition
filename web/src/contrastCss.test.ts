@@ -156,6 +156,30 @@ describe('text colors that once failed contrast', () => {
   });
 });
 
+describe('focus rings that once failed contrast', () => {
+  it('the stacks label ring keeps a dark band each side over the shelf wood, in every theme', () => {
+    const room = read('./library/libraryRoom.css');
+    const lib = read('./library/library.css');
+    const sel = '.lib-o-stacks:focus-visible .lib-tag';
+    const at = '@media (width > 700px)';
+    const px = (v: string) => Number(/(\d+(?:\.\d+)?)px/.exec(v)?.[1]);
+    const ring = px(cssValue(room, sel, 'outline', at)) + px(cssValue(room, sel, 'outline-offset', at));
+    const shadow = cssValue(room, sel, 'box-shadow', at);
+    // the shadow's spread (its fourth length) reaches past the ring, so the ring never touches the wood
+    expect(px(shadow.split(' ')[3])).toBeGreaterThan(ring);
+    const focus = color(cssValue(read(EDITOR), ':root', '--focus'));
+    const themes = [
+      ['main.library', ''],
+      [":root[data-theme='dark'] main.library", ''],
+      [":root[data-theme='auto'] main.library", '@media (prefers-color-scheme: dark)'],
+    ];
+    for (const [scope, media] of themes) {
+      const band = color(/var\(--[\w-]+\)/.exec(shadow)?.[0] ?? shadow, (name) => cssValue(lib, scope, name, media));
+      expect(ratio(rgb(focus), rgb(band)), scope).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 describe('cssValue', () => {
   it('finds a selector grouped with others, on one line or split across lines', () => {
     const css = '.a, .b { color: #111111; }\n.c,\n.d[data-x="1,2"] {\n  color: #222222;\n}\n.e:is(.f, .g) { color: #333 }';

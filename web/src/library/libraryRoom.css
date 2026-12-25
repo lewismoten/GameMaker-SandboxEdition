@@ -117,9 +117,12 @@
     outline: none;
   }
 
+  /* the label sits on the light shelf wood, where orange alone gives 2.7:1: a dark band each
+     side of the ring (the shadow reaches past it) keeps it 3:1 or more on any backing */
   .lib-o-stacks:focus-visible .lib-tag {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
+    box-shadow: 0 0 0 7px var(--paper-ink);
   }
 }
 
