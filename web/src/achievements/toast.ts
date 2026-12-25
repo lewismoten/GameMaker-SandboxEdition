@@ -6,10 +6,12 @@
 // so an open dialog (Saves & scores) doesn't hide it. While a guided tour plays (tour/: the
 // html element's tour-on class, and its 'gm-tour' events) the notes wait, and come when it ends:
 // they would cover its title cards and bubbles. The achievement itself is kept at once.
+// A new region goes in empty and gets its first note a frame later, so that note is heard too.
 import { badgeIcon } from './badgeArt';
 import './toast.css';
 import { notesPlacer, onPlacerChange } from './notesPlacer';
 import { achievementById } from './catalog';
+import type { Achievement } from './catalogTypes';
 
 const SHOW_MS = 7000;
 /** A phone (narrow or short window) has little to spare: the note goes sooner. */
@@ -22,15 +24,36 @@ onPlacerChange(() => {
   if (host?.isConnected) place(host);
 });
 
-function ensureHost(): HTMLElement {
-  if (host?.isConnected) return host;
-  host = document.createElement('div');
-  host.className = 'ach-toasts';
-  host.setAttribute('role', 'status');
-  host.setAttribute('aria-live', 'polite');
-  if ('showPopover' in host) host.setAttribute('popover', 'manual');
-  document.body.append(host);
-  return host;
+/** Notes waiting for the frame after their region first appears (see withHost). */
+let mounting: ((el: HTMLElement) => void)[] | undefined;
+
+/**
+ * Runs `show` with the notes' live region. A screen reader often skips text that is already in a
+ * live region when the region appears, so a new region goes in empty (a space, so `:empty` doesn't
+ * hide it, and opened, so it is in the accessibility tree) and its first note comes a frame
+ * later: two changes it can hear apart. Once the region is there, notes go straight in.
+ */
+function withHost(show: (el: HTMLElement) => void): void {
+  if (host?.isConnected) {
+    if (mounting) mounting.push(show);
+    else show(host);
+    return;
+  }
+  const el = document.createElement('div');
+  host = el;
+  el.className = 'ach-toasts';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  if ('showPopover' in el) el.setAttribute('popover', 'manual');
+  el.append(' ');
+  document.body.append(el);
+  raise(el);
+  const queue = [show];
+  mounting = queue;
+  requestAnimationFrame(() => {
+    if (mounting === queue) mounting = undefined;
+    for (const f of queue) f(el);
+  });
 }
 
 /** Brings the notes to the front of the top layer (above a dialog opened since). */
@@ -175,7 +198,10 @@ export function showUnlock(id: string): void {
   const a = achievementById(id);
   if (!a || typeof document === 'undefined') return;
   if (touring()) return holdUntilTourEnds(id);
-  const el = ensureHost();
+  withHost((el) => addNote(el, a));
+}
+
+function addNote(el: HTMLElement, a: Achievement): void {
   const note = document.createElement('div');
   note.className = 'ach-toast';
   const icon = document.createElement('span');
