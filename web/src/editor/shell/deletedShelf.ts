@@ -13,7 +13,7 @@ import { batchOf, markBatch } from './importBatch';
  * The shelf holds one entry per game ID. If an older deletion of this ID is still there (a restore
  * hit a conflict and kept it), move it to a new ID as "X (restored)" so the newer deletion can't overwrite it.
  */
-export async function keepOlderCopy(id: string): Promise<void> {
+async function keepOlderCopy(id: string): Promise<void> {
   const older = await browserShelf.get(id);
   if (!older || older.deleting) return;
   const copyId = newId();
