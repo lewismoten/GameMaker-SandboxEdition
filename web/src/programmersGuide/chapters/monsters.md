@@ -19,7 +19,7 @@ All four are round numbers; only the last has a memory price (chapter 4: 50 x 40
 |      2 |    2 | `fly`           | "gravity affects it": **never read**                                                                                                                              |
 |   4, 6 |  2+2 | `jump`, `stick` | "not currently used" (`MON.H:25-26`)                                                                                                                              |
 |      8 |    1 | `power`         | 0..255; 100 (`CHARPOWER`) is the hero; lower than 100 dies when it touches the hero (`PG:3119`); a higher power kills a lower one (`DoCollision`, `PG:2793-2845`) |
-|      9 |    1 | `thru`          | "stops on solid": **never read** by the player; solidity comes from the block's `solid` (`PG:2754-2778`)                                                          |
+|      9 |    1 | `thru`          | nonzero checks solid background blocks; zero passes through them (`PG:3076-3079`)                                                                                 |
 |     10 |   84 | `pic[21][2]`    | 21 pairs of (block number, ticks to show it)                                                                                                                      |
 |     94 |    4 | `lasttime`      | editor preview clock; the player uses `minfo::NextAni`                                                                                                            |
 |     98 |    1 | `newmon`        | monster born when this one dies; 64 = none (`PG:3253-3263`)                                                                                                       |
@@ -53,7 +53,7 @@ Every tick, for each of the 200 slots in order (`moveallmons`, `PG:2961-3150`):
    (`PG:3042-3050`). There is **no speed cap** for monsters (the hero's cap is `MAXGRAV` 11 px/tick); a corner speed of 40 px/tick crosses two blocks a tick and can step past a thin target.
 3. **Path end**: after the last corner (or a corner with `pic == 0`) a monster with `end == -1` dies (and becomes `newmon`, if any); otherwise it restarts at corner 0 (`MonEndPath`, `PG:3150-3180`).
 4. **Chase/flee/wander** use `towards`: chase heads for the hero's map cell plus sub-block offset; flee flips the sign; wander picks a new target 5 to 11 cells away along x when it arrives (`PG:3052-3075`).
-5. **Walls**: a monster stops against solid background cells using the block's `solid` bits (`ChkHorizWalls`, `ChkVertWalls`, `PG:2606-2700`); there is a commented-out second test with the remark "in practice it does not work well at all" (`PG:2618-2620`).
+5. **Walls**: when `thru` is nonzero, the player checks the background blocks' `solid` bits (`ChkHorizWalls`, `ChkVertWalls`, `PG:2636-2705`); when it is zero, that check is skipped (`PG:3076-3079`). A blocked hero-fired monster goes through `KillMon`, which can remove it, transform it, or leave it alive when `end` is -2 (`PG:3077-3079`, `PG:3253-3267`); there is a commented-out second test with the remark "in practice it does not work well at all" (`PG:2618-2620`).
 
 Both paths are stored as **offsets from the monster's start**; corners after the first are deltas from the previous corner (`PG:3165-3176`).
 
@@ -91,18 +91,18 @@ See chapter 8 for the pixel test. Short version: monster against hero, monster a
 - Put the "long life" monster in a low slot (placed first) so it is drawn underneath, and effects (sparks) in higher slots.
 - A lifetime (`end > 0`) is a tick-based stopwatch: death/transformation is checked when `BirthTime + end <= clock` during movement, so late processing can overshoot (`PG:3141-3142`). Chain lifetimes with `newmon` for timed stages.
 - Keep fewer than 50 monsters visible at once; a screen of 20 or fewer is comfortable on a slow PC (chapter 12).
-- `thru` and `fly` do nothing. Use a block's `solid` and `grav`.
+- Set `thru` to zero to let a monster pass through background blocks; nonzero enables wall checks. `fly` is unused.
 - Corner speed 0 ends a path early. That is a feature: put a 0-speed corner to shorten a path.
 
 ## 6.8 Hazards
 
-- `used`, `fly`, `jump`, `stick`, `thru`, `lasttime`, `cur`, `xtra`: ignored; a live `close[2]` effect through the possible `march[-1]` overlap is not established (section 6.2; chapter 14).
+- `used`, `fly`, `jump`, `stick`, `lasttime`, `cur`, `xtra`: ignored; a live `close[2]` effect through the possible `march[-1]` overlap is not established (section 6.2; chapter 14).
 - A monster whose first picture is not a valid block number never draws.
 - An undrawn monster can still hurt if its cell passes the on-screen contact gate; a cell rejected as `OFFSCRN` cannot (`PG:2281-2308`, `PG:3104-3119`).
 
 ## Lifetime and the visible-cell frame
 
- A monster can be set to live a fixed number of ticks, to end after its path, or to end when it is hit. A positive lifetime counts across the whole loaded map, starting at birth, including time off screen or outside attack range. Walking away neither stops nor resets it. The player checks the birth clock plus the lifetime against the current clock during movement; on a busy machine death occurs at the first processed check after the deadline. Re-entering a freshly loaded map creates its monsters anew.
+A monster can be set to live a fixed number of ticks, to end after its path, or to end when it is hit. A positive lifetime counts across the whole loaded map, starting at birth, including time off screen or outside attack range. Walking away neither stops nor resets it. The player checks the birth clock plus the lifetime against the current clock during movement; on a busy machine death occurs at the first processed check after the deadline. Re-entering a freshly loaded map creates its monsters anew.
 
 [not yet checked in DOSBox] Source: all 200 live slots pass the movement loop without a screen/range lifetime guard (`code/GM/PLAYGAME.C:2974-2999`, `code/GM/PLAYGAME.C:3141-3142`). Birth records `BirthTime = clock` (`code/GM/PLAYGAME.C:3343-3347`). Walking away does not change that deadline. A successor created by `KillMon` calls `BirthMon`, receiving a new birth clock (`code/GM/PLAYGAME.C:3253-3267`). MON's lifetime is a signed word at 124 (`code/GM/MON.H:34-35`, `engine/formats/monster.ts:70-76`).
 
