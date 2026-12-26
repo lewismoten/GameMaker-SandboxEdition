@@ -195,6 +195,12 @@ main.pg-page .pg-chapter {
 
 @media print {
   main.pg-page {
+    /* Printed pages use paper colors even when the app is in dark mode. */
+    --muted: #444;
+    --accent: #1646a0;
+    color: #111;
+    background: #fff;
+    color-scheme: light;
     max-width: none;
     padding: 0;
   }
