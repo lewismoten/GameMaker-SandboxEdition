@@ -3,7 +3,7 @@
 // imported from a folder, zip, single-page export or dropped files. Files from the CD's
 // shareware games are recognized by the .gam file's CRC-32. Loaded when first used (home.ts
 // picks the files, or reads the drop, first).
-import { h, toast, modal } from '../core/ui';
+import { h, toast, modal, notice } from '../core/ui';
 import { Project } from '../core/project';
 import { starterProject } from './starter';
 import { beginFirstSteps } from './firstSteps';
@@ -89,6 +89,7 @@ export async function newGame(nav: HomeNav): Promise<void> {
   const wantsStarter = choice.start !== 'empty';
   const starter = wantsStarter ? await starterProject(choice.name).catch(() => undefined) : undefined;
   const p = starter ?? Project.create(choice.name);
+  const problems: string[] = [];
   const { style, name } = choice.opening;
   if (style !== 'none' || name) {
     // the cards are drawn with the Scene maker's renderer, loaded only now
@@ -106,10 +107,12 @@ export async function newGame(nav: HomeNav): Promise<void> {
     }
     // the First steps compare against the game as it starts, opening and all
     if (starter && choice.start === 'starter') beginFirstSteps(p);
-    if (noSting) toast('The opening could not be loaded (offline?). Add it later from the start scene’s 🎬 Opening sting….', 'error');
+    if (noSting) problems.push('The opening could not be loaded (offline?). Add it later from the start scene’s 🎬 Opening sting….');
   }
   await p.saveNow();
-  if (wantsStarter && !starter) toast(`The CD starter level was unavailable. “${p.name}” was created without a first level.`, 'error');
+  if (wantsStarter && !starter) problems.push(`The CD starter level was unavailable. “${p.name}” was created without a first level.`);
+  if (problems.length > 1) notice(problems.join(' '), 'error', { persistent: true });
+  else if (problems.length) toast(problems[0], 'error');
   if (ai && described) ai.buildWhenOpened(p.id, described);
   nav.openProject(p.id);
 }
