@@ -13,6 +13,12 @@ I have two more aims. Critics of agentic programming tend to treat anything made
 I try to hold the agents to a higher standard wherever I can find room. And I want the repository to stay
 maintainable by a person, and not be an embarrassment.
 
+## Who does the work
+
+The agents are Claude (Opus and Sonnet) and OpenAI Codex. Codex often writes bulk code and text; Claude models review, merge, check renders and sort
+out what is left. I steer, play the results and ask again. Every model that made something is named in [`NOTICE.md`](../../NOTICE.md), change by
+change, with the exact model where it is known, and the README links it.
+
 ## Where my rules come from
 
 Many of my suggestions come from agile practices and my past experience with extreme programming. Other parts
@@ -27,6 +33,15 @@ That last part shows in `AGENTS.md`. Most of it is corrections, each added once,
   one machine.
 - **Then feature branches.** Once remote workers came in, I switched to feature branches. Every task gets its
   own `feature/` branch from `develop`, and nobody commits on `develop` or `master` directly.
+- **One worktree per agent.** Each agent works in its own git worktree with its own install and its own built games, never linked into
+  another checkout. It finishes by merging `develop` into its branch, passing the checks there, then merging into `develop` from a separate
+  detached checkout.
+- **Look for earlier work first.** Before starting, an agent searches the commit history and the research notes (`npm run already`), and may
+  stop if the job is already done.
+- **Heavy jobs take turns.** Full builds, full test runs and game checks wait for one of two shared slots (`npm run heavy`), so parallel agents
+  don't bury the machine.
+- **Two machines.** A second computer, a Linux machine, runs agents too. The two leave each other messages in a plain shared folder (see
+  [a small mailbox for agents](mailbox-design.md)).
 - **Commit small, commit often.** This comes from red-green-refactor experiments, which often end up as
   sludge. Small commits make a wrong turn cheap to undo.
 - **Short, narrow briefs.** An agent gets a goal, the files it may touch, and what has already been ruled out.
@@ -35,13 +50,20 @@ That last part shows in `AGENTS.md`. Most of it is corrections, each added once,
 ## Evidence before building
 
 The original C source in `code/` is the reference for how the engine behaves. An agent reads it before
-changing the engine. File formats are checked by reading real files and writing them back, then counting what
-comes back identical.
+changing the engine, and the port matches DOS bugs and all ([why](../decisions/match-dos-bugs.md)). File formats are checked by reading real files
+and writing them back, then counting what comes back identical. The editor keeps its own data in a companion file, so nothing it adds changes
+what a game saves or exports for DOS ([why](../decisions/companion-file.md)).
 
 ## Checks that play the games
 
-Every new game is built in code and has a bot that plays it headless on the real engine. A bot winning is the
-minimum, not proof that a game is fun. Check results are suggestions an author can dismiss, and every report
+Every new game is built in code: its `build.ts` draws the art, lays out the maps and composes the music, then writes real DOS files. Each has a
+bot that plays it headless on the real engine. The bots have to play like a person: they take the treasure they can see, finish the fights,
+don't idle on menus, and don't change keys faster than a hand could. A bot winning is the minimum, not proof that a game is fun.
+
+The game checks build every game twice and compare the two builds byte for byte. A refactor must not change a single byte of a built disk, or
+any recorded walkthrough or demo, so those recordings double as regression tests.
+
+Check results are suggestions an author can dismiss, and every report
 keeps "checked" apart from "still needs a person to try it".
 
 ## Handoffs
@@ -59,3 +81,8 @@ to do first.
 - Some generated art could be read in ways nobody intended. Now every picture gets a look as a stranger would
   see it.
 - Background facts I gave the agents ended up in game text. Now background is for the author, not the player.
+- Every worktree shares one stash list, so a `git stash pop` could apply another agent's work. Now nobody uses `git stash`.
+- A worktree linked its built games to the main checkout, and a build through that link rewrote the main checkout. Now each worktree installs and
+  builds on its own.
+- A search-and-replace on a phrase several credits shared rewrote older credits in `NOTICE.md`. Now credits are edited one entry at a time.
+- A headless check used my installed Chrome and tied it up. Now checks use Playwright's bundled Chromium only.
