@@ -375,7 +375,7 @@
     },
     {
       "name": "@typescript-eslint/eslint-plugin",
-      "version": "8.75.0",
+      "version": "8.77.0",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -386,7 +386,7 @@
     },
     {
       "name": "@typescript-eslint/parser",
-      "version": "8.75.0",
+      "version": "8.77.0",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -397,7 +397,7 @@
     },
     {
       "name": "@typescript-eslint/project-service",
-      "version": "8.75.0",
+      "version": "8.77.0",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -408,7 +408,7 @@
     },
     {
       "name": "@typescript-eslint/scope-manager",
-      "version": "8.75.0",
+      "version": "8.77.0",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -419,7 +419,7 @@
     },
     {
       "name": "@typescript-eslint/tsconfig-utils",
-      "version": "8.75.0",
+      "version": "8.77.0",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -430,7 +430,7 @@
     },
     {
       "name": "@typescript-eslint/type-utils",
-      "version": "8.75.0",
+      "version": "8.77.0",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -441,7 +441,7 @@
     },
     {
       "name": "@typescript-eslint/types",
-      "version": "8.75.0",
+      "version": "8.77.0",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -452,7 +452,7 @@
     },
     {
       "name": "@typescript-eslint/typescript-estree",
-      "version": "8.75.0",
+      "version": "8.77.0",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -463,7 +463,7 @@
     },
     {
       "name": "@typescript-eslint/utils",
-      "version": "8.75.0",
+      "version": "8.77.0",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -474,7 +474,7 @@
     },
     {
       "name": "@typescript-eslint/visitor-keys",
-      "version": "8.75.0",
+      "version": "8.77.0",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -867,7 +867,7 @@
     },
     {
       "name": "entities",
-      "version": "8.1.0",
+      "version": "9.0.0",
       "license": "BSD-2-Clause",
       "runtime": false,
       "direct": false,
@@ -1483,7 +1483,7 @@
     },
     {
       "name": "ignore",
-      "version": "7.0.17",
+      "version": "7.0.18",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -1920,7 +1920,7 @@
     },
     {
       "name": "parse5",
-      "version": "8.0.1",
+      "version": "8.1.1",
       "license": "MIT",
       "runtime": false,
       "direct": true,
@@ -2449,7 +2449,7 @@
     },
     {
       "name": "typescript-eslint",
-      "version": "8.75.0",
+      "version": "8.77.0",
       "license": "MIT",
       "runtime": false,
       "direct": true,
