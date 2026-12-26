@@ -28,6 +28,8 @@ __pycache__/
 
 # Kokoro for web/scripts/narrate.ts (npm run voice:setup), kept out of the app's own packages
 /.narrate/
+# Source recordings (voice samples, full Bard songs) stay private; only cut .wav/.ogg clips ship.
+*.mp3
 
 # npm workspace dependencies are hoisted at the repository root.
 /node_modules/
