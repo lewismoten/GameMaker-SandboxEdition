@@ -7,6 +7,13 @@ dialog.ps {
   max-height: calc(100vh - 260px);
 }
 
+/* the player's "Run like a…" menu is a label: keep it one row, as in the player, not a dialog's
+   stacked label (editor.css), which doubled the corner bar's height over the game */
+dialog.ps .gm-player .gm-corner .gm-speed {
+  display: inline-flex;
+  flex-direction: row;
+}
+
 /* On a short landscape screen, put the notes beside the game instead of taking its height.
    Only the instructions may scroll; the player, status and Done stay in view together. */
 @media (max-height: 480px) and (min-width: 560px) {
@@ -23,7 +30,8 @@ dialog.ps {
     margin: 0 0 4px;
   }
 
-  dialog.ps > .stack {
+  /* outranks dialogsPhone.css's list-area column, which the instructions turn on when they scroll */
+  dialog.modal.ps[open] > .stack {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 160px;
     grid-template-rows: minmax(0, 1fr) auto auto;
@@ -46,11 +54,49 @@ dialog.ps {
     margin: 0;
   }
 
+  /* when the instructions run past their space, a shadow at the cut edge says there is more
+     (touch screens show no scrollbar); the covers scroll with the text and hide each shadow
+     once that end is reached */
   dialog.ps .hint {
     overflow: auto;
+    overscroll-behavior: contain;
+    background:
+      linear-gradient(var(--panel) 30%, transparent) top / 100% 24px no-repeat local,
+      linear-gradient(transparent, var(--panel) 70%) bottom / 100% 24px no-repeat local,
+      radial-gradient(farthest-side at 50% 0, color-mix(in srgb, var(--text) 45%, transparent), transparent) top / 100% 10px no-repeat scroll,
+      radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--text) 45%, transparent), transparent) bottom / 100% 10px no-repeat scroll,
+      var(--panel);
   }
 
   dialog.ps .toolbar {
     grid-column: 2;
+  }
+}
+
+/* A small player (a phone, upright or sideways; editor.css puts its corner bar under the system keys): keep that
+   bar to one row (the speed menu narrows, its choice cut short) and show "▶ Play" below it. The
+   pad isn't needed until the game starts, so it gives the start screen its room. */
+@container editor-player (max-height: 320px) and (max-width: 600px) {
+  dialog.ps .player-host.gm-player.has-touch.touch-landscape .gm-corner {
+    top: calc(60px + env(safe-area-inset-top));
+    left: 10px;
+    width: auto;
+    flex-wrap: nowrap;
+  }
+
+  dialog.ps .player-host.gm-player.has-touch.touch-landscape .gm-corner .gm-speed {
+    flex: 0 1 auto;
+    order: 0;
+    min-width: 0;
+  }
+
+  dialog.ps .player-host.gm-player.has-touch.touch-landscape .gm-start {
+    width: 100%;
+    padding: calc(60px + 30px + 10px + env(safe-area-inset-top)) 8px 8px;
+    font-size: 17px;
+  }
+
+  dialog.ps .player-host.gm-player.has-touch.touch-landscape:has(> .gm-start) :is(.gm-pad, .gm-actions) {
+    visibility: hidden;
   }
 }

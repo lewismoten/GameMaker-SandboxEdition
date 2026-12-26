@@ -40,6 +40,23 @@ export function playScene(project: Project, scene: number, map: string): Promise
     let take: Take | undefined;
     let kept: Take | undefined;
     let done = false;
+    const hint = h(
+      'p',
+      { class: 'hint' },
+      `Play ${name}: everywhere you go is added to your heat map. Reach an exit to keep that try for the walkthrough; a death starts the scene over. Esc leaves the level; Done ends the session.`,
+    );
+    // On a short landscape screen the instructions may scroll beside the game (playScene.css). Only then
+    // do they take a Tab stop, so a keyboard can scroll them, and become the dialog's one list area.
+    const fitHint = () => {
+      if (hint.scrollHeight > hint.clientHeight + 1) {
+        hint.tabIndex = 0;
+        hint.dataset.listArea = 'instructions';
+      } else {
+        hint.removeAttribute('tabindex');
+        delete hint.dataset.listArea;
+      }
+    };
+    const watchHint = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fitHint);
     const host = h('div', { class: 'player-host ps-host' });
     const status = h('p', { class: 'meta', role: 'status', 'aria-live': 'polite' });
     const keepBtn = h('button', { type: 'button', class: 'primary', hidden: true, onclick: () => keep() }, '✓ Keep this play for the walkthrough');
@@ -54,18 +71,7 @@ export function playScene(project: Project, scene: number, map: string): Promise
         h('h2', { id: 'ps-title' }, `Play and record ${name}`),
         h('button', { class: 'modal-close', 'aria-label': 'Close', title: 'Close', onclick: () => finish() }, '×'),
       ),
-      h(
-        'div',
-        { class: 'stack' },
-        h(
-          'p',
-          { class: 'hint' },
-          `Play ${name}: everywhere you go is added to your heat map. Reach an exit to keep that try for the walkthrough; a death starts the scene over. Esc leaves the level; Done ends the session.`,
-        ),
-        host,
-        status,
-        h('div', { class: 'toolbar' }, keepBtn, againBtn, doneBtn),
-      ),
+      h('div', { class: 'stack' }, hint, host, status, h('div', { class: 'toolbar' }, keepBtn, againBtn, doneBtn)),
     );
     // Esc is the game's (it leaves the level), not the dialog's
     dlg.addEventListener('cancel', (e) => e.preventDefault());
@@ -75,6 +81,7 @@ export function playScene(project: Project, scene: number, map: string): Promise
       done = true;
       player?.stop();
       player = undefined;
+      watchHint?.disconnect();
       dlg.close();
       dlg.remove();
       const heatTicks = session.heat.rec.ticks;
@@ -137,6 +144,8 @@ export function playScene(project: Project, scene: number, map: string): Promise
 
     document.body.append(dlg);
     dlg.showModal();
+    watchHint?.observe(hint);
+    fitHint();
     void start();
   });
 }
