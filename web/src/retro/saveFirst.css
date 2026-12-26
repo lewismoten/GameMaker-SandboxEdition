@@ -95,8 +95,14 @@ dialog.save-first {
   }
 }
 
-/* ...and on a short landscape touch screen, tighter spacing keeps the taller dialog from scrolling. */
+/* ...and on a short landscape touch screen, tighter spacing keeps the taller dialog from scrolling. The
+   overlay also covers the desk bar here (desk.css starts phone overlays under it): the dialog is modal, so
+   the bar can't be reached anyway, and the read-only copy's extra paragraph needs that room at 568×320. */
 @media (any-pointer: coarse) and (max-height: 420px) {
+  dialog.save-first.desk-overlay {
+    top: 0;
+  }
+
   .save-first .sf-box {
     padding: 12px 18px;
   }

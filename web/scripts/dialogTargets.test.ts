@@ -225,31 +225,52 @@ it('leaves the dialog ✕ and toast controls at their desktop sizes on a mouse a
 // Touch screens wider than a portrait phone (here a landscape phone, past the ≤430 px rules): the 44 px
 // (any-pointer: coarse) blocks for Save your changes first?, Play and record's toolbar and a notice's ×.
 // Save first runs both with editor.css (the desk) and without it (the DOS page, no global border-box).
-const saveFirstHtml = `<dialog class="desk-overlay save-first" aria-labelledby="sf-title"><div class="sf-box">
-    <h2 id="sf-title">Save your changes first?</h2><p>The Character Designer has changes that aren’t saved.</p>
-    <label class="sf-label">Save in C:\\GM\\SAMPLE as <input class="sf-name" value="UNTITLED" maxlength="8" aria-label="File name"><span>.CHR</span></label>
+// The fixtures copy the wording of retro/saveFirst.ts and editor/widgets/playScene.ts: the short-landscape
+// rules are about fitting that text, so a shorter stand-in would let them break unnoticed.
+const saveFirstHtml = (readOnly = false) => `<dialog class="desk-overlay save-first" aria-labelledby="sf-title"><div class="sf-box">
+    <h2 id="sf-title">Save your changes first?</h2>
+    <p>The Character Designer has changes that aren’t saved. Game-Maker will close first, so the PC can play a game or change disks.</p>
+    ${readOnly ? '<p>SAMPLE can’t be changed, so they’ll go into a new copy of the game on the hard disk (C:\\GM).</p>' : ''}
+    <label class="sf-label">${readOnly ? 'Save as ' : 'Save in SAMPLE as '}<input class="sf-name" value="UNTITLED" maxlength="8" aria-label="File name"><span>.CHR</span></label>
     <p class="sf-error" role="alert"></p>
     <div class="sf-buttons"><button class="primary">Save</button><button>Don’t save</button><button>Keep designing</button></div>
   </div></dialog>`;
+const saveFirstCss = {
+  desk: ['src/editor/shell/editor.css', 'src/desk/desk.css', 'src/retro/saveFirst.css'],
+  dos: ['src/dosPage/dosPage.css', 'src/retro/saveFirst.css'],
+};
+const playHint =
+  'Play LEVEL1: everywhere you go is added to your heat map. Reach an exit to keep that try for the walkthrough; a death starts the scene over. Esc leaves the level; Done ends the session.';
+// The status line and which buttons show at the end of a try: won (Keep, Try again, Done), kept and exited (Try again, Done).
+const playStates = {
+  won: { status: 'You reached the won scene after 12.3 s of play. Keep this play of LEVEL1 for the walkthrough?', keep: true },
+  kept: { status: 'Kept: Make a walkthrough plays it for LEVEL1. Try again to replace it, or Done.', keep: false },
+  exited: {
+    status: 'The level was left before an exit was reached, so there is no play to keep; where you went is still in your heat map.',
+    keep: false,
+  },
+};
+const playHtml = ({ status, keep }: { status: string; keep: boolean }) => `<dialog class="modal ps" aria-labelledby="ps-title">
+    <header class="modal-head"><h2 id="ps-title">Play and record LEVEL1</h2><button class="modal-close" aria-label="Close" title="Close">×</button></header>
+    <div class="stack"><p class="hint">${playHint}</p><div class="player-host ps-host"></div><p class="meta" role="status">${status}</p>
+    <div class="toolbar"><button type="button" class="primary"${keep ? '' : ' hidden'}>✓ Keep this play for the walkthrough</button>
+    <button type="button">↺ Try again</button><button type="button">■ Done</button></div></div></dialog>`;
+const playCss = ['src/editor/shell/editor.css', 'src/editor/shell/dialogsPhone.css', 'src/editor/widgets/playScene.css'];
+// Without the meta tag a mobile page lays out 980 px wide, and no max-height media query matches.
+async function touchPage(viewport: { width: number; height: number }, html: string, css: string[]) {
+  const page = await browser.newPage({ viewport, hasTouch: true, isMobile: true });
+  await page.setContent(
+    `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>${html}</body></html>`,
+  );
+  for (const file of css) await page.addStyleTag({ content: readFileSync(file, 'utf8') });
+  expect(await page.evaluate(() => [innerWidth, matchMedia('(any-pointer: coarse)').matches])).toEqual([viewport.width, true]);
+  return page;
+}
 it.each([
-  { id: 'Save first on the DOS page', css: ['src/retro/saveFirst.css'], html: saveFirstHtml, targets: ['button', 'textbox'], width: false },
-  {
-    id: 'Save first on the desk',
-    css: ['src/editor/shell/editor.css', 'src/retro/saveFirst.css'],
-    html: saveFirstHtml,
-    targets: ['button', 'textbox'],
-    width: false,
-  },
-  {
-    id: 'Play and record',
-    css: ['src/editor/shell/editor.css', 'src/editor/widgets/playScene.css'],
-    html: `<dialog class="modal ps" aria-labelledby="ps-title"><header class="modal-head"><h2 id="ps-title">Play and record LEVEL1</h2></header>
-      <div class="stack"><p class="hint">Reach an exit.</p><div class="player-host ps-host"></div><p class="meta" role="status"></p>
-      <div class="toolbar"><button type="button" class="primary">✓ Keep this play for the walkthrough</button>
-      <button type="button">↺ Try again</button><button type="button">■ Done</button></div></div></dialog>`,
-    targets: ['button'],
-    width: false,
-  },
+  { id: 'Save first on the DOS page', css: saveFirstCss.dos, html: saveFirstHtml(), targets: ['button', 'textbox'], width: false },
+  { id: 'Save first on the desk', css: saveFirstCss.desk, html: saveFirstHtml(), targets: ['button', 'textbox'], width: false },
+  { id: 'read-only Save first on the desk', css: saveFirstCss.desk, html: saveFirstHtml(true), targets: ['button', 'textbox'], width: false },
+  { id: 'Play and record', css: playCss, html: playHtml(playStates.won), targets: ['button'], width: false },
   {
     id: 'a notice ×',
     css: ['src/editor/shell/editor.css'],
@@ -259,14 +280,12 @@ it.each([
     width: true,
   },
 ])('keeps $id touch targets at least 44px on a landscape phone', async ({ css, html, targets, width }) => {
-  const page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const page = await touchPage({ width: 844, height: 390 }, html, css);
   try {
-    await page.setContent(`<!doctype html><html lang="en"><body>${html}</body></html>`);
-    for (const file of css) await page.addStyleTag({ content: readFileSync(file, 'utf8') });
-    expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(true);
     if (await page.locator('dialog').count()) await page.locator('dialog').evaluate((d: HTMLDialogElement) => d.showModal());
     for (const role of targets as ('button' | 'textbox')[]) {
       for (const control of await page.getByRole(role).all()) {
+        if (await control.evaluate((el) => el.matches('.modal-close'))) continue; // a 30 px circle with a 44 px hit area, tested above
         const box = (await control.boundingBox())!; // rounded: layout at DPR 2 lands a hair under whole pixels
         const name = (await control.getAttribute('aria-label')) ?? (await control.textContent());
         expect.soft(Math.round(box.height), `${name} height`).toBeGreaterThanOrEqual(44);
@@ -277,6 +296,65 @@ it.each([
         }
       }
     }
+  } finally {
+    await page.close();
+  }
+});
+
+// The short-landscape blocks of saveFirst.css and playScene.css: the 44 px controls must not make either
+// dialog scroll, and Play and record's instructions keep room beside the game (they had 3 px at 568×320
+// when Try again and Done stacked).
+const shortLandscapes = [
+  { width: 568, height: 320 },
+  { width: 844, height: 390 },
+];
+it.each(
+  shortLandscapes.flatMap((viewport) =>
+    (['desk', 'dos'] as const).flatMap((where) =>
+      [false, true].map((readOnly) => ({ viewport, where, readOnly, size: `${viewport.width}×${viewport.height}` })),
+    ),
+  ),
+)('fits Save first (read-only: $readOnly) on the $where at $size without scrolling', async ({ viewport, where, readOnly }) => {
+  const page = await touchPage(viewport, saveFirstHtml(readOnly), saveFirstCss[where]);
+  try {
+    await page.locator('dialog').evaluate((d: HTMLDialogElement) => d.showModal());
+    const fit = await page.locator('dialog').evaluate((d) => {
+      const box = d.querySelector('.sf-box')!.getBoundingClientRect();
+      return {
+        dialog: d.scrollHeight - d.clientHeight,
+        page: document.documentElement.scrollHeight - innerHeight,
+        top: box.top,
+        bottom: innerHeight - box.bottom,
+      };
+    });
+    expect.soft(fit.dialog, 'the dialog scrolls').toBeLessThanOrEqual(0);
+    expect.soft(fit.page, 'the page scrolls').toBeLessThanOrEqual(0);
+    expect.soft(fit.top, 'the box starts above the screen').toBeGreaterThanOrEqual(0);
+    expect.soft(fit.bottom, 'the box runs below the screen').toBeGreaterThanOrEqual(0);
+  } finally {
+    await page.close();
+  }
+});
+
+it.each(
+  shortLandscapes.flatMap((viewport) =>
+    (Object.keys(playStates) as (keyof typeof playStates)[]).map((state) => ({ viewport, state, size: `${viewport.width}×${viewport.height}` })),
+  ),
+)('fits Play and record ($state) at $size with room for the instructions and Try again beside Done', async ({ viewport, state }) => {
+  const page = await touchPage(viewport, playHtml(playStates[state]), playCss);
+  try {
+    await page.locator('dialog').evaluate((d: HTMLDialogElement) => d.showModal());
+    const fit = await page.locator('dialog').evaluate((d) => ({
+      dialog: d.scrollHeight - d.clientHeight,
+      page: document.documentElement.scrollHeight - innerHeight,
+      hint: d.querySelector('.hint')!.clientHeight,
+    }));
+    expect.soft(fit.dialog, 'the dialog scrolls').toBeLessThanOrEqual(0);
+    expect.soft(fit.page, 'the page scrolls').toBeLessThanOrEqual(0);
+    expect.soft(fit.hint, 'height of the instructions beside the game').toBeGreaterThanOrEqual(40); // two lines, enough to see there is more to scroll
+    const again = (await page.getByRole('button', { name: '↺ Try again' }).boundingBox())!;
+    const done = (await page.getByRole('button', { name: '■ Done' }).boundingBox())!;
+    expect.soft(Math.round(again.y), 'Try again and Done share one row').toBe(Math.round(done.y));
   } finally {
     await page.close();
   }
