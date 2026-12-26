@@ -683,8 +683,11 @@ table.data td input[type='number'] {
 /* A short inline player has room for one system-key row above the pad. The standalone
    player's taller two-column arrangement would put Enter and the toggle under the pad. */
 @container editor-player (max-height: 320px) {
+  /* The one-row keys reach past the centered start poster's left edge; keep the
+     touch-controls switch above the poster so a tap reaches it before the game starts. */
   .player-host.gm-player.touch-landscape .gm-sys {
     display: flex;
+    z-index: 1;
   }
 
   .player-host.gm-player.has-touch.touch-landscape .gm-corner {
