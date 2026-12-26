@@ -1,3 +1,3 @@
 ### Changed
 
-- Delete scene now names the map file the project keeps so Undo can restore the level.
+- Delete scene now names the map file the project keeps so Undo can restore the scene.
