@@ -112,6 +112,19 @@ const DISKS = './desk/disks/diskBox.css';
 const RECORDING = './editor/editors/recording/recording.css';
 
 describe('text colors that once failed contrast', () => {
+  it('keeps the Save first file name and field border readable on the dialog paper', () => {
+    const css = read('./retro/saveFirst.css');
+    const field = '.save-first .sf-name';
+    const box = '.save-first .sf-box';
+    expect(cssValue(css, field, 'color')).toBe('inherit');
+    const fill = rgb(color(cssValue(css, field, 'background')));
+    const border = rgb(color(cssValue(css, field, 'border')));
+    expect(ratio(rgb(color(cssValue(css, box, 'color'))), fill)).toBeGreaterThanOrEqual(4.5);
+    for (const adjacent of [fill, rgb(color(cssValue(css, box, 'background')))]) {
+      expect(ratio(border, adjacent)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('Integrator help text sits on the board navy in both themes', () => {
     const css = read(INTEGRATOR);
     // .grator-tips sits inside .grator-board-wrap (integrator.ts), whose navy no theme changes
