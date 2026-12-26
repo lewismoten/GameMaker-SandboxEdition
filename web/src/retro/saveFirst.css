@@ -81,11 +81,32 @@ dialog.save-first {
   margin-top: 6px;
 }
 
-/* A touch screen: the desk's and DOS page's 28-31 px buttons and the name field grow to 44 px. */
+/* A touch screen: the desk's and DOS page's 28-31 px buttons and the name field grow to 44 px. The field
+   adds its padding and border to its 9ch, so an 8-letter name (UNTITLED) still shows whole. */
 @media (any-pointer: coarse) {
   dialog.save-first .sf-buttons button,
   dialog.save-first .sf-name {
     box-sizing: border-box;
     min-height: 44px;
+  }
+
+  dialog.save-first .sf-name {
+    width: calc(9ch + 14px);
+  }
+}
+
+/* ...and on a short landscape touch screen, tighter spacing keeps the taller dialog from scrolling. */
+@media (any-pointer: coarse) and (max-height: 420px) {
+  .save-first .sf-box {
+    padding: 12px 18px;
+  }
+
+  .save-first h2 {
+    margin-bottom: 4px;
+  }
+
+  .save-first p,
+  .save-first .sf-label {
+    margin-bottom: 6px;
   }
 }

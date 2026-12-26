@@ -221,3 +221,63 @@ it('leaves the dialog ✕ and toast controls at their desktop sizes on a mouse a
     await page.close();
   }
 });
+
+// Touch screens wider than a portrait phone (here a landscape phone, past the ≤430 px rules): the 44 px
+// (any-pointer: coarse) blocks for Save your changes first?, Play and record's toolbar and a notice's ×.
+// Save first runs both with editor.css (the desk) and without it (the DOS page, no global border-box).
+const saveFirstHtml = `<dialog class="desk-overlay save-first" aria-labelledby="sf-title"><div class="sf-box">
+    <h2 id="sf-title">Save your changes first?</h2><p>The Character Designer has changes that aren’t saved.</p>
+    <label class="sf-label">Save in C:\\GM\\SAMPLE as <input class="sf-name" value="UNTITLED" maxlength="8" aria-label="File name"><span>.CHR</span></label>
+    <p class="sf-error" role="alert"></p>
+    <div class="sf-buttons"><button class="primary">Save</button><button>Don’t save</button><button>Keep designing</button></div>
+  </div></dialog>`;
+it.each([
+  { id: 'Save first on the DOS page', css: ['src/retro/saveFirst.css'], html: saveFirstHtml, targets: ['button', 'textbox'], width: false },
+  {
+    id: 'Save first on the desk',
+    css: ['src/editor/shell/editor.css', 'src/retro/saveFirst.css'],
+    html: saveFirstHtml,
+    targets: ['button', 'textbox'],
+    width: false,
+  },
+  {
+    id: 'Play and record',
+    css: ['src/editor/shell/editor.css', 'src/editor/widgets/playScene.css'],
+    html: `<dialog class="modal ps" aria-labelledby="ps-title"><header class="modal-head"><h2 id="ps-title">Play and record LEVEL1</h2></header>
+      <div class="stack"><p class="hint">Reach an exit.</p><div class="player-host ps-host"></div><p class="meta" role="status"></p>
+      <div class="toolbar"><button type="button" class="primary">✓ Keep this play for the walkthrough</button>
+      <button type="button">↺ Try again</button><button type="button">■ Done</button></div></div></dialog>`,
+    targets: ['button'],
+    width: false,
+  },
+  {
+    id: 'a notice ×',
+    css: ['src/editor/shell/editor.css'],
+    html: `<div class="toasts"><div class="toast info"><span aria-hidden="true">Saved LEVEL1.MAP</span>
+      <button class="toast-close" aria-label="Dismiss" title="Dismiss">×</button></div></div>`,
+    targets: ['button'],
+    width: true,
+  },
+])('keeps $id touch targets at least 44px on a landscape phone', async ({ css, html, targets, width }) => {
+  const page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  try {
+    await page.setContent(`<!doctype html><html lang="en"><body>${html}</body></html>`);
+    for (const file of css) await page.addStyleTag({ content: readFileSync(file, 'utf8') });
+    expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(true);
+    if (await page.locator('dialog').count()) await page.locator('dialog').evaluate((d: HTMLDialogElement) => d.showModal());
+    for (const role of targets as ('button' | 'textbox')[]) {
+      for (const control of await page.getByRole(role).all()) {
+        const box = (await control.boundingBox())!; // rounded: layout at DPR 2 lands a hair under whole pixels
+        const name = (await control.getAttribute('aria-label')) ?? (await control.textContent());
+        expect.soft(Math.round(box.height), `${name} height`).toBeGreaterThanOrEqual(44);
+        if (width) expect.soft(Math.round(box.width), `${name} width`).toBeGreaterThanOrEqual(44);
+        if (role === 'textbox') {
+          const fit = await control.evaluate((el) => el.scrollWidth - el.clientWidth);
+          expect.soft(fit, 'UNTITLED overflows the File name field').toBeLessThanOrEqual(0);
+        }
+      }
+    }
+  } finally {
+    await page.close();
+  }
+});
