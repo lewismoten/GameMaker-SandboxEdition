@@ -100,3 +100,11 @@ dialog.ps .gm-player .gm-corner .gm-speed {
     visibility: hidden;
   }
 }
+
+/* A touch screen: Keep, Play again and Done are a .toolbar, not the dialog's .buttons, so editor.css's
+   44 px touch rule misses them (they were 34 px). */
+@media (any-pointer: coarse) {
+  dialog.ps .toolbar button {
+    min-height: 44px;
+  }
+}

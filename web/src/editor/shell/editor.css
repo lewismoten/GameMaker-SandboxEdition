@@ -870,6 +870,17 @@ dialog.modal > .confirm-list li + li {
   cursor: pointer;
 }
 
+/* any touch screen, a landscape phone wider than 430 px included: the × gets the phone's 44 px box */
+@media (any-pointer: coarse) {
+  .toast .toast-close {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -10px 0;
+  }
+}
+
 .toast .toast-close:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;

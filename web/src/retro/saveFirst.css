@@ -80,3 +80,12 @@ dialog.save-first {
   gap: 8px;
   margin-top: 6px;
 }
+
+/* A touch screen: the desk's and DOS page's 28-31 px buttons and the name field grow to 44 px. */
+@media (any-pointer: coarse) {
+  dialog.save-first .sf-buttons button,
+  dialog.save-first .sf-name {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+}
