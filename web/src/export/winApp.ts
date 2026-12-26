@@ -25,7 +25,7 @@ import type { IconColors } from './macIcon';
 export type WinArch = 'x64' | 'arm64';
 const WIN_PLAYER_PATHS: Record<WinArch, string> = { x64: 'win/GameMakerPlayer-x64.exe', arm64: 'win/GameMakerPlayer-arm64.exe' };
 
-export interface WinAppOptions {
+interface WinAppOptions {
   title: string;
   /** Lower-case letters, digits and dashes: names the folder its saved games are kept in. */
   id: string;

@@ -119,7 +119,8 @@ describe('text colors that once failed contrast', () => {
     expect(cssValue(css, field, 'color')).toBe('inherit');
     const fill = rgb(color(cssValue(css, field, 'background')));
     const border = rgb(color(cssValue(css, field, 'border')));
-    expect(ratio(rgb(color(cssValue(css, box, 'color'))), fill)).toBeGreaterThanOrEqual(4.5);
+    const ink = color(cssValue(css, box, 'color'), (name) => cssValue(css, box, name));
+    expect(ratio(rgb(ink), fill)).toBeGreaterThanOrEqual(4.5);
     for (const adjacent of [fill, rgb(color(cssValue(css, box, 'background')))]) {
       expect(ratio(border, adjacent)).toBeGreaterThanOrEqual(3);
     }
@@ -190,6 +191,27 @@ describe('focus rings that once failed contrast', () => {
       const band = color(/var\(--[\w-]+\)/.exec(shadow)?.[0] ?? shadow, (name) => cssValue(lib, scope, name, media));
       expect(ratio(rgb(focus), rgb(band)), scope).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe('focus rings that once failed contrast on the Save first paper', () => {
+  it('keeps a dark band each side of the ring, on the desk and the DOS page', () => {
+    const css = read('./retro/saveFirst.css');
+    const sel = '.save-first :focus-visible';
+    const box = '.save-first .sf-box';
+    const px = (v: string) => Number(/(\d+(?:\.\d+)?)px/.exec(v)?.[1]);
+    const ring = px(cssValue(css, sel, 'outline')) + px(cssValue(css, sel, 'outline-offset'));
+    const shadow = cssValue(css, sel, 'box-shadow');
+    expect(px(shadow.split(' ')[3])).toBeGreaterThan(ring);
+    const vars = (name: string) => cssValue(css, box, name);
+    const band = rgb(color(/var\(--[\w-]+\)/.exec(shadow)?.[0] ?? shadow, vars));
+    const paper = rgb(color(cssValue(css, box, 'background')));
+    // the desk's ring is the editor's --focus; the DOS page, which has none, gets the fallback
+    const fallback = color(/var\(--focus, (#[0-9a-f]+)\)/i.exec(cssValue(css, sel, 'outline'))?.[1] ?? '');
+    for (const focus of [color(cssValue(read(EDITOR), ':root', '--focus')), fallback]) {
+      expect(ratio(rgb(focus), band)).toBeGreaterThanOrEqual(3);
+    }
+    expect(ratio(band, paper)).toBeGreaterThanOrEqual(3);
   });
 });
 

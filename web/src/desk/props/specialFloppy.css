@@ -27,7 +27,7 @@
   border-color: transparent var(--desk-wood, #6b4a2b) transparent transparent;
 }
 
-.sf-shutter {
+.special-floppy .sf-shutter {
   position: absolute;
   top: 0;
   left: 16px;
@@ -37,7 +37,7 @@
   border-radius: 0 0 2px 2px;
 }
 
-.sf-label {
+.special-floppy .sf-label {
   position: absolute;
   left: 6px;
   right: 6px;
@@ -48,13 +48,13 @@
   overflow: hidden;
 }
 
-.sf-band {
+.special-floppy .sf-band {
   display: block;
   height: 6px;
   background: var(--sf-band);
 }
 
-.sf-title {
+.special-floppy .sf-title {
   display: block;
   padding: 2px 3px 0;
   font:
