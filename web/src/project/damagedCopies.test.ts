@@ -203,6 +203,8 @@ describe('deleting damaged copies', () => {
     vi.spyOn(ui, 'confirmDialog').mockResolvedValue(true);
     const shelf = await import('./recentlyDeleted');
     const keep = vi.spyOn(shelf, 'keepDeleted').mockRejectedValueOnce(new Error('Quota exceeded')).mockResolvedValue(undefined);
+    // The fake database has no separate shelf store, so say the shelf holds no older deletion of this ID.
+    vi.spyOn(shelf.browserShelf, 'get').mockResolvedValue(undefined);
     const record = { id: 'a~damaged', name: 'A', updated: 2, gam: 'game.gam', files: Object.fromEntries(files().entries()) };
     rows.set(record.id, record);
     if (all) rows.set('b~damaged', { ...record, id: 'b~damaged', name: 'B', updated: 1 });

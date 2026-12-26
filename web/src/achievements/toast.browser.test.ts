@@ -46,16 +46,15 @@ it('mounts the live region empty and adds the first note a frame later', async (
         text: host?.textContent,
         open: host?.matches(':popover-open'),
       };
-      await new Promise((r) => setTimeout(r, 0)); // a task later: still no note before the frame
-      const afterTask = host?.querySelectorAll('.ach-toast').length;
+      // No setTimeout probe here: a frame may run before a 0 ms task, so the batches' frame numbers
+      // below are what show the note waits for a frame.
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const afterFrame = host?.textContent ?? '';
       show('watch-one'); // the region is there now: a later note goes straight in
       const second = host?.querySelectorAll('.ach-toast').length;
-      return { atOnce, afterTask, afterFrame, second, batches };
+      return { atOnce, afterFrame, second, batches };
     });
     expect(result.atOnce).toEqual({ role: 'status', live: 'polite', notes: 0, text: ' ', open: true });
-    expect(result.afterTask).toBe(0);
     expect(result.afterFrame).toContain('Let the bot play');
     expect(result.second).toBe(2);
     // the region's appearance and its first note are separate mutations, a frame apart
