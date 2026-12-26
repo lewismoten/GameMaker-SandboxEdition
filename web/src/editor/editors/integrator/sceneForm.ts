@@ -159,7 +159,7 @@ export function renderSceneForm(ctx: SceneFormContext): void {
                 onclick: async () => {
                   const map = project.files.resolve(s.files[1]);
                   const message = `Delete “${fromCp437(s.desc)}” and every link to it?`;
-                  const note = map ? ` ${map.toUpperCase()} will stay in your project so Undo can restore the level.` : '';
+                  const note = map ? ` Its map, ${map.toUpperCase()}, will stay in your project so Undo can restore the scene.` : '';
                   if (!(await confirmDialog('Delete scene', message + note, 'Delete'))) return;
                   for (const other of game.scenes) for (const l of other.links) if (l.toScene === ctx.selected) l.toScene = NOSCENE;
                   game.scenes[ctx.selected] = emptyScene();

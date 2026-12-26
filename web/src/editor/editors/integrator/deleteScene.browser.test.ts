@@ -54,7 +54,8 @@ it('names the retained map and restores the deleted scene with its map and incom
     expect(await saved()).toEqual({ sceneMap: 'side-rm.map', linked: true, mapIntact: true });
     await page.keyboard.press('Control+y');
     expect(await saved()).toEqual(deleted);
-    expect(message).toContain('SIDE_RM.MAP will stay in your project');
+    expect(message).toContain('Its map, SIDE_RM.MAP, will stay in your project');
+    expect(message).toContain('Undo can restore the scene.');
   } finally {
     await fixture.close();
   }
