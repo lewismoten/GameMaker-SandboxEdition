@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) fixed and tested the New game notice that keeps both the missing opening and missing first level readable.
 - OpenAI Codex (GPT-6) fixed scratch-build performance traces for the no-game player and added regression tests.
 - OpenAI Codex (GPT-6.1-sol) fixed the BBS GIF Gallery's early full progress bar, added its regression test, and restored the picture download comment (Q1117/Q1118).
 - OpenAI Codex (GPT-6.2-astra) fixed and tested holding Enter to open Recently deleted (Q1115).
