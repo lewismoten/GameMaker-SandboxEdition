@@ -149,6 +149,8 @@ it('unlocks the choices when a restore fails', async () => {
     await dialog.getByText('Nothing more was changed').waitFor();
     expect(locked).toEqual(locked.map(() => true));
     expect(await Promise.all(controls.map((c) => c.isEnabled()))).toEqual(controls.map(() => true));
+    // locking the pressed Restore dropped focus to the page; the failure hands it back
+    expect(await dialog.getByRole('button', { name: 'Restore', exact: true }).evaluate((b) => b === document.activeElement)).toBe(true);
   } finally {
     await browser.close();
   }
