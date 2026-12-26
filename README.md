@@ -149,10 +149,11 @@ npm install @lewismoten/gamemaker-sandbox-archives
 
 ## Run it yourself
 
-You need [Node.js](https://nodejs.org/) 22.12 or later.
+You need [Node.js](https://nodejs.org/) 22.12 or later. Run these commands from the repository
+root; apart from `npm ci`, they also work from `web/`.
 
 ```sh
-npm ci             # from the repository root; builds workspace packages and game output
+npm ci             # builds workspace packages and every game: 10 to 20 minutes the first time
 npm run dev        # http://localhost:5173
 npm run dev -- -- --port 4174  # use another port; the second -- forwards flags to Vite
 npm test           # the test suite (vitest)
@@ -163,6 +164,13 @@ npm run lint       # ESLint
 npm run verify:changed  # check changed files and related tests, plus a whole-project typecheck (vs origin/develop; --base <ref>)
 npm run verify     # the full check: format, lint, typecheck, every test, packages, release notes
 ```
+
+`npm ci` prints a line for each game it builds, with no total, so give it time. It may end with
+`npm warn install-scripts … esbuild@… (postinstall: node install.js)`. That warning is expected:
+the dev server and builds work without approving the script.
+On your own machine, plain `npm ci` and `npm run verify` are fine. `npm run heavy -- <command>`
+is for running several checkouts on one machine at once; see
+[workspace development](docs/monorepo.md#commands).
 
 On the 1994 desk, choose **Web**, then **+ New game**. Follow [Make a first level](docs/editor.md#make-a-first-level) to build and play your game.
 
@@ -180,7 +188,7 @@ To make `git blame` on your own computer skip them too, run this once in your cl
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
 
-The new games are rebuilt from their code, also from `web/`:
+The new games are rebuilt from their code. Run these from `web/`:
 
 ```sh
 npx vite-node ../games/teddy/build.ts             # rebuild games/teddy/disk
@@ -190,7 +198,7 @@ npx vite-node scripts/winExe.ts teddy             # a Windows .exe, in ../dist/w
 npx vite-node scripts/linuxTar.ts teddy           # a Linux .tar.gz, in ../dist/linux
 ```
 
-From `web/`, run `npm run check:games` to check every game. It builds each game twice
+Run `npm run check:games` (from the root or `web/`) to check every game. It builds each game twice
 and compares the two disks byte for byte. It also runs the bot, replays the walkthrough,
 checks the text, hidden items and levels, and prints a table of results. A failed check
 returns a nonzero exit code. Add `-- --game teddy` for one game or `-- --quick` to skip the rebuild comparison.
@@ -205,10 +213,8 @@ Games are deployed as standalone DOS ZIPs with [permanent download links](docs/g
 shared by the browser player, editor and DOS downloads.
 Every GitHub job stops after five minutes, including deployments and release builds.
 Checking every game takes far longer than that, so run `npm run check:games` (with the rebuild
-compare, about 20 minutes) yourself before committing a game.
-Run whole-game checks locally with `npm run check:games` from `web/` (or add
-`-- --game <id>` for one game). GitHub jobs are capped at five minutes; tests over
-50 ms and isolated package-consumer checks run locally.
+compare, about 20 minutes) yourself before committing a game. Tests over 50 ms and the isolated
+package-consumer checks run only locally too.
 
 ## Where things are
 

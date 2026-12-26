@@ -33,8 +33,10 @@ npm run heavy -- npm run build # SDKs, game outputs and production app
 
 Run heavy jobs through `npm run heavy -- <command...>` so builds and full test runs share
 the scheduler's slots with other checkouts. It may wait for a free slot or lower system load.
+With only one checkout on the machine, the plain commands (`npm ci`, `npm test`,
+`npm run build`, `npm run verify`) are fine.
 
-Existing app commands still work from `web/`. The workspace toolchain is hoisted into
+Run the commands above from the repository root. Existing app commands still work from `web/`. The workspace toolchain is hoisted into
 root `node_modules`; scripts should resolve executable packages rather than assume
 `web/node_modules` exists. See [repository scripts](../scripts/README.md) for the isolation check.
 

@@ -7,9 +7,12 @@ version. Questions and ideas are welcome as GitHub issues.
 ## Setup
 
 ```sh
-npm ci            # from the repository root; links the workspaces and builds the games
-cd web && npm run dev
+npm ci            # from the repository root; links the workspaces and builds the games (10 to 20 minutes)
+npm run dev       # http://localhost:5173
 ```
+
+Run commands from the repository root unless a page says otherwise. Most `npm run` commands on
+this page also work from `web/`; `npm ci` and `npm run build:packages` are root-only.
 
 ## Branches
 
@@ -35,7 +38,7 @@ only against `lewismoten/GameMaker-SandboxEdition` (`--repo lewismoten/GameMaker
 
 ## Before you push
 
-From `web/`:
+From the repository root (or `web/`):
 
 ```sh
 npm run format
@@ -54,9 +57,10 @@ source or a release fragment changed and prints the separate check command for e
 From the repository root, `npm run verify` checks formatting, runs lint, typechecks the project,
 runs tests, verifies packages, and checks release notes. Run these checks locally. GitHub
 Actions handles builds and publishing.
-Use `npm run heavy -- <command...>` for builds, full test runs, performance checks, walkthrough
-recordings, and game checks. If you changed a game, rebuild it and run
-`npm run check:games -- --game <id>` through that wrapper. The full game check compares two
+When several checkouts share one machine, run builds, full test runs, performance checks,
+walkthrough recordings, and game checks through `npm run heavy -- <command...>`, which shares a
+few slots among them; on your own machine with one checkout, the plain commands are fine. If you
+changed a game, rebuild it and run `npm run check:games -- --game <id>`. The full game check compares two
 independent builds byte for byte. Add `--quick` to skip that comparison during development.
 Leave generated `disk/` folders out of commits. Bump the game's `"version"` in `about.json`
 once if its built content changed since the last push to `master`.

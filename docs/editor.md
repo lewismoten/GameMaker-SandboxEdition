@@ -63,7 +63,9 @@ level containing scenery, monsters, a hero and sounds from the CD library, ready
    color, drawing a block, building the level, changing the hero and a monster, adding a sound,
    making a way to win and a Game won screen, then running the Level check. Each job ticks itself
    when it is done and opens the file where you do it.
-3. In the map, press _🩺 Level check_ before sharing the game. It plays the level and points out
+3. Before sharing the game, open the level's map: on the Overview's **Files** tab, choose
+   **Maps**, then the map (or choose **Open** beside _Run the Level check_ in First steps).
+   In the map, press _🩺 Level check_. It plays the level and points out
    traps and dead ends it can find.
 
 The Play screen offers **Show setup on first run**. With it checked, a game without saved
