@@ -245,7 +245,7 @@ export interface ZipListing {
   /** Unpacked bytes, as the directory says. */
   size: number;
   /** Inflates it (stored and deflated entries; others give undefined). */
-  read: () => Promise<Uint8Array | undefined>;
+  read: (signal?: AbortSignal) => Promise<Uint8Array | undefined>;
 }
 
 /**
@@ -327,8 +327,10 @@ function* readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: Zi
     yield;
     if (name.endsWith('/')) continue;
     if ((declared += unpacked) > limits.maxBytes) throw new Error(`The ZIP unpacks to more than ${limits.maxBytes} bytes`);
-    const read = async (): Promise<Uint8Array | undefined> => {
-      limits.signal?.throwIfAborted();
+    const read = async (readSignal?: AbortSignal): Promise<Uint8Array | undefined> => {
+      // A directory can be cached across imports. Each read gets its own cancellation lifetime.
+      const signal = readSignal && limits.signal && readSignal !== limits.signal ? AbortSignal.any([readSignal, limits.signal]) : (readSignal ?? limits.signal);
+      signal?.throwIfAborted();
       if (headers.some(([a, b]) => a < start + size && b > start)) throw new Error('ZIP data overlaps a local header');
       const body = bytes.subarray(start, start + size);
       let data: Uint8Array;
@@ -340,14 +342,14 @@ function* readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: Zi
       } else if (method === 8) {
         // The stream's own errors are TypeErrors with little or no message; say what is wrong.
         try {
-          data = await inflateCapped(body, unpacked, limits.signal);
+          data = await inflateCapped(body, unpacked, signal);
         } catch (e) {
           if (e instanceof TypeError) throw new Error(`The ZIP entry ${name} is damaged (its compressed data does not unpack)`, { cause: e });
           throw e;
         }
       } else return undefined;
-      const actualCrc = await crc32Yielding(data, limits.signal, method === 0 ? body : undefined);
-      limits.signal?.throwIfAborted();
+      const actualCrc = await crc32Yielding(data, signal, method === 0 ? body : undefined);
+      signal?.throwIfAborted();
       if (actualCrc !== expectedCrc) throw new Error(`The ZIP entry ${name} is damaged (CRC-32 mismatch)`);
       return data;
     };
