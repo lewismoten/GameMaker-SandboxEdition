@@ -2,6 +2,22 @@
 .card-dialog {
   max-width: 860px;
 }
+/* a short window (1280x720): the title, Close and the buttons stay put and only the fields and preview scroll,
+   like confirmList in editor.css (phones get the same from dialogsPhone.css) */
+dialog.modal[open]:has(> .card-dialog) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+dialog.modal > .card-dialog {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.card-dialog > .card-columns {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 .card-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -60,6 +76,8 @@
 }
 .card-dialog label.check {
   display: flex;
+  /* a row, not dialog.modal label's column: the box beside its words */
+  flex-direction: row;
   gap: 8px;
   align-items: center;
 }
