@@ -107,9 +107,12 @@ export function toast(message: string, kind: 'info' | 'error' = 'info', opts: { 
   queueMicrotask(() => void notice(message, kind, opts));
 }
 
-/** Like toast, and the returned function closes the message early. Rapid identical bursts coalesce for one second, not forever. */
-export function notice(message: string, kind: 'info' | 'error' = 'info', opts: { persistent?: boolean; repeat?: boolean } = {}): () => void {
-  const toastHost = noticesIn([...document.querySelectorAll(':modal')].at(-1) ?? document.body);
+/**
+ * Like toast, and the returned function closes the message early. Rapid identical bursts coalesce for one second, not forever.
+ * `page` keeps it on the page even while a dialog is open, so closing that dialog doesn't take the message with it.
+ */
+export function notice(message: string, kind: 'info' | 'error' = 'info', opts: { persistent?: boolean; repeat?: boolean; page?: boolean } = {}): () => void {
+  const toastHost = noticesIn((!opts.page && [...document.querySelectorAll(':modal')].at(-1)) || document.body);
   const recent = recentNotices.get(toastHost)!;
   const key = `${kind}:${!!opts.persistent}:${message}`;
   const now = performance.now();

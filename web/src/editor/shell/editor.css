@@ -848,6 +848,9 @@ dialog.modal > .confirm-list li + li {
 
 .toast > span {
   flex: 1;
+  /* a long unbroken word (a 64-letter title) wraps instead of pushing Dismiss off the screen */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .toast .toast-close {
