@@ -23,7 +23,7 @@ function main(argv: string[]): number {
   const { positionals, values } = parsed;
   const [name, version] = positionals;
   const root = repoRoot();
-  const target = sbomTarget(name ?? '', root);
+  const target = sbomTarget(name ?? '', root, version);
   if (!target || positionals.length > 2 || values.out === '') {
     return usage();
   }

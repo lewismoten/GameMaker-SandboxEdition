@@ -28,7 +28,7 @@ Every release target has a hand-written [Keep a Changelog](https://keepachangelo
 
 The workflow ends each package by creating its GitHub Release: the body is that version's changelog section (`scripts/release/section.mjs`), and a CycloneDX SBOM of the runtime dependencies from npm's own `npm sbom` is attached. This runs in the same job and needs `contents: write`. (`npm sbom` needs the root `package.json` to have a `version`, which is why it says `0.0.0`.)
 
-`npm run release:sbom -- <pages|engine|archives|tools> [version] [--out file]` runs that same `npm sbom` for a target and writes `release-out/<target>-<version>.sbom.cdx.json` (git-ignored; the site's version defaults to `next`). Use it for the site's release, and to look at a package's SBOM before the tag; the workflow still makes the packages' own. `release:cut` prints the command when it finishes.
+`npm run release:sbom -- <pages|engine|archives|tools> [version] [--out file]` runs that same `npm sbom` for a target and writes `release-out/<target>-<version>.sbom.cdx.json` (git-ignored). A package's SBOM always names its `package.json` version; the site's names the version you pass (or `next`), since site releases don't bump `web/package.json`. Use it for the site's release, and to look at a package's SBOM before the tag; the workflow still makes the packages' own. `release:cut` prints the command when it finishes.
 
 To add a release for a tag that already exists (such as `engine-v3.1.0`), run from the repository root with `gh` signed in:
 
@@ -56,7 +56,7 @@ After the push, make the site's GitHub Release from its changelog section:
 
 ```sh
 node scripts/release/section.mjs CHANGELOG.md 3.2.0 > notes.md
-npm sbom --sbom-format cyclonedx --package-lock-only --omit=dev > pages-3.2.0.sbom.cdx.json
+npm run release:sbom -- pages 3.2.0 --out pages-3.2.0.sbom.cdx.json
 gh release create pages-v3.2.0 --title "Site 3.2.0" --notes-file notes.md pages-3.2.0.sbom.cdx.json
 ```
 

@@ -24,11 +24,16 @@ it('selects the whole lockfile for the site', () => {
 it('rejects an unknown target', () => {
   expect(sbomTarget('nope', root)).toBeUndefined();
 });
-it('uses the web manifest version and site identity for pages', () => {
-  expect(sbomTarget('pages', root)).toMatchObject({
-    fileVersion: 'next',
-    component: { name: 'gamemaker-sandbox-edition', version: web.version, purl: `pkg:npm/gamemaker-sandbox-edition@${web.version}` },
+it('stamps the site identity with the requested release version, not web/package.json', () => {
+  const requested = web.version === '9.9.9' ? '9.9.8' : '9.9.9';
+  expect(sbomTarget('pages', root, requested)).toMatchObject({
+    fileVersion: requested,
+    component: { name: 'gamemaker-sandbox-edition', version: requested, purl: `pkg:npm/gamemaker-sandbox-edition@${requested}` },
   });
+  expect(sbomTarget('pages', root)).toMatchObject({ fileVersion: 'next', component: { version: 'next' } });
+});
+it('keeps the manifest version for a package whatever version is requested', () => {
+  expect(sbomTarget('archives', root, '99.0.0')!.component.version).toBe(archives.version);
 });
 
 it.each(['--unknown', '--out'])(
