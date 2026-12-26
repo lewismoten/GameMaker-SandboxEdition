@@ -6,9 +6,9 @@ import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady, guideLocator, galleryReady, pageGoto, pageOn } = vi.hoisted(() => ({
+const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady, guideLocator, galleryReady, pageGoto, pageOn, existsSync } = vi.hoisted(() => ({
   idleWork: vi.fn(),
-  selectedPage: { value: 'home', base: 'http://localhost' },
+  selectedPage: { value: 'home', base: 'http://localhost', dist: undefined as string | undefined },
   guideReady: vi.fn(),
   galleryReady: vi.fn(),
   guideLocator: vi.fn(),
@@ -16,13 +16,14 @@ const { idleWork, pageEvaluate, writeFileSync, selectedPage, guideReady, guideLo
   pageOn: vi.fn(),
   pageEvaluate: vi.fn((_callback: () => unknown): unknown => ({ long: [], cls: 0 })),
   writeFileSync: vi.fn(),
+  existsSync: vi.fn(),
 }));
 const cdp = Object.assign(new EventEmitter(), {
   send: async (method: string) => (method === 'Page.getFrameTree' ? { frameTree: { frame: { id: 'main' } } } : { metrics: [] }),
 });
-vi.mock('node:fs', () => ({ mkdirSync: vi.fn(), writeFileSync }));
+vi.mock('node:fs', () => ({ existsSync, mkdirSync: vi.fn(), writeFileSync }));
 vi.mock('./perfLib', () => ({
-  arg: (name: string) => (name === 'only' ? selectedPage.value : undefined),
+  arg: (name: string) => (name === 'only' ? selectedPage.value : name === 'dist' ? selectedPage.dist : undefined),
   applySlowdown: vi.fn(),
   perfConditions: () => ({ throttle: 4, network: '4g' }),
   OBSERVE: '',
@@ -62,6 +63,7 @@ beforeEach(() => {
   guideLocator.mockImplementation(() => ({ first: () => ({ waitFor: guideReady }) }));
   selectedPage.value = 'home';
   selectedPage.base = 'http://localhost';
+  selectedPage.dist = undefined;
   cdp.removeAllListeners();
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -73,6 +75,29 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+it('skips the no-game row when a scratch build has no game directory', async () => {
+  selectedPage.value = 'play.html no game';
+  selectedPage.dist = '/scratch';
+  existsSync.mockReturnValue(false);
+  await expect(import('./perfTrace')).rejects.toThrow('Trace exited successfully');
+  expect(existsSync).toHaveBeenCalledWith('/scratch/game');
+  expect(pageGoto).not.toHaveBeenCalled();
+  expect(console.log).toHaveBeenCalledWith('play.html no game: skipped (scratch build has no game/ directory)');
+  expect(JSON.parse(String(writeFileSync.mock.calls[0][1])).rows).toEqual([]);
+});
+
+it('still fails a missing manifest transfer when the game directory exists', async () => {
+  selectedPage.value = 'play.html no game';
+  selectedPage.dist = '/scratch';
+  existsSync.mockReturnValue(true);
+  idleWork.mockImplementationOnce(() => {
+    request('manifest', 'http://localhost/game/manifest.json');
+    cdp.emit('Network.loadingFailed', { requestId: 'manifest', errorText: 'net::ERR_FILE_NOT_FOUND' });
+  });
+  await expect(import('./perfTrace')).rejects.toThrow('failed HTTP transfers: http://localhost/game/manifest.json (net::ERR_FILE_NOT_FOUND)');
+  expect(writeFileSync).not.toHaveBeenCalled();
 });
 
 it('rejects the sample with every incomplete HTTP URL before writing a report', async () => {
