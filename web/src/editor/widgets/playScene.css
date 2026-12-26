@@ -108,3 +108,22 @@ dialog.ps .gm-player .gm-corner .gm-speed {
     min-height: 44px;
   }
 }
+
+/* ...and on a short landscape touch screen, Try again and Done share one row of the 160 px side column, so
+   the taller buttons don't take the instructions' room (they had 18 px left at 568×320). */
+@media (any-pointer: coarse) and (max-height: 480px) and (min-width: 560px) {
+  dialog.ps .toolbar {
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  dialog.ps .toolbar button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 6px;
+  }
+
+  dialog.ps .toolbar button.primary {
+    flex-basis: 100%;
+  }
+}
