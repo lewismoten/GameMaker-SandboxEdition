@@ -58,7 +58,7 @@ Supported inputs:
 
 Executables are inspected as data and never run. Ordinary executables are not archive formats. A supplied Game-Maker player EXE is identified by build (1.0, 1.04, 2.00, 2.02, 2.04 or 3.00: size and MD5, then its About text's version line, with a confidence and reasons). A customized one can restore renamed game-file extensions; its settings (read at each build's own offsets) are returned in `player`, and its other changed bytes in `player.origin.regions` (128-byte blocks, a buyer's owner field never kept), which `applyPlayerPatches` writes back into a 3.00 player. Archives with several games use `unpackGames`; `unpackGame` requires exactly one. Low-level discovery (`scanImport`, `GameReader`, `scanFile`) exposes selection, progress, leftovers, and malformed archive reports using the same importer as the main application.
 
-`UnpackedGame.entries` is a portable tuple array, avoiding a dependency on the engine's class identity. ZIPs are searched up to the importer's existing three archive levels. `maxEntries` (8192) and `maxBytes` (128 MiB) bound each archive and the returned game; `signal` supports cancellation between reads. ZIP64, encrypted ZIPs, and compression methods other than stored/deflate are not supported. HTML game exports are not archive inputs.
+`UnpackedGame.entries` is a portable tuple array, avoiding a dependency on the engine's class identity. ZIPs are searched up to the importer's existing three archive levels. `maxEntries` (8192) and `maxBytes` (128 MiB) bound each archive and the returned game; `signal` can stop ZIP members during extraction as well as between reads. ZIP64, encrypted ZIPs, and compression methods other than stored/deflate are not supported. HTML game exports are not archive inputs.
 
 ## Scan and choose games before reading their files
 
@@ -115,8 +115,7 @@ console.log(entries.map((e) => `${e.name} ${e.data.length}`).join(', '), listing
 ```
 
 ZIP creation uses deflate when available and smaller; otherwise it stores entries. It shares the reader's CRC code and adds no dependency. Consumers that only import unpacking can tree-shake the writer. Entry data is returned in memory; this package writes nothing to the filesystem. `/zip` (also `/project/zip`) exports `DEFAULT_ZIP_LIMITS`: **8192 entries, 256 MiB**
-unpacked. `listZip(bytes, limits?)` and `readZip(bytes, limits?)` accept an optional `signal` in the limits object to cancel entry inflation and CRC checks. They use the default limits when limits are
-omitted. Directory totals are checked before reading; inflation is capped at each entry's
+unpacked. `listZip(bytes, limits?)` and `readZip(bytes, limits?)` accept an optional `signal` in the limits object to cancel entry inflation and CRC checks. Pass a signal to `entry.read(signal)` to cancel one read and reuse the same listing later. Omitting the limits selects the defaults. Directory totals are checked before reading; inflation is capped at each entry's
 declared size. These differ from `unpackGame`/`unpackGames` defaults of **128 MiB**.
 `DEFAULT_ZIP_LIMITS` is not re-exported at the package root. `createZip` has no limits option.
 

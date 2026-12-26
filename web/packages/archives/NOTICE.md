@@ -15,3 +15,5 @@ Later work, each directed by Lewis Moten: Claude Sonnet 5.5 (Anthropic) added th
 OpenAI Codex (GPT-6) added cancellation support for ZIP entry reads, including decompression and CRC-32 checks. OpenAI Codex (GPT-6.2 Astra) added shared byte and time budgets to keep cancellation responsive while reading many small stored ZIP entries and wrote the regression tests.
 
 OpenAI Codex (gpt-6.2-astra) fixed ZIP cancellation during directory scans and entry reads, bounded stored-file copies, and wrote the regression tests. OpenAI Codex (GPT-6.1 Sol) added the cancellation check after the CRC-32 calculation, before the reader returns file data or reports a checksum error, and wrote the regression tests.
+
+OpenAI Codex (GPT-6) connected import cancellation to active ZIP member reads and wrote the regression tests.
