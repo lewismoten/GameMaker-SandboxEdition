@@ -4,7 +4,7 @@
 // alive and their bytes, workers, audio contexts, bitmaps). Writes JSON, and with --trace a
 // Chrome trace per page that opens in DevTools. Runs its own server; never 5173.
 //   npm run perf:trace -- [--dist <scratch vite build>] [--port 5195] [--url http://…] [--throttle 4] [--network 4g|slow-4g] [--only desk,help] [--trace <folder>] [--profile <folder>] [--out <folder>]
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { CDPSession, Page } from 'playwright-core';
 import type { GalleryTraceWindow } from '../src/gfx/sandboxShots';
@@ -561,6 +561,11 @@ const rows: Row[] = [];
 try {
   for (const [name, path, ready] of TRACE_PAGES) {
     if (only && !only.some((o) => name.includes(o))) continue;
+    const dist = arg('dist');
+    if (name === 'play.html no game' && dist && !arg('url') && !existsSync(resolve(dist, 'game'))) {
+      console.log(`${name}: skipped (scratch build has no game/ directory)`);
+      continue;
+    }
     rows.push(await tracePageSteady(name, path, ready));
     console.log(JSON.stringify(rows[rows.length - 1]));
   }
