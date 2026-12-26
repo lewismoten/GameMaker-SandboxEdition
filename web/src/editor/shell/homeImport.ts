@@ -43,6 +43,8 @@ const EMPTY_TEXT = 'Just a title and an ending. Add every file yourself.';
 const DESCRIBE_TEXT =
   'Say what the game should be, and your own AI (Ollama or OpenAI) builds a first level from the starter, play-tests it and says what to add next.';
 
+let closeNewGameProblems: (() => void) | undefined;
+
 export async function newGame(nav: HomeNav): Promise<void> {
   const opening = openingFields();
   const choice = await modal<{ name: string; start: 'starter' | 'empty' | 'describe'; opening: { style: OpeningStyle; name: string } }>('New game', (close) => {
@@ -109,9 +111,20 @@ export async function newGame(nav: HomeNav): Promise<void> {
     if (starter && choice.start === 'starter') beginFirstSteps(p);
     if (noSting) problems.push('The opening could not be loaded (offline?). Add it later from the start scene’s 🎬 Opening sting….');
   }
-  await p.saveNow();
-  if (wantsStarter && !starter) problems.push(`The CD starter level was unavailable. “${p.name}” was created without a first level.`);
-  if (problems.length > 1) notice(problems.join(' '), 'error', { persistent: true });
+  const noStarter = wantsStarter && !starter;
+  // one New game warning at a time, on the page rather than in whichever dialog happens to be open
+  closeNewGameProblems?.();
+  closeNewGameProblems = undefined;
+  try {
+    await p.saveNow();
+  } catch (e) {
+    const why = (e as Error | null | undefined)?.message || 'Something went wrong while saving it.';
+    const starterNote = noStarter ? ['The CD starter level was also unavailable.'] : [];
+    closeNewGameProblems = notice([`“${p.name}” could not be saved. ${why}`, ...starterNote, ...problems].join(' '), 'error', { persistent: true, page: true });
+    return;
+  }
+  if (noStarter) problems.push(`The CD starter level was unavailable. “${p.name}” was created without a first level.`);
+  if (problems.length > 1) closeNewGameProblems = notice(problems.join(' '), 'error', { persistent: true, page: true });
   else if (problems.length) toast(problems[0], 'error');
   if (ai && described) ai.buildWhenOpened(p.id, described);
   nav.openProject(p.id);
