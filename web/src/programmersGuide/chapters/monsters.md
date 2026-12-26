@@ -53,7 +53,7 @@ Every tick, for each of the 200 slots in order (`moveallmons`, `PG:2961-3150`):
    (`PG:3042-3050`). There is **no speed cap** for monsters (the hero's cap is `MAXGRAV` 11 px/tick); a corner speed of 40 px/tick crosses two blocks a tick and can step past a thin target.
 3. **Path end**: after the last corner (or a corner with `pic == 0`) a monster with `end == -1` dies (and becomes `newmon`, if any); otherwise it restarts at corner 0 (`MonEndPath`, `PG:3150-3180`).
 4. **Chase/flee/wander** use `towards`: chase heads for the hero's map cell plus sub-block offset; flee flips the sign; wander picks a new target 5 to 11 cells away along x when it arrives (`PG:3052-3075`).
-5. **Walls**: when `thru` is nonzero, the player checks the background blocks' `solid` bits (`ChkHorizWalls`, `ChkVertWalls`, `PG:2636-2705`); when it is zero, that check is skipped (`PG:3076-3079`). A blocked hero-fired monster goes through `KillMon`, which can remove it, transform it, or leave it alive when `end` is -2 (`PG:3077-3079`, `PG:3253-3267`); there is a commented-out second test with the remark "in practice it does not work well at all" (`PG:2618-2620`).
+5. **Walls**: when `thru` is nonzero, the player checks the background blocks' `solid` bits (`ChkHorizWalls`, `ChkVertWalls`, `PG:2614-2705`); when it is zero, that check is skipped (`PG:3076-3079`). A blocked hero-fired monster goes through `KillMon`, which can remove it, transform it, or leave it alive when `end` is -2 (`PG:3077-3079`, `PG:3253-3267`); there is a commented-out second test with the remark "in practice it does not work well at all" (`PG:2621-2623`).
 
 Both paths are stored as **offsets from the monster's start**; corners after the first are deltas from the previous corner (`PG:3165-3176`).
 

@@ -65,6 +65,8 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- Claude Opus 5.5 (Anthropic) corrected the Programmer’s Guide’s PLAYGAME.C line links for the monster wall checks.
+- OpenAI Codex (GPT-6) removed unused Linux and Windows download option exports.
 - OpenAI Codex (GPT-6) fixed the Programmer’s Guide’s print contrast in dark mode and added its browser regression test.
 - OpenAI Codex (GPT-6) measured and fixed the Save first file name field’s contrast and added its regression test.
 - OpenAI Codex (GPT-6) fixed and tested the New game notice that keeps both the missing opening and missing first level readable.

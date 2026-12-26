@@ -26,7 +26,7 @@ export type LinuxArch = 'x86_64' | 'aarch64';
 export const LINUX_ARCHES: LinuxArch[] = ['x86_64', 'aarch64'];
 const LINUX_PLAYER_PATHS: Record<LinuxArch, string> = { x86_64: 'linux/GameMakerPlayer-x86_64', aarch64: 'linux/GameMakerPlayer-aarch64' };
 
-export interface LinuxAppOptions {
+interface LinuxAppOptions {
   title: string;
   /** Lower-case letters, digits and dashes: names its folders (~/.local/share/GameMaker/<id>). */
   id: string;
