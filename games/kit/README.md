@@ -67,6 +67,7 @@ Making the files:
   From `web/`, `npx vite-node ../games/<id>/tools/songPreview.ts [outDir] [--loops N]` sets the preview folder and repeat count.
   From the root, `python3 -I games/<id>/tools/analyze.py [recording] [--out DIR] [--no-whisper]` selects the input and output and optionally skips word timings; `--compare <render.wav> [--from S] [--to S]` compares pitch-class summaries over a recording span.
   `python3 -I games/<id>/tools/cutClips.py [recording] [--out DIR]` selects the recording and destination for the game’s cue table.
+  Three games take different arguments: `reckoning` has no `--out`/`--compare` for `analyze.py` and `cutClips.py` ignores its recording argument; `risi` needs a song key before the recording for both tools; `sweats` takes a title for `analyze.py` and a folder (not a recording) for `cutClips.py`.
 - `@lewismoten/gamemaker-sandbox-tools/kit/songFx` — tricks for those arrangements that stay plain CMF events PLAYGAME and SBFMDRV play: swells and filter
   sweeps under held chords by program changes through copies of a patch (more than 16 timbres: extra patches from 16 up),
   the rhythm section's bass drum tuned as a sub bass (a seventh melodic voice) and tuned toms, one-channel arpeggios and
