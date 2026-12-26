@@ -2249,3 +2249,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) fixed held Enter on the Import history and Damaged copies launchers, updated browser test port selection, and added checks for stale fast-test exclusions.
 - OpenAI Codex (GPT-6) updated the Delete scene confirmation to name the map kept for Undo and wrote its browser regression test.
 - OpenAI Codex (GPT-6) consolidated game selection and page preparation in the Linux, Mac, and Windows download commands.
+- OpenAI Codex (GPT-6) checked tool options against their documentation and added missing command examples and debugging settings to the scripts and game kit READMEs.
