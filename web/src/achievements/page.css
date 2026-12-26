@@ -327,6 +327,14 @@ button.danger-solid:not(:disabled) {
   overflow-x: auto;
 }
 
+/* tablets: a second row instead of a last tab cut at the edge (on phones it would take four rows of the sticky header) */
+@media (min-width: 600px) {
+  .ach-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
 .ach-tab {
   flex: none;
   display: flex;
