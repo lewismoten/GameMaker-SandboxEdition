@@ -39,7 +39,7 @@ Bits: 1 top, 2 right, 4 bottom, 8 left (`BLOC.H:11-14`). A block's **right** bit
 The hero's body is two cells high, so each direction tests two cells (three when offset). Two behaviors worth knowing:
 
 - **Corner nudge.** If only the lower cell of a two-high wall stops the hero and the hero is more than half a block down, the code **moves the hero** to the next block boundary (`chr.y[1] = BLEN`) or up to 0 (`PG:3585-3592`). That is the slide that carries a hero around a corner.
-- **Monsters** check the block under the _next pixel step_ in a single axis at a time (`ChkHorizWalls`/`ChkVertWalls`, `PG:2606-2700`). There is a commented-out second test (`PG:2618-2620`) the authors abandoned because "in practice it does not work well at all".
+- **Monsters** check the block under the _next pixel step_ in a single axis at a time (`ChkHorizWalls`/`ChkVertWalls`, `PG:2614-2685`). There is a commented-out second test (`PG:2621-2623`) the authors abandoned because "in practice it does not work well at all".
 
 The solid test uses the **displayed** frame (`blkmap`) as well (`PG:2632-2669`: `blks[0][blkmap[map[...].blk]].solid`), so a ring of block frames can switch a wall on and off. That is the door/gate primitive.
 
