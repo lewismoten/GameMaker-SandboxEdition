@@ -44,7 +44,7 @@ npx vite-node ../games/<id>/build.ts               # rebuild a game's disk/
 npm run heavy -- <command...>                  # a heavy job (build, full vitest, verify:perf, check:games, walkthrough recording) in one of 2 shared slots; waits while the load is over 20; log in ~/.cache/gamemaker-heavy/log.tsv
 npm run check:games                                # all of the game checks (docs/agents/commands.md), every game, a table
 npm run check:games -- --game <id> --quick         # one game, without the reproducibility rebuild
-npm run verify:changed [-- --base <ref>]           # the pre-merge check: prettier + eslint on changed files, tsc (whole project), vitest --changed, release:check if package src or a release fragment changed; prints the check:games command for a changed game; the full one is root npm run verify
+npm run verify:changed [-- --base <ref>]           # the pre-merge check: prettier + eslint on changed files, tsc (whole project), vitest --changed (fails when a whole-file slowTests count has drifted), release:check if package src or a release fragment changed; prints the check:games command for a changed game and a check:steady reminder for editor check changes; the full one is root npm run verify
 ```
 
 The other commands (single-game checks, editor audits, voice, release, camera, perf) are in
