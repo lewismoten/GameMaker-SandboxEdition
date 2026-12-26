@@ -4,7 +4,7 @@ Five separate tests exist. They use different coordinates and different notions 
 
 | Test                    | Asks                                                | Coordinates                    | Where                         |
 | ----------------------- | --------------------------------------------------- | ------------------------------ | ----------------------------- |
-| Solid sides             | may the hero or monster move into this block?       | map cells + block `solid` bits | `PG:2606-2700`, `3549-3688`   |
+| Solid sides             | may the hero or monster move into this block?       | map cells + block `solid` bits | `PG:2614-2705`, `3549-3688`   |
 | Block touch             | does the hero overlap a block (effect, swap, link)? | the 6 touched map cells        | `PG:3512-3547, 3770-3836`     |
 | Hero against monster    | do hero and monster pixels overlap?                 | screen pixels                  | `ChkMonChr`, `PG:2722-2790`   |
 | Monster against monster | do two monsters overlap, and whose power wins?      | block-relative pixels          | `DoCollision`, `PG:2793-2845` |
