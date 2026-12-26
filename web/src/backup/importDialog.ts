@@ -247,6 +247,8 @@ export async function importDialog(backup: ReadBackup): Promise<void> {
             cancel.disabled = options.disabled = safety.disabled = restoring = false;
             go.disabled = !ticked.size;
             status.textContent = `Nothing more was changed: ${plainError(err)}`;
+            // disabling the focused Restore dropped focus to the page; give it back
+            if (document.activeElement === document.body) go.focus();
           }
         },
       },

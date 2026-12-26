@@ -115,6 +115,7 @@ export async function exportDialog(): Promise<'restore' | undefined> {
             go.disabled = false;
             go.textContent = label;
             if (!go.isConnected) return;
+            if (document.activeElement === document.body) go.focus(); // disabling it dropped focus
             toast(`The backup could not be made: ${(err as Error).message}`, 'error', { repeat: true });
           }
         },
