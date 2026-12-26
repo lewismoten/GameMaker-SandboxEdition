@@ -64,7 +64,7 @@
     "src/achievements/tourAutomation.browser.test.ts": 4,
     "src/assistant/chat/archive.test.ts": 1,
     "src/assistant/chat/makeGame.test.ts": 3,
-    "src/backup/dialogs.browser.test.ts": 2,
+    "src/backup/dialogs.browser.test.ts": 4,
     "src/credits/tabs.browser.test.ts": 4,
     "src/desk/boxes/kitAssemblyViewer.browser.test.ts": 1,
     "src/desk/disks/diskBox.browser.test.ts": 1,
