@@ -111,6 +111,16 @@ const diskLabels: Scene = {
   themeFirst: true,
 };
 
+/** The map editor's Play and record on the ready-to-play fixture's level (scene 2 plays mygame.map), measured once its player shows ▶ Play. */
+const playAndRecordModule = moduleScene('play-and-record', 'editor/widgets/playScene', 'playScene', ['$project', 2, 'mygame.map']);
+const playAndRecord: Scene = {
+  id: 'play-and-record',
+  open: async (page: Page) => {
+    await playAndRecordModule.open(page);
+    await page.locator('dialog.ps[open] .gm-start').waitFor({ timeout: 15000 });
+  },
+};
+
 export const extraScenes: Scene[] = [
   diskLabels,
   moduleScene('unsaved-import', 'editor/shell/importWorkspaceFiles', 'confirmUnsavedImport'),
@@ -161,4 +171,5 @@ export const extraScenes: Scene[] = [
   moduleScene('file-picker', 'editor/widgets/filePicker', 'pickFile', ['$project', 'bbl']),
   moduleScene('compare-checkpoint', 'editor/disk/compareDialog', 'compareDialog', ['$project', '$version']),
   moduleScene('bot-demo', 'editor/editors/recording/botDemoDialog', 'botDemoDialog', ['$project']),
+  playAndRecord,
 ];
