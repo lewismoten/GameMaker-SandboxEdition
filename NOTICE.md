@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) fixed the Programmer’s Guide’s print contrast in dark mode and added its browser regression test.
 - OpenAI Codex (GPT-6) measured and fixed the Save first file name field’s contrast and added its regression test.
 - OpenAI Codex (GPT-6) fixed and tested the New game notice that keeps both the missing opening and missing first level readable.
 - OpenAI Codex (GPT-6) fixed scratch-build performance traces for the no-game player and added regression tests.
