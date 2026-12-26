@@ -1100,6 +1100,21 @@ dialog.modal .opening-choice {
   gap: 4px;
 }
 
+/* a short desktop window (1280x720): tighter cards keep the dialog's title and Close on screen
+   (phones and landscape phones get their own rules in dialogsPhone.css) */
+@media (min-width: 601px) and (min-height: 501px) and (max-height: 760px) {
+  .start-choices {
+    gap: 6px;
+  }
+  .opening-styles {
+    gap: 2px;
+  }
+  .start-choice {
+    gap: 2px;
+    padding: 8px 12px;
+  }
+}
+
 /* a file slot (editor/widgets/filePicker.ts fileField) */
 .file-field-body {
   display: flex;
