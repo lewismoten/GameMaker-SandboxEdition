@@ -2,7 +2,7 @@
 // before and after) print as one Level Map (levelMaps.ts): the player knows the place, so it is
 // drawn once, from its first state, cropped to everything any state shows, with every state's
 // arrivals and ways out on it. Two levels are one place when what they show overlaps (at least
-// half of the smaller one) and, over all of both, at least 95% of the blocks that aren't padding
+// half of each one) and, over all of both, at least 95% of the blocks that aren't padding
 // are the same block number: the same map file, or a copy of it, drawn with another block set or
 // palette. A layout that only matches with its blocks renumbered (a level built alike from other
 // blocks) is another place. A course, a map that wraps, and a room with a cast stay their own.
@@ -56,7 +56,7 @@ function compare(a: Level, b: Level): { differ: number; of: number } {
 /** Do two levels show the same place? */
 export function samePlace(a: Level, b: Level): boolean {
   if (!mergeable(a) || !mergeable(b)) return false;
-  if (overlap(a.area, b.area) < OVERLAP * Math.min(area(a.area), area(b.area))) return false;
+  if (overlap(a.area, b.area) < OVERLAP * Math.max(area(a.area), area(b.area))) return false;
   const { differ, of } = compare(a, b);
   return of > 0 && of - differ >= SAME * of;
 }

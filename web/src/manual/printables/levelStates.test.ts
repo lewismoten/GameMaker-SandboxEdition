@@ -94,6 +94,13 @@ describe('one Level Map for the states of one place', () => {
         level([3], 'near.map', 'far.bbl', room(), [], { x: 22, y: 4, w: 14, h: 14 }),
       ),
     ).toBe(false);
+    // A broad scan of a second track can overlap most of the first without being the same place.
+    expect(
+      samePlace(
+        level([2], 'near.map', 'near.bbl', room(), [], { x: 1, y: 0, w: 24, h: 100 }),
+        level([3], 'near.map', 'far.bbl', room(), [], { x: 8, y: 0, w: 61, h: 100 }),
+      ),
+    ).toBe(false);
     // a course or a map that wraps stays its own
     const course = { ...level([3], 'near.map', 'far.bbl', room()), unrolled: { box: [0, 0, 100, 100], loops: [true, false] } } as Level;
     expect(samePlace(level([2], 'near.map', 'near.bbl', room()), course)).toBe(false);
@@ -158,5 +165,27 @@ describe('Depth Perception', () => {
       for (const m of levels.filter((x) => x.group.scenes.every((n) => l.group.scenes.includes(n))).flatMap((x) => x.marks))
         expect(l.marks.some((o) => o.kind === m.kind && o.x === m.x && o.y === m.y && m.scenes.every((n) => o.scenes.includes(n)))).toBe(true);
     }
+  });
+});
+
+describe('Virus Blaster', () => {
+  it('keeps the Address Bus and the Cache as separate maps', () => {
+    const id = 'blaster';
+    const v = (VIEWS as unknown as LevelViews)[id];
+    const dir = join(__dirname, '../../../../games', id, 'disk');
+    const files = new Map(readdirSync(dir).map((n) => [n.toLowerCase(), new Uint8Array(readFileSync(join(dir, n)))]));
+    const g = parseGame(files.get('blaster.gam')!);
+    const levels = levelsOf(
+      g,
+      { get: (n) => files.get(n.toLowerCase()) },
+      (SECRETS as Record<string, Record<string, number[]>>)[id],
+      v.maps,
+      v.unrolled ?? {},
+      {},
+      v.courses ?? {},
+    );
+    const out = mergeStates(g, levels);
+    expect(out.find((l) => l.group.scenes.includes(9))?.group.scenes).toEqual([9]);
+    expect(out.find((l) => l.group.scenes.includes(11))?.group.scenes).toEqual([11]);
   });
 });
