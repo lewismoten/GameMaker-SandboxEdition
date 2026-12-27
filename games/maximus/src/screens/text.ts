@@ -78,11 +78,11 @@ const CREDITS_TEXT = wrap31(`MAXIMUS: THE HUNDRED WORLDS
 Designed and built by
 CLAUDE
 
-Maelstrom boulder trap fixed by
-OpenAI Codex (GPT-6)
-
 for SANDBOX SOFTWARE
 Pittsburgh, PA
+
+Maelstrom boulder trap fixed by
+OpenAI Codex (GPT-6.2 Astra)
 
 Made with GAME-MAKER 2.0 by
 Recreational Software Designs
