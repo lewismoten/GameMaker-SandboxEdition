@@ -119,6 +119,16 @@ describe('FLAGS items', () => {
     expect(parseTier('silver')).toBe(TIER_NAMES.indexOf('Silver'));
     expect(() => parseTier('9')).toThrow(FlagError);
   });
+  it('counts one BBS call, file point and sign-up in the singular', async () => {
+    const caller = { calls: 1, dlFiles: 0, dlBytes: 0, counted: 0, ulFiles: 0, ulBytes: 0, ulTries: 0 };
+    localStorage.setItem('gm-bbs-sandbox-user', JSON.stringify(caller));
+    localStorage.setItem('gm-bbs-signups', JSON.stringify(['x']));
+    expect(await item('BBS').show()).toBe('1 call, 11 file points; 1 callback sign-up');
+    localStorage.setItem('gm-bbs-sandbox-user', JSON.stringify({ ...caller, calls: 2, counted: 11 }));
+    localStorage.setItem('gm-bbs-signups', JSON.stringify([]));
+    expect(await item('BBS').show()).toBe('2 calls, 1 file point; 0 callback sign-ups');
+    await item('BBS').reset!();
+  });
   it('sets and clears the phone bill by minutes', async () => {
     vi.spyOn(achievementStore, 'loadAchievements').mockResolvedValue({ unlocked: {}, progress: {}, sets: {} });
     const lines: string[] = [];
@@ -221,6 +231,16 @@ describe('FLAGS list lines', () => {
     for (const [n, i] of ITEMS.entries()) expect(lines[n]).toMatch(new RegExp(`^  ${i.id} +x$`));
     expect(new Set(lines.map((l) => l.indexOf('x'))).size).toBe(1);
   });
+  it('wraps a long text at its spaces, in the same column, inside 80 columns', () => {
+    const text = 'STARTERS 0/106 played, 0 finished; SANDBOX 0/14 played, 0 finished; BIZARRE 0/12 played, 0 finished';
+    const rows = flagLine('PLAYED', text).split('\n');
+    expect(rows.length).toBe(2);
+    for (const row of rows) expect(row.length).toBeLessThan(80);
+    const column = flagLine('PLAYED', 'x').indexOf('x');
+    expect(rows[1].slice(0, column).trim()).toBe('');
+    expect(rows[1][column]).not.toBe(' ');
+    expect(rows.map((r) => r.slice(column)).join(' ')).toBe(text);
+  });
 });
 
 describe('FLAGS and the bonus games', () => {
@@ -312,6 +332,16 @@ describe('FLAGS desk state (grades, courier, buddy, chicken, tour)', () => {
     await expect(item('COURIER').set!(['MAIL', '3'])).rejects.toBeInstanceOf(FlagError);
     await item('COURIER').reset!();
     expect(localStorage.getItem('gm-courier')).toBeNull();
+  });
+  it('COURIER counts one postcard stamp in the singular', async () => {
+    const c = loadCourier();
+    c.postcards = [{ world: 0, here: true, stamps: [{ kind: 'sample-cd' }] }];
+    expect(saveCourier(c)).toBe(true);
+    expect(await item('COURIER').show()).toBe('0 of 2 letters in the mail (0 unread), 1 stamp');
+    c.postcards[0].stamps.push({ kind: 'graduation' });
+    expect(saveCourier(c)).toBe(true);
+    expect(await item('COURIER').show()).toContain(', 2 stamps');
+    await item('COURIER').reset!();
   });
   it.each([false, true])('RESET COURIER clears visit-only mail and stamps (storage blocked: %s)', async (blocked) => {
     expect(deliver('bbs-sandbox', '1994-11-06')).toBe(true);

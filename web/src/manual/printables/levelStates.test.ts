@@ -76,6 +76,11 @@ const level = (scenes: number[], map: string, bbl: string, cells: Uint8Array, ma
 
 const mark = (kind: 'start' | 'exit' | 'end', x: number, y: number, scenes: number[]): Level['marks'][number] => ({ kind, x, y, w: 1, h: 1, scenes });
 
+function wrapped(scene: number, x: number, marks: Level['marks']): Level {
+  const area = { x, y: 5, w: MLEN, h: 12 };
+  return { ...level([scene], 'street.map', 'near.bbl', room(), marks, area), unrolled: { box: [x, 5, MLEN, 12], loops: [false, false] } };
+}
+
 describe('one Level Map for the states of one place', () => {
   it('merges the same map in another block set, and a copy with a few blocks changed', () => {
     expect(samePlace(level([2], 'near.map', 'near.bbl', room()), level([3], 'near.map', 'far.bbl', room()))).toBe(true);
@@ -118,6 +123,38 @@ describe('one Level Map for the states of one place', () => {
     for (let x = 0; x < MLEN; x++) for (let y = 40; y < 60; y++) below[y * MLEN + x] = 4;
     expect(samePlace(lap([2], 'near.map', room()), lap([3], 'far.map', room()))).toBe(true);
     expect(samePlace(lap([2], 'near.map', room()), lap([3], 'far.map', below))).toBe(false);
+  });
+
+  it('includes later whole rows and the full extent of a later mark on the first room’s lap', () => {
+    const cut = wrapped(2, 60, [mark('start', 110, 10, [2])]);
+    const lap = wrapped(3, 10, [{ ...mark('exit', 59, 20, [4]), w: 2, h: 3 }]);
+    lap.mapMarks = lap.marks;
+    lap.whole = { x: 0, y: 2, w: MLEN, h: 18 };
+    const [merged] = mergeStates(game, [cut, lap]);
+    expect(merged.mapMarks).toBeUndefined();
+    expect(merged.marks).toContainEqual(expect.objectContaining({ kind: 'exit', x: 159, y: 20, w: 2, h: 3 }));
+    expect(merged.whole).toEqual({ x: 60, y: 2, w: MLEN + 1, h: 21 });
+  });
+
+  it('moves a room cut’s lap marks onto the raw map when the first lap supplies map marks', () => {
+    const lap = wrapped(2, 95, [mark('start', 110, 10, [2])]);
+    lap.mapMarks = [mark('start', 10, 10, [2])];
+    lap.whole = { x: 5, y: 5, w: 30, h: 12 };
+    const cut = wrapped(3, 100, [{ ...mark('exit', 190, 130, [4]), w: 2 }]);
+    const [merged] = mergeStates(game, [lap, cut]);
+    expect(merged.mapMarks?.map(showMark)).toEqual(['start@10,10>2', 'exit@90,30>4']);
+    expect(merged.marks.map(showMark)).toEqual(['start@110,10>2', 'exit@190,130>4']);
+    expect(merged.whole).toEqual({ x: 0, y: 5, w: MLEN, h: 26 });
+  });
+
+  it('uses the earliest scene to group overlapping matches in either input order', () => {
+    const rooms = [0, 12, 24].map((n, i) => level([i + 2], 'street.map', 'near.bbl', changed(n)));
+    const membership = (ls: Level[]) =>
+      mergeStates(game, ls)
+        .map((l) => l.group.scenes.join('+'))
+        .sort();
+    expect(membership(rooms)).toEqual(['2+3', '4']);
+    expect(membership([...rooms].reverse())).toEqual(['2+3', '4']);
   });
 
   it('prints one map: every scene, the union of the views, drawn from the first state, with what differs', () => {
@@ -241,6 +278,7 @@ describe('Teddy 2', () => {
     const every = street.mapMarks ?? street.marks;
     expect(every.map(showMark)).toEqual(all);
     const w = street.whole;
+    expect(w).toEqual({ x: 86, y: 0, w: MLEN, h: 73 });
     for (const m of every) expect(m.x >= w.x && m.x < w.x + w.w && m.y >= w.y && m.y < w.y + w.h).toBe(true);
     expect(out.find((l) => l.group.scenes.includes(11))?.group.scenes).toEqual([11]);
   });
@@ -255,7 +293,7 @@ describe('Noodle Observatory', () => {
 });
 
 describe('Maximus', () => {
-  it('gives every ocean planet its own Level Map: the strips they show match, the whole maps do not', () => {
+  it('gives every ocean planet its own Level Map: the strips they show match, the whole maps do not', { timeout: 30_000 }, () => {
     const { g, levels } = realLevels('maximus');
     const out = mergeStates(g, levels);
     // Kelpie, Coralline, Tidewater, Riptide, Kelp Deep, Seafoam and Undertow

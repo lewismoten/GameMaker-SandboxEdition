@@ -119,6 +119,9 @@ function kindOf(word: string | undefined): TrophyKind {
 
 // ---- the items -------------------------------------------------------------------------------
 
+/** "1 call", "2 calls": a count and its word, plural unless it is one. */
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 const when = (t: number) => new Date(t).toLocaleDateString('en-US');
 
 export const ITEMS: readonly FlagItem[] = [
@@ -295,7 +298,7 @@ export const ITEMS: readonly FlagItem[] = [
           return 0;
         }
       })();
-      return `${a.calls} calls, ${filePoints(a)} file points; ${signups} callback sign-ups`;
+      return `${count(a.calls, 'call')}, ${count(filePoints(a), 'file point')}; ${count(signups, 'callback sign-up')}`;
     },
     async reset() {
       if (!restoreAccount(null)) throw new FlagError('Could not reset the BBS caller file. Please try again');

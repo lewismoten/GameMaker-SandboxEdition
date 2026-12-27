@@ -124,7 +124,7 @@ const courierItem: FlagItem = {
     const c = loadCourier();
     const stamps = c.postcards.find((p) => p.here)?.stamps.length ?? 0;
     const unread = c.mail.filter((m) => !m.read).length;
-    return `${c.mail.length} of ${LETTERS.length} letters in the mail (${unread} unread), ${stamps} stamps${c.out ? '; Scoot is away on a trip' : ''}`;
+    return `${c.mail.length} of ${LETTERS.length} letters in the mail (${unread} unread), ${stamps} ${stamps === 1 ? 'stamp' : 'stamps'}${c.out ? '; Scoot is away on a trip' : ''}`;
   },
   async set(words) {
     if ((words[0] ?? '').toUpperCase() !== 'MAIL') throw new FlagError('SET COURIER MAIL <n|ALL|NONE> puts that many letters in the mail, unread');
