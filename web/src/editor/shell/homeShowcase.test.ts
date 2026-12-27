@@ -29,6 +29,8 @@ vi.mock('./homeDemoStart', async (load) => ({
 vi.mock('./homeCards', () => ({ demoInPicture: vi.fn(() => ({ stop: vi.fn() })), demoDialogButton: () => null, gameActions: () => [] }));
 vi.mock('../../walkthrough/button', () => ({ walkthroughButton: () => null }));
 vi.mock('../../saves/button', () => ({ savesButton: () => null }));
+vi.mock('./homeIcons', () => ({ icon: () => null }));
+vi.mock('../../offline/availability', () => ({ availableOffline: () => Promise.resolve(true) }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -41,7 +43,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(hasDemo: () => Promise<boolean>) {
+function show(hasDemo: () => Promise<boolean>, more: object = {}) {
   const panel = showcase({} as HomeNav, () => Promise.resolve());
   panel.show(
     {
@@ -55,6 +57,7 @@ function show(hasDemo: () => Promise<boolean>) {
       drawShot: () => Promise.resolve(false),
       drawTitle: () => Promise.resolve(true),
       hasDemo,
+      ...more,
     },
     {},
   );
@@ -92,4 +95,13 @@ it('reschedules an automatic start when inspection finishes in a hidden tab', as
   await vi.advanceTimersByTimeAsync(0);
   expect(hasDemo).toHaveBeenCalledOnce();
   expect(demoInPicture).toHaveBeenCalledOnce();
+});
+
+it('waits for no automatic start once the visitor has left the page', async () => {
+  // a released game: whether it plays offline is looked up first, so the start is set up a moment later
+  show(() => Promise.resolve(true), { entry: { path: 'games/test/', pack: 'test.zip' } });
+  // gone before the start is set up a waiting start would keep the old page
+  (controls.get('showcase') as unknown as { isConnected: boolean }).isConnected = false;
+  await vi.advanceTimersByTimeAsync(0);
+  expect(deferHomeDemo).not.toHaveBeenCalled();
 });
