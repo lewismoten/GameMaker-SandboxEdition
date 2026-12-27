@@ -26,14 +26,13 @@ Vite, vitest and vite-node resolve the SDKs straight from `src/` through the
 changing a package's exports, run `npm run build:packages` from the root before the
 typecheck. `scripts/decl-preflight.mjs` guards this: `npm run typecheck`, `npm run lint` (web)
 and the merge gate fail with that instruction when a package's `src` is newer than its
-`dist/types` (`--fix` rebuilds only the stale ones). A bare `npx tsc` skips the check.
+`dist/types` (`--fix` rebuilds only the stale ones).
 
 The app has three HTML entry points (`web/src/README.md` maps the details):
 
 - `index.html` → `main.ts`: the site. It opens on the 1994 desk (`desk/`, `retro/`) or on
   today's web editor (`editor/`), with the location kept in the hash (`urlState.ts`).
-- `dos.html` → `dosPage/`: the desk's PC on its own. It must import nothing from
-  `src/desk`.
+- `dos.html` → `dosPage/`: the desk's PC on its own.
 - `play.html` → `play.ts`: a full-window player for one game.
 
 `firstLoad.test.ts` enforces chunk splitting. Editors, the desk, the Guide and the magazine
@@ -53,7 +52,7 @@ runs on `npm ci` and before `dev`, `test` and `check:games`.
 - `web/scripts/`: build-time and maintenance scripts, run with vite-node (see its README).
 - `web/scripts/mcp/`: the `gamemaker` MCP server (`.mcp.json`, `npm run mcp`). It opens,
   edits, checks and renders games in `~/GameMakerWork`.
-- The Pocket Player (CYD firmware, board tools) is its own repository, `gamemaker-pocket` (`GAMEMAKER_POCKET_DIR`, default `../gamemaker-pocket`). Here, `web/scripts/pocketData.ts` and `pocketArt.ts` make what it plays (`pocket-out/`); `web/public/pocket/` is the web flasher; its firmware images are not committed: `web/scripts/pocketFirmware.ts` downloads the release pinned in `pocketFirmware.json` (hashes checked) during the gh-pages build (`release:pages`).
+- `web/public/pocket/` holds the Pocket Player web flasher. Its CYD firmware images are not committed. During the gh-pages build (`release:pages`), `web/scripts/pocketFirmware.ts` downloads the release pinned in `pocketFirmware.json` and checks its hashes.
 - `.claude/agents/worker.md`: the subagent to use for repository work in place of
   general-purpose.
 
@@ -65,5 +64,3 @@ runs on `npm ci` and before `dev`, `test` and `check:games`.
   single test.
 - `npm run test:fast` (`GM_FAST_TESTS=1`) leaves out the slow files listed in
   `web/test/slowTests.json`. A plain `npx vitest run` runs every test.
-- `npm run verify` (root) runs format check, lint, typecheck, tests and package
-  verification.
