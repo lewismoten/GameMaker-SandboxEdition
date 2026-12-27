@@ -51,6 +51,18 @@ export function boxGameOf(e: Pick<CdCatalogEntry, 'gam' | 'path' | 'original' | 
   }
 }
 
+/** The Library shows a duration even before a visitor opens the recording. */
+function walkthroughSeconds(path: string): number | undefined {
+  try {
+    const { timeline } = JSON.parse(readFileSync(path, 'utf8')) as { timeline?: { frames: number; fps: number } };
+    if (timeline && Number.isFinite(timeline.frames) && timeline.frames > 0 && Number.isFinite(timeline.fps) && timeline.fps > 0)
+      return timeline.frames / timeline.fps;
+  } catch {
+    // An unreadable recording can still be listed without a duration.
+  }
+  return undefined;
+}
+
 /** Native source paths for one game, shared by previews and library metadata. */
 export function entryFiles(entry: Pick<CdCatalogEntry, 'files' | 'path'>, files: ReadonlyMap<string, string>): Map<string, string> {
   return new Map(
@@ -214,7 +226,7 @@ function scanOriginals(root: string, catalog: CdCatalogEntry[], secret: CdCatalo
       gamCrc: crc32(gamBytes),
       original: { label: about.label, box: about.box, sound: about.sound, manual, printables },
       ...(about.series ? { series: about.series } : {}),
-      ...(walkthrough ? { walkthrough } : {}),
+      ...(walkthrough ? { walkthrough, walkthroughSeconds: walkthroughSeconds(walk) } : {}),
       ...(player ? { player } : {}),
       ...(controls ? { controls } : {}),
       pack: gameZipName({ id, exe: about.exe, dosName: about.dosName }),

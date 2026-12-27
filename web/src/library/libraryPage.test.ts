@@ -73,12 +73,21 @@ it.each(['video', 'empty', 'error'])('updates the open TV when loading ends with
 it('removes a walkthrough button from the open TV when its game is hidden', async () => {
   const doc = libraryDocument();
   const id = readdirSync(new URL('../../../games/', import.meta.url)).find(isOldSecret)!;
-  const entry = { id, title: 'Fixture game', kind: 'gameware' as const, gam: 'GAME.GAM', walkthrough: './walkthrough.json', path: './' };
+  const entry = {
+    id,
+    walkthroughSeconds: 125,
+    title: 'Fixture game',
+    kind: 'gameware' as const,
+    gam: 'GAME.GAM',
+    walkthrough: './walkthrough.json',
+    path: './',
+  };
   let gates = 3;
-  vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode('{}').buffer }));
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
   vi.mocked(loadShelf).mockImplementation(async () => {
     const entries = secretVisible(id, gates) ? [entry] : [];
-    const { items } = await walkShelf(entries);
+    const { items } = walkShelf(entries);
     return { items, thumbs: new Map(), games: new Map(entries.map((g) => [g.id, g])) };
   });
   renderLibrary(document.body);
@@ -86,6 +95,8 @@ it('removes a walkthrough button from the open TV when its game is hidden', asyn
   const dialog = doc.body.children[1];
   await vi.mocked(loadShelf).mock.results.at(-1)!.value;
   expect(words(dialog)).toContain(entry.title);
+  expect(words(dialog)).toContain('2:05');
+  expect(fetch).not.toHaveBeenCalled();
   gates = 0;
   vi.mocked(onCatalogChanged).mock.lastCall![0](gates);
   await vi.mocked(loadShelf).mock.results.at(-1)!.value;

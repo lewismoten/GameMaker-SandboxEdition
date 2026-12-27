@@ -10,7 +10,7 @@ inside a game or a copy of one in the editor, it starts on that game's shelf if 
 (`../libraryStart.ts`, outside `library/` so `main.ts`'s router can note each view; used once), with a "Showing: <game> · All games"
 line. Level Maps cards show the first level's picture (`levelMaps` `preview`); each box's Sandbox
 Scoop shows its issue number and date and sorts by it; each game's walkthrough is a card
-(`walkShelf.ts`) with its length (M:SS, or H:MM:SS from an hour up) over its title screen, shortest first by type,
+(`walkShelf.ts`) with its length from the catalog (M:SS, or H:MM:SS from an hour up) over its title screen, shortest first by type,
 played in the walkthrough player. Videos about the site (`videos.ts`, plain data: one entry a
 video, with its description and chapters) and each game's walkthrough video on YouTube (`videosWalk.ts`,
 shelved under its game; one marked `stale`, of an older version of its game, stays hidden until its

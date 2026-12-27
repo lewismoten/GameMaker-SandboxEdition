@@ -53,8 +53,6 @@ export async function loadShelf(): Promise<Shelf> {
   // the catalog lists a secret game only once it is revealed in this browser (secretGames.ts)
   const unlocked = new Set(entries.filter((e) => isOldSecret(e.id)).map((e) => e.id));
   const { boxed, maps } = shelfGames(entries, unlocked);
-  // the walkthroughs' lengths load while the boxes are listed
-  const walks = walkShelf([...boxed, ...maps]);
   // and the games' walkthrough videos: the shelved games' in their order, then any other listed game's
   const shelved = new Set([...boxed, ...maps]);
   setAuthorMarks([...shelved]);
@@ -137,7 +135,7 @@ export async function loadShelf(): Promise<Shelf> {
     }
   items.push(gmBox, gmCd);
 
-  const walked = await walks;
+  const walked = walkShelf([...boxed, ...maps]);
   items.push(...walked.items);
   for (const [key, make] of walked.thumbs) thumbs.set(key, make);
   items.push(...(await videos));
