@@ -1,6 +1,6 @@
 // Where the tour puts its hosts and bubbles: on screen, above the caption bar, and off the control.
 import { describe, expect, it } from 'vitest';
-import { barOnTop, steadyRect, placeBubble, standBy, walkMs, type Rect } from './place';
+import { barOnTop, outside, steadyRect, placeBubble, standBy, walkMs, type Rect } from './place';
 
 const VIEWS = [
   { w: 1440, h: 900 },
@@ -96,5 +96,20 @@ describe('steadyRect', () => {
   it('is the same square wherever the turning thing is at the moment', () => {
     const stage = { x: 0, y: 100, w: 1440, h: 600 };
     expect(steadyRect(stage, 576)).toEqual({ x: 432, y: 112, w: 576, h: 576 });
+  });
+});
+
+describe('a control scrolled out of its box', () => {
+  // the phone's game list (a scrolling box from y 206) scrolled 101 px past its collection tabs
+  const list: Rect = { x: 8, y: 206, w: 374, h: 449 };
+  it('is outside once no part of it shows', () => {
+    expect(outside({ x: 16, y: 145, w: 118, h: 34 }, list)).toBe(true);
+    expect(outside({ x: 16, y: 700, w: 118, h: 34 }, list)).toBe(true);
+    expect(outside({ x: 400, y: 300, w: 60, h: 34 }, list)).toBe(true);
+  });
+  it('is not outside while any of it shows', () => {
+    expect(outside({ x: 16, y: 190, w: 118, h: 34 }, list)).toBe(false);
+    expect(outside({ x: 16, y: 300, w: 118, h: 34 }, list)).toBe(false);
+    expect(outside({ x: 0, y: 100, w: 390, h: 2000 }, list)).toBe(false);
   });
 });
