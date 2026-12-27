@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- Claude Opus 5.5 (Anthropic) expanded “How I built this” (`docs/agents/how-i-built-this.md`) with notes on worktrees, the agent mailbox, two machines and the game checks, and corrected its claims about what those checks run.
 - OpenAI Codex (GPT-6) fixed and tested the Maelstrom boulder hurt-lock in Maximus.
 - OpenAI Codex (GPT-6) fixed and tested the Library loading every walkthrough to show its duration.
 - Claude Opus 5.5 (Anthropic) corrected the Programmer’s Guide’s PLAYGAME.C line links for the monster wall checks.
