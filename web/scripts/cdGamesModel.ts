@@ -40,6 +40,8 @@ export interface CdCatalogEntry {
   details?: boolean;
   /** Original games: the site path of the game's walkthrough (../games/<id>/walkthrough.json, src/walkthrough). */
   walkthrough?: string;
+  /** Playback length for the Library shelf, from the recording's timeline. */
+  walkthroughSeconds?: number;
   /** Original games: its DOS player look, ../games/<id>/player.json ({ base, patches }: src/dosPlayer/catalogPatches.ts). */
   player?: unknown;
   /** Original games: what its keys, joystick buttons, counters and sounds mean, ../games/<id>/controls.json (src/editor/core/gameControls.ts). */

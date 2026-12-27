@@ -23,7 +23,7 @@ export function slimCatalog(catalog: CdCatalogEntry[]): CdCatalogEntry[] {
 export function pageCatalog(catalog: CdCatalogEntry[]): LeanEntry[] {
   return slimCatalog(catalog).map((e) => {
     // the file lists (games/catalog-files.json, pageFiles) only a play, a copy or a disk listing reads; `rec` (the .rec files) is the one thing the home page's preview asks of them
-    const { files, sizes: _sizes, ...head } = e;
+    const { files, sizes: _sizes, walkthroughSeconds: _walkthroughSeconds, ...head } = e;
     const lean = { ...head, rec: files.filter((f) => f.endsWith('.rec')) };
     if (!lean.details) return lean;
     // every original game: its controls and player look (only a copy, a play or a walkthrough reads them)
