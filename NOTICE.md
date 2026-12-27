@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) fixed and tested ZIP decompression cancellation reasons.
 - OpenAI Codex (GPT-6) fixed and tested the Maelstrom boulder hurt-lock in Maximus.
 - OpenAI Codex (GPT-6) fixed and tested the Library loading every walkthrough to show its duration.
 - Claude Opus 5.5 (Anthropic) corrected the Programmer’s Guide’s PLAYGAME.C line links for the monster wall checks.
