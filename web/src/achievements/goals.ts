@@ -48,7 +48,7 @@ export function goalTargets(catalog: readonly Listed[], goal: Goal): string[] {
             : goal === 'walkthroughs'
               ? (g: Listed) => !!g.original && !!g.walkthrough
               : () => false;
-  return catalog.filter((g) => pick(g as CatalogEntry)).map((g) => g.id);
+  return catalog.filter((g) => pick(g)).map((g) => g.id);
 }
 
 /** How many of the targets are done. */

@@ -252,7 +252,6 @@ function manualReload(): Plugin {
       });
       const channels = new Set([server.ws, server.environments?.client?.hot].filter((c) => !!c));
       for (const channel of channels) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- bind() keeps the overloads; the wrapper below needs one plain signature
         const send = channel.send.bind(channel) as (...args: unknown[]) => void;
         channel.send = (...args: unknown[]) => {
           const payload = args[0] as { type?: string; path?: string } | undefined;
