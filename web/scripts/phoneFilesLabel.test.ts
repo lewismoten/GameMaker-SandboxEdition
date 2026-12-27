@@ -1,16 +1,18 @@
 // Measure the Files button with the phone toolbar and a real open file.
 import type { Browser } from 'playwright-core';
-import { afterAll, beforeAll, expect, inject, it } from 'vitest';
+import { aroundAll, expect, inject, it } from 'vitest';
 import { forceTheme, assertTheme } from './forceTheme';
 import { launch } from './perfLib';
 
 let browser: Browser;
-beforeAll(async () => {
+aroundAll(async (runSuite) => {
   browser = await launch();
+  try {
+    await runSuite();
+  } finally {
+    await browser.close();
+  }
 }, 120_000);
-afterAll(async () => {
-  await browser?.close();
-});
 
 function extensionVisible(button: Element): boolean {
   const extension = button.querySelector('.files-toggle-extension')!;

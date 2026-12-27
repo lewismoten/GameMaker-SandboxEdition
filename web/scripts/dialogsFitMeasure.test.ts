@@ -1,5 +1,5 @@
 // Browser regressions for dialog names, geometry and minimum targets.
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, aroundAll, describe, expect, it, vi } from 'vitest';
 import type { Browser, BrowserContextOptions, Page } from 'playwright-core';
 import { readFileSync } from 'node:fs';
 import { axeOn } from './dialogsFitAxe';
@@ -19,16 +19,18 @@ describe('dialog measurements', () => {
     }
   }
 
-  beforeAll(async () => {
+  aroundAll(async (runSuite) => {
     browser = await launch();
+    try {
+      await runSuite();
+    } finally {
+      await browser.close();
+    }
   });
+
   afterEach(() => {
     expect(browser.contexts()).toHaveLength(0);
   });
-  afterAll(async () => {
-    await browser?.close();
-  });
-
   it('audits the unnamed button in the top modal', () =>
     withPage({}, async (page) => {
       await page.setContent('<dialog aria-label="Base"><button>Close</button></dialog><dialog aria-label="Top"><button></button></dialog>');
