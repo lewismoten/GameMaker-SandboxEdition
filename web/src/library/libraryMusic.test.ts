@@ -34,7 +34,7 @@ vi.mock('../project/files', () => ({
 vi.mock('../media/demoAudio', () => ({ demoAudio: () => engine.sound }));
 
 import { startLibraryMusic } from './libraryMusic';
-import { beginPage } from '../pageLife';
+import { beginPage, pageLife } from '../pageLife';
 import { whileWatching } from './libraryMedia';
 
 let started: Promise<void>;
@@ -111,6 +111,24 @@ describe('library music and the tour', () => {
     close2();
     await closed2;
     expect(engine.pauses.at(-1)).toBe(false);
+  });
+
+  it('leaves no listener on the page’s life once the room has gone by address (it would keep the room)', () => {
+    const life = pageLife();
+    const add = vi.spyOn(life, 'addEventListener');
+    const remove = vi.spyOn(life, 'removeEventListener');
+    const room = { isConnected: true } as HTMLElement;
+    startLibraryMusic(room);
+    const listener = add.mock.calls.find(([type]) => type === 'abort')?.[1];
+    expect(listener).toBeTypeOf('function');
+
+    (room as { isConnected: boolean }).isConnected = false;
+    vi.useFakeTimers();
+    win.dispatchEvent(new Event('hashchange'));
+    vi.advanceTimersByTime(2500);
+    vi.useRealTimers();
+    expect(remove).toHaveBeenCalledWith('abort', listener);
+    expect(life.aborted).toBe(false);
   });
 
   it('does not start music for someone who turned it off', async () => {
