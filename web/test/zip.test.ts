@@ -189,6 +189,17 @@ it('honors cancellation between listing and reading a ZIP entry', async () => {
   await expect(readZip(bytes, { maxEntries: 1, maxBytes: 10, signal: abort.signal })).rejects.toMatchObject({ name: 'AbortError' });
 });
 
+it('preserves a TypeError cancellation reason during deflate inflation', async () => {
+  const bytes = await createZip([{ name: 'large', data: new Uint8Array(5000) }]);
+  expect(new DataView(bytes.buffer, bytes.byteOffset).getUint16(8, true)).toBe(8);
+  const entry = listZip(bytes)[0];
+  const abort = new AbortController();
+  const reason = new TypeError('cancelled');
+  const pending = entry.read(abort.signal);
+  abort.abort(reason);
+  await expect(pending).rejects.toBe(reason);
+});
+
 it.each([
   { api: 'lazy', corrupt: false },
   { api: 'lazy', corrupt: true },

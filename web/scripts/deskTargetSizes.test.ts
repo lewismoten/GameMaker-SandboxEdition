@@ -1,16 +1,18 @@
 // Browser regression for the desk controls' rendered target size, including desktop PC scaling.
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { aroundAll, describe, expect, it, vi } from 'vitest';
 import type { Browser } from 'playwright-core';
 import { launch } from './perfLib';
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 }); // a browser launch is slow on a busy machine
 let browser: Browser;
-beforeAll(async () => {
+aroundAll(async (runSuite) => {
   browser = await launch();
-});
-afterAll(async () => {
-  await browser?.close();
+  try {
+    await runSuite();
+  } finally {
+    await browser.close();
+  }
 });
 const css =
   readFileSync(new URL('../src/desk/desk.css', import.meta.url), 'utf8') +

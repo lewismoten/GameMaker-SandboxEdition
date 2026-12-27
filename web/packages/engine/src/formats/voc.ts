@@ -213,8 +213,18 @@ function pcm16(data: Uint8Array): Float32Array {
  * Encodes mono samples (-1..1) as an 8-bit unsigned PCM Creative Voice File, the kind a
  * Sound Blaster plays. The rate is stored as a time constant, so it is rounded the way
  * the card did (11025 Hz is stored as 10,989 Hz: time constant 165, 1,000,000 / 91).
+ * Game builders use a peak of 127 steps for authored audio. Use serializeVoc to save decoded PCM.
  */
 export function encodeVoc(samples: Float32Array, sampleRate = 11025): Uint8Array {
+  return writePcmVoc(samples, sampleRate, 127);
+}
+
+/** Save edited samples as type-1 PCM. Invert pcm8 so untouched samples keep their original bytes. */
+export function serializeVoc({ samples, sampleRate }: DecodedVoc): Uint8Array {
+  return writePcmVoc(samples, sampleRate, 128);
+}
+
+function writePcmVoc(samples: Float32Array, sampleRate: number, scale: number): Uint8Array {
   const timeConstant = Math.max(0, Math.min(255, Math.round(256 - 1_000_000 / sampleRate)));
   const BLOCK = 0xfffff0; // a sound block's size is 24 bits
   // The first block is type 1 (time constant and codec ahead of the samples); any more
@@ -235,7 +245,7 @@ export function encodeVoc(samples: Float32Array, sampleRate = 11025): Uint8Array
       b[4] = timeConstant;
       b[5] = 0; // codec: 8-bit PCM
     }
-    for (let i = 0; i < part.length; i++) b[head + i] = Math.max(0, Math.min(255, Math.round(part[i] * 127 + 128)));
+    for (let i = 0; i < part.length; i++) b[head + i] = Math.max(0, Math.min(255, Math.round(part[i] * scale + 128)));
     blocks.push(b);
     start += BLOCK;
   } while (start < samples.length);

@@ -1,11 +1,10 @@
 // Exercise the magazine's Print menu with the viewer's page shortcuts active.
 import { build } from 'esbuild';
-import { chromium, type Browser, type Page } from 'playwright-core';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { chromium, type Page } from 'playwright-core';
+import { aroundAll, expect, it } from 'vitest';
 
-let browser: Browser;
 let page: Page;
-beforeAll(async () => {
+aroundAll(async (runSuite) => {
   const bundle = await build({
     entryPoints: ['src/manual/magazine/viewer.ts'],
     globalName: 'magazine',
@@ -14,21 +13,23 @@ beforeAll(async () => {
     loader: { '.css': 'empty', '.md': 'text', '.png': 'empty' },
     define: { 'import.meta': '{}' },
   });
-  browser = await chromium.launch();
-  page = await browser.newPage();
-  await page.route('http://localhost/**', (route) =>
-    route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html', body: '<main></main>' }) : route.fulfill({ json: [] }),
-  );
-  await page.goto('http://localhost/');
-  await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  await page.addScriptTag({ content: "magazine.mountMagazine(document.querySelector('main'), { where: 'web' })" });
-  await page
-    .locator('.mag-counter')
-    .filter({ hasText: /^Cover/ })
-    .waitFor();
-});
-afterAll(async () => {
-  await browser?.close();
+  const browser = await chromium.launch();
+  try {
+    page = await browser.newPage();
+    await page.route('http://localhost/**', (route) =>
+      route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html', body: '<main></main>' }) : route.fulfill({ json: [] }),
+    );
+    await page.goto('http://localhost/');
+    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    await page.addScriptTag({ content: "magazine.mountMagazine(document.querySelector('main'), { where: 'web' })" });
+    await page
+      .locator('.mag-counter')
+      .filter({ hasText: /^Cover/ })
+      .waitFor();
+    await runSuite();
+  } finally {
+    await browser.close();
+  }
 });
 
 it('navigates print choices without turning the page and returns focus on Escape', async () => {

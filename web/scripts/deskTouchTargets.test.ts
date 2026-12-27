@@ -2,17 +2,19 @@
 // wide where its neighbors leave room. Turbo and Reset, and the monitor's chin buttons, sit closer
 // than 44px apart, so there each hit area must reach its neighbor's. The drawn art keeps its size.
 import type { Browser } from 'playwright-core';
-import { afterAll, beforeAll, expect, inject, it } from 'vitest';
+import { aroundAll, expect, inject, it } from 'vitest';
 import { assertTheme, forceTheme } from './forceTheme';
 import { launch } from './perfLib';
 
 let browser: Browser;
-beforeAll(async () => {
+aroundAll(async (runSuite) => {
   browser = await launch();
+  try {
+    await runSuite();
+  } finally {
+    await browser.close();
+  }
 }, 120_000);
-afterAll(async () => {
-  await browser?.close();
-});
 
 /** Rows of neighboring controls, left to right: the case strip under the PC, the monitor's chin. */
 const rows = [

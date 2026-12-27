@@ -1,18 +1,20 @@
 // Browser regression for standalone editor links, measuring the actual rendered hit target.
 import { assertTheme, forceTheme } from './forceTheme';
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, expect, inject, it, vi } from 'vitest';
+import { aroundAll, expect, inject, it, vi } from 'vitest';
 import type { Browser } from 'playwright-core';
 import { launch } from './perfLib';
 import { measureTargets } from './editorTouchAudit';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 }); // the second test loads the app in Chromium
 let browser: Browser;
-beforeAll(async () => {
+aroundAll(async (runSuite) => {
   browser = await launch();
-});
-afterAll(async () => {
-  await browser?.close();
+  try {
+    await runSuite();
+  } finally {
+    await browser.close();
+  }
 });
 
 it('counts a pseudo-element hit area only when it really receives pointer hits', async () => {

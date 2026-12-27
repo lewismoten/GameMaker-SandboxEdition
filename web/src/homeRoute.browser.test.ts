@@ -1,12 +1,16 @@
 // Hold the home module request while the app's hash router opens the Library.
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { aroundAll, expect, it } from 'vitest';
 import { editorBrowser } from '../test/editorBrowser';
 
 let fixture: Awaited<ReturnType<typeof editorBrowser>>;
-beforeAll(async () => {
+aroundAll(async (runSuite) => {
   fixture = await editorBrowser();
+  try {
+    await runSuite();
+  } finally {
+    await fixture.close();
+  }
 });
-afterAll(async () => fixture?.close());
 
 it('keeps the Library visible when the home module finishes loading after navigation', async () => {
   const { page } = fixture;

@@ -8,6 +8,7 @@
 // contents), the screen, layout, the timeline, changing clips (with undo), the inspector,
 // the media bin, and the page. Dragging and the timeline's keys are in timelineInput.ts;
 // timing as PLAYGAME plays it is in slideTimeline.ts.
+import { handleEditorUndoKey } from '../../core/windowUndoKeys';
 import { History } from '../../core/history';
 import { companionPatches } from '../../../dosPlayer/playerRecord';
 import './slideShow.css';
@@ -649,14 +650,7 @@ registerEditor(['lst'], (host, project, file) => {
     clearTimeout(soon);
     soon = setTimeout(render, 250);
   };
-  const onKey = (e: KeyboardEvent) => {
-    if (!(e.ctrlKey || e.metaKey) || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-    const k = e.key.toLowerCase();
-    if (k === 'z' || k === 'y') {
-      e.preventDefault();
-      step(k === 'z' && !e.shiftKey);
-    }
-  };
+  const onKey = (e: KeyboardEvent) => handleEditorUndoKey(e, step);
   window.addEventListener('keydown', onKey);
   return () => {
     window.removeEventListener('keydown', onKey);

@@ -65,7 +65,11 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
-- OpenAI Codex (GPT-6) fixed and tested the Maelstrom boulder hurt-lock in Maximus.
+- OpenAI Codex (GPT-6) separated scene file reference traversal from editor usage summaries and consolidated editor undo and redo shortcuts.
+- Claude Opus 5.5 (Anthropic) expanded “How I built this” (`docs/agents/how-i-built-this.md`) with notes on worktrees, the agent mailbox, two machines and the game checks, and corrected its claims about what those checks run.
+- OpenAI Codex (GPT-6) fixed and tested ZIP decompression cancellation reasons.
+- OpenAI Codex (GPT-6.2 Astra) fixed and tested the Maelstrom boulder hurt-lock in Maximus.
+- OpenAI Codex (GPT-6) corrected the Maximus credits and its hurt-lock test registration.
 - OpenAI Codex (GPT-6) fixed and tested the Library loading every walkthrough to show its duration.
 - Claude Opus 5.5 (Anthropic) corrected the Programmer’s Guide’s PLAYGAME.C line links for the monster wall checks.
 - OpenAI Codex (GPT-6) removed unused Linux and Windows download option exports.
@@ -183,6 +187,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6.1 Sol) documented the ZIP reader fixtures, the editor’s import confirmations and what the Guide’s backup instructions cover.
 - OpenAI Codex (GPT-6) fixed CP437 text corruption after editing loaded DOS strings and wrote the shared reader and writer regression tests.
 - OpenAI Codex (GPT-6) wrote the generated-game round-trip tests and identified the CP437 title edit regression.
+- OpenAI Codex (GPT-6) added seeded round trips for high scores, GIF pictures, and PCM voices, and fixed sample edits changing untouched PCM bytes.
 - OpenAI Codex (GPT-6.1 Sol) documented game-art splits and check helpers, corrected collection and file-order descriptions in the web guides, updated offline-copy descriptions in the source map, Guide and NO CARRIER, and corrected the magazine screenshot retake instructions.
 - OpenAI Codex (GPT-6.1 Sol) separated hidden red-film artwork, shared color measurements and viewing controls without changing their rendering, and corrected the Assistant chat's contributor documentation.
 - OpenAI Codex (gpt-6.1-sol) corrected wrapped-map row and column reports to preserve separate visible runs and wrote the camera-wrap and cropped-view regression tests.
@@ -2255,3 +2260,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) consolidated game selection and page preparation in the Linux, Mac, and Windows download commands.
 - OpenAI Codex (GPT-6) checked tool options against their documentation and added missing command examples and debugging settings to the scripts and game kit READMEs.
 - OpenAI Codex (GPT-6) fixed cancellation during local ZIP scanning and extraction and wrote the regression tests.
+- OpenAI Codex (GPT-6) switched the old-web screenshot renderer to bundled Chromium and updated browser cleanup in development scripts and tests.
