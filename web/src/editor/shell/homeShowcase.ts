@@ -288,6 +288,8 @@ export function showcase(nav: HomeNav, refresh: () => Promise<void>, life?: Abor
       play,
     );
     const scheduleDemoStart = () => {
+      // a showcase already gone (the visitor left, or another game replaced this one) waits for nothing: its listener would keep the old page
+      if (gen !== generation || !el.isConnected || life?.aborted) return;
       cancelDemoStart = deferHomeDemo(
         screen,
         shown,

@@ -20,10 +20,13 @@ export function startLibraryMusic(room: HTMLElement, loadEngine = () => import('
   let engine: import('@lewismoten/gamemaker-sandbox-engine/audio/engine').AudioEngine | undefined;
   let begun = false;
   let ended = false;
+  // the page's life outlasts the room when the visitor goes to another page by address: take this listener off too, or it keeps the room
+  const life = pageLife();
   const stop = () => {
     ended = true;
     engine?.dispose();
     engine = undefined;
+    life.removeEventListener('abort', stop);
     for (const e of ['pointerdown', 'keydown']) removeEventListener(e, onGesture, true);
     removeEventListener('hashchange', check);
     removeEventListener('gm-tour', onVisible);
@@ -56,7 +59,7 @@ export function startLibraryMusic(room: HTMLElement, loadEngine = () => import('
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, onGesture, { capture: true });
   addEventListener('hashchange', check);
   // switching to the desk replaces the page without a hashchange (main.ts startDesk): the page's life ends
-  pageLife().addEventListener('abort', stop, { once: true });
+  life.addEventListener('abort', stop, { once: true });
   addEventListener('gm-tour', onVisible);
   addEventListener(LIBRARY_MEDIA_EVENT, onVisible);
   document.addEventListener('visibilitychange', onVisible);

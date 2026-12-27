@@ -1,14 +1,15 @@
 // Task trace: does what a person does (open a game, switch editors and tabs, play and stop, zoom
-// the map, step through a walkthrough, open and close desk overlays, leave views) and reports,
-// per step, INP, long tasks, time until quiet, frames while playing, and the hottest functions from
+// the map, step through a walkthrough, import a game's zip, open and close desk overlays, leave
+// views) and reports, per step, INP, long tasks, time until quiet, frames while playing, and the hottest functions from
 // a CPU profile of every step that ran long. --throttle N slows the CPU N times (4 is a middling
 // laptop; Lewis's reported INP was 6.9 s). Never 5173.
 //   (add --desk-only 1 to run only the desk steps; --budget 1 for the short set; --repeat N opens and closes each desk overlay N times; --profiles <folder> keeps slow steps' CPU profiles verifyPerf.ts uses:
 //    home, the map editor and its tabs, the desk, the Virus Blaster box)
-//   npm run perf:tasks -- [--dist <scratch vite build>] [--port 5195] [--url http://…] [--throttle 4] [--network 4g|slow-4g] [--out <folder>]
-import { mkdirSync, writeFileSync } from 'node:fs';
+//   npm run perf:tasks -- [--dist <scratch vite build>] [--port 5195] [--url http://…] [--throttle 4] [--network 4g|slow-4g] [--out <folder>] [--zip-game blaster]
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { CDPSession, Page } from 'playwright-core';
+import { createZip } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { applySlowdown, arg, launch, OBSERVE, perfConditions, target } from './perfLib';
 
 interface Hot {
@@ -129,6 +130,19 @@ const frames = (page: Page, ms: number) =>
     ms,
   );
 
+/** games/<id>/disk as a zip in memory (what a person who downloaded a game would import), or undefined with a note when it is not built. */
+async function gameZip(id: string): Promise<{ name: string; buffer: Buffer } | undefined> {
+  const dir = resolve('../games', id, 'disk');
+  if (!existsSync(dir)) {
+    console.log(`  (skipping "home: import a zip": ${dir} is not built)`);
+    return undefined;
+  }
+  const entries = readdirSync(dir)
+    .filter((f) => statSync(join(dir, f)).isFile())
+    .map((f) => ({ name: f, data: new Uint8Array(readFileSync(join(dir, f))) }));
+  return { name: `${id}.zip`, buffer: Buffer.from(await createZip(entries)) };
+}
+
 const budget = Boolean(arg('budget'));
 const srv = await target(5195);
 const browser = await launch();
@@ -181,6 +195,21 @@ try {
       });
       await measure(page, 'walkthrough: chapter click', click(page.locator('.wt-chapter').nth(3)));
       await measure(page, 'walkthrough: close', () => page.keyboard.press('Escape'));
+      // importing a zip: My games (not timed), then the import tile, a real game's disk as a .zip,
+      // until the editor has opened it (scan, unpack, save, open)
+      const zip = await gameZip(arg('zip-game') ?? 'blaster');
+      if (zip) {
+        await click(page.getByRole('tab', { name: /^My games/ }))();
+        await page.waitForTimeout(500);
+        await measure(page, `home: import a zip (${zip.name}, ${Math.round(zip.buffer.length / 1024)} KB)`, async () => {
+          const chooser = page.waitForEvent('filechooser', { timeout: 8000 });
+          await click(page.locator('.lib-drop-pick'))();
+          await (await chooser).setFiles({ name: zip.name, mimeType: 'application/zip', buffer: zip.buffer });
+          await page.locator('main.editor').waitFor({ timeout: 60_000 });
+        });
+        await go('#/');
+        await page.waitForTimeout(1500);
+      }
       for (const [name, href] of [
         ['Guide', '#/help'],
         ['Library', '#/library'],
