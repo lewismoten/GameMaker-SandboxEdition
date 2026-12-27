@@ -7,6 +7,7 @@ import type { RetroHost } from '../host';
 import { toCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { FlagError, ITEMS } from './flagsItems';
 import { FLAGS_HELP, FLAGS_TITLE } from './flagsHelp';
+import { wrap } from '../bbs/wrapWords';
 import { keepBak, parseBak, readBak, restoreBak, BAK_NAME } from './flagsBackup';
 import { BackupReadError } from './flagsBackupStore';
 
@@ -49,8 +50,18 @@ export function parseFlags(args: string[]): FlagsCmd {
   return { kind: 'do', verb, what: words[1], words: words.slice(2) };
 }
 
-/** One item's line: its name, then its text in a column one past the longest name (COURIER and CHICKEN ran into theirs). */
-export const flagLine = (id: string, text: string): string => `  ${id.padEnd(Math.max(...ITEMS.map((i) => i.id.length)) + 1)}${text}`;
+/** The widest an item's line may run: one short of the 80 columns, so DOS never breaks it mid-word. */
+const LINE_MAX = 79;
+
+/**
+ * One item's line: its name, then its text in a column one past the longest name (COURIER and
+ * CHICKEN ran into theirs). A long text wraps at its spaces onto more lines in that same column.
+ */
+export const flagLine = (id: string, text: string): string => {
+  const head = `  ${id.padEnd(Math.max(...ITEMS.map((i) => i.id.length)) + 1)}`;
+  const rows = wrap(text, LINE_MAX - head.length);
+  return (rows.length ? rows : ['']).map((row, i) => (i ? ' '.repeat(head.length) : head) + row).join('\n');
+};
 
 export async function runFlags(h: RetroHost, args: string[], onNotice?: (message: string) => void): Promise<void> {
   const out = (text = '') => h.screen.print(`${toCp437(text)}\n`);

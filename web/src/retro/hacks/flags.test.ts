@@ -221,6 +221,16 @@ describe('FLAGS list lines', () => {
     for (const [n, i] of ITEMS.entries()) expect(lines[n]).toMatch(new RegExp(`^  ${i.id} +x$`));
     expect(new Set(lines.map((l) => l.indexOf('x'))).size).toBe(1);
   });
+  it('wraps a long text at its spaces, in the same column, inside 80 columns', () => {
+    const text = 'STARTERS 0/106 played, 0 finished; SANDBOX 0/14 played, 0 finished; BIZARRE 0/12 played, 0 finished';
+    const rows = flagLine('PLAYED', text).split('\n');
+    expect(rows.length).toBe(2);
+    for (const row of rows) expect(row.length).toBeLessThan(80);
+    const column = flagLine('PLAYED', 'x').indexOf('x');
+    expect(rows[1].slice(0, column).trim()).toBe('');
+    expect(rows[1][column]).not.toBe(' ');
+    expect(rows.map((r) => r.slice(column)).join(' ')).toBe(text);
+  });
 });
 
 describe('FLAGS and the bonus games', () => {
