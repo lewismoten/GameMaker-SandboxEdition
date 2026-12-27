@@ -78,10 +78,12 @@ describe('one Level Map for the states of one place', () => {
   it('merges the same map in another block set, and a copy with a few blocks changed', () => {
     expect(samePlace(level([2], 'near.map', 'near.bbl', room()), level([3], 'near.map', 'far.bbl', room()))).toBe(true);
     // 4% of the 360 room cells changed: still the same place
-    expect(samePlace(level([2], 'near.map', 'near.bbl', room()), level([3], 'far.map', 'far.bbl', changed(14)))).toBe(true);
+    expect(samePlace(level([2], 'near.map', 'near.bbl', room()), level([3], 'far.map', 'near.bbl', changed(14)))).toBe(true);
   });
 
   it('keeps apart a similar map, one built alike from other blocks, and another part of the same map', () => {
+    // When both files differ, even a 4% change can conceal a different route.
+    expect(samePlace(level([2], 'near.map', 'near.bbl', room()), level([3], 'far.map', 'far.bbl', changed(14)))).toBe(false);
     // 10% changed: a different level that looks like it
     expect(samePlace(level([2], 'near.map', 'near.bbl', room()), level([3], 'far.map', 'far.bbl', changed(36)))).toBe(false);
     // the same layout from other block numbers
@@ -187,5 +189,47 @@ describe('Virus Blaster', () => {
     const out = mergeStates(g, levels);
     expect(out.find((l) => l.group.scenes.includes(9))?.group.scenes).toEqual([9]);
     expect(out.find((l) => l.group.scenes.includes(11))?.group.scenes).toEqual([11]);
+  });
+});
+
+/** Build a game's levels from its disk and the views recorded from its walkthrough. */
+function realLevels(id: string) {
+  const v = (VIEWS as unknown as LevelViews)[id];
+  const dir = join(__dirname, '../../../../games', id, 'disk');
+  const files = new Map(readdirSync(dir).map((n) => [n.toLowerCase(), new Uint8Array(readFileSync(join(dir, n)))]));
+  const gam = [...files.keys()].find((n) => n.endsWith('.gam'))!;
+  const g = parseGame(files.get(gam)!);
+  return {
+    g,
+    levels: levelsOf(
+      g,
+      { get: (n) => files.get(n.toLowerCase()) },
+      (SECRETS as Record<string, Record<string, number[]>>)[id],
+      v.maps,
+      v.unrolled ?? {},
+      {},
+      v.courses ?? {},
+    ),
+  };
+}
+
+describe('Teddy 2', () => {
+  it('prints both visits to Main Street together, keeping the den separate and every arrival', () => {
+    const { g, levels } = realLevels('teddy2');
+    const out = mergeStates(g, levels);
+    const street = out.find((l) => l.group.scenes.includes(3))!;
+    expect(street.group.scenes).toEqual([3, 12, 13]);
+    expect(street.area.w).toBe(100);
+    expect(street.marks.some((m) => m.kind === 'start' && m.scenes.includes(12))).toBe(true);
+    expect(street.mapMarks?.some((m) => m.kind === 'start' && m.scenes.includes(12))).toBe(true);
+    expect(out.find((l) => l.group.scenes.includes(11))?.group.scenes).toEqual([11]);
+  });
+});
+
+describe('Noodle Observatory', () => {
+  it('keeps the four differently routed pantry shafts separate', () => {
+    const { g, levels } = realLevels('noodle-observatory');
+    const out = mergeStates(g, levels);
+    for (const n of [7, 8, 9, 10]) expect(out.find((l) => l.group.scenes.includes(n))?.group.scenes).toEqual([n]);
   });
 });

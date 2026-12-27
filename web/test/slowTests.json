@@ -680,7 +680,10 @@
       "on the real disks > prints no planet of Maximus with a slab of bedrock under its floor, only one line of it",
       "on the real disks > keeps marks of every level inside its crop"
     ],
-    "src/manual/printables/levelStates.test.ts": ["Depth Perception > prints each world once, its near and far planes together, every mark of both kept"],
+    "src/manual/printables/levelStates.test.ts": [
+      "Depth Perception > prints each world once, its near and far planes together, every mark of both kept",
+      "Virus Blaster > keeps the Address Bus and the Cache as separate maps"
+    ],
     "src/manual/printables/maximusDecoder.test.ts": [
       "Maximus: the Courier's Star Wheel matches the game > simulates the three discs: every setting reads one pair, and the dock, the world and the mark each change it"
     ],
