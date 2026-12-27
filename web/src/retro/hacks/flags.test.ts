@@ -313,6 +313,16 @@ describe('FLAGS desk state (grades, courier, buddy, chicken, tour)', () => {
     await item('COURIER').reset!();
     expect(localStorage.getItem('gm-courier')).toBeNull();
   });
+  it('COURIER counts one postcard stamp in the singular', async () => {
+    const c = loadCourier();
+    c.postcards = [{ world: 0, here: true, stamps: [{ kind: 'sample-cd' }] }];
+    expect(saveCourier(c)).toBe(true);
+    expect(await item('COURIER').show()).toBe('0 of 2 letters in the mail (0 unread), 1 stamp');
+    c.postcards[0].stamps.push({ kind: 'graduation' });
+    expect(saveCourier(c)).toBe(true);
+    expect(await item('COURIER').show()).toContain(', 2 stamps');
+    await item('COURIER').reset!();
+  });
   it.each([false, true])('RESET COURIER clears visit-only mail and stamps (storage blocked: %s)', async (blocked) => {
     expect(deliver('bbs-sandbox', '1994-11-06')).toBe(true);
     const persisted = localStorage.getItem('gm-courier');
