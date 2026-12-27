@@ -4,7 +4,7 @@
   "company": "Sandbox Software",
   "year": 1994,
   "price": "$15",
-  "version": "1.9",
+  "version": "1.10",
   "blurb": "Courier Max crosses a galaxy of 88 worlds by pod, on foot, by rover and in a diving bell, hunting the ten star-shards that can relight the dead star at its heart.",
   "exe": "MAXIMUS.EXE",
   "sound": "sb",
@@ -13,25 +13,16 @@
   },
   "saveSign": {
     "map": "galaxy.map",
-    "at": [
-      2,
-      2
-    ],
+    "at": [2, 2],
     "after": "galaxy.map"
   },
   "tinHeart": {
     "map": "home.map",
-    "at": [
-      53,
-      43
-    ]
+    "at": [53, 43]
   },
   "easterEgg": {
     "map": "home.map",
-    "at": [
-      64,
-      43
-    ]
+    "at": [64, 43]
   },
   "label": {
     "background": "#0b1030",
@@ -57,31 +48,11 @@
       "Pushes Game-Maker to every limit - see LIMITS.TXT"
     ],
     "shots": [
-      [
-        "w12.map",
-        36,
-        40
-      ],
-      [
-        "w48.map",
-        34,
-        62
-      ],
-      [
-        "galaxy.map",
-        46,
-        48
-      ],
-      [
-        "w60.map",
-        28,
-        34
-      ],
-      [
-        "heart.map",
-        68,
-        38
-      ]
+      ["w12.map", 36, 40],
+      ["w48.map", 34, 62],
+      ["galaxy.map", 46, 48],
+      ["w60.map", 28, 34],
+      ["heart.map", 68, 38]
     ],
     "rating": "Ages 8 and up",
     "hours": 12,
@@ -100,13 +71,7 @@
       "from": "Megapixel Monthly"
     },
     "poster": {
-      "map": [
-        "sector1.map",
-        0,
-        0,
-        40,
-        40
-      ],
+      "map": ["sector1.map", 0, 0, 40, 40],
       "title": "Sector 1 Chart",
       "caption": "Courier's chart of the first sector: the gate, the station and the asteroid belt"
     }
@@ -132,8 +97,5 @@
     "space2.mon#11",
     "space2.mon#32",
     "space2.mon#54"
-  ],
-  "acceptedFindings": [
-    "hurt-lock s9 Monster 10 holds the hero while it hurts"
   ]
 }

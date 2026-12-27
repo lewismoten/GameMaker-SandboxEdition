@@ -65,7 +65,8 @@ export function maelstromMap(s: SetBuilder, ms: MonsterSet): MaelstromResult {
   }
   // the storm: all 200 monster slots, indestructible rocks and lightning (weapons are
   // useless here - there is no free slot left for a single bolt)
-  const storm = ['Pebble', 'Asteroid', 'Boulder', 'Space Urchin', 'Ion Storm', 'Debris', 'Ice Comet', 'Star Whale'].map((n) => ms.index.get(n)!);
+  // Boulders can hold the pod in their path until it dies; keep the storm with asteroids instead.
+  const storm = ['Pebble', 'Asteroid', 'Asteroid', 'Space Urchin', 'Ion Storm', 'Debris', 'Ice Comet', 'Star Whale'].map((n) => ms.index.get(n)!);
   const weights = [34, 40, 12, 12, 8, 66, 8, 2];
   const bag: number[] = [];
   storm.forEach((m, i) => {
