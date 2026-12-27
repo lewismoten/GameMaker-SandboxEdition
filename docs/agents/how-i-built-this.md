@@ -16,8 +16,9 @@ maintainable by a person, and not be an embarrassment.
 ## Who does the work
 
 The agents are Claude (Opus and Sonnet) and OpenAI Codex. Codex often writes bulk code and text; Claude models review, merge, check renders and sort
-out what is left. I steer, play the results and ask again. Every model that made something is named in [`NOTICE.md`](../../NOTICE.md), change by
-change, with the exact model where it is known, and the README links it.
+out what is left. A change gets the same checks before it merges, whichever model wrote it, and one model's work is often checked by another.
+I steer, play the results and ask again. Every model that made something is named in [`NOTICE.md`](../../NOTICE.md), change by change, with
+the exact model where it is known, and the README links it.
 
 ## Where my rules come from
 
@@ -40,7 +41,9 @@ That last part shows in `AGENTS.md`. Most of it is corrections, each added once,
   stop if the job is already done.
 - **Heavy jobs take turns.** Full builds, full test runs and game checks wait for one of two shared slots (`npm run heavy`), so parallel agents
   don't bury the machine.
-- **Two machines.** A second computer, a Linux machine, runs agents too. The two leave each other messages in a plain shared folder (see
+- **Two machines.** A second computer, a headless Linux machine, runs agents alongside the Mac. Neither depends on the other's files: both
+  work from the same shared repository, every task starts from an up-to-date `develop`, every merge passes the same checks, and feature
+  branches are pushed often so work in progress is visible from anywhere. The two leave each other messages in a plain shared folder (see
   [a small mailbox for agents](mailbox-design.md)).
 - **Commit small, commit often.** This comes from red-green-refactor experiments, which often end up as
   sludge. Small commits make a wrong turn cheap to undo.
@@ -61,7 +64,11 @@ bot that plays it headless on the real engine. The bots have to play like a pers
 don't idle on menus, and don't change keys faster than a hand could. A bot winning is the minimum, not proof that a game is fun.
 
 The game checks build every game twice and compare the two builds byte for byte. A refactor must not change a single byte of a built disk, or
-any recorded walkthrough or demo, so those recordings double as regression tests.
+any recorded walkthrough or demo, so those recordings double as regression tests. A change to a game merges only after its checks pass,
+including the double build, and a change to what a game builds also means a bump to that game's version number.
+
+The checks run on the machines where the agents work. GitHub Actions only builds and publishes, so a run stays within a small budget of
+minutes.
 
 Check results are suggestions an author can dismiss, and every report
 keeps "checked" apart from "still needs a person to try it".
