@@ -4,7 +4,7 @@
   "company": "Sandbox Software",
   "year": 1994,
   "price": "$15",
-  "version": "1.9",
+  "version": "1.10",
   "blurb": "Courier Max crosses a galaxy of 88 worlds by pod, on foot, by rover and in a diving bell, hunting the ten star-shards that can relight the dead star at its heart.",
   "exe": "MAXIMUS.EXE",
   "sound": "sb",
@@ -132,8 +132,5 @@
     "space2.mon#11",
     "space2.mon#32",
     "space2.mon#54"
-  ],
-  "acceptedFindings": [
-    "hurt-lock s9 Monster 10 holds the hero while it hurts"
   ]
 }
