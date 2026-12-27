@@ -252,7 +252,7 @@ function manualReload(): Plugin {
       });
       const channels = new Set([server.ws, server.environments?.client?.hot].filter((c) => !!c));
       for (const channel of channels) {
-        const send = channel.send.bind(channel) as (...args: unknown[]) => void;
+        const send: (...args: unknown[]) => void = channel.send.bind(channel);
         channel.send = (...args: unknown[]) => {
           const payload = args[0] as { type?: string; path?: string } | undefined;
           if (payload && typeof payload === 'object' && payload.type === 'full-reload')
