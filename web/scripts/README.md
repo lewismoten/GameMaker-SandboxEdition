@@ -177,6 +177,7 @@ This folder holds the build's Vite plugins and the scripts run by hand (from
   clip still mid-play when the next starts or the tour ends is a cut; the pause `stopVoice` causes is
   ignored; a step with no clip file is not flagged), and a target under the caption bar. Local only,
   not in CI; exits 1 on any flag.
+- From `web/`, run `npx vite-node --script scripts/levelStateGroups.ts` after an intentional Level Map grouping change. It reads every built game disk and rewrites the slow regression fixture, `src/manual/printables/levelStateGroups.json`. Review the diff for each game. A plus joins scenes on one map, and a vertical bar starts the next map.
 - Data files the site reads, written by hand-run scripts (their tests fail until they are rerun):
   - `credits.ts` writes the Credits page's `deps.json`;
   - `scoopDates.ts` the day each Sandbox Scoop story was first committed, `scoopDates.json` (the
