@@ -5,10 +5,12 @@
 // half of each one) and, over all of both, at least 95% of the blocks that aren't padding
 // are the same block number. When both map and block set differ, require 99%: block numbers in
 // unrelated sets can coincide while small changes define a different route. A single-lap wrapped
-// view may merge with another aligned single lap; courses, multi-lap routes and cast rooms stay apart.
+// view may merge with another aligned single lap only when their whole maps (every row and column,
+// not just the strip each lap shows) pass the same test: planets that wrap alike but differ off the
+// strip (Maximus's ocean worlds) stay apart. Courses, multi-lap routes and cast rooms stay apart.
 import type { Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { fromCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
-import { MLEN } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
+import { MLEN, MWID } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { fillerBlock, markLabel, type Level } from './levelMapLayout';
 import type { Rect } from './worldMapLayout';
 
@@ -51,9 +53,14 @@ function alignedWrap(a: Level, b: Level): boolean {
 
 const mapX = (x: number) => ((x % MLEN) + MLEN) % MLEN;
 
-/** The blocks two levels' maps differ in, over everything both show, and how many were compared (padding on both is left out). */
-function compare(a: Level, b: Level): { differ: number; of: number } {
-  const r = union(a.area, b.area);
+/** A mark on an unrolled lap, back where it is on the map itself. */
+const onMap = (m: Mark): Mark => ({ ...m, x: mapX(m.x), y: ((m.y % MWID) + MWID) % MWID });
+
+/** Every block of a map. */
+const WHOLE_MAP: Rect = { x: 0, y: 0, w: MLEN, h: MWID };
+
+/** The blocks two levels' maps differ in, over everything both show (or `r`), and how many were compared (padding on both is left out). */
+function compare(a: Level, b: Level, r: Rect = union(a.area, b.area)): { differ: number; of: number } {
   const fa = fillerBlock(a.cells);
   const fb = fillerBlock(b.cells);
   let differ = 0;
@@ -76,7 +83,8 @@ export function samePlace(a: Level, b: Level): boolean {
   if ((a.unrolled || b.unrolled) && !wrapped) return false;
   const aligned = wrapped ? { ...b, area: { ...b.area, x: a.area.x } } : b;
   if (overlap(a.area, aligned.area) < OVERLAP * Math.max(area(a.area), area(aligned.area))) return false;
-  const { differ, of } = compare(a, aligned);
+  // two wrapped laps line up on any strip they share, so only the whole maps can tell the places apart
+  const { differ, of } = compare(a, aligned, wrapped ? WHOLE_MAP : undefined);
   const same = a.group.map !== b.group.map && a.group.bbl !== b.group.bbl ? 0.99 : SAME;
   return of > 0 && of - differ >= same * of;
 }
@@ -177,13 +185,17 @@ function merge(game: Game, states: Level[]): Level {
     group: { ...first.group, scenes },
     area: states.map((l) => l.area).reduce(union),
     whole: first.unrolled ? first.whole : states.map((l) => l.whole).reduce(union),
-    mapMarks: first.unrolled
-      ? mergedMarks(
-          game,
-          states.map((l) => ({ ...l, marks: l.mapMarks ?? [] })),
-          names,
-        )
-      : undefined,
+    // "Every block of the map" draws `whole` with mapMarks, or with marks when there are none (a
+    // room cut from a wrapped map keeps its marks where they are on the lap). Follow the first
+    // state; a state without mapMarks brings its lap marks, moved back onto the map.
+    mapMarks:
+      first.unrolled && first.mapMarks
+        ? mergedMarks(
+            game,
+            states.map((l) => ({ ...l, marks: l.mapMarks ?? l.marks.map(onMap) })),
+            names,
+          )
+        : undefined,
     marks: mergedMarks(game, states, names),
     name: fromCp437(game.scenes[scenes[0]]?.desc ?? '') || first.name,
     note: first.note ? `${first.note} · ${note}` : note,
