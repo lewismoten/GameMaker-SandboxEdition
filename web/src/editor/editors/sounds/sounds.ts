@@ -1,5 +1,6 @@
 // Sound set editor (SNDEDIT.EXE): 30 effects, each 36 PC speaker frequencies played
 // 1/145.6 s apart, or a Sound Blaster .voc file.
+import { handleEditorUndoKey } from '../../core/windowUndoKeys';
 import './sounds.css';
 import { registerEditor } from '../registry';
 import { viewState } from '../../../urlState';
@@ -493,12 +494,7 @@ registerEditor(['snd'], (host, project, file) => {
         audio.stopVoc();
       }
     }
-    if (!(e.ctrlKey || e.metaKey) || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-    const k = e.key.toLowerCase();
-    if (k === 'z' || k === 'y') {
-      e.preventDefault();
-      step(k === 'z' && !e.shiftKey);
-    }
+    handleEditorUndoKey(e, step);
   };
   window.addEventListener('keydown', onKey);
   return () => (audio.stopAll(), window.removeEventListener('keydown', onKey));
