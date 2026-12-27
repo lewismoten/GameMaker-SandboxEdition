@@ -682,7 +682,10 @@
     ],
     "src/manual/printables/levelStates.test.ts": [
       "Depth Perception > prints each world once, its near and far planes together, every mark of both kept",
-      "Virus Blaster > keeps the Address Bus and the Cache as separate maps"
+      "Virus Blaster > keeps the Address Bus and the Cache as separate maps",
+      "Teddy 2 > prints both visits to Main Street together, keeping the den separate and every mark on both views",
+      "Noodle Observatory > keeps the four differently routed pantry shafts separate",
+      "Maximus > gives every ocean planet its own Level Map: the strips they show match, the whole maps do not"
     ],
     "src/manual/printables/maximusDecoder.test.ts": [
       "Maximus: the Courier's Star Wheel matches the game > simulates the three discs: every setting reads one pair, and the dock, the world and the mark each change it"
