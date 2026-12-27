@@ -38,7 +38,7 @@ it('restores exact VOC bytes on Undo and Revert, redoes edits, and invalidates R
         return { original: [...original], edited, undo, redo, reverted, undoRevert, redoDisabled: button('Redo').disabled };
       } finally { dispose?.(); }
     })()`);
-    expect(result.edited).not.toEqual(result.original);
+    expect(result.edited.slice(32, -1)).toEqual(result.original.slice(32, -1).reverse());
     expect(result.undo).toEqual(result.original);
     expect(result.redo).toEqual(result.edited);
     expect(result.reverted).toEqual(result.original);

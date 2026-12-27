@@ -344,6 +344,7 @@ function* readDirectory(bytes: Uint8Array, v: DataView, eocd: number, limits: Zi
         try {
           data = await inflateCapped(body, unpacked, signal);
         } catch (e) {
+          signal?.throwIfAborted();
           if (e instanceof TypeError) throw new Error(`The ZIP entry ${name} is damaged (its compressed data does not unpack)`, { cause: e });
           throw e;
         }
