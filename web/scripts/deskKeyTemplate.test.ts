@@ -1,16 +1,18 @@
 // The desk keyboard's printed template stays legible, and its landscape touch keys work in sight of the CRT.
 import type { Browser, Locator } from 'playwright-core';
-import { afterAll, beforeAll, expect, inject, it } from 'vitest';
+import { aroundAll, expect, inject, it } from 'vitest';
 import { assertTheme, forceTheme } from './forceTheme';
 import { launch } from './perfLib';
 
 let browser: Browser;
-beforeAll(async () => {
+aroundAll(async (runSuite) => {
   browser = await launch();
+  try {
+    await runSuite();
+  } finally {
+    await browser.close();
+  }
 }, 120_000);
-afterAll(async () => {
-  await browser?.close();
-});
 
 interface Box {
   name: string;

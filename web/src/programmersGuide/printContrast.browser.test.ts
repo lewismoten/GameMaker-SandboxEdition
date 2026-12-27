@@ -1,14 +1,16 @@
 // The printable guide stays readable on white paper with either app theme.
 import { readFileSync } from 'node:fs';
 import { chromium, type Browser } from 'playwright-core';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { aroundAll, expect, it } from 'vitest';
 
 let browser: Browser;
-beforeAll(async () => {
+aroundAll(async (runSuite) => {
   browser = await chromium.launch();
-});
-afterAll(async () => {
-  await browser?.close();
+  try {
+    await runSuite();
+  } finally {
+    await browser.close();
+  }
 });
 
 const styles = ['../editor/shell/editor.css', './programmersGuide.css'].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');

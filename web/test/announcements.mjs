@@ -3,15 +3,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import { chromium } from 'playwright-core';
 import WebSocket from 'ws';
 
 const base = process.argv[2];
 if (!base) throw new Error('Pass the URL of your own Vite server.');
-let browser;
+const checks = new Map();
 let page;
-before(async () => {
+async function applyUpdates() {
   // This dev server deliberately retains old modules until its Reload handshake. Apply only on our supplied server.
   await new Promise((resolve, reject) => {
     const ws = new WebSocket(base.replace(/^http/, 'ws'), 'vite-hmr');
@@ -29,11 +29,7 @@ before(async () => {
       }
     });
   });
-  browser = await chromium.launch({ headless: true });
-});
-after(async () => {
-  await browser?.close();
-});
+}
 async function reset() {
   await page?.close();
   page = await browser.newPage();
@@ -54,7 +50,7 @@ async function accessibleText() {
   }
 }
 
-test('shared errors stay in the top modal; bursts coalesce but later retries survive', async () => {
+checks.set('shared errors stay in the top modal; bursts coalesce but later retries survive', async () => {
   await reset();
   await page.evaluate(async () => {
     const ui = await import('/src/editor/core/ui.ts');
@@ -82,7 +78,7 @@ test('shared errors stay in the top modal; bursts coalesce but later retries sur
   await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent === 'Page result');
   assert.match(await accessibleText(), /Page result/);
 });
-test('pending downloads remain visible beyond 30 seconds and settle on failure/success', async () => {
+checks.set('pending downloads remain visible beyond 30 seconds and settle on failure/success', async () => {
   await reset();
   await page.clock.install();
   await page.evaluate(async () => {
@@ -141,7 +137,7 @@ test('pending downloads remain visible beyond 30 seconds and settle on failure/s
     /Building/,
   );
 });
-test('autosave failures outrank debounce, recovery is explicit, and Ctrl+S has one voice', async () => {
+checks.set('autosave failures outrank debounce, recovery is explicit, and Ctrl+S has one voice', async () => {
   await reset();
   const result = await page.evaluate(async () => {
     const { saveNote } = await import('/src/editor/shell/saveNote.ts');
@@ -203,7 +199,7 @@ test('autosave failures outrank debounce, recovery is explicit, and Ctrl+S has o
   assert.equal(result.toasts, 0);
   assert.equal(result.disposed, false);
 });
-test('import failure has one durable channel and ignores late progress', async () => {
+checks.set('import failure has one durable channel and ignores late progress', async () => {
   await reset();
   const result = await page.evaluate(async () => {
     const { openImportPanel } = await import('/src/editor/shell/importPanel.ts');
@@ -217,7 +213,7 @@ test('import failure has one durable channel and ignores late progress', async (
   assert.match(result.text, /import stopped.*Archive is damaged/);
   assert.equal(result.alerts, 0);
 });
-test('walkthrough progress stays visual but speech is bounded and failures persist', async () => {
+checks.set('walkthrough progress stays visual but speech is bounded and failures persist', async () => {
   await reset();
   await page.evaluate(async () => {
     const { Project } = await import('/src/editor/core/project.ts');
@@ -257,7 +253,7 @@ test('walkthrough progress stays visual but speech is bounded and failures persi
   await page.getByRole('button', { name: '■ Stop', exact: true }).click();
   await page.waitForFunction(() => [...document.querySelectorAll('.wd [role=status]')].at(-1).textContent.startsWith('Stopped'));
 });
-test('level checks retain failed/stopped outcomes with or without previous results and reset on success', async () => {
+checks.set('level checks retain failed/stopped outcomes with or without previous results and reset on success', async () => {
   await reset();
   const results = await page.evaluate(async () => {
     const { Project } = await import('/src/editor/core/project.ts');
@@ -317,7 +313,7 @@ test('level checks retain failed/stopped outcomes with or without previous resul
     assert.match(result.success, /^Checked/);
   }
 });
-test('offline failure, cancel and success use the same attached live region', async () => {
+checks.set('offline failure, cancel and success use the same attached live region', async () => {
   for (const outcome of ['failure', 'cancel', 'success', 'cache-error']) {
     await reset();
     await page.route('**/offline.json', (r) => r.fulfill({ json: { version: 'fixture', shell: [], files: [['fixture-payload.bin', 20, 20]] } }));
@@ -357,7 +353,7 @@ test('offline failure, cancel and success use the same attached live region', as
     assert.match(await accessibleText(), expected);
   }
 });
-test('transcripts are browsable documents, not a live payload; loading errors can retry', async () => {
+checks.set('transcripts are browsable documents, not a live payload; loading errors can retry', async () => {
   await reset();
   let attempt = 0;
   await page.route('**/0riemzdF8gc.transcript.json', async (r) => {
@@ -380,7 +376,7 @@ test('transcripts are browsable documents, not a live payload; loading errors ca
   assert.equal(result.live, false);
   assert.match(await page.locator('.lib-video-transcript-status').textContent(), /Transcript loaded/);
 });
-test('Saves & scores announces a consumed read failure in its local footer', async () => {
+checks.set('Saves & scores announces a consumed read failure in its local footer', async () => {
   await reset();
   await page.evaluate(async () => {
     const { openSaves } = await import('/src/saves/savesPanel.ts');
@@ -399,7 +395,7 @@ test('Saves & scores announces a consumed read failure in its local footer', asy
   assert.match(await page.locator('.sv-say').textContent(), /Could not read the saves.*Controlled saved-data refusal/);
   assert.match(await accessibleText(), /Could not read the saves/);
 });
-test('MP4 progress keeps visual updates quiet and always announces completion/error/cancel', async () => {
+checks.set('MP4 progress keeps visual updates quiet and always announces completion/error/cancel', async () => {
   await reset();
   // Only the encoder is controlled; use the actual player UI/runtime and a private new project.
   await page.route('**/src/walkthrough/exportVideo.ts*', (r) =>
@@ -453,7 +449,7 @@ test('MP4 progress keeps visual updates quiet and always announces completion/er
   await page.evaluate(() => window.encodeResolve({ blob: new Blob(['fixture-not-a-real-video']), frames: 600, audio: 'none' }));
   await page.waitForFunction(() => document.querySelector('.wt-status').textContent.startsWith('Saved '));
 });
-test('archive helper samples file progress and announces one final outcome', async () => {
+checks.set('archive helper samples file progress and announces one final outcome', async () => {
   await reset();
   let release;
   await page.route('**/archive.json', async (r) => {
@@ -478,7 +474,7 @@ test('archive helper samples file progress and announces one final outcome', asy
   assert.ok(messages.filter((t) => !t.startsWith('Done')).length <= 1);
   assert.match(messages.at(-1), /^Done\. 1 of 22 files could not be fetched/);
 });
-test('success toasts survive the modal that their action closes synchronously', async () => {
+checks.set('success toasts survive the modal that their action closes synchronously', async () => {
   await reset();
   await page.evaluate(async () => {
     const ui = await import('/src/editor/core/ui.ts');
@@ -500,7 +496,7 @@ test('success toasts survive the modal that their action closes synchronously', 
   assert.equal(await page.locator('dialog').count(), 0);
   assert.match(await accessibleText(), /Saved final outcome/);
 });
-test('error notice text and dismiss control retain contrast in both stored themes', async () => {
+checks.set('error notice text and dismiss control retain contrast in both stored themes', async () => {
   for (const theme of ['light', 'dark']) {
     await reset();
     await page.addInitScript((t) => localStorage.setItem('gm-theme', t), theme);
@@ -519,7 +515,7 @@ test('error notice text and dismiss control retain contrast in both stored theme
     assert.deepEqual(violations, []);
   }
 });
-test('offline initial-check and removal rejections retain useful local outcomes', async () => {
+checks.set('offline initial-check and removal rejections retain useful local outcomes', async () => {
   for (const stage of ['check', 'remove']) {
     await reset();
     await page.route('**/offline.json', (r) => r.fulfill({ json: { version: 'fixture', shell: [], files: [['fixture-payload.bin', 20, 20]] } }));
@@ -550,7 +546,7 @@ test('offline initial-check and removal rejections retain useful local outcomes'
     assert.match(await accessibleText(), /Controlled.*refusal/);
   }
 });
-test('Saves & scores completes loading without making its interactive content live', async () => {
+checks.set('Saves & scores completes loading without making its interactive content live', async () => {
   await reset();
   await page.evaluate(async () => {
     const { Project } = await import('/src/editor/core/project.ts');
@@ -563,7 +559,7 @@ test('Saves & scores completes loading without making its interactive content li
   assert.doesNotMatch(await page.locator('.sv-main').textContent(), /Loading/);
 });
 
-test('the Bard table headings remain visible below wrapped Credits tabs', async () => {
+checks.set('the Bard table headings remain visible below wrapped Credits tabs', async () => {
   await reset();
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.evaluate(async () => {
@@ -579,3 +575,11 @@ test('the Bard table headings remain visible below wrapped Credits tabs', async 
     return th.contains(document.elementFromPoint(r.x + 5, r.y + 5));
   });
 });
+
+await applyUpdates();
+const browser = await chromium.launch({ headless: true });
+try {
+  for (const [name, check] of checks) await test(name, check);
+} finally {
+  await browser.close();
+}

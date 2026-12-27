@@ -84,6 +84,18 @@ export async function editorBrowser(firstPort?: number, { siteTheme, ...options 
   });
   let server: Awaited<ReturnType<typeof createServer>> | undefined;
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+  const close = async () => {
+    try {
+      await browser?.close();
+    } finally {
+      try {
+        await server?.close();
+      } finally {
+        rmSync(cacheDir, { recursive: true, force: true });
+      }
+    }
+  };
+  let ready = false;
   try {
     server = await listenOnAvailablePort({
       configFile: false,
@@ -104,18 +116,9 @@ export async function editorBrowser(firstPort?: number, { siteTheme, ...options 
     // Bounded: a stuck import or load must fail here and reach the cleanup below, not hang the caller.
     await page.goto(url, { timeout: READY_MS });
     if (siteTheme) await fixtureReady(page);
-    return {
-      page,
-      close: async () => {
-        await browser!.close();
-        await server?.close();
-        rmSync(cacheDir, { recursive: true, force: true });
-      },
-    };
-  } catch (error) {
-    await browser?.close();
-    await server?.close();
-    rmSync(cacheDir, { recursive: true, force: true });
-    throw error;
+    ready = true;
+    return { page, close };
+  } finally {
+    if (!ready) await close();
   }
 }
