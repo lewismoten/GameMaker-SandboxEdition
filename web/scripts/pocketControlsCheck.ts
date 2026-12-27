@@ -27,7 +27,8 @@ function run(scratch: string): number {
   // three pad sizes, Smaller picture on and off, the pause menu and How to play, at 480x320 and 320x240 (host/playshots.cpp). The
   // snapshot is a hash of every cell's picture; PNGs go to GM_PLAYSHOTS_OUT (default: a temp folder). After a deliberate
   // change to the overlay or to those Starters, look at the PNGs, then paste the printed hashes here.
-  const playHashes: Record<string, string> = { '480': '181f8d5b7e1c2adb', '320': 'b923b2a0a397e912' };
+  // 2026-12-27: First Steps and Around the Room now draw the Starter micro plaques.
+  const playHashes: Record<string, string> = { '480': 'ebaec91185a4c928', '320': '5baff12e32b5209d' };
   const playDir = process.env.GM_PLAYSHOTS_OUT ?? scratch;
   let playBad = 0;
   for (const [name, flags] of [

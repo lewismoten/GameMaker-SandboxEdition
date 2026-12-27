@@ -11,7 +11,7 @@ vi.mock('./pocketRepo', () => ({ pocketRepoDir: 'pocket/', pocketOutDir: 'data/'
 vi.mock('node:os', () => ({ tmpdir: vi.fn() }));
 vi.mock('node:crypto', async (original) => ({
   ...(await original<typeof import('node:crypto')>()),
-  createHash: () => ({ update: (name: string) => ({ digest: () => (name === 'playshots480' ? '181f8d5b7e1c2adb' : 'b923b2a0a397e912') }) }),
+  createHash: () => ({ update: (name: string) => ({ digest: () => (name === 'playshots480' ? 'ebaec91185a4c928' : '5baff12e32b5209d') }) }),
 }));
 
 const scratch = fileURLToPath(new URL('../../.tmp/', import.meta.url));
