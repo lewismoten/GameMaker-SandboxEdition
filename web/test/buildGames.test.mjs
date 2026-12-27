@@ -46,7 +46,7 @@ async function waitFor(check, message) {
   throw new Error(`Fixture deadline: ${message}`);
 }
 
-async function fixture({ extra, vite = false, secret = false, args = ['--force'], skip = false, cached = false } = {}, exercise) {
+async function fixture({ extra, vite = false, secret = false, starter = false, args = ['--force'], skip = false, cached = false } = {}, exercise) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'build-games-test-'));
   const write = (file, text) => {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -69,7 +69,7 @@ async function fixture({ extra, vite = false, secret = false, args = ['--force']
   const ids = ['alpha', 'beta', 'gamma', ...(extra === 'field' ? ['year2000'] : extra === 'stage' ? ['sleuth'] : [])];
   for (const id of ids) {
     write(`games/${id}/build.ts`, '// fixture');
-    write(`games/${id}/about.json`, JSON.stringify({ secret: secret && id === 'alpha' }));
+    write(`games/${id}/about.json`, JSON.stringify({ secret: secret && id === 'alpha', ...(starter && id === 'beta' ? { series: 'starter' } : {}) }));
   }
   // A nested, fully populated diagnostic is not a catalog game or an automatic build target.
   write('games/kit/testdisks/sound-stress/build.ts', 'throw new Error("nested diagnostic must not run");');
@@ -355,6 +355,16 @@ it('limits selected work without marking unbuilt games fresh', async () => {
     expect(f.ready().map((e) => e.name)).toEqual(['beta']);
     expect(result.cache.keys).toEqual({ beta: 'key' });
     expect(result.cache.outputs.beta).toBeTruthy();
+  });
+});
+
+it('builds only the downloadable games with --downloads: no secret game, no Starter', async () => {
+  await fixture({ secret: true, starter: true, args: ['--force', '--downloads'] }, async (f) => {
+    const result = await drain(f);
+    expect(result.code).toBe(0);
+    expect(f.ready().map((e) => e.name)).toEqual(['gamma']);
+    expect(result.cache.keys).toEqual({ gamma: 'key' });
+    expect(result.cache.outputs.gamma).toBeTruthy();
   });
 });
 
