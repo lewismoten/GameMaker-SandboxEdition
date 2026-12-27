@@ -528,7 +528,7 @@ registerEditor(['lst'], (host, project, file) => {
 
   // ---- media bin ----------------------------------------------------------------------
   const renderBin = () => {
-    const names = project.files.names().filter((n) => MEDIA_KINDS.includes(clipKind(n) as FileKind) && n !== file);
+    const names = project.files.names().filter((n) => MEDIA_KINDS.includes(clipKind(n)) && n !== file);
     const used = new Map<string, number>();
     for (const e of entries) used.set(normalize(e.name), (used.get(normalize(e.name)) ?? 0) + 1);
     clear(

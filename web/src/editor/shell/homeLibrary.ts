@@ -6,7 +6,7 @@ import { isSandboxGame, type CatalogEntry } from '../../project/files';
 import { isSpecialGame } from '../../project/special';
 import { byCollection, hasBizarreTab, isBizarreGame } from '../../project/bizarre';
 import type { listProjects } from '../../project/storage';
-import { catalogGame, projectGame, type GameKind, type HomeGame } from './homeGames';
+import { catalogGame, projectGame, type HomeGame } from './homeGames';
 import { CATEGORIES, type Category } from './homeCategories';
 import { findOriginal, isImported } from './homeOrigin';
 import { COMMUNITY_GAMES } from '../../community/catalog';
@@ -84,7 +84,7 @@ export function homeLibrary() {
               .map(lib.mine)
           : c === 'cd'
             ? [...lib.entriesOf(c)].map((e) => remember(catalogGame(e, e.kind === 'shareware' ? 'shareware' : 'gameware')))
-            : lib.entriesOf(c).map((e) => remember(catalogGame(e, c as GameKind))),
+            : lib.entriesOf(c).map((e) => remember(catalogGame(e, c))),
     findGame: (key: string): HomeGame | undefined => {
       for (const c of CATEGORIES) {
         const g = lib.gamesOf(c.id).find((x) => x.key === key);
