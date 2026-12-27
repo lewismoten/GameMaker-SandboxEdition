@@ -3,7 +3,8 @@
 // visitor has clicked or pressed a key on the page (so the browser allows sound), a very quiet cough, page
 // turn or chair creak is made now and then with Web Audio. Both stop when the visitor leaves the page; the
 // sound follows the site's demo sound choice (None is silent). With reduced motion the visitors stand
-// still where they appear and the sounds are the same.
+// still where they appear and the sounds are the same. Its window listeners end with the room, so a
+// visit leaves nothing behind.
 import { output } from '@lewismoten/gamemaker-sandbox-engine/audio/output';
 import { demoAudio } from '../media/demoAudio';
 import { place } from './roomObjects';
@@ -76,13 +77,15 @@ export function startAmbience(room: HTMLElement): void {
   const timers = new Set<number>();
   let ctx: AudioContext | undefined;
   let gestured = false;
+  // the window listeners below end with the room: one left behind would keep the whole room alive
+  const life = new AbortController();
   const gone = () => {
     if (room.isConnected) return false;
     timers.forEach((t) => clearTimeout(t));
     timers.clear();
     void ctx?.close().catch(() => undefined);
     ctx = undefined;
-    for (const e of ['pointerdown', 'keydown']) removeEventListener(e, onGesture, true);
+    life.abort();
     return true;
   };
   const later = (f: () => void, ms: number) => {
@@ -93,11 +96,15 @@ export function startAmbience(room: HTMLElement): void {
     timers.add(id);
   };
   const onGesture = () => (gestured = true);
-  for (const e of ['pointerdown', 'keydown']) addEventListener(e, onGesture, { capture: true, once: true });
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, onGesture, { capture: true, once: true, signal: life.signal });
   // leaving the page: the next page may draw a moment after the address changes, so look again shortly after
-  addEventListener('hashchange', () => {
-    for (const ms of [100, 600, 2000]) setTimeout(gone, ms);
-  });
+  addEventListener(
+    'hashchange',
+    () => {
+      for (const ms of [100, 600, 2000]) setTimeout(gone, ms);
+    },
+    { signal: life.signal },
+  );
   const sound = () => {
     if (gestured && !document.hidden && demoAudio() !== 'none') {
       try {
