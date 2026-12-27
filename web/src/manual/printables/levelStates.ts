@@ -3,16 +3,16 @@
 // drawn once, from its first state, cropped to everything any state shows, with every state's
 // arrivals and ways out on it. Two levels are one place when what they show overlaps (at least
 // half of each one) and, over all of both, at least 95% of the blocks that aren't padding
-// are the same block number: the same map file, or a copy of it, drawn with another block set or
-// palette. A layout that only matches with its blocks renumbered (a level built alike from other
-// blocks) is another place. A course, a map that wraps, and a room with a cast stay their own.
+// are the same block number. When both map and block set differ, require 99%: block numbers in
+// unrelated sets can coincide while small changes define a different route. A single-lap wrapped
+// view may merge with another aligned single lap; courses, multi-lap routes and cast rooms stay apart.
 import type { Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { fromCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { MLEN } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { fillerBlock, markLabel, type Level } from './levelMapLayout';
 import type { Rect } from './worldMapLayout';
 
-/** The share of the blocks that must match, and of the smaller view the two views must share. */
+/** The share of the blocks that must match, and of each view the two views must share. */
 const SAME = 0.95;
 const OVERLAP = 0.5;
 
@@ -33,7 +33,23 @@ function union(a: Rect, b: Rect): Rect {
 }
 
 /** Can this level share a page with another state of its place? */
-const mergeable = (l: Level) => !l.course && !l.unrolled && !l.cast;
+const mergeable = (l: Level) => !l.course && !l.cast;
+
+// A single lap in each layout can be aligned by map coordinates. Multi-lap routes cannot.
+function alignedWrap(a: Level, b: Level): boolean {
+  return (
+    !!a.unrolled &&
+    !!b.unrolled &&
+    !a.unrolled.runs &&
+    !b.unrolled.runs &&
+    !a.unrolled.loops.some(Boolean) &&
+    !b.unrolled.loops.some(Boolean) &&
+    a.area.w === MLEN &&
+    b.area.w === MLEN
+  );
+}
+
+const mapX = (x: number) => ((x % MLEN) + MLEN) % MLEN;
 
 /** The blocks two levels' maps differ in, over everything both show, and how many were compared (padding on both is left out). */
 function compare(a: Level, b: Level): { differ: number; of: number } {
@@ -44,8 +60,8 @@ function compare(a: Level, b: Level): { differ: number; of: number } {
   let of = 0;
   for (let y = r.y; y < r.y + r.h; y++)
     for (let x = r.x; x < r.x + r.w; x++) {
-      const ca = a.cells[y * MLEN + x];
-      const cb = b.cells[y * MLEN + x];
+      const ca = a.cells[y * MLEN + (a.unrolled ? mapX(x) : x)];
+      const cb = b.cells[y * MLEN + (b.unrolled ? mapX(x) : x)];
       if (ca === fa && cb === fb) continue;
       of++;
       if (ca !== cb) differ++;
@@ -56,9 +72,13 @@ function compare(a: Level, b: Level): { differ: number; of: number } {
 /** Do two levels show the same place? */
 export function samePlace(a: Level, b: Level): boolean {
   if (!mergeable(a) || !mergeable(b)) return false;
-  if (overlap(a.area, b.area) < OVERLAP * Math.max(area(a.area), area(b.area))) return false;
-  const { differ, of } = compare(a, b);
-  return of > 0 && of - differ >= SAME * of;
+  const wrapped = alignedWrap(a, b);
+  if ((a.unrolled || b.unrolled) && !wrapped) return false;
+  const aligned = wrapped ? { ...b, area: { ...b.area, x: a.area.x } } : b;
+  if (overlap(a.area, aligned.area) < OVERLAP * Math.max(area(a.area), area(aligned.area))) return false;
+  const { differ, of } = compare(a, aligned);
+  const same = a.group.map !== b.group.map && a.group.bbl !== b.group.bbl ? 0.99 : SAME;
+  return of > 0 && of - differ >= same * of;
 }
 
 /** A state's name from its scenes' descriptions: "Near" from "5. Near: Teapot Temple". */
@@ -94,7 +114,14 @@ function statesNote(game: Game, states: Level[], names?: string[]): string {
 /** The scenes of `l` with a link out of the mark's blocks to one of its scenes. */
 function sources(game: Game, l: Level, m: Mark): number[] {
   const out = l.group.scenes.filter((n) =>
-    game.scenes[n].links.some((k) => m.scenes.includes(k.toScene) && k.from.x >= m.x && k.from.y >= m.y && k.from.x < m.x + m.w && k.from.y < m.y + m.h),
+    game.scenes[n].links.some(
+      (k) =>
+        m.scenes.includes(k.toScene) &&
+        k.from.x >= (l.unrolled ? mapX(m.x) : m.x) &&
+        k.from.y >= m.y &&
+        k.from.x < (l.unrolled ? mapX(m.x) : m.x) + m.w &&
+        k.from.y < m.y + m.h,
+    ),
   );
   return out.length ? out : l.group.scenes;
 }
@@ -135,6 +162,13 @@ function mergedMarks(game: Game, states: Level[], names?: string[]): Mark[] {
 /** One Level Map for levels that show one place: drawn from the first, every scene named, cropped to all their views, every mark kept. */
 function merge(game: Game, states: Level[]): Level {
   const [first] = states;
+  if (first.unrolled) {
+    states = states.map((l) => ({
+      ...l,
+      area: { ...l.area, x: first.area.x },
+      marks: l.marks.map((m) => ({ ...m, x: first.area.x + mapX(m.x - first.area.x) })),
+    }));
+  }
   const scenes = states.flatMap((l) => l.group.scenes).sort((a, b) => a - b);
   const names = stateNames(game, states);
   const note = statesNote(game, states, names);
@@ -142,7 +176,14 @@ function merge(game: Game, states: Level[]): Level {
     ...first,
     group: { ...first.group, scenes },
     area: states.map((l) => l.area).reduce(union),
-    whole: states.map((l) => l.whole).reduce(union),
+    whole: first.unrolled ? first.whole : states.map((l) => l.whole).reduce(union),
+    mapMarks: first.unrolled
+      ? mergedMarks(
+          game,
+          states.map((l) => ({ ...l, marks: l.mapMarks ?? [] })),
+          names,
+        )
+      : undefined,
     marks: mergedMarks(game, states, names),
     name: fromCp437(game.scenes[scenes[0]]?.desc ?? '') || first.name,
     note: first.note ? `${first.note} · ${note}` : note,
