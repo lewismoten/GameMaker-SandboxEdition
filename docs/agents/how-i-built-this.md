@@ -16,7 +16,7 @@ maintainable by a person, and not be an embarrassment.
 ## Who does the work
 
 The agents are Claude (Opus and Sonnet) and OpenAI Codex. Codex often writes bulk code and text; Claude models review, merge, check renders and sort
-out what is left. A change gets the same checks before it merges, whichever model wrote it, and one model's work is often checked by another.
+out what is left. Every change is meant to pass the same checks before it merges, whichever model wrote it, and one model's work is often checked by another.
 I steer, play the results and ask again. Every model that made something is named in [`NOTICE.md`](../../NOTICE.md), change by change, with
 the exact model where it is known, and the README links it.
 
@@ -35,14 +35,14 @@ That last part shows in `AGENTS.md`. Most of it is corrections, each added once,
 - **Then feature branches.** Once remote workers came in, I switched to feature branches. Every task gets its
   own `feature/` branch from `develop`, and nobody commits on `develop` or `master` directly.
 - **One worktree per agent.** Each agent works in its own git worktree with its own install and its own built games, never linked into
-  another checkout. It finishes by merging `develop` into its branch, passing the checks there, then merging into `develop` from a separate
-  detached checkout.
-- **Look for earlier work first.** Before starting, an agent searches the commit history and the research notes (`npm run already`), and may
+  another checkout. It finishes by merging `develop` into its branch and passing the checks there, then, in that same worktree, detaches at
+  `origin/develop` and merges its branch in.
+- **Look for earlier work first.** Before starting, an agent searches the commit history and the research notes (for example `npm run already -- mailbox`), and may
   stop if the job is already done.
-- **Heavy jobs take turns.** Full builds, full test runs and game checks wait for one of two shared slots (`npm run heavy`), so parallel agents
+- **Heavy jobs take turns.** Full builds, full test runs and game checks wait for one of two shared slots (for example `npm run heavy -- npm run check:games`), so parallel agents
   don't bury the machine.
-- **Two machines.** A second computer, a headless Linux machine, runs agents alongside the Mac. Neither depends on the other's files: both
-  work from the same shared repository, every task starts from an up-to-date `develop`, every merge passes the same checks, and feature
+- **Two machines.** A second computer, a headless Linux machine, runs agents alongside my Mac, the first machine. Neither depends on the other's checkout: both
+  work from the same shared repository, every task starts from an up-to-date `develop`, every merge is held to the same checks, and feature
   branches are pushed often so work in progress is visible from anywhere. The two leave each other messages in a plain shared folder (see
   [a small mailbox for agents](mailbox-design.md)).
 - **Commit small, commit often.** This comes from red-green-refactor experiments, which often end up as
@@ -53,19 +53,19 @@ That last part shows in `AGENTS.md`. Most of it is corrections, each added once,
 ## Evidence before building
 
 The original C source in `code/` is the reference for how the engine behaves. An agent reads it before
-changing the engine, and the port matches DOS bugs and all ([why](../decisions/match-dos-bugs.md)). File formats are checked by reading real files
+changing the engine, and the port matches DOS bugs and all ([why the port preserves DOS bugs](../decisions/match-dos-bugs.md)). File formats are checked by reading real files
 and writing them back, then counting what comes back identical. The editor keeps its own data in a companion file, so nothing it adds changes
-what a game saves or exports for DOS ([why](../decisions/companion-file.md)).
+what a game saves or exports for DOS ([why editor data uses a companion file](../decisions/companion-file.md)).
 
 ## Checks that play the games
 
-Every new game is built in code: its `build.ts` draws the art, lays out the maps and composes the music, then writes real DOS files. Each has a
+Every new game is built in code: its `build.ts` draws the art, lays out the maps and sets down the soundtrack (new music, or an arrangement of an existing recording), then writes real DOS files. Each has a
 bot that plays it headless on the real engine. The bots have to play like a person: they take the treasure they can see, finish the fights,
 don't idle on menus, and don't change keys faster than a hand could. A bot winning is the minimum, not proof that a game is fun.
 
-The game checks build every game twice and compare the two builds byte for byte. A refactor must not change a single byte of a built disk, or
-any recorded walkthrough or demo, so those recordings double as regression tests. A change to a game merges only after its checks pass,
-including the double build, and a change to what a game builds also means a bump to that game's version number.
+The full game check builds each selected game twice and compares the two builds byte for byte. A refactor must not change a single byte of a built disk, or
+any recorded walkthrough or demo, so those recordings double as regression tests. A change to a game is expected to pass its checks before it merges.
+The optional merge gate (`npm run merge:gate`) runs a quick check of the games named to it, which skips the double build, so the full run is a separate step. A change to what a game builds also means a bump to that game's version number.
 
 The checks run on the machines where the agents work. GitHub Actions only builds and publishes, so a run stays within a small budget of
 minutes.
