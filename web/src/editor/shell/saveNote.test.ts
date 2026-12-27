@@ -9,8 +9,8 @@ it.each([390, 1440])(
   'shows dirty, saving, success, failure and remounted state at %spx',
   async (width) => {
     const fixture = await editorBrowser();
-    await fixture.page.setViewportSize({ width, height: 900 });
     try {
+      await fixture.page.setViewportSize({ width, height: 900 });
       const result = await fixture.page.evaluate<{
         dirty: string;
         dirtyFlash: string;

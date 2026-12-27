@@ -8,6 +8,12 @@ import { parseArgs } from 'node:util';
 import { repoRoot } from './git';
 import { sbomTarget } from './sbomTargets';
 
+// Numeric core and prerelease identifiers disallow leading zeros. Build identifiers allow them.
+const numeric = '(?:0|[1-9][0-9]*)';
+const prerelease = `(?:${numeric}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)`;
+const build = '[0-9A-Za-z-]+';
+const semver = new RegExp(`^${numeric}\\.${numeric}\\.${numeric}(?:-${prerelease}(?:\\.${prerelease})*)?(?:\\+${build}(?:\\.${build})*)?$`);
+
 function usage(): number {
   console.error('Usage: npm run release:sbom -- <pages|engine|archives|tools> [version] [--out file]');
   return 1;
@@ -22,6 +28,7 @@ function main(argv: string[]): number {
   }
   const { positionals, values } = parsed;
   const [name, version] = positionals;
+  if (version !== undefined && !semver.test(version)) return usage();
   const root = repoRoot();
   const target = sbomTarget(name ?? '', root, version);
   if (!target || positionals.length > 2 || values.out === '') {

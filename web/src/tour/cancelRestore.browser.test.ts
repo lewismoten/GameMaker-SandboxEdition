@@ -2,12 +2,12 @@
 // address; a recording closed partway still saves its chapter, numbered in the whole tour's order.
 import { build } from 'esbuild';
 import { chromium, type Browser } from 'playwright-core';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { aroundAll, expect, it } from 'vitest';
 
 let browser: Browser;
 let script: string;
 
-beforeAll(async () => {
+aroundAll(async (runSuite) => {
   const bundle = await build({
     stdin: {
       contents: `import { Tour } from './tourEngine';
@@ -35,8 +35,12 @@ beforeAll(async () => {
   });
   script = bundle.outputFiles[0].text;
   browser = await chromium.launch();
+  try {
+    await runSuite();
+  } finally {
+    await browser.close();
+  }
 });
-afterAll(async () => browser?.close());
 
 it('goes back to the starting address when Esc closes it after a press moved the page', async () => {
   const page = await browser.newPage();

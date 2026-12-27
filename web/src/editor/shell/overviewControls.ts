@@ -1,6 +1,7 @@
 // Overview › Controls: what each key, joystick button and counter means in this game, written once
 // for every character. Editor-only (the .gam's companion section, core/gameControls.ts); the DOS
 // files never change. Edits have their own Undo and Redo, as in the character editor.
+import { handleEditorUndoKey } from '../core/windowUndoKeys';
 import './overviewControls.css';
 import { h, clear } from '../core/ui';
 import { History } from '../core/history';
@@ -63,12 +64,7 @@ export function overviewControls(project: Project): { el: HTMLElement; dispose()
     render();
   }
   const onKey = (e: KeyboardEvent) => {
-    if (!el.isConnected || !(e.ctrlKey || e.metaKey) || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-    const k = e.key.toLowerCase();
-    if (k === 'z' || k === 'y') {
-      e.preventDefault();
-      step(k === 'z' && !e.shiftKey);
-    }
+    if (el.isConnected) handleEditorUndoKey(e, step);
   };
   window.addEventListener('keydown', onKey);
 

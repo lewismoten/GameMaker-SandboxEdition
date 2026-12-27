@@ -6,7 +6,7 @@ import { fromCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { companionPatches } from '../../dosPlayer/playerRecord';
 import { kindOf, KIND_LABELS, type Project } from '../core/project';
 import { fileThumb } from '../widgets/thumbs';
-import { sceneSlotCounts } from '../core/uses';
+import { sceneSlotCounts } from '../core/sceneReferences';
 import { emptyCompanion, setSection } from '../../project/companion';
 import './quickOpen.css';
 

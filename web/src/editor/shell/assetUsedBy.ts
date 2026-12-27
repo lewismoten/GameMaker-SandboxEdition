@@ -1,7 +1,7 @@
 // Scene usage shared by all category cards in one Overview render.
 import { normalize, type GameFiles } from '../../project/files';
 import type { Project } from '../core/project';
-import { sceneReferenceReader } from '../core/uses';
+import { sceneReferenceReader } from '../core/sceneReferences';
 
 export function scenesUsing(files: readonly string[], usesOf: (file: string) => readonly { scene: number }[]): number {
   const scenes = new Set<number>();
