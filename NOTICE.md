@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) separated scene file reference traversal from editor usage summaries and consolidated editor undo and redo shortcuts.
 - Claude Opus 5.5 (Anthropic) expanded “How I built this” (`docs/agents/how-i-built-this.md`) with notes on worktrees, the agent mailbox, two machines and the game checks, and corrected its claims about what those checks run.
 - OpenAI Codex (GPT-6) fixed and tested ZIP decompression cancellation reasons.
 - OpenAI Codex (GPT-6.2 Astra) fixed and tested the Maelstrom boulder hurt-lock in Maximus.

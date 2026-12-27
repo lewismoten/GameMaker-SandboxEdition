@@ -1,4 +1,5 @@
 // Block set editor (BLOCEDIT.EXE): 20x20 pictures plus each block's game behavior.
+import { handleEditorUndoKey } from '../../core/windowUndoKeys';
 import { touchGestures } from '../map/mapTouchGestures';
 import { rovingGrid } from '../../widgets/rovingGrid';
 import { panelTabs } from '../../widgets/panelTabs';
@@ -853,12 +854,7 @@ registerEditor(['bbl', 'mbl', 'cbl'], (host, project, file) => {
       finishStroke(false);
       return;
     }
-    if (!(e.ctrlKey || e.metaKey) || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-    const k = e.key.toLowerCase();
-    if (k === 'z' || k === 'y') {
-      e.preventDefault();
-      step(k === 'z' && !e.shiftKey);
-    }
+    handleEditorUndoKey(e, step);
   };
   window.addEventListener('keydown', onKey);
   const stopNames = onColorHelp(renderSwatches);
