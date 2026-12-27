@@ -1,6 +1,7 @@
 // The states of one place printed as one Level Map: which levels merge (the same map, a nearly
 // identical one; not a similar one, a renumbered one or another part of the map), and that every
-// state's marks survive. Then Depth Perception's near and far planes on the real disk.
+// state's marks survive. Then real disks: Depth Perception's near and far planes, Teddy 2's Main
+// Street, and the places that must stay apart (Maximus's ocean planets, Noodle Observatory's shafts).
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +10,7 @@ import { MLEN, MWID } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { levelsOf, type Level } from './levelMapLayout';
 import { mergeStates, samePlace } from './levelStates';
 import { VIEWS, SECRETS } from './levelMetadata';
+import { listedRoomHints } from './levelRoomHints';
 import type { LevelViews } from './levelViews';
 
 const scene = (desc: string, files: string[], links: [number, number, number][] = []): Scene =>
@@ -108,6 +110,16 @@ describe('one Level Map for the states of one place', () => {
     expect(samePlace(level([2], 'near.map', 'near.bbl', room()), course)).toBe(false);
   });
 
+  it('merges two single wrapped laps only when the whole maps match, not just the strip each shows', () => {
+    const lap = (scenes: number[], map: string, cells: Uint8Array) =>
+      ({ ...level(scenes, map, 'near.bbl', cells, [], { x: 0, y: 5, w: MLEN, h: 12 }), unrolled: { box: [0, 5, MLEN, 12], loops: [false, false] } }) as Level;
+    // the same room, and the same room with something built far below the strip each lap shows
+    const below = room();
+    for (let x = 0; x < MLEN; x++) for (let y = 40; y < 60; y++) below[y * MLEN + x] = 4;
+    expect(samePlace(lap([2], 'near.map', room()), lap([3], 'far.map', room()))).toBe(true);
+    expect(samePlace(lap([2], 'near.map', room()), lap([3], 'far.map', below))).toBe(false);
+  });
+
   it('prints one map: every scene, the union of the views, drawn from the first state, with what differs', () => {
     const near = level([2], 'near.map', 'near.bbl', room(), [], { x: 4, y: 4, w: 20, h: 14 });
     const far = level([3, 5], 'far.map', 'far.bbl', changed(2), [], { x: 10, y: 4, w: 26, h: 14 });
@@ -192,7 +204,7 @@ describe('Virus Blaster', () => {
   });
 });
 
-/** Build a game's levels from its disk and the views recorded from its walkthrough. */
+/** Build a game's levels from its disk, the views recorded from its walkthrough and its room hints, as levelMaps.ts does. */
 function realLevels(id: string) {
   const v = (VIEWS as unknown as LevelViews)[id];
   const dir = join(__dirname, '../../../../games', id, 'disk');
@@ -207,21 +219,29 @@ function realLevels(id: string) {
       (SECRETS as Record<string, Record<string, number[]>>)[id],
       v.maps,
       v.unrolled ?? {},
-      {},
+      listedRoomHints(id),
       v.courses ?? {},
     ),
   };
 }
 
+const showMark = (m: Level['marks'][number]) => `${m.kind}@${m.x},${m.y}>${m.scenes.join(',')}`;
+
 describe('Teddy 2', () => {
-  it('prints both visits to Main Street together, keeping the den separate and every arrival', () => {
+  it('prints both visits to Main Street together, keeping the den separate and every mark on both views', () => {
     const { g, levels } = realLevels('teddy2');
     const out = mergeStates(g, levels);
     const street = out.find((l) => l.group.scenes.includes(3))!;
     expect(street.group.scenes).toEqual([3, 12, 13]);
     expect(street.area.w).toBe(100);
-    expect(street.marks.some((m) => m.kind === 'start' && m.scenes.includes(12))).toBe(true);
-    expect(street.mapMarks?.some((m) => m.kind === 'start' && m.scenes.includes(12))).toBe(true);
+    const all = ['start@95,39>12', 'start@107,39>3', 'start@178,39>13', 'exit@178,39>4,13', 'exit@97,41>11'];
+    expect(street.marks.map(showMark)).toEqual(all);
+    // "Every block of the map" draws `whole` with mapMarks ?? marks (levelMaps.ts): all five,
+    // the way out to 13 included, inside what it draws
+    const every = street.mapMarks ?? street.marks;
+    expect(every.map(showMark)).toEqual(all);
+    const w = street.whole;
+    for (const m of every) expect(m.x >= w.x && m.x < w.x + w.w && m.y >= w.y && m.y < w.y + w.h).toBe(true);
     expect(out.find((l) => l.group.scenes.includes(11))?.group.scenes).toEqual([11]);
   });
 });
@@ -231,5 +251,14 @@ describe('Noodle Observatory', () => {
     const { g, levels } = realLevels('noodle-observatory');
     const out = mergeStates(g, levels);
     for (const n of [7, 8, 9, 10]) expect(out.find((l) => l.group.scenes.includes(n))?.group.scenes).toEqual([n]);
+  });
+});
+
+describe('Maximus', () => {
+  it('gives every ocean planet its own Level Map: the strips they show match, the whole maps do not', () => {
+    const { g, levels } = realLevels('maximus');
+    const out = mergeStates(g, levels);
+    // Kelpie, Coralline, Tidewater, Riptide, Kelp Deep, Seafoam and Undertow
+    for (const n of [22, 48, 49, 51, 52, 57, 65]) expect(out.find((l) => l.group.scenes.includes(n))?.group.scenes).toEqual([n]);
   });
 });
