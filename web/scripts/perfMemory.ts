@@ -9,6 +9,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Browser, CDPSession, Page } from 'playwright-core';
 import { arg, launch, OBSERVE, target, type Target } from './perfLib';
+import { summarizeSnapshot, type HeapSnapshot } from './perfSnapshot';
 
 interface Sample {
   heapMb: number;
@@ -53,22 +54,9 @@ async function snapshot(): Promise<{ by: Map<string, [number, number]>; detached
   } finally {
     cdp.off('HeapProfiler.addHeapSnapshotChunk', onChunk);
   }
-  const snap = JSON.parse(text) as { snapshot: { meta: { node_fields: string[] } }; nodes: number[]; strings: string[] };
+  const snap = JSON.parse(text) as HeapSnapshot;
   text = '';
-  const f = snap.snapshot.meta.node_fields;
-  const [iType, iName, iSize] = [f.indexOf('type'), f.indexOf('name'), f.indexOf('self_size')];
-  const by = new Map<string, [number, number]>();
-  let detached = 0;
-  for (let i = 0; i < snap.nodes.length; i += f.length) {
-    const name = snap.strings[snap.nodes[i + iName]];
-    if (snap.nodes[i + iType] === 9 /* synthetic */) continue;
-    if (name.startsWith('Detached ')) detached++;
-    const e = by.get(name) ?? [0, 0];
-    e[0]++;
-    e[1] += snap.nodes[i + iSize];
-    by.set(name, e);
-  }
-  return { by, detached };
+  return summarizeSnapshot(snap);
 }
 
 // Return control to vite-node so it can close its own Vite server and flush output.
