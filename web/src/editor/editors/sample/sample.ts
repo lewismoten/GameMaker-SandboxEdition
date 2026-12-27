@@ -7,7 +7,7 @@ import { registerEditor } from '../registry';
 import { h, clear, download, toast } from '../../core/ui';
 import { windowUndoKeys } from '../../core/windowUndoKeys';
 import { encodeWav, toPcm8 } from '@lewismoten/gamemaker-sandbox-tools/audio-wav';
-import { decodeVoc, encodeVoc } from '@lewismoten/gamemaker-sandbox-engine/formats/voc';
+import { decodeVoc, serializeVoc } from '@lewismoten/gamemaker-sandbox-engine/formats/voc';
 import { audio } from '../../widgets/mediaShared';
 import { drawWave } from '../../widgets/waveform';
 import { startRecording } from '../../tools/vocMaker';
@@ -110,7 +110,7 @@ registerEditor(['voc'], (host, project, file) => {
   };
 
   /** Replaces the sound (remembering the old one for undo) and saves it. */
-  const commit = (next: Float32Array, nextSel?: Span, bytes = encodeVoc(next, rate), before = snapshot()) => {
+  const commit = (next: Float32Array, nextSel?: Span, bytes = serializeVoc({ samples: next, sampleRate: rate }), before = snapshot()) => {
     stop();
     if (!next.length) {
       toast('That would leave no sound at all.', 'error');

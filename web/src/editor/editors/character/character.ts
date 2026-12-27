@@ -7,6 +7,7 @@
 // pause in 18.2 Hz ticks), the selected sequence's detail, and the page. The frame cards and
 // key picker are in characterFrames.ts; turning blocks and editing frame lists are pure
 // helpers in characterLogic.ts.
+import { handleEditorUndoKey } from '../../core/windowUndoKeys';
 import './character.css';
 import { registerEditor } from '../registry';
 import { fileField } from '../../widgets/filePicker';
@@ -139,14 +140,7 @@ registerEditor(['chr'], (host, project, file) => {
     if (nativeChanged) save();
     render();
   }
-  const onKey = (e: KeyboardEvent) => {
-    if (!(e.ctrlKey || e.metaKey) || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-    const k = e.key.toLowerCase();
-    if (k === 'z' || k === 'y') {
-      e.preventDefault();
-      step(k === 'z' && !e.shiftKey);
-    }
-  };
+  const onKey = (e: KeyboardEvent) => handleEditorUndoKey(e, step);
   window.addEventListener('keydown', onKey);
   const chooser = paletteChooser(
     project,

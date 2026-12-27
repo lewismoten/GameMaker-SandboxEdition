@@ -1,13 +1,13 @@
 // "What uses this?": which scenes use a file, where a block appears (maps, monsters, the hero,
 // other blocks), and which blocks paint with a palette color. Read only: nothing is changed.
-import { normalize, referenceName, type GameFiles } from '../../project/files';
+import { normalize, referenceName } from '../../project/files';
 import { fromCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { parseBlocks, BLOCK_COUNTS, BLOCK_SIZE, MONBL, type BlockKind } from '@lewismoten/gamemaker-sandbox-engine/formats/blocks';
 import { parseMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { parseMonsters } from '@lewismoten/gamemaker-sandbox-engine/formats/monster';
 import { parseCharacter, frameCount } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
 import { ADVTYPE, ADV_FILES, START_FILES, END_FILES } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
-import { parseBackdrop, parseSlideList } from '@lewismoten/gamemaker-sandbox-engine/formats/graphicScripts';
+import { embeddedGraphicFiles, graphicOwners, sceneReferenceReader } from './sceneReferences';
 import { parseSoundSet } from '@lewismoten/gamemaker-sandbox-engine/formats/sound';
 import { SCENE_SECTION, sceneFiles } from '../editors/animation/scene/sceneModel';
 import { assetGames } from '../shell/gameProject';
@@ -45,148 +45,6 @@ function slotName(project: Project, scene: number, slot: number): string {
   const s = project.game().scenes[scene];
   const names: readonly string[] = s?.gametype === ADVTYPE ? ADV_FILES : scene === 0 ? START_FILES : END_FILES;
   return names[slot] ?? `File ${slot + 1}`;
-}
-
-interface SceneReference {
-  file: string;
-  slot: number;
-  via?: string;
-}
-
-function graphicLoader(raw: string) {
-  const ext = raw.slice(-4).toLowerCase();
-  return ext === '.lst' || ext === '.bkd' ? ext : '';
-}
-
-function graphicChildren(bytes: Uint8Array | undefined, loader: '.lst' | '.bkd'): string[] {
-  if (!bytes) return [];
-  return tryParse(() => (loader === '.lst' ? parseSlideList(bytes).map((entry) => entry.name) : [parseBackdrop(bytes).gif])) ?? [];
-}
-
-interface SceneExpansion {
-  root: string;
-  indirect: string[];
-}
-
-interface SceneGraphic {
-  file: string;
-  loader: ReturnType<typeof graphicLoader>;
-  children?: SceneGraphic[];
-  expansion?: SceneExpansion;
-}
-
-/** One render's container expansions, shared across scenes and GAMs in the same directory. */
-function sceneRootReader() {
-  const directories = new WeakMap<GameFiles, Map<string, SceneGraphic>>();
-  return (project: Project, raw: string) => {
-    let cache = directories.get(project.files);
-    if (!cache) directories.set(project.files, (cache = new Map()));
-    // ShowGraphic selects its loader from the reference before DOS filename truncation.
-    const graphic = (reference: string): SceneGraphic => ({ file: referenceName(project.files, reference), loader: graphicLoader(reference) });
-    const cached = (entry: SceneGraphic) => {
-      const key = entry.loader + ':' + entry.file;
-      const existing = cache.get(key);
-      if (existing) return existing;
-      cache.set(key, entry);
-      return entry;
-    };
-    const root = cached(graphic(raw));
-    if (root.expansion) return root.expansion;
-    const children = (entry: SceneGraphic) => {
-      if (!entry.loader) return [];
-      return (entry.children ??= [...new Set(graphicChildren(project.files.get(entry.file), entry.loader))].map(graphic));
-    };
-    // A converging list may first be reached through the file it later opens as a backdrop.
-    // Check for another bounded list path that avoids that file, without enumerating paths.
-    const independentBackdrops = new Map<string, boolean>();
-    const reachesBackdrop = (target: SceneGraphic) => {
-      if (root.file === target.file) return false;
-      const known = independentBackdrops.get(target.file);
-      if (known !== undefined) return known;
-      independentBackdrops.set(target.file, false);
-      const visited = new Set([root]);
-      const queue = [{ entry: root, depth: 0 }];
-      for (let i = 0; i < queue.length; i++) {
-        const { entry, depth } = queue[i];
-        if (entry.loader !== '.lst' || depth >= 63) continue;
-        for (const child of children(entry)) {
-          if (child.file === target.file) {
-            if (child.loader === '.bkd') {
-              independentBackdrops.set(target.file, true);
-              return true;
-            }
-            continue;
-          }
-          if (!child.file || child.loader !== '.lst') continue;
-          const next = cached(child);
-          if (visited.has(next)) continue;
-          visited.add(next);
-          queue.push({ entry: next, depth: depth + 1 });
-        }
-      }
-      return false;
-    };
-    const seen = new Set<string>();
-    const scheduled = new Set([root]);
-    const pending = [{ entry: root, active: [root.file], depth: 0 }];
-    // Breadth first visits each file and loader at their shallowest depth. Match ShowGraphic's
-    // 64-file path limit; a backdrop's picture is a terminal load, not ShowGraphic.
-    for (let i = 0; i < pending.length; i++) {
-      const { entry, active, depth } = pending[i];
-      if (!entry.loader || (entry.loader === '.lst' && depth >= 63)) continue;
-      for (const child of children(entry)) {
-        if (!child.file) continue;
-        // ShowGraphic rejects an active resolved filename before choosing either loader.
-        // A backdrop's picture is loaded directly, so it does not use this path guard.
-        if (entry.loader === '.lst' && active.includes(child.file) && (child.loader !== '.bkd' || !reachesBackdrop(child))) continue;
-        seen.add(child.file);
-        if (entry.loader === '.lst' && child.loader) {
-          const next = cached(child);
-          if (scheduled.has(next)) continue;
-          scheduled.add(next);
-          pending.push({ entry: next, active: [...active, next.file], depth: depth + 1 });
-        }
-      }
-    }
-    seen.delete(root.file);
-    root.expansion = { root: root.file, indirect: [...seen] };
-    return root.expansion;
-  };
-}
-
-export function sceneReferenceReader(): (project: Project, files: readonly string[]) => SceneReference[] {
-  const expand = sceneRootReader();
-  return (project, files) =>
-    files.flatMap((file, slot) => {
-      if (!file) return [];
-      const { root, indirect } = expand(project, file);
-      return [{ file: root, slot }, ...indirect.map((child) => ({ file: child, slot, via: root }))];
-    });
-}
-
-/** Slot counts for the displayed filenames from the project directory. */
-export function sceneSlotCounts(project: Project, files: readonly string[]): Map<string, number> {
-  const counts = new Map(files.map((file) => [file, 0]));
-  if (!counts.size) return counts;
-
-  const expand = sceneRootReader();
-  const slotsByRoot = new Map<SceneExpansion, number>();
-  for (const scene of project.game().scenes) {
-    for (const file of scene.files) {
-      if (!file) continue;
-      const root = expand(project, file);
-      slotsByRoot.set(root, (slotsByRoot.get(root) ?? 0) + 1);
-    }
-  }
-  const add = (file: string, slots: number) => {
-    const count = counts.get(file);
-    if (count !== undefined) counts.set(file, count + slots);
-  };
-  for (const [{ root, indirect }, multiplicity] of slotsByRoot) {
-    add(root, multiplicity);
-    for (const file of indirect) add(file, multiplicity);
-  }
-  return counts;
 }
 
 /** Index the individual scene slots for callers that display their descriptions. */
@@ -228,10 +86,8 @@ export function embeddedFiles(project: Project, file: string): string[] {
   const bytes = project.files.get(file);
   if (!bytes) return [];
   const name = normalize(file);
-  // A raw reference can select a different loader than the stored DOS name. Keep the
-  // stored interpretation as a fallback for callers inspecting an unplaced container.
-  const loader = graphicLoader(file) || graphicLoader(name);
-  if (loader) return graphicChildren(bytes, loader);
+  const children = embeddedGraphicFiles(file, name, bytes);
+  if (children) return children;
   if (name.endsWith('.fli')) return withBackdropPictures(project, sceneFiles(project.extras(file, SCENE_SECTION, undefined), project));
   if (name.endsWith('.snd'))
     return (
@@ -242,25 +98,6 @@ export function embeddedFiles(project: Project, file: string): string[] {
       ) ?? []
     );
   return [];
-}
-
-/** Immediate owners, including raw loader spellings reached from scenes or unplaced lists. */
-function graphicOwners(project: Project, games: Project[]) {
-  const owners = new Map<string, { file: string; loader: '.lst' | '.bkd'; children: string[] }>();
-  const add = (raw: string) => {
-    const loader = graphicLoader(raw);
-    if (!loader) return;
-    const file = project.files.resolve(raw);
-    if (!file) return;
-    const key = loader + ':' + file;
-    if (!owners.has(key)) owners.set(key, { file, loader, children: graphicChildren(project.files.get(file), loader) });
-  };
-  for (const ext of ['lst', 'bkd']) for (const file of project.files.byExtension(ext)) add(file);
-  for (const game of games) for (const scene of game.game().scenes) for (const raw of scene.files) add(raw);
-  // Map iteration visits newly discovered interpretations too. Retain duplicate child
-  // names for occurrence counts; expand each owner/loader only once, even in cycles.
-  for (const owner of owners.values()) if (owner.loader === '.lst') for (const raw of owner.children) add(raw);
-  return [...owners.values()];
 }
 
 /** Direct scene slots, embedded file references, Scene Maker sources and explicit editor preview palettes. */
