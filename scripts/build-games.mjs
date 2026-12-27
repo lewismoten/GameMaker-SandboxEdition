@@ -90,8 +90,19 @@ const ids = readdirSync(games)
   .sort();
 // each game is keyed by the files its build really imports (game-import-keys.mjs), so a game rebuilds only when its own inputs change
 const keys = await gameKeys(ids);
-// --game <id> (repeatable) builds only those games
-const only = process.argv.flatMap((arg, i) => (process.argv[i - 1] === '--game' ? [arg] : []));
+const about = (id) => JSON.parse(readFileSync(join(games, id, 'about.json'), 'utf8'));
+// --game <id> (repeatable) builds only those games. --downloads builds only the games the native downloads
+// package (downloads.yml): public games that are not Starters, as catalogDownloadable picks them
+// (web/src/export/downloadable.ts; a secret game is never in the catalog). Starters are most of the
+// games and none is packaged, so skipping them saves the job time without changing any game's bytes.
+const downloadable = (id) => {
+  const { secret, series } = about(id);
+  return !secret && series !== 'starter';
+};
+const only = [
+  ...process.argv.flatMap((arg, i) => (process.argv[i - 1] === '--game' ? [arg] : [])),
+  ...(process.argv.includes('--downloads') ? ids.filter(downloadable) : []),
+];
 const stale = ids.filter(
   (id) =>
     (!only.length || only.includes(id)) &&
@@ -101,7 +112,7 @@ const stale = ids.filter(
       !cached?.outputs?.[id] ||
       cached.outputs[id] !== outputs(id)),
 );
-const publicGames = new Set(ids.filter((id) => !JSON.parse(readFileSync(join(games, id, 'about.json'), 'utf8')).secret));
+const publicGames = new Set(ids.filter((id) => !about(id).secret));
 // slowest first keeps the last workers busy; GM_BUILD_JOBS sets the worker count (CI uses every core, a desk keeps two)
 const slowFirst = ['depth', 'realm', 'blaster', 'maximus'];
 const pending = [

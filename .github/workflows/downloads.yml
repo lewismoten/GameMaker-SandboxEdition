@@ -35,9 +35,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
         env:
           GM_SKIP_GAME_BUILD: '1'
-      # the downloads need the game disks only: no plastic trinkets or laser nickels (the site's files)
+      # the downloads need the disks of the games they package only (--downloads: no Starters, no secret
+      # games) and no plastic trinkets or laser nickels (the site's files)
       - name: Build games on every core
-        run: node ../scripts/build-games.mjs --timing
+        run: node ../scripts/build-games.mjs --downloads --timing
         env:
           GM_SKIP_FIELD_TRINKETS: '1'
           GM_SKIP_PIXEL_TRINKETS: '1'

@@ -1,7 +1,7 @@
 // windowUndoKeys: Undo and Redo keys from anywhere on the page except text fields and the editor itself.
 // The tests run in node, so window and the element classes are small stand-ins.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { windowUndoKeys } from './windowUndoKeys';
+import { handleEditorUndoKey, windowUndoKeys } from './windowUndoKeys';
 
 class FakeInput {}
 type Handler = (e: unknown) => void;
@@ -31,6 +31,19 @@ function key(init: Record<string, unknown>, target: unknown = other) {
   handlers.get('keydown')?.forEach((handler) => handler(e));
   return e;
 }
+
+it('handles editor history shortcuts while leaving inputs, selects and unrelated keys alone', () => {
+  const step = vi.fn();
+  window.addEventListener('keydown', (event) => handleEditorUndoKey(event, step));
+  expect(key({ key: 'Z', ctrlKey: true }).preventDefault).toHaveBeenCalled();
+  key({ key: 'Z', metaKey: true, shiftKey: true });
+  key({ key: 'y', ctrlKey: true });
+  expect(key({ key: 'z', ctrlKey: true }, new FakeInput()).preventDefault).not.toHaveBeenCalled();
+  expect(key({ key: 'y', metaKey: true }, new HTMLSelectElement()).preventDefault).not.toHaveBeenCalled();
+  expect(key({ key: 'z' }).preventDefault).not.toHaveBeenCalled();
+  expect(key({ key: 'x', ctrlKey: true }).preventDefault).not.toHaveBeenCalled();
+  expect(step.mock.calls).toEqual([[true], [false], [false]]);
+});
 
 describe('windowUndoKeys', () => {
   it('undoes on Ctrl+Z and redoes on Shift+Z and Y, with Cmd too', () => {

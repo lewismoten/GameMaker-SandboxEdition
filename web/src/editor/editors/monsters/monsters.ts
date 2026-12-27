@@ -1,5 +1,6 @@
 // Monster editor (MONEDIT.EXE): 64 monsters with animation, strength and movement, and a
 // name for each (monsterNames.ts: kept in the companion file, never in the .mon).
+import { handleEditorUndoKey } from '../../core/windowUndoKeys';
 import './monsters.css';
 import { rovingGrid } from '../../widgets/rovingGrid';
 import { History } from '../../core/history';
@@ -397,14 +398,7 @@ registerEditor(['mon'], (host, project, file) => {
   );
   fitToPane(list, detail);
   render();
-  const onKey = (e: KeyboardEvent) => {
-    if (!(e.ctrlKey || e.metaKey) || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-    const k = e.key.toLowerCase();
-    if (k === 'z' || k === 'y') {
-      e.preventDefault();
-      step(k === 'z' && !e.shiftKey);
-    }
-  };
+  const onKey = (e: KeyboardEvent) => handleEditorUndoKey(e, step);
   window.addEventListener('keydown', onKey);
   return () => {
     clearTimeout(timer);
