@@ -70,10 +70,10 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6) fixed and tested ZIP decompression cancellation reasons.
 - OpenAI Codex (GPT-6.2 Astra) fixed and tested the Maelstrom boulder hurt-lock in Maximus.
 - OpenAI Codex (GPT-6) corrected the Maximus credits and its hurt-lock test registration.
-- OpenAI Codex (GPT-6) fixed and tested the Library loading every walkthrough to show its duration.
+- OpenAI Codex (GPT-6.2 Astra) fixed and tested the Library loading every walkthrough to show its duration.
 - Claude Opus 5.5 (Anthropic) corrected the Programmer’s Guide’s PLAYGAME.C line links for the monster wall checks.
-- OpenAI Codex (GPT-6) removed unused Linux and Windows download option exports.
-- OpenAI Codex (GPT-6) fixed the Programmer’s Guide’s print contrast in dark mode and added its browser regression test.
+- OpenAI Codex (GPT-6.1 Terra) removed unused Linux and Windows download option exports.
+- OpenAI Codex (GPT-6.1 Sol) fixed the Programmer’s Guide’s print contrast in dark mode and added its browser regression test.
 - OpenAI Codex (GPT-6) measured and fixed the Save first file name field’s contrast and added its regression test.
 - OpenAI Codex (GPT-6) fixed and tested the New game notice that keeps both the missing opening and missing first level readable.
 - OpenAI Codex (GPT-6) fixed scratch-build performance traces for the no-game player and added regression tests.
@@ -2258,7 +2258,7 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) fixed held Enter on the Import history and Damaged copies launchers, updated browser test port selection, and added checks for stale fast-test exclusions.
 - OpenAI Codex (GPT-6) updated the Delete scene confirmation to name the map kept for Undo and wrote its browser regression test.
 - OpenAI Codex (GPT-6) consolidated game selection and page preparation in the Linux, Mac, and Windows download commands.
-- OpenAI Codex (GPT-6) checked tool options against their documentation and added missing command examples and debugging settings to the scripts and game kit READMEs.
-- OpenAI Codex (GPT-6) fixed cancellation during local ZIP scanning and extraction and wrote the regression tests.
+- OpenAI Codex (GPT-6.1 Sol) checked tool options against their documentation and added missing command examples and debugging settings to the scripts and game kit READMEs.
+- OpenAI Codex (GPT-6.2 Astra) fixed cancellation during local ZIP scanning and extraction and wrote the regression tests.
 - Claude Opus 5.5 identified order-dependent Level Map grouping and suggested checking all game disks. OpenAI Codex (GPT-6) stabilized the grouping, fixed the whole-map crop for merged wrapped levels, and wrote the regression tests and fixture generator.
 - OpenAI Codex (GPT-6) switched the old-web screenshot renderer to bundled Chromium and updated browser cleanup in development scripts and tests.
