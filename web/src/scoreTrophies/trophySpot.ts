@@ -1,7 +1,7 @@
 // The desk's two score trophies (tiers.ts, drawn by trophyArt.ts), standing at the back left of
 // the desk under the game shelves: the best-scores trophy and the total-score trophy. Each
 // shows nothing until a play of a catalog game ends with points (scores.ts), then the tier its
-// sum earns, or the one EGG.EXE chose. Hovering says its tier; pressing it (click, Enter or
+// sum earns, or the one EGG.EXE or FLAGS chose. Hovering says its tier; pressing it (click, Enter or
 // Space) says its tier, its sum and what the next tier needs in a speech bubble with a closer
 // look, the room's usual way (desk/props/propKit.ts). No game is ever named.
 import './scoreTrophies.css';
@@ -19,7 +19,7 @@ const num = (n: number) => n.toLocaleString('en-US');
 const tierWord = (t: number) => TIER_NAMES[t].toLowerCase();
 
 /** What a trophy says: its tier, its sum, and what the next tier needs. */
-function trophyText(kind: TrophyKind, r: ScoreRecord, shown: number): string {
+export function trophyText(kind: TrophyKind, r: ScoreRecord, shown: number): string {
   const points = kind === 'best' ? bestSum(r) : r.total;
   const earned = tierOf(kind, points);
   const name = TROPHY_NAMES[kind];
@@ -30,7 +30,7 @@ function trophyText(kind: TrophyKind, r: ScoreRecord, shown: number): string {
       : `Every finished game’s final score adds up to ${num(points)}, over ${num(r.plays)} ${r.plays === 1 ? 'play' : 'plays'}.`;
   const next = nextTier(kind, points);
   const ahead = next ? `${TIER_NAMES[next.tier]} needs ${num(next.at)}: ${num(next.needs)} more.` : 'Nothing is bigger.';
-  const chosen = shown !== earned ? ` EGG.EXE set this one; ${earned ? `${tierWord(earned)} was earned` : 'none was earned yet'}.` : '';
+  const chosen = shown !== earned ? ` EGG.EXE or FLAGS set this one; ${earned ? `${tierWord(earned)} was earned` : 'none was earned yet'}.` : '';
   return `${head} ${sum} ${ahead}${chosen}`;
 }
 

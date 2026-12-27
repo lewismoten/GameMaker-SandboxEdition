@@ -74,7 +74,7 @@ it('reports a refused RESET BBS without clearing state, then clears it on a succ
   expect(localStorage.getItem(BBS_ACCOUNT_KEY)).toBeNull();
   expect(localStorage.getItem('gm-bbs-signups')).toBeNull();
   expect(localStorage.getItem('gm-bbs-door-tictactoe')).toBeNull();
-  expect(lines.join('')).toContain('You are a new caller again: calls, file points, sign-ups and the door game cleared.');
+  expect(lines.join('').replace(/\s+/g, ' ')).toContain('You are a new caller again: calls, file points, sign-ups and the door game cleared.');
   expect(lines.join('')).toContain('Done. Game saves were not touched.');
   expect(lines.join('')).not.toContain('Could not reset');
 });
