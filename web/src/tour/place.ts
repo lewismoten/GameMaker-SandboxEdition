@@ -130,6 +130,10 @@ export const barOnTop = (control: Rect, bottom: Rect, top: Rect): boolean => {
   return under > 0.08 && under > barOverlap(control, top);
 };
 
+/** Whether a control lies wholly outside a box (scrolled out of the part of a scrolling box that shows). */
+export const outside = (control: Rect, box: Rect): boolean =>
+  control.x + control.w <= box.x || control.x >= box.x + box.w || control.y + control.h <= box.y || control.y >= box.y + box.h;
+
 /**
  * A ring that holds a turning thing at any angle: a square of `side` (its untransformed length
  * with room for the turn) on the center of what it is centered in (`within`), not on its own

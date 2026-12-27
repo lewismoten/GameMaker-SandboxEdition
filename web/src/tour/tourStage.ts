@@ -2,7 +2,7 @@
 import { h } from '../editor/core/ui';
 import { Actor } from './actor';
 import { findTarget, visible } from './findTarget';
-import { barOnTop, steadyRect, offStage, placeBubble, standBy, type Point, type Rect } from './place';
+import { barOnTop, outside, steadyRect, offStage, placeBubble, standBy, type Point, type Rect } from './place';
 import { HOSTS, PROPS, type Chapter, type HostId, type TourStep } from './steps';
 import type { Sprite } from '../cast/castStageDraw';
 import { sleep } from './tourClock';
@@ -22,6 +22,19 @@ async function settled(el: HTMLElement, max = 4000): Promise<void> {
     still = at === last ? still + 1 : 0;
     last = at;
   }
+}
+
+/** Scrolled wholly out of a scrolling box it is in (a phone's game list scrolled past its tabs): the
+ * window alone would say it shows, while what the visitor sees there is whatever lies over that spot. */
+function scrolledAway(el: HTMLElement, r: Rect): boolean {
+  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(p);
+    if (!/auto|scroll/.test(overflowX + overflowY)) continue;
+    if (p.scrollHeight <= p.clientHeight && p.scrollWidth <= p.clientWidth) continue;
+    const b = p.getBoundingClientRect();
+    if (outside(r, { x: b.left + p.clientLeft, y: b.top + p.clientTop, w: p.clientWidth, h: p.clientHeight })) return true;
+  }
+  return false;
 }
 
 export class TourStage {
@@ -51,7 +64,7 @@ export class TourStage {
     const r = rectOf(el);
     const bottom = innerHeight - this.floor();
     const across = r.x >= 0 && r.x + Math.min(r.w, 200) <= this.view().w;
-    if (across && r.y >= 0 && r.y + Math.min(r.h, 200) <= bottom) return;
+    if (across && r.y >= 0 && r.y + Math.min(r.h, 200) <= bottom && !scrolledAway(el, r)) return;
     // centered in what the bar leaves of the window (a phone's bar is tall)
     const margin = el.style.scrollMarginBottom;
     el.style.scrollMarginBottom = `${this.floor()}px`;
