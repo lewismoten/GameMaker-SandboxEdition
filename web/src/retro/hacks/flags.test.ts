@@ -119,6 +119,16 @@ describe('FLAGS items', () => {
     expect(parseTier('silver')).toBe(TIER_NAMES.indexOf('Silver'));
     expect(() => parseTier('9')).toThrow(FlagError);
   });
+  it('counts one BBS call, file point and sign-up in the singular', async () => {
+    const caller = { calls: 1, dlFiles: 0, dlBytes: 0, counted: 0, ulFiles: 0, ulBytes: 0, ulTries: 0 };
+    localStorage.setItem('gm-bbs-sandbox-user', JSON.stringify(caller));
+    localStorage.setItem('gm-bbs-signups', JSON.stringify(['x']));
+    expect(await item('BBS').show()).toBe('1 call, 11 file points; 1 callback sign-up');
+    localStorage.setItem('gm-bbs-sandbox-user', JSON.stringify({ ...caller, calls: 2, counted: 11 }));
+    localStorage.setItem('gm-bbs-signups', JSON.stringify([]));
+    expect(await item('BBS').show()).toBe('2 calls, 1 file point; 0 callback sign-ups');
+    await item('BBS').reset!();
+  });
   it('sets and clears the phone bill by minutes', async () => {
     vi.spyOn(achievementStore, 'loadAchievements').mockResolvedValue({ unlocked: {}, progress: {}, sets: {} });
     const lines: string[] = [];
