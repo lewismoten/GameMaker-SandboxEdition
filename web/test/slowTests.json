@@ -122,6 +122,7 @@
     "src/manual/printables/kitNotesKeys.browser.test.ts": 1,
     "src/manual/printables/kitNotesPrint.browser.test.ts": 1,
     "src/manual/printables/levelSecrets.test.ts": 3,
+    "src/manual/printables/levelStateGroups.test.ts": 1,
     "src/manual/printables/levelViews.test.ts": 2,
     "src/manual/printables/redFilm.browser.test.ts": 4,
     "src/manual/printables/techRefDiagrams.browser.test.ts": 1,

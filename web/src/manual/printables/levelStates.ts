@@ -53,6 +53,12 @@ function alignedWrap(a: Level, b: Level): boolean {
 
 const mapX = (x: number) => ((x % MLEN) + MLEN) % MLEN;
 
+/** A whole-map crop in the columns of one lap. A crop across its cut needs both ends of the lap. */
+function onLap(r: Rect, start: number): Rect {
+  const x = start + mapX(r.x - start);
+  return x + r.w <= start + MLEN ? { ...r, x } : { ...r, x: start, w: MLEN };
+}
+
 /** A mark on an unrolled lap, back where it is on the map itself. */
 const onMap = (m: Mark): Mark => ({ ...m, x: mapX(m.x), y: ((m.y % MWID) + MWID) % MWID });
 
@@ -180,23 +186,28 @@ function merge(game: Game, states: Level[]): Level {
   const scenes = states.flatMap((l) => l.group.scenes).sort((a, b) => a - b);
   const names = stateNames(game, states);
   const note = statesNote(game, states, names);
+  const marks = mergedMarks(game, states, names);
+  // The first state chooses the coordinates for "Every block of the map": raw map marks for a
+  // plain lap, or marks aligned to the first lap for a room cut.
+  const mapMarks =
+    first.unrolled && first.mapMarks
+      ? mergedMarks(
+          game,
+          states.map((l) => ({ ...l, marks: l.mapMarks ?? l.marks.map(onMap) })),
+          names,
+        )
+      : undefined;
+  // Wrapped states can cut the same lap at different columns. Keep the first cut, take every
+  // state's whole rows, then include the full rectangles of the marks drawn in that view.
+  const start = mapMarks ? 0 : first.area.x;
+  const whole = states.map((l) => (first.unrolled ? onLap(l.whole, start) : l.whole)).reduce(union);
   return {
     ...first,
     group: { ...first.group, scenes },
     area: states.map((l) => l.area).reduce(union),
-    whole: first.unrolled ? first.whole : states.map((l) => l.whole).reduce(union),
-    // "Every block of the map" draws `whole` with mapMarks, or with marks when there are none (a
-    // room cut from a wrapped map keeps its marks where they are on the lap). Follow the first
-    // state; a state without mapMarks brings its lap marks, moved back onto the map.
-    mapMarks:
-      first.unrolled && first.mapMarks
-        ? mergedMarks(
-            game,
-            states.map((l) => ({ ...l, marks: l.mapMarks ?? l.marks.map(onMap) })),
-            names,
-          )
-        : undefined,
-    marks: mergedMarks(game, states, names),
+    whole: first.unrolled ? (mapMarks ?? marks).reduce<Rect>(union, whole) : whole,
+    mapMarks,
+    marks,
     name: fromCp437(game.scenes[scenes[0]]?.desc ?? '') || first.name,
     note: first.note ? `${first.note} · ${note}` : note,
     states: states.length,
@@ -206,10 +217,19 @@ function merge(game: Game, states: Level[]): Level {
 /** The levels to print with each place shown once: levels that are states of one place (samePlace with the first of them) become one, where the first was. */
 export function mergeStates(game: Game, levels: Level[]): Level[] {
   const groups: Level[][] = [];
-  for (const l of levels) {
+  // Similarity is not transitive (in Out Loud, scene 3 matches both 2 and 4). Choose representatives
+  // in scene order, with rooms of the same scene ordered by their position on the map.
+  const byScene = [...levels].sort((a, b) => a.group.scenes[0] - b.group.scenes[0] || a.whole.y - b.whole.y || a.whole.x - b.whole.x);
+  for (const l of byScene) {
     const g = groups.find((x) => samePlace(x[0], l));
     if (g) g.push(l);
     else groups.push([l]);
   }
-  return groups.map((g) => (g.length > 1 ? merge(game, g) : g[0]));
+  // Place each group where its first input appeared, preserving the author's room and page order.
+  const pageFor = new Map<Level, Level>();
+  for (const g of groups) {
+    const page = g.length > 1 ? merge(game, g) : g[0];
+    for (const l of g) pageFor.set(l, page);
+  }
+  return [...new Set(levels.map((l) => pageFor.get(l)!))];
 }
