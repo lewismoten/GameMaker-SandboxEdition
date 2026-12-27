@@ -90,7 +90,7 @@ export async function unpackGames(input: GameInput, options: UnpackOptions = {})
     result: UnpackedGame[] = [];
   for (const found of report.games) {
     signal?.throwIfAborted();
-    const read = await reader.read(found);
+    const read = await reader.read(found, undefined, signal);
     const player = adoptPlayer(read.files, read.players);
     const gam = read.files.mainGame(found.gam);
     if (!gam) throw new Error(`No .GAM file in ${found.name}`);

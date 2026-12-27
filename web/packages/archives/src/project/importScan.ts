@@ -17,7 +17,7 @@ import { markZipLeftovers } from './importLeftovers';
 export interface ScanFile {
   path: string;
   size: number;
-  read: () => Promise<Uint8Array | undefined>;
+  read: (signal?: AbortSignal) => Promise<Uint8Array | undefined>;
 }
 
 /** A game found, without its files' bytes. */
@@ -71,13 +71,21 @@ const SNIFF: Record<string, [label: string, is: (b: Uint8Array) => boolean]> = {
   voc: ['a sound (VOC)', isVoc],
 };
 
+/** A failed preview read can be skipped, but Cancel must end the scan. */
+async function readForScan(file: ScanFile, signal?: AbortSignal): Promise<Uint8Array | undefined> {
+  signal?.throwIfAborted();
+  const bytes = await file.read(signal).catch(() => undefined);
+  signal?.throwIfAborted();
+  return bytes;
+}
+
 /** Files whose extension names a format their first bytes don't match. */
-async function misnamedIn(files: ScanFile[]): Promise<{ path: string; says: string }[]> {
+async function misnamedIn(files: ScanFile[], signal?: AbortSignal): Promise<{ path: string; says: string }[]> {
   const out: { path: string; says: string }[] = [];
   for (const f of files) {
     const sniff = SNIFF[/\.([^./\\]+)$/.exec(f.path)?.[1].toLowerCase() ?? ''];
     if (!sniff || !f.size) continue;
-    const bytes = await f.read().catch(() => undefined);
+    const bytes = await readForScan(f, signal);
     if (bytes && !sniff[1](bytes)) out.push({ path: f.path, says: sniff[0] });
   }
   return out;
@@ -162,13 +170,16 @@ function gamExtension(exe: Uint8Array): string {
  * `games`: the files with an extension a player beside them asks for in place of .gam (a
  * leftover SPACE.Z0G beside ZAPAK.EXE too).
  */
-export async function playedBy(files: ScanFile[]): Promise<{ players: Map<ScanFile, ScanFile>; games: Set<ScanFile>; crcs: Map<ScanFile, number> }> {
+export async function playedBy(
+  files: ScanFile[],
+  signal?: AbortSignal,
+): Promise<{ players: Map<ScanFile, ScanFile>; games: Set<ScanFile>; crcs: Map<ScanFile, number> }> {
   const players = new Map<ScanFile, ScanFile>();
   const games = new Set<ScanFile>();
   const crcs = new Map<ScanFile, number>();
   const kept = files.filter((f) => !isJunk(clean(f.path)));
   for (const exe of kept.filter((f) => PLAYER_EXE(f.path, f.size))) {
-    const bytes = await exe.read().catch(() => undefined);
+    const bytes = await readForScan(exe, signal);
     if (!bytes) continue;
     crcs.set(exe, crc32(bytes));
     const ext = gamExtension(bytes);
@@ -265,10 +276,14 @@ export async function scanImport(given: ScanFile[], { signal, onProgress, onStep
 
   /** These files' games (and their zips', `depth` zips down); how many games that was. */
   const look = async (files: ScanFile[], zips: ScanFile[], inner: string[], depth: number): Promise<number> => {
-    const { players, games: played, crcs: exeCrcs } = await playedBy(files);
+    const { players, games: played, crcs: exeCrcs } = await playedBy(files, signal);
     const { games, loose } = groupGames(files, played);
     const misnamed = (report.misnamed ??= []);
-    for (const entry of await misnamedIn(files.filter((f) => !isZipName(f.path)))) misnamed.push(entry);
+    for (const entry of await misnamedIn(
+      files.filter((f) => !isZipName(f.path)),
+      signal,
+    ))
+      misnamed.push(entry);
     if (!zips.length) {
       for (const file of loose) report.loose.push(file);
     }
@@ -286,7 +301,7 @@ export async function scanImport(given: ScanFile[], { signal, onProgress, onStep
       let title = '';
       let missing = 0;
       for (const [i, f] of gams.entries()) {
-        const bytes = await f.read().catch(() => undefined);
+        const bytes = await readForScan(f, signal);
         if (bytes) crcs.push(crc32(bytes));
         if (i === 0) {
           title = titleOf(bytes, gam ?? normalize(f.path));
@@ -366,7 +381,8 @@ export async function scanImport(given: ScanFile[], { signal, onProgress, onStep
     let empty: boolean;
     try {
       onStep?.('unpack', label);
-      const bytes = await z.read();
+      const bytes = await z.read(signal);
+      signal?.throwIfAborted();
       let listing: ReturnType<typeof listZip>;
       if (asSfx) {
         // an MS-DOS program (MZ) with a zip's end record in it
@@ -391,6 +407,7 @@ export async function scanImport(given: ScanFile[], { signal, onProgress, onStep
           return { path: name, size, read };
         });
     } catch (e) {
+      signal?.throwIfAborted();
       report.zips++;
       report.badZips.push({ path: label, error: (e as Error).message || 'It could not be read.' });
       return 0;
@@ -414,7 +431,9 @@ export async function scanImport(given: ScanFile[], { signal, onProgress, onStep
   /** Labels of the self-extracting archives found. */
   const sfxPaths = new Set<string>();
 
+  signal?.throwIfAborted();
   await look(given, [], [], 0);
+  signal?.throwIfAborted();
   report.games = markZipLeftovers(sameGamesOnce(report.games, sfxPaths));
   report.loose = report.loose.filter((f) => !sfx.has(f));
   const collision = dosNameCollision(report.loose.filter(brings));
@@ -493,10 +512,10 @@ export async function gameFromFiles(list: ScanFile[], onFile?: FileProgress, sig
     signal?.throwIfAborted();
     const name = baseOf(clean(f.path));
     if (PLAYER_EXE(name, f.size)) {
-      const bytes = await f.read();
+      const bytes = await f.read(signal);
       if (bytes) players.push({ name, bytes });
     } else if (!IGNORED_FILE.test(name)) {
-      const bytes = await f.read();
+      const bytes = await f.read(signal);
       if (bytes) files.set(name, bytes);
     }
   }
@@ -549,11 +568,11 @@ export class GameReader {
     const innerKey = JSON.stringify(game.inner);
     if (this.last?.outer === outer && this.last.innerKey === innerKey) return this.last.entries;
     this.last = undefined;
-    let bytes = await outer.read();
+    let bytes = await outer.read(signal);
     for (const name of game.inner) {
       signal?.throwIfAborted();
       const inside = bytes && listZip(bytes, this.zipLimits).find((e) => e.name === name);
-      bytes = inside ? await inside.read() : undefined;
+      bytes = inside ? await inside.read(signal) : undefined;
     }
     signal?.throwIfAborted();
     if (!bytes) throw new Error(`${fromLabel([game.zips[0].path, ...game.inner].map(clean), '')} could not be read again.`);
