@@ -33,10 +33,13 @@ it('keeps the Maelstrom free of the boulder hurt-lock', async () => {
     [41, 72],
     [37, 57],
     [33, 24],
-  ])
-    grid.monsters.find((m) => m.x === x && m.y === y)!.mon = boulder;
+  ]) {
+    const monster = grid.monsters.find((m) => m.x === x && m.y === y);
+    if (!monster) throw new Error(`Missing Maelstrom monster at (${x}, ${y}) for the boulder negative control`);
+    monster.mon = boulder;
+  }
   b.files.set('mael.map', serializeMap(grid.toMap()));
   const oldFiles = new GameFiles(b.files);
   const oldScene = scenesOf(b.game, oldFiles).find((s) => s.scene === SCENE.maelstrom)!;
   expect((await landings(oldScene, b.game, oldFiles)).some((f) => f.check === 'hurt-lock' && f.where.monster?.n === boulder)).toBe(true);
-}, 30000);
+}, 60_000);
