@@ -185,7 +185,7 @@ This folder holds the build's Vite plugins and the scripts run by hand (from
     site's build checks out only the latest commit, so it can't ask git);
   - `levelSecrets.ts` (with `levelSecretsScan.ts`) the Level Maps' `levelSecrets/<id>.json`;
   - `levelViews.ts` (with `levelViewsScan.ts` and `levelViewsPlay.ts`; slow, so give it the game ids
-    that changed) their `levelViews/<id>.json`;
+    that changed) their `levelViews/<id>.json`; `--all` rescans every listed game instead of only stale entries;
   - `levelMetadataFiles.ts` reads and writes these per-game files in canonical JSON, pruning retired games and leaving unchanged files untouched; `src/manual/printables/levelMetadata.ts` assembles them for the browser. The existing scan algorithms and stale-data tests remain the authority; no aggregate file needs merge resolution.
   - `castHidden.ts` (with `castHiddenScan.ts`) the cast page's `hidden.json`;
   - `shotFrames.ts` (with `shotFramesDraw.ts`) the moments of play that box shots and manual
@@ -261,6 +261,7 @@ This folder holds the build's Vite plugins and the scripts run by hand (from
   also walk the guided tour, with a few hosts of its own), from the other `cast*.ts` drawings (`castEgg.ts`, `castLeoSide.ts`, `castNeedle.ts`, `castTinHeart.ts`).
 - Downloads from the command line: `macDmg.ts`, `winExe.ts` and `linuxTar.ts` run the same code as
   the Download button (see [`export/`](../src/export/README.md)). `nativeDownloadCli.ts` selects games or reads an HTML export and prepares the page and metadata for each platform writer. It uses `namedDownload.ts` to check each requested catalog ID.
+  Add `--out <dir>` to choose the destination instead of `dist/mac`, `dist/win` or `dist/linux` at the repository root.
 - [`mcp/`](mcp) (`npm run mcp`): the local MCP server for AI tools. It uses the
   assistant's tools (`assistant/tools`) on game folders, zips, this project's games and the CD's,
   writing only in the folders it is given, with its own vite-node settings (`mcp/vite.config.ts`).
