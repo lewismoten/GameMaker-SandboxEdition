@@ -119,6 +119,19 @@ it('refuses GMCRACK /S after a failed initial EXTRAS read', async () => {
   });
 });
 
+it.each(['/K', '/R'])('runs read-only GMCRACK %s after a failed initial EXTRAS read', async (sw) => {
+  await withTabs(async (a, b) => {
+    const previous: PcExtrasState = { cracked: [['teddy', 5]], question: 3 };
+    await a.evaluate((value) => window.repairTest.idbRecord<PcExtrasState>('EXTRAS').save(value), previous);
+    await failRead(b, 'EXTRAS');
+    const output = await command(b, 'runGmCrack', [sw, 'Teddy']);
+    expect(output).toMatch(/Name: Teddy\nKey: {2}\d+ {3}\(serial \d+\)/);
+    expect(output).not.toMatch(/couldn't|reload/i);
+    expect(await b.evaluate(() => window.repairTest.pcExtras().readFailed)).toBe(true);
+    expect(await readExtras(a)).toEqual(previous);
+  });
+});
+
 it('keeps EXTRAS and accepts a retry after a failed transactional read', async () => {
   await withTabs(async (a, b) => {
     const previous: PcExtrasState = { reg: null, question: 3 };

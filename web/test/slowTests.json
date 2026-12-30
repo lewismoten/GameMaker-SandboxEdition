@@ -175,6 +175,7 @@
     "test/offlineCopy.browser.test.ts": 10,
     "test/palCheck.test.ts": 3,
     "test/phoneExport.test.ts": 2,
+    "test/roomFixGmcrack.browser.test.ts": 8,
     "test/snowRoute.test.ts": 4,
     "test/textfitMore.test.ts": 5,
     "test/toolsMeshRuntime.test.ts": 1,

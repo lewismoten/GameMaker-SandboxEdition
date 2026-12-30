@@ -30,14 +30,16 @@ function offerCard(h: RetroHost, ask: RegAsk, onApplied?: (name: string) => void
   setRegDesk({
     ask,
     serial,
-    apply(name, number) {
+    async apply(name, number) {
       const wrong = cardCheck(name, number, serial);
       if (wrong) return wrong;
       pcExtras().setReg(regFile(name.trim(), serial, number.trim()));
+      const saved = await pcExtras().saved();
+      if (!saved && !pcExtras().readFailed) return "Couldn't save registration; nothing changed.";
       applied = true;
       if (onApplied) onApplied(name.trim());
       else h.keys.push({ key: CARD_KEY, code: '', ctrl: false, shift: false, alt: false });
-      return undefined;
+      return saved ? undefined : "Couldn't save registration; this visit only.";
     },
     type: (text) => h.keys.type(text),
   });
@@ -93,8 +95,15 @@ async function regi(h: RetroHost): Promise<void> {
   s.write(0, 0, TITLEATTR, GMTOPBAR);
   s.write(0, 1, BARATTR, MAIN_BAR);
   const card = offerCard(h, { kind: 'register' });
-  const complete = () => {
+  const complete = async () => {
     card.done(); // the card has done its job: off the desk while GM says so
+    if (!(await pcExtras().saved())) {
+      return errorBox(
+        h,
+        pcExtras().readFailed ? "Couldn't save; registration is this visit only." : "Couldn't save registration; nothing changed.",
+        'Hit any key to continue',
+      );
+    }
     return errorBox(h, 'REGISTRATION   COMPLETE', 'Hit any key to start GM');
   };
   try {
