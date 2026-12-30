@@ -8,7 +8,7 @@ import type { LiveProgress } from './live';
 
 export interface CheckRequest {
   files: [string, Uint8Array][];
-  options: Pick<CheckOptions, 'scene' | 'play' | 'budgetMs' | 'sameEverySide' | 'steadyMs' | 'player' | 'reservations'>;
+  options: Pick<CheckOptions, 'scene' | 'play' | 'towardExits' | 'budgetMs' | 'sameEverySide' | 'steadyMs' | 'player' | 'reservations'>;
 }
 
 export type CheckMessage =

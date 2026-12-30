@@ -135,6 +135,7 @@ export function checkRun(host: RunHost, ui: RunUi) {
       {
         scene: host.scene,
         play: host.scene !== undefined,
+        towardExits: true,
         budgetMs: state.budget * 1000,
         sameEverySide: sameEverySide(project),
         player: companionPatches(project.companion, project.gam),
