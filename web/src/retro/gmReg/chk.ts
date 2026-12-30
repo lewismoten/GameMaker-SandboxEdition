@@ -8,9 +8,9 @@ import { attr } from '../text/textScreen';
 import { BARATTR, MENUATTR, SHADATTR, TITLEATTR, errorBox } from '../text/textUi';
 import { toCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { pcExtras } from '../hacks/pcExtras';
-import { NAME_MAX, NUMBER_MAX, cardCheck, checkRegistration, regFile } from './registration';
+import { CARD_NAME_MAX, NAME_MAX, NUMBER_MAX, cardCheck, checkRegistration, regFile } from './registration';
 import { QUESTIONS, questionFor, rightAnswer } from './copyCheck';
-import { setRegDesk, type RegAsk } from './regDesk';
+import { setRegDesk, type ApplyResult, type RegAsk } from './regDesk';
 import { unlockAchievement } from '../../achievements';
 
 const GMTOPBAR = '                           G A M E  -  M A K E R  SE 3.00                       ';
@@ -26,24 +26,40 @@ const CARD_KEY = 'RegistrationCard';
  */
 function offerCard(h: RetroHost, ask: RegAsk, onApplied?: (name: string) => void): { applied: () => boolean; done: () => void } {
   let applied = false;
+  // taken off the desk (GM went on or left): a save still pending finishes, but tells no one
+  let gone = false;
+  // a save under way: a second press gets its result instead of registering twice
+  let pending: Promise<ApplyResult | undefined> | undefined;
   const serial = pcExtras().serial;
-  setRegDesk({
-    ask,
-    serial,
-    async apply(name, number) {
-      const wrong = cardCheck(name, number, serial);
-      if (wrong) return wrong;
-      pcExtras().setReg(regFile(name.trim(), serial, number.trim()));
-      const saved = await pcExtras().saved();
-      if (!saved && !pcExtras().readFailed) return "Couldn't save registration; nothing changed.";
+  async function apply(name: string, number: string): Promise<ApplyResult | undefined> {
+    const wrong = cardCheck(name, number, serial);
+    if (wrong) return { error: wrong, field: !name.trim() || name.trim().length > CARD_NAME_MAX ? 'name' : 'number' };
+    pcExtras().setReg(regFile(name.trim(), serial, number.trim()));
+    const saved = await pcExtras().saved();
+    if (!saved && !pcExtras().readFailed) return { error: "Couldn't save registration; nothing changed." };
+    if (!gone) {
       applied = true;
       if (onApplied) onApplied(name.trim());
       else h.keys.push({ key: CARD_KEY, code: '', ctrl: false, shift: false, alt: false });
-      return saved ? undefined : "Couldn't save registration; this visit only.";
+    }
+    return saved ? undefined : { warning: "Couldn't save registration; this visit only." };
+  }
+  setRegDesk({
+    ask,
+    serial,
+    apply(name, number) {
+      pending ??= apply(name, number).finally(() => (pending = undefined));
+      return pending;
     },
     type: (text) => h.keys.type(text),
   });
-  return { applied: () => applied, done: () => setRegDesk(null) };
+  return {
+    applied: () => applied,
+    done: () => {
+      gone = true;
+      setRegDesk(null);
+    },
+  };
 }
 
 /**

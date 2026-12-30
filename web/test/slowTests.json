@@ -139,6 +139,7 @@
     "src/player/touchLayout.browser.test.ts": 1,
     "src/project/recentlyDeleted.browser.test.ts": 3,
     "src/retro/dos/cDriveStore.test.ts": 2,
+    "src/retro/gmReg/regCardPanel.browser.test.ts": 5,
     "src/retro/hacks/flagsBackup.delete.browser.test.ts": 1,
     "src/retro/hacks/flagsBackup.malformed.browser.test.ts": 2,
     "src/retro/hacks/flagsBackup.notice.browser.test.ts": 7,

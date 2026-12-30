@@ -11,12 +11,22 @@ export type RegAsk =
   /** GM's menu, running unregistered after the copy check: the card can still register it. */
   | { kind: 'unregistered' };
 
+/**
+ * How the card's apply went (undefined: registered, nothing to add). `error`: refused, nothing
+ * registered; `field` says which box is wrong, and is absent when the trouble was storage.
+ * `warning`: registered all the same, with something to say (this visit only).
+ */
+export type ApplyResult = { error: string; field?: 'name' | 'number' } | { warning: string };
+
 export interface RegDesk {
   ask: RegAsk;
   /** The serial number CHK.EXE read out of PLAYGAME.EXE: printed on the card, and what RSD's reply must fit. */
   serial: number;
-  /** Writes PLAYGAME.REG as regi() did and lets GM go on; a message in plain words when it can't. */
-  apply(name: string, number: string): Promise<string | undefined>;
+  /**
+   * Writes PLAYGAME.REG as regi() did and lets GM go on. A second call while the first one's save
+   * is pending gets the first one's result.
+   */
+  apply(name: string, number: string): Promise<ApplyResult | undefined>;
   /** Types on GM's keyboard (for a phone with no keyboard: the copy check's answer). */
   type?(text: string): void;
 }
