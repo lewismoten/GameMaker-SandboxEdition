@@ -50,7 +50,9 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
   );
   const moves = opt.steadyTicks ? steadyMoves(all, opt.steadyTicks, opt.steadySteering) : all;
   const goal = opt.goal?.map((c) => ({ x: c % MLEN, y: Math.floor(c / MLEN) }));
-  const routeDistance = goal && opt.steerAirborne ? goalDistances(w, opt.goal!) : undefined;
+  // Distances around permanent walls, so a closed map edge never makes an exit look near the
+  // long way round (a shaft whose exit is 66 rows up is not 34 rows away through the floor).
+  const routeDistance = goal ? goalDistances(w, opt.goal!) : undefined;
   const footings = goal && opt.steerAirborne && gravity && !flying ? platformGoals(w, opt.goal!) : undefined;
   /** Blocks from the nearest goal cell (wrapping as the map does). */
   const distance = (cell: number) => {

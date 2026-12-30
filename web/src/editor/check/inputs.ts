@@ -94,9 +94,11 @@ export function movesFor(roles: KeyRoles, gravity: boolean, planning = false, fl
         steps: Array.from({ length: 8 }, (_, i) => ({ keys: i % 2 ? [] : [m.scan], until: 'ticks' as const, max: i % 2 ? 3 : 4 })),
       });
   }
-  // a jump tapped or held a while, alone, steered from the start (running) or after it
+  // a jump tapped or held a while, alone, steered from the start (running) or after it. A held
+  // rise needs a middle hold too: 6 ticks can stop short of a two-block step and 18 carry past
+  // a two-block footing that 8 to 14 lands on.
   for (const j of roles.jump)
-    for (const press of j.hold ? (planning ? [1, 6, 12, 18] : [1, 6, 18]) : [1, 6]) {
+    for (const press of j.hold ? [1, 6, 12, 18] : [1, 6]) {
       out.push({ name: `jump ${j.scan} ${press}`, steps: [{ keys: [j.scan], until: 'ticks', max: press }] });
       for (const turn of planning ? roles.jump.filter((t) => t.dx && t.dx !== j.dx) : [])
         out.push({
