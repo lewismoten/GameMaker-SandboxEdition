@@ -18,4 +18,4 @@ OpenAI Codex (gpt-6.2-astra) fixed ZIP cancellation during directory scans and e
 
 OpenAI Codex (GPT-6.2 Astra) connected import cancellation to active ZIP member reads and wrote the regression tests.
 
-OpenAI Codex (GPT-6) fixed and tested ZIP decompression cancellation reasons: a `TypeError` abort reason was caught and reported as file damage, so `signal.throwIfAborted()` now rethrows the real cancellation first.
+OpenAI Codex (GPT-6.1 Terra) fixed and tested ZIP decompression cancellation reasons: a `TypeError` abort reason was caught and reported as file damage, so `signal.throwIfAborted()` now rethrows the real cancellation first.
