@@ -2272,5 +2272,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6) preserved touch actions during recording, kept landscape key labels inside their buttons, and added browser regression coverage.
 - Claude Opus 5.5 paged recording touch actions to the space below the toolbar, fit the 320 px recording player's system keys and speed menu, fell back to the key name for action names too wide for their button, and extended the browser regression test to tap each action and pad direction.
 - OpenAI Codex (GPT-6) fixed keyboard focus after walkthrough practice and Enter on Done during play, and wrote the browser regression tests.
-
 - OpenAI Codex (GPT-6.2 Astra) profiled repeated Cast visits, fixed cleanup of the progress labels and stage, and added the listener regression test. OpenAI Codex (GPT-6) verified the fix and released the Cast page when switching to the desk.
