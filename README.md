@@ -198,7 +198,7 @@ npx vite-node scripts/winExe.ts teddy             # a Windows .exe, in ../dist/w
 npx vite-node scripts/linuxTar.ts teddy           # a Linux .tar.gz, in ../dist/linux
 ```
 
-Run `npm run check:games` (from the root or `web/`) to check every game. It builds each game twice
+Run `npm run check:games` (from the root or `web/`) to check all listed games. It builds each selected game twice
 and compares the two disks byte for byte. It also runs the bot, replays the walkthrough,
 checks the text, hidden items and levels, and prints a table of results. A failed check
 returns a nonzero exit code. Add `-- --game teddy` for one game or `-- --quick` to skip the rebuild comparison.
@@ -212,7 +212,7 @@ Engine, tool, and archive releases are described in [Package releases](docs/pack
 Games are deployed as standalone DOS ZIPs with [permanent download links](docs/game-distributions.md),
 shared by the browser player, editor and DOS downloads.
 Every GitHub job stops after five minutes, including deployments and release builds.
-Checking every game takes far longer than that, so run `npm run check:games` (with the rebuild
+The full check takes far longer than that, so run `npm run check:games` (with the rebuild
 compare, about 20 minutes) yourself before committing a game. Tests over 50 ms and the isolated
 package-consumer checks run only locally too.
 
