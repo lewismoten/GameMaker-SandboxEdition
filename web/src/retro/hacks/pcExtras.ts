@@ -33,6 +33,7 @@ export class PcExtras {
   readonly ready: Promise<void>;
   onChange?: () => void;
   private listeners = new Set<() => void>();
+  private lastNotified = '{}';
 
   constructor(
     private store: ExtrasStore = idbRecord<PcExtrasState>('EXTRAS'),
@@ -105,7 +106,11 @@ export class PcExtras {
   /** Told after every change (and once the stored record has arrived); returns the way to stop listening. */
   listen(l: () => void): () => void {
     this.listeners.add(l);
-    void this.ready.then(() => this.listeners.has(l) && l());
+    void this.ready.then(() => {
+      if (!this.listeners.has(l)) return;
+      this.lastNotified = JSON.stringify(this.state);
+      l();
+    });
     return () => void this.listeners.delete(l);
   }
 
@@ -129,8 +134,14 @@ export class PcExtras {
         return false;
       } finally {
         this.pending.shift();
+        if (JSON.stringify(this.state) !== this.lastNotified) this.notify();
       }
     });
+    this.notify();
+  }
+
+  private notify(): void {
+    this.lastNotified = JSON.stringify(this.state);
     this.onChange?.();
     this.listeners.forEach((l) => l());
   }

@@ -117,6 +117,25 @@ function status(): string {
   return "|12BAD PLAYGAME.REG |07(another copy's serial number)";
 }
 
+const STORAGE_WARNING = "Couldn't read your saved settings; this visit's settings only.";
+
+/** Read-only tools still work; leave the unreadable saved record alone. */
+async function writable(h: RetroHost): Promise<boolean> {
+  if (!pcExtras().readFailed) return true;
+  clearArea(h);
+  put(h, 4, TOP + 2, `|12${STORAGE_WARNING}`);
+  put(h, 4, TOP + 4, '|07Saving is unavailable; nothing changed.');
+  await anyKey(h);
+  return false;
+}
+
+/** A failed write rolled back; keep the success message off the screen. */
+async function saved(h: RetroHost, y: number): Promise<boolean> {
+  if (await pcExtras().saved()) return true;
+  put(h, 4, y, "|12Couldn't save; nothing changed.");
+  return false;
+}
+
 async function menu(h: RetroHost): Promise<string> {
   clearArea(h);
   put(h, 4, TOP, `|07Game-Maker SE 3.00 in |15C:\\GM|07, serial number |14${own()}${own() === FACTORY_SERIAL ? '' : ' |08(reserialed)'}`);
@@ -133,6 +152,7 @@ async function menu(h: RetroHost): Promise<string> {
   ];
   items.forEach(([k, label], i) => put(h, i < 4 ? 6 : 42, TOP + 3 + (i % 4), `|06[|14${k}|06] |15${label}`));
   put(h, 42, TOP + 7, '|06[|14Q|06] |07Quit to DOS');
+  if (pcExtras().readFailed) put(h, 4, TOP + 8, `|12${STORAGE_WARNING}`);
   hint(h, 'Choose 1-8, or Q to quit');
   for (;;) {
     const k = (await h.keys.next()).key.toUpperCase();
@@ -142,6 +162,7 @@ async function menu(h: RetroHost): Promise<string> {
 }
 
 async function register(h: RetroHost, name?: string, key?: string): Promise<void> {
+  if (!(await writable(h))) return;
   clearArea(h);
   put(h, 4, TOP, '|14REGISTER |07Game-Maker: PLAYGAME.REG gets a name and a key.');
   put(h, 4, TOP + 2, '|07Name: ');
@@ -155,6 +176,7 @@ async function register(h: RetroHost, name?: string, key?: string): Promise<void
   entered(h, 10, TOP + 3, 12, k);
   await step(h, TOP + 5, 'Writing C:\\GM\\PLAYGAME.REG');
   pcExtras().setReg(regFile(n, own(), k));
+  if (!(await saved(h, TOP + 7))) return anyKey(h);
   const ok = checkRegistration(pcExtras().reg, own()).kind === 'registered';
   put(h, 4, TOP + 7, ok ? `|10Done! |07Run |15GM|07: "Registered To: ${n}".` : '|12That key does not fit the name. |07GM will ask for the manual.');
   if (!ok) put(h, 4, TOP + 8, '|07Try |14[3] KEYGEN|07 for a key that works.');
@@ -162,6 +184,7 @@ async function register(h: RetroHost, name?: string, key?: string): Promise<void
 }
 
 async function unregister(h: RetroHost): Promise<void> {
+  if (!(await writable(h))) return;
   clearArea(h);
   put(h, 4, TOP, '|14UNREGISTER |07Game-Maker');
   const r = checkRegistration(pcExtras().reg, own());
@@ -170,6 +193,7 @@ async function unregister(h: RetroHost): Promise<void> {
   await step(h, TOP + 2, 'Reading C:\\GM\\PLAYGAME.REG', r.kind === 'missing' ? '|12MISSING' : '|10OK');
   await step(h, TOP + 3, 'Spoiling the registration number');
   pcExtras().setReg(regFile(name, own(), '0'));
+  if (!(await saved(h, TOP + 5))) return anyKey(h);
   put(h, 4, TOP + 5, '|07Game-Maker is |12UNREGISTERED|07. Next time GM starts it shows the serial');
   put(h, 4, TOP + 6, "|07number and asks for a word from the |15Owner's Guide|07: see |14[7] Answer table|07.");
   put(h, 4, TOP + 8, "|08Hint: DEL C:\\GM\\PLAYGAME.REG and GM won't start at all;");
@@ -222,7 +246,8 @@ async function keygenScreen(h: RetroHost, fixed?: number): Promise<void> {
     put(h, 4, TOP + 7, `|07PLAYGAME.EXE. Stamp |14${serial}|07 into it and register? |15[y/N]`);
     hint(h, 'Y stamps the serial in (RESERIAL) and registers with the key.  N goes back.');
     if ((await h.keys.next()).key.toUpperCase() !== 'Y') return;
-    await stamp(h, serial);
+    if (!(await writable(h))) return;
+    if (!(await stamp(h, serial))) return anyKey(h);
     await sleep(900);
     return register(h, name, key);
   }
@@ -233,7 +258,7 @@ async function keygenScreen(h: RetroHost, fixed?: number): Promise<void> {
 }
 
 /** Writes serial `to` into PLAYGAME.EXE at PLAYBYTE+30, with the show, and says what it does to PLAYGAME.REG. */
-async function stamp(h: RetroHost, to: number): Promise<void> {
+async function stamp(h: RetroHost, to: number): Promise<boolean> {
   const from = own();
   clearArea(h);
   put(h, 4, TOP, `|14RESERIAL |07PLAYGAME.EXE: |15${from} |07-> |14${to}`);
@@ -241,12 +266,15 @@ async function stamp(h: RetroHost, to: number): Promise<void> {
   await step(h, TOP + 3, `Patching the serial at offset ${patchLine(from, to).split(' ')[0]}`, '|10OK', 900);
   put(h, 6, TOP + 4, `|08${patchLine(from, to)}`);
   pcExtras().setSerial(to);
+  if (!(await saved(h, TOP + 6))) return false;
   put(h, 4, TOP + 6, `|10Done! |07Serial number |14${to}${to === FACTORY_SERIAL ? ' |08(the factory serial)' : ''}`);
   regAfter(pcExtras().reg, to).forEach((l, i) => put(h, 4, TOP + 7 + i, `|${checkRegistration(pcExtras().reg, to).kind === 'bad' ? '12' : '07'}${l}`));
+  return true;
 }
 
 /** RESERIAL: a new serial number for this PC's copy (random, typed in, or the factory one). */
 async function reserialScreen(h: RetroHost): Promise<void> {
+  if (!(await writable(h))) return;
   clearArea(h);
   put(h, 4, TOP, `|14RESERIAL |07by vesuvian/${GROUP}: a new serial number in PLAYGAME.EXE`);
   put(h, 4, TOP + 2, `|07Serial now: |14${own()} |08${own() === FACTORY_SERIAL ? '(the factory serial)' : '(reserialed)'}`);
@@ -275,7 +303,7 @@ async function reserialScreen(h: RetroHost): Promise<void> {
     put(h, 4, TOP + 8, `|07PLAYGAME.EXE has serial |14${to}|07 already.`);
     return anyKey(h);
   }
-  await stamp(h, to);
+  if (!(await stamp(h, to))) return anyKey(h);
   if (checkRegistration(pcExtras().reg, to).kind === 'registered') return anyKey(h);
   put(h, 4, TOP + 10, '|07Make a key for the new serial and register now? |15[Y/n]');
   hint(h, 'Y: KEYGEN for the new serial, then register.  N goes back.');
@@ -298,6 +326,7 @@ async function pickGame(h: RetroHost, games: CatalogEntry[], title: string): Pro
 }
 
 async function crack(h: RetroHost): Promise<void> {
+  if (!(await writable(h))) return;
   const games = (await crackable(h)).filter((g) => pcExtras().cracked(g.id) === undefined);
   if (!games.length) {
     clearArea(h);
@@ -318,12 +347,14 @@ async function crack(h: RetroHost): Promise<void> {
   await step(h, TOP + 5, `Adding the ${GROUP} intro`);
   await step(h, TOP + 6, `Writing patched XFERPLAY as ${exe}`);
   pcExtras().setCracked(g.id, true);
+  if (!(await saved(h, TOP + 8))) return anyKey(h);
   put(h, 4, TOP + 8, `|10Cracked! |07${exe} starts with the ${GROUP} intro now.`);
   put(h, 4, TOP + 9, `|07Enjoy it? |14REGISTER it with its author|07${g.price && !/free/i.test(g.price) ? ` (${g.price})` : ''}!`);
   await anyKey(h);
 }
 
 async function uncrack(h: RetroHost): Promise<void> {
+  if (!(await writable(h))) return;
   const games = (await crackable(h, true)).filter((g) => pcExtras().cracked(g.id) !== undefined);
   if (!games.length) {
     clearArea(h);
@@ -343,6 +374,7 @@ async function uncrack(h: RetroHost): Promise<void> {
   await step(h, TOP + 2, `Deleting the patched ${exe}`);
   await step(h, TOP + 3, `Renaming ${bakName(exe)} to ${exe}`);
   pcExtras().setCracked(g.id, false);
+  if (!(await saved(h, TOP + 5))) return anyKey(h);
   put(h, 4, TOP + 5, `|10Done. |07${exe} is as its author made it.`);
   await anyKey(h);
 }
@@ -403,10 +435,6 @@ export async function runGmCrack(h: RetroHost, args: string[]): Promise<void> {
   await pcExtras().ready;
   const sw = args[0]?.toUpperCase();
   if (sw === '/?' || sw === '-?' || sw === '/H') return usage(h);
-  if (pcExtras().readFailed) {
-    h.screen.print("Couldn't read the PC settings; nothing changed. Reload the desk to try again.\n");
-    return;
-  }
   if (sw === '/K' || sw === '-K' || sw === '/R' || sw === '-R') {
     const name = args.slice(1).join(' ');
     if (!name) return usage(h);
@@ -415,6 +443,10 @@ export async function runGmCrack(h: RetroHost, args: string[]): Promise<void> {
     return;
   }
   if (sw === '/S' || sw === '-S') {
+    if (pcExtras().readFailed) {
+      h.screen.print(`${STORAGE_WARNING} Saving is unavailable; nothing changed.\n`);
+      return;
+    }
     for (const l of await reserialCli(args[1], pcExtras())) h.screen.print(`${toCp437(l)}\n`);
     return;
   }

@@ -221,19 +221,19 @@ export function cardPanel(host: CardHost) {
     host.focusScreen();
   }
 
-  function registerNow(): void {
+  async function registerNow(): Promise<void> {
     const desk = host.desk();
     if (!desk || !reply) return;
-    const wrong = desk.apply(reply.name, reply.number);
+    const wrong = await desk.apply(reply.name, reply.number);
     if (wrong) return problem(replyMsg, wrong);
     problem(replyMsg);
     registered(reply.name);
   }
 
-  function applyByHand(): void {
+  async function applyByHand(): Promise<void> {
     const desk = host.desk();
     if (!desk) return;
-    const wrong = desk.apply(keyName.value, numIn.value);
+    const wrong = await desk.apply(keyName.value, numIn.value);
     if (wrong) return problem(keyMsg, wrong, /number/.test(wrong) ? numIn : keyName);
     problem(keyMsg);
     registered(keyName.value);

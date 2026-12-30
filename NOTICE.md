@@ -65,6 +65,8 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) fixed PC settings rollback notifications, GMCRACK read-only commands with unavailable storage, and registration save-result reporting, and added regression tests.
+
 - Claude Opus 5.5 (Anthropic) made the Level check explorer treat a solid monster that is gone as a new place in its ordinary search and wrote its bounded Who Wins? scene 3 regression test.
 - OpenAI Codex (GPT-6) refreshed the build-method write-up (`docs/agents/how-i-built-this.md`) with factual wording, the feature-branch merge flow, the Mac and Kaylee's synced mailbox, human bot timing, byte-identical rebuilds and AI credit requirements.
 - OpenAI Codex (gpt-6.2-astra) fixed the Level check's exact exit search budget and its reporting of unfinished searches, and added regression tests (Q1644).

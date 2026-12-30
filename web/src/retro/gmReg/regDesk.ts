@@ -16,7 +16,7 @@ export interface RegDesk {
   /** The serial number CHK.EXE read out of PLAYGAME.EXE: printed on the card, and what RSD's reply must fit. */
   serial: number;
   /** Writes PLAYGAME.REG as regi() did and lets GM go on; a message in plain words when it can't. */
-  apply(name: string, number: string): string | undefined;
+  apply(name: string, number: string): Promise<string | undefined>;
   /** Types on GM's keyboard (for a phone with no keyboard: the copy check's answer). */
   type?(text: string): void;
 }
