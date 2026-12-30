@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- Claude Opus 5.5 (Anthropic) added a 12-tick jump hold to the Level check explorer and ranked routes to exits by distance around permanent walls (commit 3a1830c3f).
 - OpenAI Codex (GPT-6) enabled exit guidance in the map editor's Level check worker request and wrote its bounded-search regression test (Q1640).
 - OpenAI Codex (GPT-6) added a bounded held-jump replay regression test for Lightning scene 3 (Q1642).
 - OpenAI Codex (GPT-6) separated scene file reference traversal from editor usage summaries and consolidated editor undo and redo shortcuts.
