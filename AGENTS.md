@@ -38,7 +38,7 @@ lives under `web/packages/*/src/`. See `docs/monorepo.md`.
 npm run format                                     # Prettier from the root; .prettierignore defines its scope
 npm run format:check                               # checking only (part of the root npm run verify)
 npm run lint                                       # ESLint (type-aware) on web/ with a 4 GB heap; lint:fix fixes; lint:full skips the cache
-npm run typecheck                                  # typecheck: declaration preflight, then tsc with a 4 GB heap (a bare npx tsc skips both)
+npm run typecheck                                  # declaration preflight, web tsc with a 4 GB heap, then the tools package's typecheck (bare npx tsc has no preflight, heap override or tools check)
 npx vitest run                                     # tests
 npx vite-node ../games/<id>/build.ts               # rebuild a game's disk/
 npm run heavy -- <command...>                  # a heavy job (build, full vitest, verify:perf, check:games, walkthrough recording) in one of 2 shared slots; waits while the load is over 20; log in ~/.cache/gamemaker-heavy/log.tsv
