@@ -2084,4 +2084,28 @@
   .monitor .enlarge::before {
     inset: -11px -10px -11px -5px;
   }
+
+  /* The eject buttons get a 44px square centered across each drawing. It reaches less far up than down, so it
+     stays clear of the hit areas of Reset and Power above the drives. Below it is only the drive faces and the case. */
+  .eject-btn::before,
+  .eject-btn.wide::before,
+  .drive.fdd .eject-btn.flat::before {
+    inset: auto;
+    left: calc(50% - 22px);
+    width: 44px;
+    height: 44px;
+  }
+
+  /* above the floppy drive's face, which its square overlaps on the right */
+  .eject-btn.wide {
+    z-index: 1;
+  }
+
+  .eject-btn.wide::before {
+    top: -10px;
+  }
+
+  .drive.fdd .eject-btn.flat::before {
+    top: -5px;
+  }
 }
