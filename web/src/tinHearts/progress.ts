@@ -5,7 +5,7 @@
 import { h } from '../editor/core/ui';
 import { heartCount, watchHearts } from './tinHearts';
 
-export function heartProgress(className = 'cast-role cast-hearts'): HTMLElement {
+export function heartProgress(visit: AbortSignal, className = 'cast-role cast-hearts'): HTMLElement {
   const el = h('p', { class: className, 'aria-live': 'polite' });
   const update = async () => {
     const { found, total, complete } = await heartCount().catch(() => ({ found: 0, total: 0, complete: false }));
@@ -18,20 +18,19 @@ export function heartProgress(className = 'cast-role cast-hearts'): HTMLElement 
           : `You have found ${found} of ${total}.`
       : '';
   };
-  // once the card is gone (the page left), stop listening
-  const stop = watchHearts(() => (el.isConnected ? void update() : stop()));
+  visit.addEventListener('abort', watchHearts(update), { once: true });
   void update();
   return el;
 }
 
 /** One more line for Mystery Robot Joe's card, shown only once the hunt is won. */
-export function joeAllAlong(className = 'cast-role cast-joe-heart'): HTMLElement {
+export function joeAllAlong(visit: AbortSignal, className = 'cast-role cast-joe-heart'): HTMLElement {
   const el = h('p', { class: className, hidden: true }, 'Turns out he had a golden heart all along.');
   const update = async () => {
     const { complete } = await heartCount().catch(() => ({ complete: false }));
     el.hidden = !complete;
   };
-  const stop = watchHearts(() => (el.isConnected ? void update() : stop()));
+  visit.addEventListener('abort', watchHearts(update), { once: true });
   void update();
   return el;
 }

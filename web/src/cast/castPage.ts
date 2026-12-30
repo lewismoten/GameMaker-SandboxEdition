@@ -21,7 +21,7 @@ function shown(m: CastMember): { width: number; height: number } {
   return { width: Math.round(w * k), height: Math.round(h * k) };
 }
 
-function card(m: CastMember, pick: (m: CastMember, e: Event) => void): HTMLElement {
+function card(m: CastMember, visit: AbortSignal, pick: (m: CastMember, e: Event) => void): HTMLElement {
   const families = familiesOf(m);
   return h(
     'article',
@@ -44,8 +44,8 @@ function card(m: CastMember, pick: (m: CastMember, e: Event) => void): HTMLEleme
       h('h3', { id: `cast-${m.id}-name` }, h('a', { href: `#/cast?who=${m.id}`, class: 'cast-anchor', onclick: (e: Event) => pick(m, e) }, m.name)),
       h('p', { class: 'cast-role' }, m.role),
       h('p', { class: 'cast-bio' }, m.bio),
-      m.id === 'tinHeart' && heartProgress(),
-      m.id === 'joe' && joeAllAlong(),
+      m.id === 'tinHeart' && heartProgress(visit),
+      m.id === 'joe' && joeAllAlong(visit),
     ),
     m.appears.length
       ? h(
@@ -152,7 +152,7 @@ const families = () =>
   );
 
 /** The cast page into `el`. */
-export function renderCast(el: HTMLElement, tourVisit = false): void {
+export function renderCast(el: HTMLElement, visit: AbortSignal, tourVisit = false): void {
   if (!tourVisit) unlockAchievement('cast-visit');
   const state = viewState(['cast']);
   // the chicken as she is now (chicken/): Lady Regina once Tune-Up's egg is laid
@@ -165,7 +165,7 @@ export function renderCast(el: HTMLElement, tourVisit = false): void {
     state.set({ who: m.id });
     cards.forEach((c, i) => c.classList.toggle('cast-picked', CAST[i] === m));
   };
-  const cards = CAST.map((m) => card(m, pick));
+  const cards = CAST.map((m) => card(m, visit, pick));
   const grid = h('div', { class: 'cast-grid', id: 'cast-grid' }, cards);
   const blurb = h('p', { class: 'cast-blurb' });
   const tabs = TABS.map((t) =>
@@ -224,7 +224,7 @@ export function renderCast(el: HTMLElement, tourVisit = false): void {
         { class: 'lead' },
         'The same faces keep turning up in this edition’s new games: a red-gold corgi with a big grin, his sister-in-mischief, a friendly hobo clown, a tomato-red electric car that is always charging, and a goat nobody painted. Here is who they are, and where to find them.',
       ),
-      castStage(CAST, state),
+      castStage(CAST, state, visit),
       h(
         'section',
         { class: 'cast-members', 'aria-labelledby': 'cast-members-h' },

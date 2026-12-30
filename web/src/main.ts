@@ -31,6 +31,7 @@ const app = document.querySelector<HTMLElement>('#app')!;
 const titleSlot = h('span');
 const content = h('div', { class: 'content', id: 'content' });
 let workspace: Workspace | undefined;
+let castVisit: AbortController | undefined;
 let disposeDesk: (() => void) | undefined;
 let ui: Ui = 'desk';
 /** The magazine at #/magazine, put away when the route moves on. */
@@ -64,8 +65,17 @@ function webShowing(): string | undefined {
   return undefined;
 }
 
+function endCastVisit(): void {
+  if (!castVisit) return;
+  castVisit.abort(null);
+  castVisit = undefined;
+  // The desk detaches the shared content container and keeps it for the return to the web.
+  clear(content);
+}
+
 /** The desk; `hash` (#/desk?disk=…) says what to put in its drive. */
 async function startDesk(hash?: string): Promise<void> {
+  endCastVisit();
   beginPage();
   ui = 'desk';
   rememberUi('desk');
@@ -229,6 +239,7 @@ async function route(): Promise<void> {
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a.nav-library')) {
     a.href = shown ? `#/library?by=game&only=${encodeURIComponent(shown)}` : '#/library';
   }
+  endCastVisit();
   content.removeAttribute('role');
   disposePiRemote?.();
   disposePiRemote = undefined;
@@ -286,10 +297,11 @@ async function route(): Promise<void> {
     return;
   }
   if (kind === 'cast') {
+    const visit = (castVisit = new AbortController());
     const { renderCast } = await import('./cast/castPage');
-    if (ui !== 'modern') return;
+    if (visit.signal.aborted) return;
     document.title = `The cast · ${PRODUCT}`;
-    renderCast(content, tourVisit);
+    renderCast(content, visit.signal, tourVisit);
     return;
   }
   if (kind === 'credits') {

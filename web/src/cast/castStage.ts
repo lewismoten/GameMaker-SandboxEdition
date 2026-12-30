@@ -14,7 +14,7 @@
 // One frame is drawn by castStageScene.ts (with castStageDraw.ts); the goat's and the camel's
 // poses, and who has which business, are castStageGags.ts.
 import { h } from '../editor/core/ui';
-import { currentRoute, type ViewState } from '../urlState';
+import type { ViewState } from '../urlState';
 import { chickenNow } from '../chicken/chickenState';
 import { ladySprite } from '../chicken/chickenArt';
 import { spriteCanvases, type CastSprite } from './castSprite';
@@ -25,7 +25,6 @@ import { castMini } from './castMini';
 import { backdrop, cutSprite, FLOOR, H, newFlakes, newProp, stagePut, stepFlakes, stepProps, W, type Prop, type Sprite } from './castStageDraw';
 import { stageGags } from './castStageGags';
 import { drawScene, type Helper, type Phase } from './castStageScene';
-import { pageLife } from '../pageLife';
 
 /** Logical pixels a second. */
 const SPEED = 40;
@@ -43,7 +42,7 @@ const DROPS = [26, 50, 74, 98];
 /** Where she turns round to come back to the light. */
 const TURN = 122;
 
-export function castStage(cast: CastMember[], state: ViewState): HTMLElement {
+export function castStage(cast: CastMember[], state: ViewState, visit: AbortSignal): HTMLElement {
   const canvas = h('canvas', { width: W, height: H, class: 'cast-stage-canvas', 'aria-hidden': 'true' });
   const ctx = canvas.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
@@ -320,7 +319,7 @@ export function castStage(cast: CastMember[], state: ViewState): HTMLElement {
 
   /** Asks for the next frame; `fresh` after a pause, so the time away is not walked at once. */
   function loop(fresh = true): void {
-    if (raf || !(visible || mini.shown) || document.hidden || (still && !playing)) return;
+    if (visit.aborted || raf || !(visible || mini.shown) || document.hidden || (still && !playing)) return;
     if (fresh) last = 0;
     raf = requestAnimationFrame(tick);
   }
@@ -356,31 +355,23 @@ export function castStage(cast: CastMember[], state: ViewState): HTMLElement {
     loop();
   });
   seen.observe(box);
-  const onVisibility = () => loop();
-  document.addEventListener('visibilitychange', onVisibility);
-  // leaving the cast page: stop the music and the frames
-  const end = () => {
-    sound.dispose();
-    seen.disconnect();
-    cancelAnimationFrame(raf);
-    raf = 0;
-    visible = false;
-    document.removeEventListener('visibilitychange', onVisibility);
-    window.removeEventListener('hashchange', onLeave);
-  };
-  const onLeave = () => {
-    if (currentRoute().path[0] === 'cast' && root.isConnected) return;
-    end();
-  };
-  window.addEventListener('hashchange', onLeave);
-  // switching to the desk replaces the page without a hashchange (main.ts startDesk): the page's life ends
-  pageLife().addEventListener('abort', end, { once: true });
+  document.addEventListener('visibilitychange', () => loop(), { signal: visit });
+  visit.addEventListener(
+    'abort',
+    () => {
+      sound.dispose();
+      seen.disconnect();
+      cancelAnimationFrame(raf);
+    },
+    { once: true },
+  );
 
-  void fetch('./cast/sprites.json')
+  void fetch('./cast/sprites.json', { signal: visit })
     .then((r) => (r.ok ? (r.json() as Promise<Record<string, CastSprite>>) : {}))
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- without it the chain's value is unknown
     .catch(() => ({}) as Record<string, CastSprite>)
     .then((all) => {
+      if (visit.aborted) return;
       for (const [id, found] of Object.entries(all)) {
         const sprite = id === 'chicken' && chickenNow() === 'lady' ? ladySprite(found) : found;
         sprites.set(id, cutSprite(sprite, spriteCanvases(sprite)));
