@@ -11,7 +11,7 @@ import type { Keyboard } from '@lewismoten/gamemaker-sandbox-engine/input/keyboa
 import { scanName } from '@lewismoten/gamemaker-sandbox-engine/input/scancodes';
 import type { Sequence } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
 import { padPlan, type PadPlan, type Sector } from './moveKeys';
-import { actionPages } from './actionPages';
+import { actionPages, MAX_ACTIONS } from './actionPages';
 import { actionLabel, keyNames } from './actionLabels';
 
 const UP = 72;
@@ -39,6 +39,10 @@ export function padSector(dx: number, dy: number, radius: number): Sector | unde
   const s = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
   return (s === -4 ? 4 : s) as Sector;
 }
+
+/** An action button's width and height, and the gap between buttons (player.css). */
+const ACTION = 64;
+const ACTION_GAP = 10;
 
 /** The pad of a character with nothing but the arrows (before the first frame, or no character). */
 const ARROWS_ONLY = padPlan([]);
@@ -77,6 +81,8 @@ export class TouchControls {
   private actions: HTMLElement;
   private shown = '';
   private page = 0;
+  /** The most action buttons that fit at once (fitMax). */
+  private max = MAX_ACTIONS;
   private keys: number[] = [];
   private names = new Map<number, string>();
   private padDown = new Set<number>();
@@ -177,6 +183,11 @@ export class TouchControls {
       const layout = touchLayout(container.clientWidth, container.clientHeight);
       container.classList.toggle('touch-portrait', layout === 'portrait');
       container.classList.toggle('touch-landscape', layout === 'landscape');
+      const max = this.fitMax();
+      if (max !== this.max) {
+        this.max = max;
+        this.drawActions();
+      }
     };
     fit();
     if (typeof ResizeObserver !== 'undefined') {
@@ -266,16 +277,41 @@ export class TouchControls {
       if (this.sector !== undefined) this.setPad(this.plan.press[this.sector]);
     }
     const list = actionScans(sequences, this.plan.covered);
-    if (list.join(',') !== this.keys.join(',')) this.page = 0;
+    if (list.join(',') !== this.keys.join(',')) {
+      this.page = 0;
+      this.max = this.fitMax();
+    }
     this.keys = list;
     this.drawActions();
   }
 
+  /**
+   * How many action buttons fit at once. Sideways, the buttons sit two to a row in the corner
+   * and only the rows below whatever covers their column from above (the system keys, the
+   * player's toolbar) are free: a short player (a phone's recording dialog) pages its buttons
+   * instead of putting them under those keys. Upright, player.css keeps room for all of them.
+   */
+  private fitMax(): number {
+    const host = this.el.parentElement;
+    if (!host?.classList.contains('touch-landscape')) return MAX_ACTIONS;
+    const box = this.actions.getBoundingClientRect();
+    if (!box.bottom) return MAX_ACTIONS; // (not laid out)
+    const left = box.right - (ACTION * 2 + ACTION_GAP);
+    let top = host.getBoundingClientRect().top;
+    for (const el of [this.el.querySelector('.gm-sys'), host.querySelector(':scope > .gm-corner')]) {
+      const r = el?.getBoundingClientRect();
+      if (r?.height && r.left < box.right && r.right > left) top = Math.max(top, r.bottom);
+    }
+    // (rows of buttons with a gap between them, and a gap under the keys above)
+    const rows = Math.floor((box.bottom - top) / (ACTION + ACTION_GAP));
+    return Math.min(MAX_ACTIONS, Math.max(2, rows * 2));
+  }
+
   /** The current page of buttons (see actionPages), and a More button that turns the page when there are several. */
   private drawActions(): void {
-    const pages = actionPages(this.keys);
+    const pages = actionPages(this.keys, this.max);
     if (this.page >= pages.length) this.page = 0;
-    const sig = `${this.keys.join(',')}@${this.page}`;
+    const sig = `${this.keys.join(',')}@${this.page}/${this.max}`;
     if (sig === this.shown) return;
     this.shown = sig;
     // (a held button lets go of its key before it goes)
@@ -284,6 +320,17 @@ export class TouchControls {
     if (pages.length > 1) buttons.push(this.more(this.page + 1, pages.length));
     this.actions.replaceChildren(...buttons);
     this.actions.dataset.count = String(buttons.length);
+    for (const b of buttons) this.fitName(b);
+  }
+
+  /** A game's name for a key that is still too wide for its round button (a wide word, a wide font) gives way to the key's name; the aria-label keeps the full name. */
+  private fitName(b: HTMLButtonElement): void {
+    const name = b.querySelector('.gm-act-name');
+    const key = b.querySelector('.gm-act-key');
+    if (!name || !key || name.scrollWidth <= name.clientWidth) return;
+    const short = key.textContent.slice(1, -1);
+    b.textContent = short;
+    b.setAttribute('aria-label', `${short}, ${name.textContent}`);
   }
 
   /** The button that turns to the next page of action buttons; it presses no key. */

@@ -715,6 +715,16 @@ table.data td input[type='number'] {
     left: auto;
     width: min(270px, calc(100% - 20px));
   }
+  /* the five system keys share the measured width (a 320 px phone's player is under 300 px) */
+  .player-host.gm-player.touch-landscape .gm-sys {
+    gap: 4px;
+  }
+
+  .player-host.gm-player.touch-landscape .gm-sys button {
+    width: min(52px, calc((100cqw - 20px - 4px * 4) / 5));
+    min-width: 0;
+    padding: 0 2px;
+  }
 }
 
 dialog.modal {

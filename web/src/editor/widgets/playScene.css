@@ -7,6 +7,15 @@ dialog.ps {
   max-height: calc(100vh - 260px);
 }
 
+/* A phone, upright: the player takes the whole width, so the pad, the action buttons and the
+   system keys fit beside each other (a 320 px phone's player was 252 px wide). */
+@media (max-width: 600px) {
+  dialog.modal.ps {
+    width: calc(100vw - 16px);
+    padding-inline: 8px;
+  }
+}
+
 /* the player's "Run like a…" menu is a label: keep it one row, as in the player, not a dialog's
    stacked label (editor.css), which doubled the corner bar's height over the game */
 dialog.ps .gm-player .gm-corner .gm-speed {
@@ -98,6 +107,18 @@ dialog.ps .gm-player .gm-corner .gm-speed {
 
   dialog.ps .player-host.gm-player.has-touch.touch-landscape:has(> .gm-start) :is(.gm-pad, .gm-actions) {
     visibility: hidden;
+  }
+}
+
+/* Under 320 px the words "Run like a" would leave the speed menu too narrow to tap: the menu
+   alone stays visible, and the words still name it for a screen reader. */
+@container editor-player (max-height: 320px) and (max-width: 320px) {
+  dialog.ps .player-host.gm-player.has-touch.touch-landscape .gm-corner .gm-speed {
+    font-size: 0;
+  }
+
+  dialog.ps .player-host.gm-player.has-touch.touch-landscape .gm-corner .gm-speed select {
+    font-size: 13px;
   }
 }
 
