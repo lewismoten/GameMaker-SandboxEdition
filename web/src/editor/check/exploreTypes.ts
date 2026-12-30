@@ -113,6 +113,11 @@ export interface ExitReach {
   world: World;
   /** The place and move that first took the hero there. */
   via: Via;
+  /**
+   * The whole route from the entry, once the level check has replayed it exactly (verifyExits.ts);
+   * tick, hit points and carried state are then the replay's. It may come from a second, exact search.
+   */
+  path?: Via[];
 }
 
 /** Something that went wrong in play, where it happened. */

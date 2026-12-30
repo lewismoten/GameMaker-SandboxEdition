@@ -8,10 +8,14 @@ import { parseBlocks, BACKBL } from '@lewismoten/gamemaker-sandbox-engine/format
 import { fromCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
 import { NOSCENE, parseGame, type Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { parseMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
-import { explore, type Entry, type Exploration, type ExploreLive } from './explore';
+import { explore, type Entry, type Exploration, type ExploreLive, type ExploreOptions } from './explore';
 import { startCharInfo, type FileSource } from './sim';
 import { stuckAreas, type StuckArea } from './stuck';
+import { verifyExits } from './verifyExits';
 import { levelScenes, linksInto } from './sceneLinks';
+
+/** explore.ts's own budget when none is given. */
+const DEFAULT_BUDGET_MS = 10_000;
 
 /** For games/kit/levelCheck.ts, which takes the level scenes from here. */
 export { levelScenes };
@@ -141,7 +145,7 @@ async function checkScene(
 ): Promise<SceneRun | undefined> {
   let canceled = false;
   const onward = game.scenes[scene].links.filter((l) => l.toScene !== NOSCENE && l.toScene !== from.scene && l.toScene !== scene);
-  const ex = await explore(game, scene, files, entry, {
+  const search: ExploreOptions = {
     budgetMs: opt.budgetMs,
     maxNodes: opt.maxNodes,
     steadyTicks: opt.steadyTicks,
@@ -151,8 +155,12 @@ async function checkScene(
       if (opt.progress?.(scene, done, total, places, queued, live)) canceled = true;
       return canceled;
     },
-  });
+  };
+  const found = await explore(game, scene, files, entry, search);
   if (canceled) return undefined;
+  // a win and the hero carried on only from exits that play again exactly (verifyExits.ts)
+  const ex = await verifyExits(game, files, scene, entry, found, search, opt.budgetMs ?? DEFAULT_BUDGET_MS);
+  if (!ex || canceled) return undefined;
   const s = game.scenes[scene];
   const mapBytes = files.get(s.files[1]);
   const bblBytes = s.files[2] ? files.get(s.files[2]) : undefined;
