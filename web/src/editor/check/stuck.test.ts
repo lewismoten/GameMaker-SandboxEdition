@@ -228,7 +228,8 @@ it('returns a replayable goal route without confirming traps after reaching the 
     expect(ex.reached).toBeDefined();
     expect(ex.complete).toBe(false);
     const candidates = stuckAreas(ex, parseMap(t.get('test.map')!).blocks, parseBlocks(t.get('test.bbl')!, BACKBL), true);
-    expect(candidates).toHaveLength(14);
+    // the pits it fell into before the stop (the route-distance order reaches it before pit 84)
+    expect(candidates).toHaveLength(13);
     expect(confirm).not.toHaveBeenCalled();
     expect(ex.ticks).toBe(ticksAtGoal);
   } finally {
