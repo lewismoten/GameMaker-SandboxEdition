@@ -11,7 +11,7 @@ import { SceneSim, changedCells, type FileSource } from './sim';
 import { driveMove } from './drive';
 import { getsAway } from './escape';
 import type { Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
-import { goalDistances } from './goalDistances';
+import { gateDistances } from './gateDistances';
 import { continuousFlight, directionalGravity, platformGoals } from './platformGoals';
 import { footCell } from './walk/walkPaths';
 import type { Entry, Exploration, ExploreOptions, ExitReach, Incident, Place, Via } from './exploreTypes';
@@ -52,12 +52,14 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
   const goal = opt.goal?.map((c) => ({ x: c % MLEN, y: Math.floor(c / MLEN) }));
   // Distances around permanent walls, so a closed map edge never makes an exit look near the
   // long way round (a shaft whose exit is 66 rows up is not 34 rows away through the floor).
-  const routeDistance = goal ? goalDistances(w, opt.goal!) : undefined;
+  // A locked door counts as a wall until the hero's counter can open it, so the key side ranks first.
+  const routeField = goal ? gateDistances(w, opt.goal!) : undefined;
   const footings = goal && opt.steerAirborne && gravity && !flying ? platformGoals(w, opt.goal!) : undefined;
   /** Blocks from the nearest goal cell (wrapping as the map does). */
   const distance = (cell: number) => {
     const x = cell % MLEN;
     const y = Math.floor(cell / MLEN);
+    const routeDistance = routeField?.(w.ci);
     if (routeDistance && routeDistance[cell] !== 0xffff) return routeDistance[cell];
     let best = Infinity;
     for (const g of goal ?? []) {
