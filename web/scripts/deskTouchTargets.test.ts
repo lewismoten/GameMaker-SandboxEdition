@@ -1,6 +1,7 @@
 // The desk's small controls on a phone (touch): each one's hit area reaches 44px tall, and 44px
 // wide where its neighbors leave room. Turbo and Reset, and the monitor's chin buttons, sit closer
-// than 44px apart, so there each hit area must reach its neighbor's. The drawn art keeps its size.
+// than 44px apart, so there each hit area must reach its neighbor's. The eject buttons get a 44px square.
+// The drawn art keeps its size.
 import type { Browser } from 'playwright-core';
 import { aroundAll, expect, inject, it } from 'vitest';
 import { assertTheme, forceTheme } from './forceTheme';
@@ -50,6 +51,22 @@ function misses(rows: string[][]) {
   speed.scrollIntoView({ block: 'center', behavior: 'instant' });
   const s = speed.getBoundingClientRect();
   for (const x of [s.left + 1, s.left + s.width / 2, s.right - 1]) for (const y of [s.bottom - 1, s.bottom - 22, s.bottom - 43]) at(speed, x, y, 'modem speed');
+  // The eject buttons take a 44px square across their drawing, reaching further down than up (clear of
+  // Reset and Power above the drives): from its center, each 44px-wide column runs at least 43px tall.
+  for (const sel of ['.eject-btn.wide', '.drive.fdd .eject-btn.flat']) {
+    const btn = document.querySelector(sel)!;
+    btn.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const r = btn.getBoundingClientRect();
+    const cy = r.top + r.height / 2;
+    for (const x of [r.left + r.width / 2 - 21, r.left + r.width / 2, r.left + r.width / 2 + 21]) {
+      const run = (dy: number) => {
+        let d = 0;
+        while (d < 50 && btn.contains(document.elementFromPoint(x, cy + dy * (d + 1)))) d++;
+        return d;
+      };
+      if (!btn.contains(document.elementFromPoint(x, cy)) || run(-1) + run(1) + 1 < 43) out.push(`${sel} @${Math.round(x)}: ${run(-1) + run(1) + 1}px tall`);
+    }
+  }
   return out;
 }
 
