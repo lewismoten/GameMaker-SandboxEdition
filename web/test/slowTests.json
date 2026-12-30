@@ -571,7 +571,9 @@
       "the presents card > is a short FLI, or a picture for a still opening"
     ],
     "src/editor/widgets/walkDialog.test.ts": [
+      "activates Done with Enter after Escape in a running practice game",
       "explains missing timeline chapters in the real player flow",
+      "returns focus to Play it myself after closing practice without a take",
       "wraps an unreadable filename inside the dialog at 320 px",
       "wraps an unreadable filename inside the dialog at 390 px"
     ],

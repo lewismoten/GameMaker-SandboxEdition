@@ -8,7 +8,8 @@
 // it plays (it leaves the level), so the dialog closes with its buttons.
 import './playScene.css';
 import { fromCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
-import { h } from '../core/ui';
+import { h, keepEnterOnButton } from '../core/ui';
+import type { PlayerHandle } from '../../player/player';
 import type { Project } from '../core/project';
 import { GameFiles } from '../../project/files';
 import { serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
@@ -36,7 +37,7 @@ export function playScene(project: Project, scene: number, map: string): Promise
   const sceneName = (n: number) => (n === 1 ? 'the won scene' : fromCp437(game.scenes[n]?.desc ?? '').trim() || `scene ${n}`);
   const session = new PlaySession(game, scene, map);
   return new Promise((resolve) => {
-    let player: { stop(): void } | undefined;
+    let player: PlayerHandle | undefined;
     let take: Take | undefined;
     let kept: Take | undefined;
     let done = false;
@@ -75,6 +76,17 @@ export function playScene(project: Project, scene: number, map: string): Promise
     );
     // Esc is the game's (it leaves the level), not the dialog's
     dlg.addEventListener('cancel', (e) => e.preventDefault());
+    // Dialog controls keep native navigation and activation while the game listens on window.
+    const dialogKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.target instanceof HTMLCanvasElement) return;
+      if (e.type === 'keydown' && e.target instanceof HTMLButtonElement) keepEnterOnButton(e);
+      e.stopPropagation();
+    };
+    dlg.addEventListener('keydown', dialogKey);
+    dlg.addEventListener('keyup', dialogKey);
+    host.addEventListener('focusout', (e) => {
+      if (!(e.relatedTarget instanceof Node && host.contains(e.relatedTarget))) player?.machine.keyboard.releaseAll();
+    });
 
     const finish = () => {
       if (done) return;
