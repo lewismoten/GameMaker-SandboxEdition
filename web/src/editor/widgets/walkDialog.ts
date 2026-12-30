@@ -266,6 +266,7 @@ async function makeDialog(project: Project, opt: WalkDialogOptions, redoing?: Re
       {
         type: 'button',
         class: stuck ? 'primary wd-myself' : 'wd-myself',
+        dataset: { scene: String(scene) },
         'aria-label': `${mine ? 'Play it again' : 'Play it myself'}: ${sceneName(scene)}, recorded for the walkthrough`,
         title: 'Play this scene on the real engine; reach an exit to keep your play for the walkthrough',
         onclick: () => void playMyself(scene, map),
@@ -281,6 +282,9 @@ async function makeDialog(project: Project, opt: WalkDialogOptions, redoing?: Re
     if (r.kept) {
       status.textContent = `Your play of ${sceneName(scene)} is kept (Mine). Make it again: the bot plays the scenes before it as it did, then yours, then goes on.`;
       runBtn.focus();
+    } else {
+      const play = list.querySelector<HTMLButtonElement>(`button[data-scene="${scene}"]`);
+      (play ?? runBtn).focus();
     }
   }
 
