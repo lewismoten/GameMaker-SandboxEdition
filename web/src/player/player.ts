@@ -249,8 +249,14 @@ export function mountPlayer(container: HTMLElement, files: GameFiles, gamFile: s
         await runGame(machine, gamFile, {
           joystick: readGamepad,
           onQuit: () => true,
-          onFrame: touch ? (w) => touch.setSequences(w.chr.sequences) : undefined,
           ...opts,
+          // Recording and other frame observers also need the current character's touch actions.
+          onFrame: touch
+            ? (w) => {
+                touch.setSequences(w.chr.sequences);
+                opts.onFrame?.(w);
+              }
+            : opts.onFrame,
           speed,
           noSoundCard: opts.noSoundCard || hardware?.sound === 'speaker',
           // (dev only) the replay log of games, when the 🐵 switch is on: devLog/gameLog.ts

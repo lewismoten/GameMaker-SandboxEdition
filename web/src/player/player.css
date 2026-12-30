@@ -257,7 +257,7 @@
 }
 
 .gm-actions button {
-  /* one size for every name, so a long one wraps and the circle stays round */
+  /* one size for every name and orientation, so wrapped names leave room for their key */
   width: 64px;
   flex-direction: column;
   gap: 1px;
@@ -381,12 +381,6 @@
 
 .gm-player.touch-landscape .gm-pad {
   --pad: clamp(120px, 36vmin, 168px);
-}
-
-.gm-player.touch-landscape .gm-actions button {
-  width: 58px;
-  min-width: 58px;
-  min-height: 58px;
 }
 
 .gm-player .gm-notice-link {
