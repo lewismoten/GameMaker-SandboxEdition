@@ -35,14 +35,28 @@ function db(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
-function request<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest): Promise<T> {
+function request<T>(
+  mode: IDBTransactionMode,
+  run: (s: IDBObjectStore) => IDBRequest,
+  update?: (current: T | undefined, store: IDBObjectStore) => T,
+): Promise<T> {
   return db().then(
     (d) =>
       new Promise<T>((resolve, reject) => {
         const tx = d.transaction(STORE, mode);
-        const req = run(tx.objectStore(STORE));
+        const store = tx.objectStore(STORE);
+        const req = run(store);
+        let value: T;
+        req.onsuccess = () => {
+          try {
+            value = update ? update(req.result as T | undefined, store) : (req.result as T);
+          } catch (error) {
+            tx.abort();
+            reject(error);
+          }
+        };
         // A successful request can still be rolled back (for example, by a quota abort).
-        tx.oncomplete = () => resolve(req.result as T);
+        tx.oncomplete = () => resolve(value);
         tx.onabort = tx.onerror = () => reject(tx.error ?? req.error ?? new DOMException('IndexedDB transaction aborted', 'AbortError'));
       }),
   );
@@ -95,11 +109,22 @@ export const idbCDrive: CDriveStore = {
 };
 
 /** Another record in the same store beside C:'s lists (e.g. PLAYGAME.REG, cracked games). */
-export function idbRecord<T>(key: string): { load(): Promise<T | undefined>; save(value: T): Promise<void> } {
+export function idbRecord<T>(key: string) {
   return {
     load: () => request<T | undefined>('readonly', (st) => st.get(key)),
-    async save(value) {
+    async save(value: T) {
       await request('readwrite', (st) => st.put(value, key));
+    },
+    update(change: (current: T | undefined) => T): Promise<T> {
+      return request<T>(
+        'readwrite',
+        (store) => store.get(key),
+        (current, store) => {
+          const next = change(current);
+          store.put(next, key);
+          return next;
+        },
+      );
     },
   };
 }

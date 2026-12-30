@@ -10,7 +10,7 @@ vi.mock('../src/achievements', () => ({ unlockAchievement: () => undefined }));
 
 const memory = () => {
   let v: PcExtrasState | undefined;
-  return { load: async () => v, save: async (s: PcExtrasState) => void (v = s) };
+  return { load: async () => v, update: async (change: (current: PcExtrasState | undefined) => PcExtrasState) => (v = change(v)) };
 };
 
 const keyed = (name: string, serial: number) => regFile(name, serial, String(registrationNumber(name, serial)));
@@ -51,7 +51,7 @@ describe('RESERIAL', () => {
     await x.ready;
     x.setReg(keyed('Gwinn', FACTORY_SERIAL));
     expect(checkRegistration(x.reg, x.serial).kind).toBe('registered');
-    const out = reserialCli(undefined, x);
+    const out = await reserialCli(undefined, x);
     const now = x.serial;
     expect(now).not.toBe(FACTORY_SERIAL);
     expect(validSerial(now)).toBe(true);
@@ -65,12 +65,12 @@ describe('RESERIAL', () => {
   it('takes a typed serial, refuses a bad one, and goes back to the factory serial', async () => {
     const x = new PcExtras(memory());
     await x.ready;
-    expect(reserialCli(String(FACTORY_SERIAL + 1), x)).toEqual([BAD_SERIAL]);
+    expect(await reserialCli(String(FACTORY_SERIAL + 1), x)).toEqual([BAD_SERIAL]);
     expect(x.serial).toBe(FACTORY_SERIAL);
-    reserialCli(String(42 * 1029 + 4), x);
+    await reserialCli(String(42 * 1029 + 4), x);
     expect(x.serial).toBe(42 * 1029 + 4);
-    expect(reserialCli(String(42 * 1029 + 4), x)[0]).toMatch(/already/);
-    const back = reserialCli('f', x);
+    expect((await reserialCli(String(42 * 1029 + 4), x))[0]).toMatch(/already/);
+    const back = await reserialCli('f', x);
     expect(x.serial).toBe(FACTORY_SERIAL);
     expect(back[1]).toMatch(/factory serial/);
     // the PC's own PLAYGAME.REG came for the factory serial, so it fits again

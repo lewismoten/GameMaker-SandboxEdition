@@ -403,6 +403,10 @@ export async function runGmCrack(h: RetroHost, args: string[]): Promise<void> {
   await pcExtras().ready;
   const sw = args[0]?.toUpperCase();
   if (sw === '/?' || sw === '-?' || sw === '/H') return usage(h);
+  if (pcExtras().readFailed) {
+    h.screen.print("Couldn't read the PC settings; nothing changed. Reload the desk to try again.\n");
+    return;
+  }
   if (sw === '/K' || sw === '-K' || sw === '/R' || sw === '-R') {
     const name = args.slice(1).join(' ');
     if (!name) return usage(h);
@@ -411,7 +415,7 @@ export async function runGmCrack(h: RetroHost, args: string[]): Promise<void> {
     return;
   }
   if (sw === '/S' || sw === '-S') {
-    for (const l of reserialCli(args[1], pcExtras())) h.screen.print(`${toCp437(l)}\n`);
+    for (const l of await reserialCli(args[1], pcExtras())) h.screen.print(`${toCp437(l)}\n`);
     return;
   }
   const stop = frame(h);

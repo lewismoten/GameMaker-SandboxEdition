@@ -2,7 +2,7 @@
 // module under desk/ (the DOS page may not load the desk, so the storage keys are named here; the
 // test checks each key is still in its owner). The safe is the one real record, in the save.
 // It never touches game saves, achievements, felt eggs or tin hearts.
-import { loadSafe, saveSafe, emptySafe } from '../../fortKnox/store';
+import { readSafe, loadSafe, saveSafe, emptySafe } from '../../fortKnox/store';
 
 export interface FixItem {
   id: string;
@@ -12,7 +12,7 @@ export interface FixItem {
   /** The current value, in a few words. */
   show: () => Promise<string>;
   /** Puts it back; returns what it did. `full` also gives back what was spent (the safe). */
-  reset: (full: boolean) => Promise<string>;
+  reset: (full: boolean) => Promise<string | { error: string }>;
 }
 
 /** Where each key lives, so a test can check the owner still uses it. */
@@ -56,8 +56,13 @@ export const ITEMS: readonly FixItem[] = [
       return `${r.opened ? 'has been opened' : 'never opened'}; ${r.spent} coins spent, ${n} treats bought`;
     },
     async reset(full) {
-      const r = await loadSafe();
-      await saveSafe(full ? emptySafe() : { ...r, opened: false });
+      const r = await readSafe().catch(() => undefined);
+      if (!r) return { error: "Couldn't read the safe; nothing changed." };
+      try {
+        await saveSafe(full ? emptySafe() : { ...r, opened: false }, { throwOnError: true });
+      } catch {
+        return { error: "Couldn't save the safe; nothing changed." };
+      }
       return full ? 'locked; coins and treats cleared too' : 'locked as if never opened (coins and treats kept)';
     },
   },
