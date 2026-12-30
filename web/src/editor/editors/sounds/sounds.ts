@@ -452,7 +452,7 @@ registerEditor(['snd'], (host, project, file) => {
   }
 
   // level check notes on this sound: long or loud for something that plays all the time
-  const badges = checkBadges(project, file, (f) => f.where.sound?.n === current && normalize(f.where.sound.file) === normalize(file));
+  const badges = checkBadges(project, file, (f) => f.where.sound?.n === current && normalize(f.where.sound.file) === normalize(file), 'sound');
   function render(): void {
     view.set({ sound: current });
     badges.refresh();

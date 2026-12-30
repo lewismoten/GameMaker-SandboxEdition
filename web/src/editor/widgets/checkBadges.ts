@@ -17,8 +17,14 @@ import './checkBadges.css';
 
 const BADGE_ICON: Record<Kind, string> = { error: '⛔', warning: '⚠', suggestion: '💡', info: 'ℹ' };
 
+/**
+ * Which checks a badge needs: the sound checks are the only ones that point at a sound, and they
+ * never point at a block or monster, so each editor runs only its own family.
+ */
+type Family = 'scene' | 'sound';
+
 /** The file checks' findings for the scenes that use `file`. */
-function fileFindings(project: Project, file: string): Finding[] {
+function fileFindings(project: Project, file: string, family: Family): Finding[] {
   const name = normalize(file);
   let all;
   try {
@@ -26,23 +32,26 @@ function fileFindings(project: Project, file: string): Finding[] {
   } catch {
     return [];
   }
-  const gives = counterSources(all);
+  const gives = family === 'scene' ? counterSources(all) : new Set<number>();
   const out: Finding[] = [];
   for (const d of all) {
     if (!Object.values(d.names).some((n) => n && normalize(n) === name)) continue;
+    if (family === 'sound') {
+      out.push(...soundChecks(d, project.files), ...bigVocs(d, project.files), ...stutterVocs(d, project.files));
+      continue;
+    }
     out.push(...counters(d, gives));
     for (const c of [...blockChecks, ...monsterChecks]) out.push(...c(d));
-    out.push(...soundChecks(d, project.files), ...bigVocs(d, project.files), ...stutterVocs(d, project.files));
   }
   // the same finding from several scenes once (after leaving out the accepted ones, which are per scene)
   const seen = new Set<string>();
   return openFindings(out, acceptedFindings(project)).filter((f) => !seen.has(f.title) && seen.add(f.title));
 }
 
-export function checkBadges(project: Project, file: string, about: (f: Finding) => boolean): { el: HTMLElement; refresh(): void } {
+export function checkBadges(project: Project, file: string, about: (f: Finding) => boolean, family: Family = 'scene'): { el: HTMLElement; refresh(): void } {
   const el = h('aside', { class: 'check-badges', 'aria-label': 'Level check notes', hidden: true });
   const refresh = debounce(() => {
-    const list = fileFindings(project, file).filter(about);
+    const list = fileFindings(project, file, family).filter(about);
     el.hidden = !list.length;
     clear(
       el,
