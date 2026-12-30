@@ -67,7 +67,11 @@ export async function runRoomFix(h: RetroHost, args: string[]): Promise<void> {
     out('Nothing was changed. ROOMFIX /? tells how to put things back.');
     return;
   }
-  for (const i of ITEMS.filter((x) => cmd.ids.includes(x.id))) out(`  ${pad(i.id, 7)}${await i.reset(cmd.full)}`);
+  for (const i of ITEMS.filter((x) => cmd.ids.includes(x.id))) {
+    const result = await i.reset(cmd.full);
+    if (typeof result !== 'string') return out(`  ${pad(i.id, 7)}${result.error}`);
+    out(`  ${pad(i.id, 7)}${result}`);
+  }
   out();
   out('Done. Game saves, scores, eggs and hearts were not touched.');
 }

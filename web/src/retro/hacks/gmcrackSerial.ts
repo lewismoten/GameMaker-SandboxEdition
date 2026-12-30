@@ -48,7 +48,7 @@ export function regAfter(reg: string | null, to: number): string[] {
  * `GMCRACK /S [serial | F]`: a random serial, the one typed, or F (FACTORY) for the one this PC
  * came with. Changes `extras` and returns what GMCRACK prints.
  */
-export function reserialCli(arg: string | undefined, extras: PcExtras): string[] {
+export async function reserialCli(arg: string | undefined, extras: PcExtras): Promise<string[]> {
   const from = extras.serial;
   const word = arg?.trim().toUpperCase() ?? '';
   let to: number | undefined;
@@ -58,6 +58,7 @@ export function reserialCli(arg: string | undefined, extras: PcExtras): string[]
   if (to === undefined) return [BAD_SERIAL];
   if (to === from) return [`PLAYGAME.EXE has serial ${to} already${to === FACTORY_SERIAL ? ' (the factory serial)' : ''}.`];
   extras.setSerial(to);
+  if (!(await extras.saved())) return ["Couldn't save the new serial; nothing changed."];
   return [
     `Patching C:\\GM\\PLAYGAME.EXE at ${patchLine(from, to)}`,
     `Serial: ${from} -> ${to}${to === FACTORY_SERIAL ? '  (the factory serial)' : ''}`,

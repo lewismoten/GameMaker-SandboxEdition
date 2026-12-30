@@ -53,6 +53,7 @@ describe('what ROOMFIX resets', () => {
   });
   it('locks an opened safe and keeps its coins and treats, unless FULL', async () => {
     let rec: safeStore.SafeRecord = { opened: true, spent: 40, treats: { bone: 2 } };
+    vi.spyOn(safeStore, 'readSafe').mockImplementation(async () => structuredClone(rec));
     vi.spyOn(safeStore, 'loadSafe').mockImplementation(async () => structuredClone(rec));
     vi.spyOn(safeStore, 'saveSafe').mockImplementation(async (next) => void (rec = structuredClone(next)));
     const safe = ITEMS.find((i) => i.id === 'SAFE')!;
