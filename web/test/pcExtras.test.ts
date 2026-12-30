@@ -1,6 +1,6 @@
 // PcExtras, what GMCRACK and registration changed on the desk PC: PLAYGAME.REG kept (or kept
 // deleted), and merging what was stored.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PcExtras, type PcExtrasState } from '../src/retro/hacks/pcExtras';
 import { FACTORY_SERIAL as SERIAL, defaultReg, checkRegistration } from '../src/retro/gmReg/registration';
 
@@ -8,7 +8,7 @@ const DEFAULT_REG = defaultReg(SERIAL);
 
 const memory = (start?: PcExtrasState) => {
   let v = start;
-  return { load: async () => v, save: async (s: PcExtrasState) => void (v = s), get: () => v };
+  return { load: async () => v, update: async (change: (current: PcExtrasState | undefined) => PcExtrasState) => (v = change(v)), get: () => v };
 };
 
 describe('PcExtras', () => {
@@ -35,6 +35,19 @@ describe('PcExtras', () => {
     expect(store.get()?.question).toBe(3);
     x.setCracked('teddy', false);
     expect(x.cracked('teddy')).toBeUndefined();
+  });
+
+  it('refuses writes queued before and after a failed initial load', async () => {
+    const store = memory({ question: 3 });
+    vi.spyOn(store, 'load').mockRejectedValueOnce(new Error('Injected read failure'));
+    const update = vi.spyOn(store, 'update');
+    const pc = new PcExtras(store);
+    pc.setQuestion(7);
+    expect(await pc.saved()).toBe(false);
+    pc.setSerial(7207);
+    expect(await pc.saved()).toBe(false);
+    expect(update).not.toHaveBeenCalled();
+    expect(store.get()).toEqual({ question: 3 });
   });
 
   it('keeps the serial in PLAYGAME.EXE, factory unless RESERIAL changed it', async () => {

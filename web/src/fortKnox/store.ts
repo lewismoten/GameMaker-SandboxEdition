@@ -1,7 +1,7 @@
 // The toy safe's record: whether Teddy's safe has been opened, the pretend coins spent in its
 // treat store and the treats bought. It sits in the same score save as money.ts's amounts
 // (so backups carry it) but in a file of its own, so each game's saved money stays as it was.
-import { loadSaveData, writeSaveFile } from '../project/storage';
+import { readSaveData, writeSaveFile } from '../project/storage';
 import { SAVE_ID, MONEY_CHANGED } from './money';
 import { treatById } from './treats';
 
@@ -48,12 +48,16 @@ export function mergeSafe(a: SafeRecord, b: SafeRecord): SafeRecord {
   return { opened: a.opened || b.opened, spent: Math.max(a.spent, b.spent), treats };
 }
 
-export async function loadSafe(): Promise<SafeRecord> {
-  const files: Record<string, Uint8Array> = await loadSaveData(SAVE_ID).catch(() => ({}));
+export async function readSafe(): Promise<SafeRecord> {
+  const files = await readSaveData(SAVE_ID);
   return parseSafe(files[SAFE_FILE]);
 }
 
-export async function saveSafe(rec: SafeRecord): Promise<void> {
-  await writeSaveFile(SAVE_ID, SAFE_FILE, new TextEncoder().encode(JSON.stringify(rec)), { quiet: true });
+export function loadSafe(): Promise<SafeRecord> {
+  return readSafe().catch(emptySafe);
+}
+
+export async function saveSafe(rec: SafeRecord, options: { throwOnError?: boolean } = {}): Promise<void> {
+  await writeSaveFile(SAVE_ID, SAFE_FILE, new TextEncoder().encode(JSON.stringify(rec)), { quiet: true, ...options });
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(MONEY_CHANGED));
 }

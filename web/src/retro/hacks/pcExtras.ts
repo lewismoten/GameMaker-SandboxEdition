@@ -18,77 +18,88 @@ export interface PcExtrasState {
   cracked?: [string, number][];
 }
 
-interface RecordStore<T> {
-  load(): Promise<T | undefined>;
-  save(value: T): Promise<void>;
+type Change = (state: PcExtrasState) => PcExtrasState;
+
+interface ExtrasStore {
+  load(): Promise<PcExtrasState | undefined>;
+  update(change: (current: PcExtrasState | undefined) => PcExtrasState): Promise<PcExtrasState>;
 }
 
 export class PcExtras {
-  private s: PcExtrasState = {};
-  private saving: Promise<void> = Promise.resolve();
+  private committed: PcExtrasState = {};
+  private pending: Change[] = [];
+  private loadFailed = false;
+  private saving = Promise.resolve(true);
   readonly ready: Promise<void>;
   onChange?: () => void;
   private listeners = new Set<() => void>();
 
   constructor(
-    private store: RecordStore<PcExtrasState> = idbRecord<PcExtrasState>('EXTRAS'),
+    private store: ExtrasStore = idbRecord<PcExtrasState>('EXTRAS'),
     private now: () => number = Date.now,
   ) {
     this.ready = Promise.resolve()
       .then(() => store.load())
-      .then((s) => {
-        // anything done before the record arrived wins over it
-        if (!s) return;
-        const mine = this.s;
-        const cracked = [...(s.cracked ?? []).filter(([id]) => !mine.cracked?.some(([c]) => c === id)), ...(mine.cracked ?? [])];
-        this.s = { ...s, ...mine, cracked };
+      .then((state) => {
+        this.committed = state ?? {};
       })
-      .catch(() => undefined); // no IndexedDB: this visit only
+      .catch(() => {
+        this.loadFailed = true;
+      });
+  }
+
+  get readFailed(): boolean {
+    return this.loadFailed;
+  }
+
+  // Setters take effect immediately, even before the initial read or a queued write finishes.
+  private get state(): PcExtrasState {
+    return this.pending.reduce((state, change) => change(state), this.committed);
   }
 
   /** C:\GM\PLAYGAME.REG, or null when there is none. */
   get reg(): string | null {
     if (pretendUnregistered()) return defaultReg(this.serial); // the tour only: nothing is saved
-    return this.s.reg === undefined ? defaultReg(FACTORY_SERIAL) : this.s.reg;
+    const { reg } = this.state;
+    return reg === undefined ? defaultReg(FACTORY_SERIAL) : reg;
   }
 
   setReg(text: string | null): void {
     if (text && checkRegistration(text, this.serial).kind === 'registered') unlockAchievement('desk-register');
-    this.s.reg = text;
-    this.persist();
+    this.persist((state) => ({ ...state, reg: text }));
   }
 
   /** This copy's serial number, as CHK.EXE reads it out of PLAYGAME.EXE. */
   get serial(): number {
-    const n = this.s.serial;
+    const n = this.state.serial;
     return n !== undefined && Number.isInteger(n) && n < 2 ** 32 && validSerial(n) ? n : FACTORY_SERIAL;
   }
 
   /** GMCRACK's RESERIAL: a new serial in PLAYGAME.EXE (FACTORY_SERIAL puts the original back). */
   setSerial(serial: number): void {
     if (!validSerial(serial)) return;
-    this.s.serial = serial === FACTORY_SERIAL ? undefined : serial;
-    this.persist();
+    this.persist((state) => ({ ...state, serial: serial === FACTORY_SERIAL ? undefined : serial }));
   }
 
   get question(): number | undefined {
-    return this.s.question;
+    return this.state.question;
   }
 
   setQuestion(n: number): void {
-    this.s.question = n;
-    this.persist();
+    this.persist((state) => ({ ...state, question: n }));
   }
 
   /** When a game was cracked, or undefined if it is as it came. */
   cracked(id: string): number | undefined {
-    return this.s.cracked?.find(([c]) => c === id)?.[1];
+    return this.state.cracked?.find(([c]) => c === id)?.[1];
   }
 
   setCracked(id: string, on: boolean): void {
-    const rest = (this.s.cracked ?? []).filter(([c]) => c !== id);
-    this.s.cracked = on ? [...rest, [id, this.now()]] : rest;
-    this.persist();
+    const date = this.now();
+    this.persist((state) => {
+      const rest = (state.cracked ?? []).filter(([c]) => c !== id);
+      return { ...state, cracked: on ? [...rest, [id, date]] : rest };
+    });
   }
 
   /** Told after every change (and once the stored record has arrived); returns the way to stop listening. */
@@ -98,17 +109,28 @@ export class PcExtras {
     return () => void this.listeners.delete(l);
   }
 
-  /** Settles when every change so far is stored. */
-  saved(): Promise<void> {
+  /** Waits for queued changes and reports whether the last one reached disk. */
+  saved(): Promise<boolean> {
     return this.saving;
   }
 
-  private persist(): void {
-    // one write at a time, in order, once the stored record has been merged in
-    this.saving = this.saving
-      .then(() => this.ready)
-      .then(() => this.store.save({ ...this.s }))
-      .catch(() => undefined);
+  private persist(change: Change): void {
+    this.pending.push(change);
+    this.saving = this.saving.then(async () => {
+      await this.ready;
+      try {
+        if (this.loadFailed) {
+          this.committed = change(this.committed); // no readable database: this visit only
+          return false;
+        }
+        this.committed = await this.store.update((current) => change(current ?? {}));
+        return true;
+      } catch {
+        return false;
+      } finally {
+        this.pending.shift();
+      }
+    });
     this.onChange?.();
     this.listeners.forEach((l) => l());
   }
