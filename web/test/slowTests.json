@@ -74,6 +74,7 @@
     "src/dosPage/diskMenu.browser.test.ts": 1,
     "src/dosPage/moreMenu.test.ts": 1,
     "src/dosPage/placeNotesHere.browser.test.ts": 1,
+    "src/editor/check/exitReplay.test.ts": 1,
     "src/editor/check/fastBirth.test.ts": 1,
     "src/editor/check/landingProjection.test.ts": 2,
     "src/editor/check/maximusHurtLock.test.ts": 1,
