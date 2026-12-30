@@ -120,6 +120,7 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
   const baseMap = w.map.slice();
   const visitsByCell = new Uint32Array(CELLS);
   const baseMonsters = w.mm.map((m) => m.monnum);
+  const solidSlots = baseMonsters.flatMap((n, l) => (n < LASTMON && lifts.has(n) ? [l] : []));
   const places: Place[] = [];
   const index = new Map<string, number>();
   const visitsAt = new Map<string, number>();
@@ -171,6 +172,14 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
     }
     s += `|shots:${[...shots].sort().join(';')}`;
     if (opt.resourceSearch || opt.steerAirborne) s += `|aim:${Math.sign(ci.netx)},${Math.sign(ci.nety)}`;
+    // A solid monster that has gone (popped, or turned into something the hero can pass) can open
+    // a tunnel without moving the hero, so it makes a new place in the ordinary search too.
+    // Only removal counts, so lifts and blinking monsters don't multiply places.
+    else
+      for (const l of solidSlots) {
+        const n = w.mm[l].monnum;
+        if (n >= LASTMON || !lifts.has(n) || w.mi[l].fromchar) s += `|g${l}`;
+      }
     const d = changedCells(baseMap, w.map);
     for (let i = 0; i < d.length; i += 2) {
       const a = bgBlock(w, baseMap[d[i]]);
