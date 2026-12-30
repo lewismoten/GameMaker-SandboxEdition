@@ -4,7 +4,7 @@
 // few days later RSD's reply comes back with the registration number, and Register now writes
 // PLAYGAME.REG as GM REGISTER would. A number from an earlier reply can be written in by hand.
 import { h, clear } from '../../editor/core/ui';
-import type { RegDesk } from './regDesk';
+import type { ApplyResult, RegDesk } from './regDesk';
 import { CARD_NAME_MAX, FACTORY_SERIAL, NUMBER_MAX } from './registration';
 import { BOUGHT, CD_NUMBER, COMPUTERS, MAIL_DAYS_MS, OWNER_ADDRESS, RSD_ADDRESS, mailCheck, replyTo, savedReply, saveReply, type Reply } from './mailCard';
 import { PRODUCT } from '../../edition';
@@ -97,6 +97,7 @@ export function cardPanel(host: CardHost) {
     spellcheck: false,
   });
   const keyMsg = h('p', { id: 'rs-key-msg', class: 'rs-msg' });
+  const applyBtn = h('button', { type: 'submit', class: 'rs-btn' }, 'Apply');
   const byHand = h(
     'details',
     { class: 'rs-byhand' },
@@ -109,7 +110,7 @@ export function cardPanel(host: CardHost) {
       h('label', { for: 'rs-number' }, 'Registration number'),
       numIn,
       keyMsg,
-      h('div', { class: 'rs-actions' }, h('button', { type: 'submit', class: 'rs-btn' }, 'Apply')),
+      h('div', { class: 'rs-actions' }, applyBtn),
     ),
   );
 
@@ -216,27 +217,47 @@ export function cardPanel(host: CardHost) {
     nameIn.focus();
   }
 
-  function registered(name: string): void {
-    host.say(`Game-Maker is registered to ${name.trim()}.`);
+  /** Registered: says so (with the card's warning, when the save was for this visit only) and gives the keyboard back. */
+  function registered(name: string, warning?: string): void {
+    host.say(`Game-Maker is registered to ${name.trim()}.${warning ? ` ${warning}` : ''}`);
     host.focusScreen();
+  }
+
+  // a save under way: Register now and Apply wait for it, so a second press can't register twice
+  let busy = false;
+  async function applying(name: string, number: string, desk: RegDesk): Promise<ApplyResult | undefined | null> {
+    if (busy) return null;
+    busy = true;
+    for (const b of [registerBtn, applyBtn]) b.setAttribute('aria-disabled', 'true');
+    try {
+      return await desk.apply(name, number);
+    } finally {
+      busy = false;
+      for (const b of [registerBtn, applyBtn]) b.removeAttribute('aria-disabled');
+    }
   }
 
   async function registerNow(): Promise<void> {
     const desk = host.desk();
     if (!desk || !reply) return;
-    const wrong = await desk.apply(reply.name, reply.number);
-    if (wrong) return problem(replyMsg, wrong);
+    const { name, number } = reply;
+    const result = await applying(name, number, desk);
+    if (result === null) return;
+    if (result && 'error' in result) return problem(replyMsg, result.error);
     problem(replyMsg);
-    registered(reply.name);
+    registered(name, result?.warning);
   }
 
   async function applyByHand(): Promise<void> {
     const desk = host.desk();
     if (!desk) return;
-    const wrong = await desk.apply(keyName.value, numIn.value);
-    if (wrong) return problem(keyMsg, wrong, /number/.test(wrong) ? numIn : keyName);
+    const name = keyName.value;
+    const result = await applying(name, numIn.value, desk);
+    if (result === null) return;
+    // only a name or number the card refused marks its box; a storage problem marks neither
+    if (result && 'error' in result) return problem(keyMsg, result.error, result.field === 'name' ? keyName : result.field === 'number' ? numIn : undefined);
     problem(keyMsg);
-    registered(keyName.value);
+    registered(name, result?.warning);
   }
 
   return {

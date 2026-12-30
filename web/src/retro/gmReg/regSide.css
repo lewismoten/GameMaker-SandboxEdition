@@ -193,7 +193,8 @@
   cursor: pointer;
 }
 
-.rs-btn:disabled {
+.rs-btn:disabled,
+.rs-btn[aria-disabled='true'] {
   opacity: 0.45;
   cursor: default;
 }
