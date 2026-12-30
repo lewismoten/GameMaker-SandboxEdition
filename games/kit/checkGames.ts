@@ -1,4 +1,4 @@
-// Checks every game for regressions (each step its own niced process), and prints a table; exits 1 when anything fails. `npm run check:games` in web/ runs it.
+// Checks selected games for regressions (each step its own niced process), and prints a table; exits 1 when anything fails. `npm run check:games` in web/ runs it.
 //   build   rebuilds twice into temp folders: the results must match byte for byte,
 //           and the build must not change the game's other committed files
 //   check   tools/check.ts (the bot wins without losing a life)
@@ -265,7 +265,7 @@ if (flag('--play'))
     for (const l of `${r.stdout ?? ''}${r.stderr ?? ''}`.split('\n')) if (l && !/ExperimentalWarning|--trace-warnings/.test(l)) console.log(`  ${l}`);
   }
 
-console.log('== every game');
+console.log('== selected games');
 const hearted = games.filter((id) => has(id, 'about.json') && 'tinHeart' in JSON.parse(readFileSync(join(gamesDir, id, 'about.json'), 'utf8')));
 const once = async (label: string, script: string, scriptArgs: string[]): Promise<Status> => {
   const log: string[] = [];

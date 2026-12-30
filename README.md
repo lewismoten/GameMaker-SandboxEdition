@@ -213,7 +213,7 @@ Games are deployed as standalone DOS ZIPs with [permanent download links](docs/g
 shared by the browser player, editor and DOS downloads.
 Every GitHub job stops after five minutes, including deployments and release builds.
 The full check takes far longer than that, so run `npm run check:games` (with the rebuild
-compare, about 20 minutes) yourself before committing a game. Tests over 50 ms and the isolated
+compare, over an hour on a loaded machine) yourself before committing a game. Tests over 50 ms and the isolated
 package-consumer checks run only locally too.
 
 ## Where things are
