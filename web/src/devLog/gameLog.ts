@@ -35,8 +35,8 @@ const snapOf = (w: World, scene: number): Snap => ({
   score: w.ci.score,
 });
 
-/** Hooks a game session to the dev log. Call once per session; it does nothing while the switch is off. */
-export function attachGameLog(s: Session, m: Machine, info: GameInfo): void {
+/** Hooks a game session to the dev log. Dispose when the player closes, even with the switch off. */
+export function attachGameLog(s: Session, m: Machine, info: GameInfo): () => void {
   let play = 0; // the number of the play in progress; 0 = none logged
   let seed = 0;
   let loads = 0;
@@ -52,7 +52,7 @@ export function attachGameLog(s: Session, m: Machine, info: GameInfo): void {
     devLogEvent('game-input', { play, ev: input });
     input = [];
   };
-  onDevLogFlush(handOver);
+  const offFlush = onDevLogFlush(handOver);
 
   const hardware = () => ({
     speakerOnly: s.speakerOnly,
@@ -154,5 +154,9 @@ export function attachGameLog(s: Session, m: Machine, info: GameInfo): void {
       snap(w, want.size ? [...want].join('+') : 'tick');
       want = new Set();
     }
+  };
+  return () => {
+    handOver();
+    offFlush();
   };
 }

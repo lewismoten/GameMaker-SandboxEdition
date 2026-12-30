@@ -24,7 +24,11 @@ Replay needs a play logged from its start and the corresponding game files. Turn
 on mid-play marks that play nonreplayable; loading an F6 save adds a note the replay cannot follow.
 The headless tool checks logged state snapshots, not physical input or DOS execution.
 
-Tests: `replayCore.test.ts`.
+`attachGameLog` returns a disposer that hands over any buffered input and unregisters the
+flush callback. The player's finish path calls it even when logging is off, and clears
+`window.__gm` only when it belongs to that player. A late dev-log import skips a finished player.
+
+Tests: `replayCore.test.ts`, `gameLog.test.ts` and `../player/devCleanup.browser.test.ts`.
 
 Check: `cd web && npx vitest run src/devLog`. To replay a recorded game headless:
 `npm run replay:log -- <log.jsonl>`.
