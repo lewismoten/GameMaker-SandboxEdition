@@ -2263,6 +2263,6 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6.2 Astra) fixed cancellation during local ZIP scanning and extraction and wrote the regression tests.
 - Claude Opus 5.5 identified order-dependent Level Map grouping and suggested checking all game disks. OpenAI Codex (GPT-6) stabilized the grouping, fixed the whole-map crop for merged wrapped levels, and wrote the regression tests and fixture generator.
 - OpenAI Codex (GPT-6) switched the old-web screenshot renderer to bundled Chromium and updated browser cleanup in development scripts and tests.
-- OpenAI Codex (GPT-6) rechecked tool documentation and documented the Level Map rescan and native-download output options.
+- OpenAI Codex (GPT-6.1 Sol) rechecked tool documentation and documented the Level Map rescan and native-download output options.
 - OpenAI Codex (GPT-6) preserved touch actions during recording, kept landscape key labels inside their buttons, and added browser regression coverage.
 - Claude Opus 5.5 paged recording touch actions to the space below the toolbar, fit the 320 px recording player's system keys and speed menu, fell back to the key name for action names too wide for their button, and extended the browser regression test to tap each action and pad direction.
