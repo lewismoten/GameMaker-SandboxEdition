@@ -74,7 +74,7 @@
     "src/dosPage/diskMenu.browser.test.ts": 1,
     "src/dosPage/moreMenu.test.ts": 1,
     "src/dosPage/placeNotesHere.browser.test.ts": 1,
-    "src/editor/check/exitReplay.test.ts": 1,
+    "src/editor/check/exitReplay.test.ts": 2,
     "src/editor/check/fastBirth.test.ts": 1,
     "src/editor/check/heldJumpReplay.test.ts": 1,
     "src/editor/check/landingProjection.test.ts": 2,
@@ -416,6 +416,7 @@
     ],
     "src/editor/check/explore.test.ts": [
       "the level check explorer > finds the exit, the floor it walked, the pit it falls into, and leaves the sealed coin",
+      "the level check explorer > reports an incomplete check when the ordinary search finishes but exact verification times out",
       "the level check explorer > plays a whole game from the title link to the won scene",
       "the level check explorer > knows spikes the hero can step off don’t hold him",
       "keeps replayable routes to the same exit with different supplies",

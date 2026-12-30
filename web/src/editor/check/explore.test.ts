@@ -5,6 +5,7 @@ import { explore } from './explore';
 import { playtestGame } from './playtest';
 import { SceneSim, startCharInfo } from './sim';
 import { stuckAreas } from './stuck';
+import { verifyExits } from './verifyExits';
 import { pathTo, replayPath } from './walk/replayPath';
 import { LEFT, RIGHT, testGame } from './testGame';
 import { parseCharacter, serializeCharacter } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
@@ -79,6 +80,30 @@ describe('the level check explorer', () => {
     expect(stuck).toHaveLength(1);
     expect(stuck[0].cells.every((c) => Math.floor(c / MLEN) === 7)).toBe(true);
     expect(stuck[0].reason).toBe('drop');
+  });
+
+  it('reports an incomplete check when the ordinary search finishes but exact verification times out', async () => {
+    const t = testGame(ROWS);
+    const entry = { start: { x: 3, y: 3 }, ci: startCharInfo(), clock: 1 };
+    const budgetMs = 10_000;
+    let ms = 0;
+    const search = { budgetMs, now: () => ms };
+    const found = await explore(t.game, 2, t, entry, search);
+    expect(found.complete).toBe(true);
+    expect(found.exits.map((e) => e.link)).toEqual([0]);
+    // Supply a candidate that stops short of the link, then spend the exact budget on its first tick.
+    const short = { ...found.exits[0], path: [] };
+    const verified = await verifyExits(
+      t.game,
+      t,
+      2,
+      entry,
+      { ...found, exits: [short], poorExits: [short] },
+      { ...search, onTick: () => (ms += budgetMs) },
+      budgetMs,
+    );
+    expect(verified?.exits).toEqual([]);
+    expect(verified?.complete).toBe(false);
   });
 
   it.each([
