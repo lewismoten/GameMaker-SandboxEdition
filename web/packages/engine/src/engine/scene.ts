@@ -729,8 +729,8 @@ export async function playScene(s: Session, dosc: number, prev: number, linkIn: 
     m.screen.sceneNumber = doscene;
     renderWorld(m.screen, w);
     s.onFrame?.(w);
-    // Development aid for timing checks from the browser console / tests.
-    if (import.meta.env?.DEV) (globalThis as { __gm?: unknown }).__gm = { session: s, world: w };
+    // Development aid for timing checks. A frame that stops the player must not retain it.
+    if (import.meta.env?.DEV && !m.aborted) (globalThis as { __gm?: unknown }).__gm = { session: s, world: w };
   }
 
   // DOS finishes PlaySbVocFile's synchronous read before it can leave playscene.

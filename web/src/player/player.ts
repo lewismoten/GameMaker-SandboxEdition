@@ -196,6 +196,7 @@ export function mountPlayer(container: HTMLElement, files: GameFiles, gamFile: s
   let stopped = false;
   let started = false;
   let finished = false;
+  let unGameLog: (() => void) | undefined;
   const setup =
     opts.preview || opts.playback || opts.record
       ? undefined
@@ -208,6 +209,12 @@ export function mountPlayer(container: HTMLElement, files: GameFiles, gamFile: s
     finish = () => {
       if (finished) return;
       finished = true;
+      if (import.meta.env.DEV) {
+        unGameLog?.();
+        unGameLog = undefined;
+        const debug = globalThis as { __gm?: { session: Session } };
+        if (debug.__gm?.session.m === machine) delete debug.__gm;
+      }
       window.removeEventListener('keydown', onKey);
       start.remove();
       setup?.dispose();
@@ -266,9 +273,10 @@ export function mountPlayer(container: HTMLElement, files: GameFiles, gamFile: s
               piggy?.onSession?.(s);
               opts.onSession?.(s);
               if (import.meta.env.DEV)
-                void devGameLog.then((g) =>
-                  g.attachGameLog(s, machine, { gam: gamFile, gamBytes: files.get(gamFile), title: opts.title, saveId: opts.saveId }),
-                );
+                void devGameLog.then((g) => {
+                  if (!finished)
+                    unGameLog = g.attachGameLog(s, machine, { gam: gamFile, gamBytes: files.get(gamFile), title: opts.title, saveId: opts.saveId });
+                });
             },
             ...(hearts && { onTouched: (...a) => (hearts.onTouched(...a), opts.onTouched?.(...a)) }),
           }),

@@ -38,10 +38,13 @@ function log(kind: string, data: Record<string, unknown> = {}, always = false): 
 /** For the game log (gameLog.ts): is the switch on, and add an entry of its own kind. */
 export const devLogOn = (): boolean => on;
 export const devLogEvent = (kind: string, data: Record<string, unknown>): void => log(kind, data, true);
-const beforeFlush: (() => void)[] = [];
+const beforeFlush = new Set<() => void>();
 /** Runs just before each send (the interval, a switch-off and page hide), so a game can hand over what it buffered. */
-export function onDevLogFlush(fn: () => void): void {
-  beforeFlush.push(fn);
+export function onDevLogFlush(fn: () => void): () => void {
+  beforeFlush.add(fn);
+  return () => {
+    beforeFlush.delete(fn);
+  };
 }
 
 function flush(beacon = false): void {
