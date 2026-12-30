@@ -8,11 +8,36 @@ dialog.ps {
 }
 
 /* A phone, upright: the player takes the whole width, so the pad, the action buttons and the
-   system keys fit beside each other (a 320 px phone's player was 252 px wide). */
+   system keys fit beside each other (a 320 px phone's player was 252 px wide). On a short one
+   (414x590) that wider player would push Done past the dialog's height, so the dialog is a column
+   and the player alone gives up height, down to the touch controls' own minimum (editor.css).
+   The short landscape rules below outrank these. */
 @media (max-width: 600px) {
   dialog.modal.ps {
     width: calc(100vw - 16px);
     padding-inline: 8px;
+  }
+
+  dialog.ps[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  dialog.ps[open] > .stack {
+    min-height: 0;
+  }
+
+  dialog.ps[open] > .stack > * {
+    flex-shrink: 0;
+  }
+
+  dialog.ps[open] > .stack > .ps-host {
+    flex-shrink: 1;
+  }
+
+  /* a player without touch controls may shrink all the way; with them, editor.css's minimum wins */
+  dialog.ps .ps-host {
+    min-height: 0;
   }
 }
 
