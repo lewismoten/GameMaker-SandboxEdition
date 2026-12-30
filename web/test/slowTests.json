@@ -78,6 +78,7 @@
     "src/editor/check/fastBirth.test.ts": 1,
     "src/editor/check/landingProjection.test.ts": 2,
     "src/editor/check/maximusHurtLock.test.ts": 1,
+    "src/editor/check/panelSearch.test.ts": 1,
     "src/editor/check/regressions.test.ts": 6,
     "src/editor/check/walk/autoWalk.test.ts": 3,
     "src/editor/check/walk/humanRoute.test.ts": 1,
