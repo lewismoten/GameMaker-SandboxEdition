@@ -2262,7 +2262,7 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.1-sol) fixed Level check trap confirmation across different inventory states and route searches continuing confirmation after reaching their goal, and wrote the regression tests (Q811/Q812).
 - Claude Opus 5.5 fixed Level check trap confirmation clearing places reached by spending a counter one way, and wrote the regression test (Q818).
 - Claude Opus 5.5 fixed guided tours pointing at a control scrolled out of its own scrolling box (the home collection tabs on phones, the box viewer's sticker row) and wrote the regression test.
-- OpenAI Codex (gpt-6.2-astra) found and fixed the false Level check warning after a counter refill and repeated graph scans during trap confirmation, and wrote the regression tests (Q1074/Q1075).
+- OpenAI Codex (gpt-6.2-astra) found and fixed the false Level check warning after a counter refill and repeated graph scans during trap confirmation, and wrote the regression tests (Q1074/Q1075). The Level check uses the Kosaraju–Sharir algorithm to group resting places that can reach one another. The implementation in `web/src/editor/check/stuckGraph.ts` is part of this project's MIT-licensed code.
 - OpenAI Codex (GPT-6.2 Astra) fixed held Enter on the Import history and Damaged copies launchers, updated browser test port selection, and added checks for stale fast-test exclusions.
 - OpenAI Codex (GPT-6.2 Astra) updated the Delete scene confirmation to name the map kept for Undo and wrote its browser regression test.
 - OpenAI Codex (GPT-6.2 Astra) consolidated game selection and page preparation in the Linux, Mac, and Windows download commands.
