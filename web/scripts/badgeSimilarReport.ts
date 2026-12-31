@@ -1,6 +1,6 @@
 // The HTML report for badgeSimilar.ts: each flagged pair side by side in color, gray and the filter
 // that flagged it, at 4x with pixelated rendering. No scripts, no network.
-import { encodeRgbaPng } from './badgeSimilarPng';
+import { pngFromRgba } from '@lewismoten/gamemaker-sandbox-tools/kit/png';
 import * as m from './badgeSimilarMetrics';
 
 export interface Pair {
@@ -29,8 +29,10 @@ interface Input {
 }
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const img = (r: m.Raster): string =>
-  `<img src="data:image/png;base64,${Buffer.from(encodeRgbaPng(m.resize(r, 20, 20))).toString('base64')}" width="80" height="80" alt="">`;
+const img = (r: m.Raster): string => {
+  const small = m.resize(r, 20, 20);
+  return `<img src="data:image/png;base64,${Buffer.from(pngFromRgba(small.w, small.h, small.data)).toString('base64')}" width="80" height="80" alt="">`;
+};
 const cell = (label: string, r: m.Raster): string => `<figure>${img(r)}<figcaption>${label}</figcaption></figure>`;
 
 export function badgeReport(i: Input): string {

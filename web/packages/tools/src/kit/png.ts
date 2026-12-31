@@ -1,6 +1,7 @@
 // A tiny PNG writer for design previews of block sheets, maps and screens (never part of a
 // game disk): indexed pixels through a 6-bit VGA palette, scaled up by whole pixels, with
-// clear pixels (255) shown as a gray checkerboard, or plain 24-bit RGB bytes (pngFromRgb).
+// clear pixels (255) shown as a gray checkerboard, plain 24-bit RGB bytes (pngFromRgb) or 8-bit
+// RGBA bytes (pngFromRgba); all write filter-0 rows in one IDAT at zlib's default level.
 // decodePng reads simple PNGs back to RGBA. Used by the games' tools/ scripts and web/scripts.
 import { crc32 as crc } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { deflateSync, inflateSync } from 'node:zlib';
@@ -33,33 +34,17 @@ export function writePng(file: string, p: Pixels, pal: Uint8Array, s = 1): void 
       } else for (let i = 0; i < 3; i++) raw[o + i] = (pal[c * 3 + i] << 2) | (pal[c * 3 + i] >> 4);
     }
   }
-  const ihdr = new Uint8Array(13);
-  const dv = new DataView(ihdr.buffer);
-  dv.setUint32(0, w);
-  dv.setUint32(4, h);
-  ihdr.set([8, 2, 0, 0, 0], 8);
-  const sig = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  const parts = [sig, chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array(0))];
-  const total = parts.reduce((n, x) => n + x.length, 0);
-  const out = new Uint8Array(total);
-  let o = 0;
-  for (const x of parts) {
-    out.set(x, o);
-    o += x.length;
-  }
-  writeFileSync(file, out);
+  writeFileSync(file, pngBytes(w, h, 2, raw));
 }
 
-/** A truecolor PNG from RGB bytes, `w` x `h` pixels, 3 bytes each, row by row. */
-export function pngFromRgb(w: number, h: number, rgb: Uint8Array): Uint8Array {
-  const raw = new Uint8Array((w * 3 + 1) * h);
-  for (let y = 0; y < h; y++) raw.set(rgb.subarray(y * w * 3, (y + 1) * w * 3), y * (w * 3 + 1) + 1);
+/** Signature, IHDR (8 bits, the given color type), one IDAT of the filtered rows `raw`, IEND. */
+function pngBytes(w: number, h: number, colorType: 2 | 6, raw: Uint8Array): Uint8Array {
   const head = new Uint8Array(13);
   const dv = new DataView(head.buffer);
   dv.setUint32(0, w);
   dv.setUint32(4, h);
   head[8] = 8;
-  head[9] = 2;
+  head[9] = colorType;
   const parts = [Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array(0))];
   const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
   let at = 0;
@@ -68,6 +53,24 @@ export function pngFromRgb(w: number, h: number, rgb: Uint8Array): Uint8Array {
     at += p.length;
   }
   return out;
+}
+
+/** Packs `bpp`-byte pixels row by row, each row behind a filter-0 byte. */
+function filterNone(w: number, h: number, bpp: number, px: Uint8Array): Uint8Array {
+  const stride = w * bpp;
+  const raw = new Uint8Array((stride + 1) * h);
+  for (let y = 0; y < h; y++) raw.set(px.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
+  return raw;
+}
+
+/** A truecolor PNG from RGB bytes, `w` x `h` pixels, 3 bytes each, row by row. */
+export function pngFromRgb(w: number, h: number, rgb: Uint8Array): Uint8Array {
+  return pngBytes(w, h, 2, filterNone(w, h, 3, rgb));
+}
+
+/** A truecolor PNG with alpha from RGBA bytes, `w` x `h` pixels, 4 bytes each, row by row. */
+export function pngFromRgba(w: number, h: number, rgba: Uint8Array): Uint8Array {
+  return pngBytes(w, h, 6, filterNone(w, h, 4, rgba));
 }
 
 /** 8-bit RGBA pixels, row by row. */
