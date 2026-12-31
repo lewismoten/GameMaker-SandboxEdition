@@ -1,11 +1,12 @@
 // pngFromRgb writes a valid truecolor PNG: signature, IHDR, one IDAT that inflates back to the
-// rows (each with filter 0), IEND, and a correct CRC-32 on every chunk; decodePng reads PNGs back.
+// rows (each with filter 0), IEND, and a correct CRC-32 on every chunk; pngFromRgba writes the
+// same layout with alpha (the bytes the trinket renders and badge report used); decodePng reads PNGs back.
 import { describe, expect, it } from 'vitest';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { crc32 as zipFileCrc } from '../mesh/zipFile';
 import { pngFromRgb as viaLaserPreview } from './laserPreview';
-import { decodePng, pngFromRgb } from './png';
+import { decodePng, pngFromRgb, pngFromRgba } from './png';
 
 function chunk(type: string, data: Uint8Array): number[] {
   const body = Uint8Array.from([...type].map((ch) => ch.charCodeAt(0)).concat([...data]));
@@ -47,6 +48,30 @@ describe('pngFromRgb', () => {
 
   it('is the same function under its old kit/laserPreview name', () => {
     expect(viaLaserPreview).toBe(pngFromRgb);
+  });
+});
+
+describe('pngFromRgba', () => {
+  it('writes color type 6 with filter-0 rows at zlib default level, byte for byte', () => {
+    const [w, h] = [3, 2];
+    const rgba = Uint8Array.from({ length: w * h * 4 }, (_, i) => (i * 41 + 3) & 255);
+    const raw: number[] = [];
+    for (let y = 0; y < h; y++) raw.push(0, ...rgba.subarray(y * w * 4, (y + 1) * w * 4));
+    const want = [
+      ...[137, 80, 78, 71, 13, 10, 26, 10],
+      ...chunk('IHDR', Uint8Array.of(0, 0, 0, w, 0, 0, 0, h, 8, 6, 0, 0, 0)),
+      ...chunk('IDAT', deflateSync(Uint8Array.from(raw))),
+      ...chunk('IEND', new Uint8Array(0)),
+    ];
+    expect([...pngFromRgba(w, h, rgba)]).toEqual(want);
+  });
+
+  it('reads back through decodePng with its alpha intact', () => {
+    const [w, h] = [4, 3];
+    const rgba = Uint8Array.from({ length: w * h * 4 }, (_, i) => (i * 29 + 11) & 255);
+    const image = decodePng(pngFromRgba(w, h, rgba));
+    expect([image.w, image.h]).toEqual([w, h]);
+    expect([...image.data]).toEqual([...rgba]);
   });
 });
 

@@ -79,6 +79,11 @@ Lewis Moten's direction and moved here by Claude Opus 5.5. OpenAI Codex (GPT-6.1
 of unsupported interlaced images and wrote the Adam7 regression test. It is distributed under this
 project's MIT License.
 
+The RGBA writer `pngFromRgba` in the same file was written for this project's trinket renders and
+badge look-alike report with Anthropic Claude, then moved here by Claude Opus 5.5 under Lewis
+Moten's direction, sharing one chunk writer with `writePng` and `pngFromRgb`. It is distributed
+under this project's MIT License.
+
 ## Additional micro-font glyphs and variants
 
 The extended rounded repertoire and square technical-label variant are project-owned

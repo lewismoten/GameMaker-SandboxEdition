@@ -1,7 +1,6 @@
 // Software renders of a trinket for a quick look: orthographic, flat-shaded triangles with a z-buffer,
 // colored per body, written as PNG. Used by pixelTrinkets.ts for its front, three-quarter and contact sheet.
-import { deflateSync } from 'node:zlib';
-import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
+import { pngFromRgba } from '@lewismoten/gamemaker-sandbox-tools/kit/png';
 import type { Mesh } from '@lewismoten/gamemaker-sandbox-tools/mesh/mesh';
 
 interface Body {
@@ -105,28 +104,5 @@ export function sheet(images: Image[], gap = 8, bg: [number, number, number] = [
 
 /** An 8-bit RGBA PNG. */
 export function encodePng(im: Image): Uint8Array {
-  const raw = new Uint8Array((im.w * 4 + 1) * im.h);
-  for (let y = 0; y < im.h; y++) raw.set(im.rgba.subarray(y * im.w * 4, (y + 1) * im.w * 4), y * (im.w * 4 + 1) + 1);
-  const chunk = (type: string, data: Uint8Array) => {
-    const out = new Uint8Array(12 + data.length);
-    const dv = new DataView(out.buffer);
-    dv.setUint32(0, data.length);
-    out.set(new TextEncoder().encode(type), 4);
-    out.set(data, 8);
-    dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
-    return out;
-  };
-  const head = new Uint8Array(13);
-  const hv = new DataView(head.buffer);
-  hv.setUint32(0, im.w);
-  hv.setUint32(4, im.h);
-  head.set([8, 6, 0, 0, 0], 8);
-  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array(0))];
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const p of parts) {
-    out.set(p, at);
-    at += p.length;
-  }
-  return out;
+  return pngFromRgba(im.w, im.h, im.rgba);
 }
