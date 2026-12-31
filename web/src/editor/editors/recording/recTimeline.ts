@@ -277,7 +277,7 @@ export function editTimeline(initial: RecEvent[], onEdit: (events: RecEvent[]) =
     if (!cancel && d?.kind === 'note' && d.dt !== 0) {
       const next = moveNote(events, lay.notes, d.note, d.grip, d.dt);
       if (next) return commit(next);
-      status.textContent = 'That would leave a gap longer than a .REC file can hold (about an hour).';
+      status.textContent = 'That would leave a gap longer than a demo recording can hold (about an hour).';
     }
     if (!cancel && d?.kind === 'fold') {
       const s = map.segs[d.seg];

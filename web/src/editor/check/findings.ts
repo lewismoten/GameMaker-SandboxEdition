@@ -201,17 +201,17 @@ export const CHECKS = {
   },
   'voc-missing': {
     name: 'Sounds whose digital sound is missing',
-    why: 'With a Sound Blaster, a sound that names a .VOC the game doesn’t have plays nothing, and cuts off the sound before it.',
+    why: 'With a Sound Blaster, a sound that names a digital sound file the game doesn’t have plays nothing, and cuts off the sound before it.',
     guide: { chapter: 'sounds', section: 'Two sounds in every slot' },
   },
   'voc-size': {
     name: 'Sounds over 64 KB',
-    why: 'PLAYGAME loads a whole .VOC with a 16-bit size (SOUNDC.C PlaySbVocFile), so a sound of 64 KB or more is likely to play nothing or cut off in DOS. The web player plays it either way.',
+    why: 'PLAYGAME loads a whole digital sound with a 16-bit size (SOUNDC.C PlaySbVocFile), so a sound of 64 KB or more is likely to play nothing or cut off in DOS. The web player plays it either way.',
     guide: { chapter: 'sounds', section: 'Two sounds in every slot' },
   },
   'voc-stutter': {
     name: 'Sounds that may stutter on slower PCs',
-    why: 'PLAYGAME reads a whole .VOC from disk while the game waits, so a long sound stalls play on a slow PC, and one played on a block touched for several ticks is cut and restarted. Estimates, not measurements.',
+    why: 'PLAYGAME reads a whole digital sound from disk while the game waits, so a long sound stalls play on a slow PC, and one played on a block touched for several ticks is cut and restarted. Estimates, not measurements.',
     guide: { chapter: 'sounds', section: 'Two sounds in every slot' },
   },
   'out-of-range': {

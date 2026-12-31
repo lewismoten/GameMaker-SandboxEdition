@@ -65,7 +65,7 @@ export interface Playtest {
 export function gameOf(files: FileSource & { mainGame?(): string | undefined }, gam?: string): Game {
   const name = gam ?? files.mainGame?.();
   const bytes = name ? files.get(name) : undefined;
-  if (!bytes) throw new Error('This game has no .gam file.');
+  if (!bytes) throw new Error('This game has no game file (.gam).');
   return parseGame(bytes);
 }
 
