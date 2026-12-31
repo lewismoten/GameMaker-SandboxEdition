@@ -1,11 +1,13 @@
 // A phone shows one transient toast. Losing both downloads during New game must leave both reasons readable,
 // with Dismiss on screen even under a long unbroken title (the styled fixture loads editor.css).
 import { expect, it } from 'vitest';
+import { assertTheme } from '../../../scripts/forceTheme';
 import { editorBrowser } from '../../../test/editorBrowser';
 
 it('keeps both missing downloads readable and dismissable after opening the new game', async () => {
   const { page, close } = await editorBrowser(undefined, { viewport: { width: 320, height: 568 }, siteTheme: 'dark' });
   try {
+    await assertTheme(page, 'dark');
     await page.route('**/games/index.json', (route) => route.abort());
     await page.route('**/opening/madewith.fli', (route) => route.abort());
     await page.evaluate(`(async () => {
