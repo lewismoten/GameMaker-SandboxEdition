@@ -50,6 +50,10 @@ describe('the real tour', () => {
       .map((n) => n.step.id);
     expect(ids.sort()).toEqual(['desk-buddy', 'desk-machine', 'home-tag', 'home-transcript']);
   });
+  it('has no steps tagged between December 2 and December 31', () => {
+    const unexpected = whatsNew('2026-12-01', CHAPTERS, Infinity).filter((n) => n.step.since! > '2026-12-02' && n.step.since! < '2026-12-31');
+    expect(unexpected.map((n) => [n.step.id, n.step.since])).toEqual([]);
+  });
   it("tags the block editor's Uses tab on 2026-12-31", () => {
     expect(whatsNew('2026-12-30').map((n) => n.step.id)).toEqual(['edit-blocks-uses']);
   });
