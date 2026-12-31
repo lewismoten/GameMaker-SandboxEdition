@@ -53,7 +53,7 @@ export const ITEMS: readonly FixItem[] = [
     async show() {
       const r = await loadSafe();
       const n = Object.values(r.treats).reduce((a, b) => a + b, 0);
-      return `${r.opened ? 'has been opened' : 'never opened'}; ${r.spent} coins spent, ${n} treats bought`;
+      return `${r.opened ? 'has been opened' : 'never opened'}; ${r.spent} ${r.spent === 1 ? 'coin' : 'coins'} spent, ${n} ${n === 1 ? 'treat' : 'treats'} bought`;
     },
     async reset(full) {
       const r = await readSafe().catch(() => undefined);

@@ -65,6 +65,17 @@ describe('what ROOMFIX resets', () => {
     expect(rec).toEqual(safeStore.emptySafe());
     vi.restoreAllMocks();
   });
+  it('says 0, 1 and many coins and treats in the right number', async () => {
+    const safe = ITEMS.find((i) => i.id === 'SAFE')!;
+    const show = async (rec: safeStore.SafeRecord) => {
+      vi.spyOn(safeStore, 'loadSafe').mockImplementation(async () => structuredClone(rec));
+      return safe.show();
+    };
+    expect(await show({ opened: false, spent: 0, treats: {} })).toBe('never opened; 0 coins spent, 0 treats bought');
+    expect(await show({ opened: true, spent: 1, treats: { bone: 1 } })).toBe('has been opened; 1 coin spent, 1 treat bought');
+    expect(await show({ opened: true, spent: 5, treats: { bone: 1, ball: 2 } })).toBe('has been opened; 5 coins spent, 3 treats bought');
+    vi.restoreAllMocks();
+  });
   it('puts the lights back to the clock', async () => {
     sessionStorage.setItem(KEYS.overhead.key, 'on');
     await ITEMS.find((i) => i.id === 'LIGHTS')!.reset(false);
