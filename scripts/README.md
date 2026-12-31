@@ -87,8 +87,10 @@ and SQLite regression tests. It does not publish the private intake or its data.
 Run `python3 scripts/nightly.py --reports /path/to/shared/.for-lewis/nightly`.
 It fetches and pins `origin/develop`, coalesces requests under a kernel lock, builds every
 DOS game twice in separate clean clones, compares every disk file's actual bytes, runs
-full Vitest, replays every recorded walkthrough, and checks changed games' clips against
-the pinned baseline. Reports and failure evidence stay private and Git-ignored.
+full Vitest, and replays every recorded walkthrough. The first default nightly checks all
+games' clips; later ones select changes since the last passing default nightly's develop
+revision in `nightly-origin.json`. Manual candidates use the freshly pinned develop baseline.
+Reports and failure evidence stay private and Git-ignored.
 Use `--revision HEAD` for a feature candidate and `--force` for an explicit retry.
 Tests: `python3 -m unittest discover -s scripts -p nightly_test.py -v`.
 Scheduling, timezone, retention, and recovery: [nightly validation](../docs/nightly-validation.md).

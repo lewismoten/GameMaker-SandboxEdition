@@ -143,7 +143,7 @@ class Validation:
                       f"Working directory: `{step.get('cwd', '-')}`", f"Log: `{step.get('log', '-')}`"]
             if step.get('reason') or step.get('error'):
                 lines.append(step.get('reason', step.get('error', '')))
-            if step['status'] == 'FAIL' and step.get('log') and Path(step['log']).exists():
+            if (step['status'] == 'FAIL' or step['name'] == 'full-vitest') and step.get('log') and Path(step['log']).exists():
                 lines += ['```text', log_excerpt(step['log']), '```']
         lines += ['', '## Artifact comparison evidence', 'Rule: every disk file must be compared as raw bytes; no normalization or exclusions.',
                   'Full filename/size/SHA256 manifests and first differing byte offsets are in result.json.']
@@ -189,7 +189,7 @@ class Validation:
             else:
                 self.skip(f'changed-clip-{game}', 'Changed game has no replayable walkthrough or A build failed')
         if not changed:
-            self.skip('changed-clips', 'No changed games against pinned origin/develop; full walkthrough replay still checks clips', required=False)
+            self.skip('changed-clips', 'No changed games in the recorded clip window; full walkthrough replay still checks clips', required=False)
         for game in games:
             if ready['a'] and (a / 'games' / game / 'walkthrough.json').exists():
                 self.step(f'replay-{game}', ['../node_modules/.bin/vite-node', '../games/kit/walkCheck.ts', game], a / 'web')
@@ -237,6 +237,13 @@ def compare_disks(a, b):
             'differences': differences, 'has_game_artifacts': valid}
 
 
+def diff_paths(repo, before, after):
+    # Disable rename detection so both games are selected for a cross-game move.
+    raw = subprocess.check_output(['git', '-C', str(repo), 'diff', '--no-renames', '--name-only', '-z', before, after, '--'],
+                                  env=clean_environment())
+    return [os.fsdecode(path) for path in raw.split(b'\0') if path]
+
+
 def git_text(repo, *args):
     return subprocess.check_output(['git', '-C', str(repo), *args], text=True, env=clean_environment()).strip()
 
@@ -262,6 +269,8 @@ def main(argv=None, execute=None):
         run = Validation(root, 'unresolved', 'unresolved', execute=execute or execute_command)
         validator = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
         state_file = reports / 'state.json'
+        origin_file = reports / 'nightly-origin.json'
+        default_nightly = args.revision == 'origin/develop'
         record_file = None
         completed = False
         try:
@@ -269,7 +278,8 @@ def main(argv=None, execute=None):
                 raise RuntimeError('Cannot fetch baseline origin/develop; all required checks unavailable')
             run.baseline = git_text(repo, 'rev-parse', '--verify', '--end-of-options', 'origin/develop^{commit}')
             run.revision = git_text(repo, 'rev-parse', '--verify', '--end-of-options', args.revision + '^{commit}')
-            key = hashlib.sha256(json.dumps([run.revision, run.baseline, validator]).encode()).hexdigest()
+            # Manual candidates must not satisfy the default nightly's clip window.
+            key = hashlib.sha256(json.dumps([run.revision, run.baseline, validator, default_nightly]).encode()).hexdigest()
             records = reports / 'completed'
             records.mkdir(exist_ok=True)
             record_file = records / f'{key}.json'
@@ -296,13 +306,20 @@ def main(argv=None, execute=None):
                     raise RuntimeError(f'Pinned checkout {label} failed')
             a, b = sources
             games = sorted(path.parent.name for path in (a / 'games').glob('*/build.ts'))
-            changed_files = git_text(repo, 'diff', '--name-only', '-z', run.baseline, run.revision).split('\0')
-            changed_files = [p for p in changed_files if p]
+            previous_origin = json.loads(origin_file.read_text())['revision'] if default_nightly and origin_file.exists() else None
+            first_nightly = default_nightly and previous_origin is None
+            changed_files = diff_paths(repo, run.baseline, run.revision)
+            if default_nightly and previous_origin is not None:
+                changed_files += diff_paths(repo, previous_origin, run.baseline)
+            changed_files = sorted(set(changed_files))
             direct = {p.split('/')[1] for p in changed_files if p.startswith('games/') and len(p.split('/')) > 2}
             # Anything outside a specific game can be shared engine/builder/data: conservative full selection.
-            shared = any(not p.startswith('games/') or p.split('/')[1] not in games for p in changed_files)
-            changed = games if shared else sorted(direct & set(games))
+            shared = any(not p.startswith('games/') or len(p.split('/')) < 3 or p.split('/')[1] not in games for p in changed_files)
+            changed = games if shared or first_nightly else sorted(direct & set(games))
             run.selection.update(changed_files=changed_files, comparison='all disk files, byte for byte; independent clean A/B sources and caches',
+                                 clip_window_origin_develop=previous_origin if default_nightly else run.baseline,
+                                 clip_window_end=run.baseline if default_nightly else run.revision,
+                                 first_nightly_all_clips=first_nightly,
                                  replay='all committed walkthroughs via walkCheck (ending, frames, chapters, clips)',
                                  removed_games=sorted(direct - set(games)) if not shared else [],
                                  scope='all build.ts games, including developer-only games; printable/mesh exports are outside DOS disk artifacts')
@@ -331,6 +348,8 @@ def main(argv=None, execute=None):
                     assert record_file is not None
                     atomic_text(record_file, result)
                     atomic_text(state_file, result)
+                    if default_nightly and run.status() == 'PASS':
+                        atomic_text(origin_file, json.dumps({'revision': run.baseline, 'diagnostics': str(root)}) + '\n')
                 print(f'nightly: {run.status()}; report {report}; diagnostics {root}', flush=True)
             LOCK_FD = None
         return 0 if completed and run.status() == 'PASS' else 1
