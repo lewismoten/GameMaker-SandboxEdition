@@ -82,7 +82,7 @@ export const editBlocksChapter: Chapter = {
       target: { label: 'the Uses tab', css: '.blk-side .panel-tabs-list button', text: 'Uses' },
       click: true,
       since: '2026-12-31',
-      say: 'Uses says what a block is for, a wall or a door, so a level generator can pick it. Dashed chips are guesses; tap one to keep it.',
+      say: 'Uses says what a block is for, a wall or a door, so a level generator can pick it. Dashed chips are guesses; click one to keep it.',
     },
     {
       id: 'edit-blocks-groups',
