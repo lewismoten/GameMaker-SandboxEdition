@@ -172,7 +172,7 @@ export async function unpackGame(input: [string, Uint8Array][], opts: { name?: s
   const gam = files.mainGame(preferred);
   if (!gam)
     throw new LinkError(
-      'No .gam file came with the game, so there is nothing to play. Send the whole game folder, a .zip of it, or a one-page export.',
+      'No game file (.gam) came with the game, so there is nothing to play. Send the whole game folder, a .zip of it, or a one-page export.',
       'no-game',
     );
   let desc: string;
