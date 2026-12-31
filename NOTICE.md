@@ -65,6 +65,8 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6.1 Sol) restored nightly clip selection from the last passing develop revision, preserved bounded Vitest summaries, and added regression fixtures and documentation, building on the Hermes Agent/OpenAI Codex GPT-6.1 Sol nightly runner and saved patch.
+
 - OpenAI Codex (GPT-6.1 Sol) fixed PC settings rollback notifications, GMCRACK read-only commands with unavailable storage, and registration save-result reporting, and added regression tests.
 
 - Claude Opus 5.5 (Anthropic) made the Level check explorer treat a solid monster that is gone as a new place in its ordinary search and wrote its bounded Who Wins? scene 3 regression test.

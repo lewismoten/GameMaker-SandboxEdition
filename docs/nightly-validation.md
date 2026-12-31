@@ -40,12 +40,19 @@ Validation covers:
    Meshes, printables and laser-nickel exports are outside this DOS disk comparison:
    the three documented `GM_SKIP_*` export flags are set, not disk-file exclusions.
 4. Full `vitest run --maxWorkers=2` in `web/` (not `test:fast`, `--changed`, or a retry).
+   Its bounded log tail appears in the report even on PASS, preserving the suite summary.
 5. Changed-game `games/kit/clipCheck.ts` checks, then all committed walkthroughs through
    `games/kit/walkCheck.ts` (ending, frame count, chapter marks, whole start/end clips).
-   Selection uses a direct tree diff against the pinned origin/develop, including deletions.
-   Any shared/outside-game change conservatively selects all games. If the tested revision
-   equals origin/develop, the changed set is empty and explicitly NOT_APPLICABLE; the full
-   walkthrough checks still validate every game's clips. No new walkthrough is recorded.
+   The first default nightly selects every game's clips. Later default runs select files
+   changed since the last passing default nightly's pinned origin/develop revision, stored
+   in `nightly-origin.json` in the shared reports directory. Failed or incomplete runs never
+   advance that pointer, so the next run includes changes from failed nights too.
+   Manual candidates (`--revision HEAD` or an exact SHA) use a direct tree diff against
+   the freshly pinned origin/develop and do not change the default nightly's pointer.
+   Diffs preserve deleted paths and both sides of renames, including filenames with newlines.
+   Any shared/outside-game change conservatively selects all games. An empty bounded diff
+   is explicitly NOT_APPLICABLE; the full walkthrough replay still runs for every game.
+   No new walkthrough is recorded.
 
 Missing prerequisites, build failures, missing walkthroughs, missing/empty disk artifacts,
 check errors and byte differences cannot produce a successful validation. Dependent checks
@@ -63,14 +70,22 @@ and fetch the latest target only after acquiring it. Waiting invocations therefo
 intermediate develop tips and validate only the latest observed one. A completed identical
 revision/baseline/validator-script tuple reuses the prior result, including its nonzero
 failure exit code. `--force` explicitly retries that tuple; it is not automatic recovery.
+Manual candidates and default nightlies have separate completion keys, even when their
+resolved SHAs match: a manual PASS cannot replace first-night clip coverage or erase a
+failed default run. A successful default run still coalesces when requested again.
 
 Dates use `America/New_York` by default (`--timezone` overrides it). The dated Markdown
 file appends atomic run sections, preserving earlier contents. It first records INCOMPLETE,
 then the final result. An INCOMPLETE entry without a final result means interruption, not
 success. Full command logs, environment, timings, tested/baseline SHAs, comparison manifests,
 selection, and isolated trees live under `nightly/runs/<UTC timestamp>-<unique id>/`.
-`state.json` records the latest completed result. Everything stays private in the ignored
-reference directory; never stage `.for-lewis`.
+`state.json` records the latest completed result; it can describe a failure or manual run.
+`nightly-origin.json` separately records the last passing default-nightly revision and its
+diagnostics path, after the final report is published. Selection records the clip window's
+start/end revisions and `first_nightly_all_clips`. An absent pointer establishes all-game
+coverage; an unreadable pointer or unavailable previous Git revision fails explicitly and
+leaves the pointer unchanged. Preserve that evidence and resolve it before retrying.
+Everything stays private in the ignored reference directory; never stage `.for-lewis`.
 
 Stop the systemd service to terminate its process group before retrying. SIGTERM/interrupts
 attempt to stop the active command group and publish a failed/incomplete result. A hard
@@ -144,5 +159,8 @@ python3 -m unittest discover -s scripts -p nightly_test.py -v
 
 Fixtures exercise actual artifact bytes, first offsets, missing files, kernel-lock exclusion
 and release after process death, result/report generation, and real local Git clones with
-injected command outcomes. Fixture commands are labeled as fixtures and do not certify a
-real npm installation, game build, Vitest suite, or Kaylee scheduler run.
+injected command outcomes. The two-game clip-window fixture covers first-night coverage,
+later changes, failures and interruptions preserving the last pass, manual/default
+coalescing, shared changes, and renames with newline filenames. Fixture commands are
+labeled as fixtures and do not certify a real npm installation, game build, Vitest suite,
+or Kaylee scheduler run.

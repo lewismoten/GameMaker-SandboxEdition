@@ -1,6 +1,8 @@
 """Controlled fixtures for the local nightly runner; no network or game assets."""
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -36,6 +38,21 @@ class ComparisonTests(unittest.TestCase):
 
 
 class OrchestrationTests(unittest.TestCase):
+    def test_passing_full_vitest_report_keeps_a_bounded_summary(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            log = root / 'vitest.log'
+            content = b'x' * (4 * 1024 * 1024) + b'\nTests 12 passed | 2 skipped\n'
+            log.write_bytes(content)
+            validation = module.Validation(root, 'tested', 'base')
+            validation.steps.append({'name': 'full-vitest', 'status': 'PASS', 'log': str(log)})
+            report = validation.report()
+            self.assertIn('Tests 12 passed | 2 skipped', report)
+            self.assertIn('[log truncated]', report)
+            self.assertLess(len(report), 11000)
+            self.assertEqual(log.read_bytes(), content)
+
     def test_failed_log_excerpt_keeps_a_bounded_tail(self):
         module = load_module()
         with tempfile.TemporaryDirectory() as tmp:
@@ -164,6 +181,10 @@ class ControlTests(unittest.TestCase):
                 return 1 if 'vitest' in cmd else 0
             args = ['--repo', str(repo), '--reports', str(root / 'reports')]
             self.assertEqual(module.main(args, execute=execute), 1)
+            first_state = json.loads((root / 'reports/state.json').read_text())
+            first_result = json.loads((Path(first_state['diagnostics']) / 'result.json').read_text())
+            self.assertEqual(first_result['selection']['changed_clip_games'], ['demo'])
+            self.assertFalse((root / 'reports/nightly-origin.json').exists())
             before = len(calls)
             self.assertEqual(module.main(args, execute=execute), 1)
             self.assertEqual(len(calls), before, 'same failed revision must not execute twice')
@@ -249,6 +270,200 @@ raise SystemExit(m.main(['--repo', str(root / 'repo'), '--reports', str(root / '
             path.write_text('existing reference\n')
             module.append_report(path, 'new report\n')
             self.assertEqual(path.read_text(), 'existing reference\n\n---\n\nnew report\n')
+
+
+class ClipWindowTests(unittest.TestCase):
+    """Run the real CLI orchestration against local Git and injected costly checks."""
+
+    def setUp(self):
+        self.module = load_module()
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.repo, self.reports = self.root / 'repo', self.root / 'reports'
+        self.repo.mkdir()
+        self.git('init', '-b', 'develop')
+        self.git('config', 'user.name', 'Fixture')
+        self.git('config', 'user.email', 'fixture@example.invalid')
+        self.git('config', 'commit.gpgsign', 'false')
+        for game in ('demo', 'other'):
+            source = self.repo / 'games' / game
+            source.mkdir(parents=True)
+            (source / 'build.ts').write_text('// fixture')
+            (source / 'walkthrough.json').write_text('{}')
+        self.commit('initial fixture')
+        self.git('remote', 'add', 'origin', str(self.repo))
+        self.failure = None
+        self.calls = []
+
+    def git(self, *args):
+        return subprocess.check_output(['git', '-C', str(self.repo), *args], text=True).strip()
+
+    def commit(self, message):
+        self.git('add', '-A')
+        self.git('commit', '-m', message)
+        return self.git('rev-parse', 'HEAD')
+
+    def execute(self, cmd, cwd, log, env):
+        if cmd[0] == 'git':
+            return self.module.execute_command(cmd, cwd, log, env)
+        self.calls.append(cmd)
+        if 'scripts/build-games.mjs' in cmd:
+            for build in (Path(cwd) / 'games').glob('*/build.ts'):
+                disk = build.parent / 'disk'
+                disk.mkdir()
+                (disk / 'GAME.GAM').write_bytes(b'fixture')
+        log.write_text('Controlled fixture execution; no real npm/game validation\n')
+        return 1 if self.failure is not None and self.failure in cmd else 0
+
+    def run_nightly(self, *extra, expected=0):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        args = ['--repo', str(self.repo), '--reports', str(self.reports), *extra]
+        before = set((self.reports / 'runs').glob('*'))
+        # The tiny fixture builds need no 15-GiB preflight capacity.
+        with patch.object(self.module.shutil, 'disk_usage', return_value=SimpleNamespace(free=20 * 1024**3)):
+            with redirect_stdout(StringIO()):
+                self.assertEqual(self.module.main(args, execute=self.execute), expected)
+        created, = set((self.reports / 'runs').glob('*')) - before
+        return json.loads((created / 'result.json').read_text())
+
+    def origin(self):
+        return json.loads((self.reports / 'nightly-origin.json').read_text())['revision']
+
+    def test_first_run_checks_all_and_unchanged_later_run_is_empty(self):
+        first = self.git('rev-parse', 'HEAD')
+        result = self.run_nightly()
+        self.assertEqual(result['selection']['changed_clip_games'], ['demo', 'other'])
+        self.assertTrue(result['selection']['first_nightly_all_clips'])
+        self.assertIsNone(result['selection']['clip_window_origin_develop'])
+        self.assertEqual(result['selection']['clip_window_end'], first)
+        self.assertEqual(self.origin(), first)
+        self.assertEqual([s['name'] for s in result['steps'] if s['name'].startswith('changed-clip-')],
+                         ['changed-clip-demo', 'changed-clip-other'])
+        calls = len(self.calls)
+        self.run_nightly()
+        self.assertEqual(len(self.calls), calls, 'a passing default run must still coalesce')
+        result = self.run_nightly('--force')
+        self.assertEqual(result['selection']['changed_clip_games'], [])
+        self.assertFalse(result['selection']['first_nightly_all_clips'])
+        self.assertEqual(result['selection']['clip_window_origin_develop'], first)
+        self.assertIn({'name': 'changed-clips', 'status': 'NOT_APPLICABLE',
+                       'reason': 'No changed games in the recorded clip window; full walkthrough replay still checks clips'}, result['steps'])
+
+    def test_failed_first_run_does_not_establish_baseline(self):
+        self.failure = 'vitest'
+        result = self.run_nightly(expected=1)
+        self.assertEqual(result['selection']['changed_clip_games'], ['demo', 'other'])
+        self.assertFalse((self.reports / 'nightly-origin.json').exists())
+        self.failure = None
+        result = self.run_nightly('--force')
+        self.assertTrue(result['selection']['first_nightly_all_clips'])
+        self.assertEqual(result['selection']['changed_clip_games'], ['demo', 'other'])
+        self.assertEqual(self.origin(), self.git('rev-parse', 'HEAD'))
+
+    def test_later_run_selects_changes_since_last_pass_not_last_failure(self):
+        self.run_nightly()
+        first = self.origin()
+        pointer = (self.reports / 'nightly-origin.json').read_bytes()
+        (self.repo / 'games/demo/build.ts').write_text('// changed demo')
+        self.commit('change demo')
+        self.failure = 'demo'
+        result = self.run_nightly(expected=1)
+        self.assertEqual(result['selection']['changed_clip_games'], ['demo'])
+        self.assertEqual(result['selection']['changed_files'], ['games/demo/build.ts'])
+        self.assertEqual(result['selection']['clip_window_origin_develop'], first)
+        self.assertEqual((self.reports / 'nightly-origin.json').read_bytes(), pointer)
+        (self.repo / 'games/other/build.ts').write_text('// changed other')
+        latest = self.commit('change other after failure')
+        self.failure = None
+        result = self.run_nightly()
+        self.assertEqual(result['selection']['changed_clip_games'], ['demo', 'other'])
+        self.assertEqual(result['selection']['clip_window_origin_develop'], first)
+        self.assertEqual(self.origin(), latest)
+
+    def test_later_pass_checks_only_the_changed_game(self):
+        self.run_nightly()
+        first = self.origin()
+        (self.repo / 'games/demo/build.ts').write_text('// changed demo')
+        latest = self.commit('change one game')
+        result = self.run_nightly()
+        self.assertEqual(result['selection']['changed_clip_games'], ['demo'])
+        self.assertEqual(result['selection']['changed_files'], ['games/demo/build.ts'])
+        self.assertEqual(result['selection']['clip_window_origin_develop'], first)
+        self.assertEqual(result['selection']['clip_window_end'], latest)
+        self.assertEqual(self.origin(), latest)
+
+    def test_manual_same_commit_cannot_replace_first_default_nightly(self):
+        result = self.run_nightly('--revision', 'HEAD')
+        self.assertEqual(result['selection']['changed_clip_games'], [])
+        self.assertFalse((self.reports / 'nightly-origin.json').exists())
+        result = self.run_nightly()
+        self.assertTrue(result['selection']['first_nightly_all_clips'])
+        self.assertEqual(result['selection']['changed_clip_games'], ['demo', 'other'])
+
+    def test_manual_pass_cannot_advance_pointer_or_erase_failed_nightly(self):
+        self.run_nightly()
+        first = self.origin()
+        (self.repo / 'games/demo/build.ts').write_text('// changed demo')
+        latest = self.commit('change demo')
+        self.failure = 'vitest'
+        self.run_nightly(expected=1)
+        self.failure = None
+        self.run_nightly('--revision', 'HEAD')
+        self.assertEqual(self.origin(), first)
+        calls = len(self.calls)
+        self.run_nightly(expected=1)
+        self.assertEqual(len(self.calls), calls)
+        self.run_nightly('--force')
+        self.assertEqual(self.origin(), latest)
+
+    def test_shared_change_checks_all_clips(self):
+        self.run_nightly()
+        (self.repo / 'shared.ts').write_text('// shared fixture')
+        self.commit('change shared input')
+        result = self.run_nightly()
+        self.assertEqual(result['selection']['changed_clip_games'], ['demo', 'other'])
+
+    def test_rename_selects_both_games_and_preserves_newlines(self):
+        before = self.git('rev-parse', 'HEAD')
+        old = self.repo / 'games/demo/old\nname'
+        old.write_text('fixture')
+        self.commit('add path fixture')
+        self.run_nightly()
+        old.rename(self.repo / 'games/other/new\nname\n')
+        after = self.commit('move path fixture')
+        result = self.run_nightly()
+        self.assertEqual(result['selection']['changed_clip_games'], ['demo', 'other'])
+        self.assertEqual(result['selection']['changed_files'], ['games/demo/old\nname', 'games/other/new\nname\n'])
+        self.assertEqual(self.module.diff_paths(self.repo, before, after), ['games/other/new\nname\n'])
+
+    def test_incomplete_run_does_not_advance_pointer(self):
+        self.run_nightly()
+        pointer = (self.reports / 'nightly-origin.json').read_bytes()
+        (self.repo / 'games/demo/build.ts').write_text('// changed demo')
+        self.commit('change demo')
+        def interrupted(*args):
+            raise KeyboardInterrupt('fixture interruption')
+        self.module.Validation.validate = interrupted
+        result = self.run_nightly(expected=1)
+        self.assertEqual(result['status'], 'FAIL')
+        self.assertTrue(any(s['name'] == 'orchestration' for s in result['steps']))
+        self.assertEqual((self.reports / 'nightly-origin.json').read_bytes(), pointer)
+
+    def test_unavailable_previous_revision_fails_without_advancing_pointer(self):
+        self.run_nightly()
+        origin_file = self.reports / 'nightly-origin.json'
+        pointer = json.dumps({'revision': '0' * 40})
+        origin_file.write_text(pointer)
+        (self.repo / 'games/demo/build.ts').write_text('// changed demo')
+        self.commit('change demo')
+        result = self.run_nightly(expected=1)
+        self.assertEqual(result['status'], 'FAIL')
+        self.assertTrue(any(s['name'] == 'orchestration' for s in result['steps']))
+        self.assertEqual(origin_file.read_text(), pointer)
 
 
 if __name__ == '__main__':
