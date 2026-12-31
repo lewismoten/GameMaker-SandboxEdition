@@ -42,9 +42,9 @@ One of the Starters: small games that each show one idea.
 
 Raised starts, scroll framing and tiled signs by OpenAI Codex (GPT-6.1 Sol), directed by Lewis Moten.
 
-Block limit wording corrected by OpenAI Codex (GPT-6).
+Block limit wording corrected by OpenAI Codex (GPT-6.1 Terra).
 
-Compact tiled signs by OpenAI Codex (GPT-6).
+Compact tiled signs by OpenAI Codex (GPT-6.1 Sol).
 `),
 );
 
