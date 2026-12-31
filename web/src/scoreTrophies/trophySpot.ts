@@ -27,7 +27,7 @@ export function trophyText(kind: TrophyKind, r: ScoreRecord, shown: number): str
   const sum =
     kind === 'best'
       ? `Your best final score in each game adds up to ${num(points)}.`
-      : `Every finished game’s final score adds up to ${num(points)}, over ${num(r.plays)} ${r.plays === 1 ? 'play' : 'plays'}.`;
+      : `The points scored in every finished play add up to ${num(points)}, over ${num(r.plays)} ${r.plays === 1 ? 'play' : 'plays'}.`;
   const next = nextTier(kind, points);
   const ahead = next ? `${TIER_NAMES[next.tier]} needs ${num(next.at)}: ${num(next.needs)} more.` : 'Nothing is bigger.';
   const chosen = shown !== earned ? ` EGG.EXE or FLAGS set this one; ${earned ? `${tierWord(earned)} was earned` : 'none was earned yet'}.` : '';

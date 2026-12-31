@@ -1,8 +1,8 @@
 // The score trophies' tiers and what each needs, and EGG.EXE's overrides that show another tier
 // than the one earned (kept in localStorage under OVERRIDES_KEY, never in the scores' record).
 //
-// Two trophies: 'best' from the games' best final scores added up, 'total' from every finished
-// play's final score added up (scores.ts). Tier 0 is no trophy at all; 1 plastic, 2 bronze,
+// Two trophies: 'best' from the games' best final scores added up, 'total' from the points each
+// finished play scored itself added up (points loaded with F6 don't count again; scores.ts). Tier 0 is no trophy at all; 1 plastic, 2 bronze,
 // 3 silver, 4 gold, 5 the gaudy tower. The thresholds come from the walkthroughs' final scores
 // (the bot's clean run of each Sandbox and Bard of Bizarre game, October 2026): together about
 // 516,000, the middle game near 10,500, the biggest two near 90,000 each.
