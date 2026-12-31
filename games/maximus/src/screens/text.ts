@@ -82,7 +82,7 @@ for SANDBOX SOFTWARE
 Pittsburgh, PA
 
 Maelstrom boulder trap fixed by
-OpenAI Codex (GPT-6.2 Astra)
+OpenAI Codex (GPT-6.1 Terra)
 
 Made with GAME-MAKER 2.0 by
 Recreational Software Designs
