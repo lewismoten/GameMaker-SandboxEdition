@@ -54,6 +54,16 @@ describe('unpackGame', () => {
     const lying = html.replace(/"files":\[\[/, '"files":[["huge.fli",99999999],[');
     expect(await reasonOf(unpackGame([['teddy.html', new TextEncoder().encode(lying)]]))).toBe('too-big');
   });
+  it('names the missing game file before its extension and explains what to send', async () => {
+    const loose: [string, Uint8Array][] = [['readme.txt', new TextEncoder().encode('Send the whole game.')]];
+    const zip = await createZip(loose.map(([name, data]) => ({ name, data })));
+    for (const input of [loose, [['game.zip', zip]] as [string, Uint8Array][]]) {
+      await expect(unpackGame(input)).rejects.toMatchObject({
+        reason: 'no-game',
+        message: 'No game file (.gam) came with the game, so there is nothing to play. Send the whole game folder, a .zip of it, or a one-page export.',
+      });
+    }
+  });
   it('turns bad data into plain errors', async () => {
     const zip = await createZip([{ name: 'a.gam', data: new Uint8Array(10) }]);
     expect(await reasonOf(unpackGame([['x.zip', zip.slice(0, zip.length - 30)]]))).toBe('invalid');
