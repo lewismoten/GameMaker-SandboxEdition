@@ -1,9 +1,9 @@
 // The tour's "Blocks, background and character" chapter: Joe, KEEP IT BRIEF!'s night librarian,
 // shelves through the background block editor on Ohm Sweet Ohm's kitchen blocks (the picker, an
 // optional name, the paint tools, mirror, the palette and its preview, flip and rotate, the
-// Walking, Touch and Time tabs, groups), then crosses to Watt's character blocks for the frames
+// Walking, Touch, Time and Uses tabs, groups), then crosses to Watt's character blocks for the frames
 // panel and the live character. Read-only and in memory: it points and never paints. Checked
-// against editors/blocks/ (blocks.ts, characterFramesPanel.ts, animPlayer.ts, groupsPanel.ts),
+// against editors/blocks/ (blocks.ts, rolesPanel.ts, characterFramesPanel.ts, animPlayer.ts, groupsPanel.ts),
 // widgets/colorChoice.ts and widgets/filePicker.ts.
 import type { Chapter, Target } from '../steps';
 
@@ -75,6 +75,14 @@ export const editBlocksChapter: Chapter = {
       action: 'point',
       target: { label: 'the Walking tab', css: '.blk-side .panel-tabs-list button', text: 'Walking' },
       say: 'Walking, Touch and Time set how a block acts: which sides are solid, what touching does, and what it changes into.',
+    },
+    {
+      id: 'edit-blocks-uses',
+      action: 'press',
+      target: { label: 'the Uses tab', css: '.blk-side .panel-tabs-list button', text: 'Uses' },
+      click: true,
+      since: '2026-12-31',
+      say: 'Uses says what a block is for, a wall or a door, so a level generator can pick it. Dashed chips are guesses; tap one to keep it.',
     },
     {
       id: 'edit-blocks-groups',

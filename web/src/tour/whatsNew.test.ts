@@ -45,8 +45,13 @@ describe('the real tour', () => {
     expect(ids).toContain('home-how-do-i');
   });
   it('tags the four steps of 2026-12-02', () => {
-    const ids = whatsNew('2026-12-01').map((n) => n.step.id);
+    const ids = whatsNew('2026-12-01')
+      .filter((n) => n.step.since === '2026-12-02')
+      .map((n) => n.step.id);
     expect(ids.sort()).toEqual(['desk-buddy', 'desk-machine', 'home-tag', 'home-transcript']);
+  });
+  it("tags the block editor's Uses tab on 2026-12-31", () => {
+    expect(whatsNew('2026-12-30').map((n) => n.step.id)).toEqual(['edit-blocks-uses']);
   });
   it('gives every since a real day that is not in the future', () => {
     const today = new Date().toISOString().slice(0, 10);
@@ -76,7 +81,7 @@ describe('newChapters', () => {
       newChapters(whatsNew('2026-11-04', CHAPTERS, 99))
         .map((c) => c.id)
         .sort(),
-    ).toEqual(['desk', 'edit-around', 'home']);
+    ).toEqual(['desk', 'edit-around', 'edit-blocks', 'home']);
   });
 });
 
