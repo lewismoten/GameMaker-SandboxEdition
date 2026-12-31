@@ -116,7 +116,7 @@ export function checkGame(src: FileSource, gam: string | undefined, opts: { deep
       severity: 'error',
       kind: 'game',
       file: gam,
-      message: gam ? `The game file ${gam} is missing.` : 'There is no .gam file, so the game can’t be played.',
+      message: gam ? `The game file ${gam} is missing.` : 'There is no game file (.gam), so the game can’t be played.',
     });
     return issues;
   }

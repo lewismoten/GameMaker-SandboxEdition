@@ -339,7 +339,7 @@ async function songDialog(project: Project): Promise<string | undefined> {
         'div',
         { class: 'buttons' },
         h('button', { type: 'button', onclick: () => (audio.stopSong(), close(undefined)) }, 'Cancel'),
-        h('button', { type: 'button', class: 'primary', onclick: save }, 'Save .CMF'),
+        h('button', { type: 'button', class: 'primary', onclick: save }, 'Save song'),
       ),
     );
   });
