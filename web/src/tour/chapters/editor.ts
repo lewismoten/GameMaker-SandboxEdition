@@ -60,7 +60,8 @@ export const editorChapter: Chapter = {
     {
       id: 'editor-map',
       action: 'point',
-      target: { label: 'the map’s name', css: '.file-title' },
+      // a phone hides the heading for screen readers only; the breadcrumb's last step names the file there
+      target: { label: 'the map’s name', css: ['.file-title', '.crumbs .crumb-here'] },
       say: 'This is a map: one level, laid out in blocks, a hundred by a hundred.',
     },
     {
