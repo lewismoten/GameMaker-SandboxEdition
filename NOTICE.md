@@ -2277,3 +2277,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6.2 Astra) profiled repeated Cast visits, fixed cleanup of the progress labels and stage, and added the listener regression test. OpenAI Codex (GPT-6) verified the fix and released the Cast page when switching to the desk.
 - Claude Opus 5.5 diagnosed development-only Editor Play memory retention. OpenAI Codex (GPT-6.1 Sol) released the dev-log callbacks and browser debug reference when players finish, guarded delayed imports and aborted frames, and wrote the regression tests.
 - OpenAI Codex (gpt-6.2-astra) fixed the ROOMFIX safe reset and GMCRACK storage updates and wrote the regression tests for failed reads and changes from another tab.
+- Claude Opus 5.5 rechecked the guided tours after the December UI changes, kept the phone editor tour's ring on the breadcrumb's file name and the Library tour's ring on the stacks behind Joe, and wrote the regression tests.

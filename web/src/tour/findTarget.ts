@@ -10,6 +10,8 @@ export function visible(el: Element): boolean {
   if (el.checkVisibility && !el.checkVisibility({ visibilityProperty: true })) return false;
   let r = el.getBoundingClientRect();
   if (r.width <= 0 || r.height <= 0) return false;
+  // a screen-reader-only element (1px, clipped: the phone editor's file heading) shows nothing to point at
+  if (r.width <= 1 && r.height <= 1) return false;
   // cut off by a box that hides what overflows it (a phone's tip folded to one line)
   for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
     const { overflowX, overflowY } = getComputedStyle(p);
@@ -45,6 +47,32 @@ export function findTarget(t: Target, root: ParentNode = document): HTMLElement 
     }
   }
   return undefined;
+}
+
+/**
+ * Something of the page's own lies over the control (an overlay its press opened): its middle and
+ * four points around it are all under something else. One small thing over the middle of a large
+ * control (Joe standing in front of the Library's stacks) leaves it showing. `ours` names the
+ * tour's own layers, which never count.
+ */
+export function coveredByPage(target: HTMLElement, ours: (el: Element) => boolean): boolean {
+  const r = target.getBoundingClientRect();
+  let looked = 0;
+  for (const [fx, fy] of [
+    [0.5, 0.5],
+    [0.25, 0.25],
+    [0.75, 0.25],
+    [0.25, 0.75],
+    [0.75, 0.75],
+  ]) {
+    const x = r.left + r.width * fx;
+    const y = r.top + r.height * fy;
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+    looked++;
+    const top = document.elementFromPoint(x, y);
+    if (!top || target.contains(top) || top.contains(target) || ours(top)) return false;
+  }
+  return looked > 0;
 }
 
 /** The menu button that shows a hidden target: the first visible one of its `reveal`. */

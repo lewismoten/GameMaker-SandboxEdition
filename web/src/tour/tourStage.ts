@@ -1,7 +1,7 @@
 // Positions the tour's hosts, props, bubble and highlight over the real page.
 import { h } from '../editor/core/ui';
 import { Actor } from './actor';
-import { findTarget, visible } from './findTarget';
+import { coveredByPage, findTarget, visible } from './findTarget';
 import { barOnTop, outside, steadyRect, offStage, placeBubble, standBy, type Point, type Rect } from './place';
 import { HOSTS, PROPS, type Chapter, type HostId, type TourStep } from './steps';
 import type { Sprite } from '../cast/castStageDraw';
@@ -209,14 +209,9 @@ export class TourStage {
     requestAnimationFrame(look);
   }
 
-  /** Something of the page's own lies over the middle of the control (an overlay its press opened). */
+  /** Something of the page's own lies over the control (an overlay its press opened): findTarget.ts coveredByPage. */
   private covered(target: HTMLElement): boolean {
-    const r = target.getBoundingClientRect();
-    const x = r.left + r.width / 2;
-    const y = r.top + r.height / 2;
-    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
-    const top = document.elementFromPoint(x, y);
-    return !!top && !target.contains(top) && !top.contains(target) && !this.bar.contains(top) && !this.layer.contains(top) && !this.card()?.contains(top);
+    return coveredByPage(target, (top) => this.bar.contains(top) || this.layer.contains(top) || !!this.card()?.contains(top));
   }
 
   resize = () => {
