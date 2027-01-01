@@ -79,6 +79,7 @@ file appends atomic run sections, preserving earlier contents. It first records 
 then the final result. An INCOMPLETE entry without a final result means interruption, not
 success. Full command logs, environment, timings, tested/baseline SHAs, comparison manifests,
 selection, and isolated trees live under `nightly/runs/<UTC timestamp>-<unique id>/`.
+Retention keeps the current run and the newest other valid run directory there.
 `state.json` records the latest completed result; it can describe a failure or manual run.
 `nightly-origin.json` separately records the last passing default-nightly revision and its
 diagnostics path, after the final report is published. Selection records the clip window's
