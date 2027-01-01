@@ -78,6 +78,11 @@ describe('applyPlayerPatches', () => {
     expect(() => applyPlayerPatches(exe, { 'color.rgb.red': new Array<number>(3) })).toThrow(/three levels from 0 to 63/);
   });
 
+  it('refuses a preserved part whose offset is not a whole byte position', () => {
+    for (const offset of [0.5, Number.NaN, -1, exe.length])
+      expect(() => applyPlayerPatches(exe, {}, { regions: [{ offset, data: 'QQ==' }], patches: {} }), String(offset)).toThrow(/lies outside it/);
+  });
+
   it('refuses any other file, and every patch that breaks the rules', () => {
     const other = exe.slice();
     other[100] ^= 1;
