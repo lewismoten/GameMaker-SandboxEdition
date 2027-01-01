@@ -7,6 +7,7 @@ import contextlib
 import io
 import json
 import os
+from types import SimpleNamespace
 
 from nightly_test_support import SOURCE_ENV, load_runner as load_module, runner_path
 
@@ -278,6 +279,7 @@ class MainRetentionTests(unittest.TestCase):
                      mock.patch.object(module.subprocess, 'check_output', side_effect=lambda cmd, **kw: 'fixture version' if kw.get('text') else b''), \
                      mock.patch.object(module.Validation, 'validate', validate), \
                      mock.patch.object(module.shutil, 'rmtree', side_effect=OSError('fixture cleanup denied')) as removal, \
+                     mock.patch.object(module.shutil, 'disk_usage', return_value=SimpleNamespace(free=20 * 1024**3)), \
                      contextlib.redirect_stderr(errors):
                     removal.avoids_symlink_attacks = True
                     args = ['--reports', str(reports)]
