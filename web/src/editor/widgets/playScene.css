@@ -3,8 +3,10 @@ dialog.ps {
   width: min(820px, calc(100vw - 32px));
   max-width: 100%;
 }
+/* the dialog's title, two-line instructions, status and Done take about 290 px: at 1280x720 a
+   260 px allowance pushed Done 8 px below the window and the whole dialog scrolled */
 .ps-host {
-  max-height: calc(100vh - 260px);
+  max-height: calc(100vh - 300px);
 }
 
 /* A phone, upright: the player takes the whole width, so the pad, the action buttons and the
