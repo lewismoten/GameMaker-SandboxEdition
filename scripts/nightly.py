@@ -16,9 +16,12 @@ import shutil
 import signal
 import tempfile
 import uuid
+import re
+import sys
 from zoneinfo import ZoneInfo
 
 LOCK_FD = None
+HELD_LOCKS = {}
 
 
 @contextmanager
@@ -26,7 +29,62 @@ def nightly_lock(path, blocking=True):
     # Never unlink a flock inode. Kernel release replaces unsafe PID/stale-file deletion.
     with Path(path).open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB))
-        yield lock.fileno()
+        HELD_LOCKS[lock.fileno()] = Path(path).resolve()
+        try:
+            yield lock.fileno()
+        finally:
+            HELD_LOCKS.pop(lock.fileno(), None)
+
+
+def prune_runs(reports, lock_fd, active_run):
+    """Keep two newest valid run names, never following symlinks or removing this run."""
+    reports = Path(reports)
+    lock_path = reports / '.nightly.lock'
+    if lock_fd is None or HELD_LOCKS.get(lock_fd) != lock_path.resolve():
+        raise RuntimeError('Run retention requires the held common nightly lock')
+    held, current = os.fstat(lock_fd), lock_path.stat(follow_symlinks=False)
+    if (held.st_dev, held.st_ino) != (current.st_dev, current.st_ino):
+        raise RuntimeError('Nightly lock inode changed; refusing retention')
+    if not shutil.rmtree.avoids_symlink_attacks:
+        raise RuntimeError('Run retention requires symlink-safe rmtree')
+    # Anchor all traversal/deletion to opened directories, not resolved child paths.
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    reports_fd = os.open(reports, flags)
+    try:
+        try:
+            runs_fd = os.open('runs', flags, dir_fd=reports_fd)
+        except FileNotFoundError:
+            return
+        try:
+            names = []
+            with os.scandir(runs_fd) as entries:
+                for entry in entries:
+                    if not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}', entry.name):
+                        continue
+                    try:
+                        dt.datetime.strptime(entry.name[:16], '%Y%m%dT%H%M%SZ')
+                    except ValueError:
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        names.append(entry.name)
+            ordered = sorted(names, reverse=True)
+            # Reserve a slot for this invocation even on clock rollback or same-second UUID ties.
+            active_name = Path(active_run).name if Path(active_run).parent == reports / 'runs' else None
+            keep = {active_name} if active_name in names else set()
+            for name in ordered:
+                if len(keep) < 2:
+                    keep.add(name)
+            for name in reversed(ordered):
+                if name not in keep:
+                    try:
+                        shutil.rmtree(name, dir_fd=runs_fd)
+                        print(f'nightly: retention removed runs/{name}', flush=True)
+                    except OSError as error:
+                        print(f'nightly: retention failed for runs/{name}: {error}', file=sys.stderr, flush=True)
+        finally:
+            os.close(runs_fd)
+    finally:
+        os.close(reports_fd)
 
 
 def coalesced(state, revision, baseline, validator, force):
@@ -335,23 +393,31 @@ def main(argv=None, execute=None):
         except BaseException as error:
             run.skip('orchestration', f'{type(error).__name__}: {error}; remaining checks did not run')
         finally:
-            run.environment['finished'] = dt.datetime.now(dt.timezone.utc).isoformat()
-            run.save()
-            report_text = run.report()
-            atomic_text(root / 'report.md', report_text)
-            # A coalesced request returns inside try; it must not overwrite the original completion state.
-            if completed or any(s['status'] in ('FAIL', 'UNAVAILABLE') for s in run.steps):
-                append_report(report, report_text)
-                if completed:
-                    result = json.dumps({'revision': run.revision, 'baseline': run.baseline,
-                        'validator': validator, 'status': run.status(), 'diagnostics': str(root)}, indent=2) + '\n'
-                    assert record_file is not None
-                    atomic_text(record_file, result)
-                    atomic_text(state_file, result)
-                    if default_nightly and run.status() == 'PASS':
-                        atomic_text(origin_file, json.dumps({'revision': run.baseline, 'diagnostics': str(root)}) + '\n')
-                print(f'nightly: {run.status()}; report {report}; diagnostics {root}', flush=True)
-            LOCK_FD = None
+            try:
+                run.environment['finished'] = dt.datetime.now(dt.timezone.utc).isoformat()
+                run.save()
+                report_text = run.report()
+                atomic_text(root / 'report.md', report_text)
+                # A coalesced request returns inside try; it must not overwrite the original completion state.
+                if completed or any(s['status'] in ('FAIL', 'UNAVAILABLE') for s in run.steps):
+                    append_report(report, report_text)
+                    if completed:
+                        result = json.dumps({'revision': run.revision, 'baseline': run.baseline,
+                            'validator': validator, 'status': run.status(), 'diagnostics': str(root)}, indent=2) + '\n'
+                        assert record_file is not None
+                        atomic_text(record_file, result)
+                        atomic_text(state_file, result)
+                        if default_nightly and run.status() == 'PASS':
+                            atomic_text(origin_file, json.dumps({'revision': run.baseline, 'diagnostics': str(root)}) + '\n')
+                    print(f'nightly: {run.status()}; report {report}; diagnostics {root}', flush=True)
+            finally:
+                try:
+                    prune_runs(reports, lock_fd, root)
+                except Exception as error:
+                    # Retention is observable but never replaces validation's exit/exception.
+                    print(f'nightly: retention failed: {error}', file=sys.stderr, flush=True)
+                finally:
+                    LOCK_FD = None
         return 0 if completed and run.status() == 'PASS' else 1
 
 
