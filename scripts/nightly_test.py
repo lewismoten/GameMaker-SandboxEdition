@@ -333,6 +333,38 @@ class ClipWindowTests(unittest.TestCase):
     def origin(self):
         return json.loads((self.reports / 'nightly-origin.json').read_text())['revision']
 
+    def check_failed_evidence_after_two_requests(self, fetch_fails):
+        from unittest.mock import patch
+        from uuid import UUID
+        # Keep the three names chronological even when the fixtures finish in one second.
+        self.enterContext(patch.object(self.module.uuid, 'uuid4', side_effect=[UUID(d * 32) for d in '123']))
+        self.failure = 'vitest'
+        self.run_nightly(expected=1)
+        state_file = self.reports / 'state.json'
+        state = json.loads(state_file.read_text())
+        self.assertEqual(state['status'], 'FAIL')
+        failed = Path(state['diagnostics'])
+        evidence = {path: (failed / path).read_bytes() for path in (
+            'result.json', 'report.md', 'full-vitest.log',
+            'a/games/demo/disk/GAME.GAM', 'b/games/demo/disk/GAME.GAM')}
+        if fetch_fails:
+            self.git('remote', 'set-url', 'origin', str(self.root / 'missing-origin'))
+        calls = len(self.calls)
+        for _ in range(2):
+            result = self.run_nightly(expected=1)
+            self.assertEqual(result['status'], 'FAIL' if fetch_fails else 'COALESCED')
+            self.assertEqual(result['steps'][0]['status'], 'FAIL' if fetch_fails else 'PASS')
+            self.assertEqual(len(self.calls), calls)
+            self.assertEqual(json.loads(state_file.read_text()), state)
+            for path, contents in evidence.items():
+                self.assertEqual((failed / path).read_bytes(), contents, path)
+
+    def test_failed_evidence_survives_two_coalesced_requests(self):
+        self.check_failed_evidence_after_two_requests(fetch_fails=False)
+
+    def test_failed_evidence_survives_two_failed_fetches(self):
+        self.check_failed_evidence_after_two_requests(fetch_fails=True)
+
     def test_first_run_checks_all_and_unchanged_later_run_is_empty(self):
         first = self.git('rev-parse', 'HEAD')
         result = self.run_nightly()

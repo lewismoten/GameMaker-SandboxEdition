@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 import contextlib
 import io
+import json
 import os
 
 SPEC = importlib.util.spec_from_file_location('nightly', os.environ.get(
@@ -20,6 +21,11 @@ def load_module():
     return module
 
 
+def seed_clone_run(root):
+    root.mkdir()
+    (root / 'result.json').write_text(json.dumps({'steps': [{'name': 'clone-a', 'status': 'PASS'}]}))
+
+
 class RetentionTests(unittest.TestCase):
     def test_keeps_two_newest_timestamp_directories_not_mtime(self):
         module = load_module()
@@ -30,7 +36,7 @@ class RetentionTests(unittest.TestCase):
             runs.mkdir()
             names = [f'202611{day:02d}T083000Z-abcdef12' for day in range(10, 15)]
             for name in reversed(names):
-                (runs / name).mkdir()
+                seed_clone_run(runs / name)
                 (runs / name / 'log').write_text('fixture')
             with module.nightly_lock(reports / '.nightly.lock') as fd:
                 module.prune_runs(reports, fd, runs / names[-1])
@@ -41,7 +47,7 @@ class RetentionTests(unittest.TestCase):
         module = load_module()
         with tempfile.TemporaryDirectory() as tmp:
             reports = Path(tmp)
-            protected = {'2026-11-01.md': b'dated report', 'state.json': b'state',
+            protected = {'2026-11-01.md': b'dated report', 'state.json': b'{"status":"PASS"}',
                          'completed/record.json': b'immutable completion'}
             for name, content in protected.items():
                 path = reports / name
@@ -58,7 +64,7 @@ class RetentionTests(unittest.TestCase):
                     (runs / name).mkdir()
                     (runs / name / 'keep').write_bytes(b'untouched')
                 for day in (12, 13, 14):
-                    (runs / f'202611{day}T083000Z-abcdef12').mkdir()
+                    seed_clone_run(runs / f'202611{day}T083000Z-abcdef12')
                 module.prune_runs(reports, fd, runs / '20261114T083000Z-abcdef12')
             self.assertEqual(sorted(p.name for p in runs.iterdir()), sorted(invalid + [
                 '20261113T083000Z-abcdef12', '20261114T083000Z-abcdef12']))
@@ -109,6 +115,24 @@ class RetentionTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 module.prune_runs(reports, fd, runs / 'active')
             self.assertEqual(len(list(runs.iterdir())), 3)
+
+    def test_symlinked_retention_metadata_stops_pruning(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = Path(tmp)
+            runs = reports / 'runs'
+            runs.mkdir()
+            roots = [runs / f'202611{day}T083000Z-abcdef12' for day in (10, 11, 12)]
+            for root in roots:
+                seed_clone_run(root)
+            with module.nightly_lock(reports / '.nightly.lock') as fd:
+                for path in (reports / 'state.json', roots[-1] / 'result.json'):
+                    path.unlink(missing_ok=True)
+                    path.symlink_to(roots[0] / 'result.json')
+                    with self.assertRaises(OSError):
+                        module.prune_runs(reports, fd, roots[-1])
+                    self.assertEqual(set(runs.iterdir()), set(roots))
+                    path.unlink()
 
     def test_changed_lock_inode_and_reports_symlink_refuse_deletion(self):
         module = load_module()
@@ -162,12 +186,30 @@ class RetentionTests(unittest.TestCase):
             runs = reports / 'runs'
             runs.mkdir()
             for day in (10, 11, 12, 13):
-                (runs / f'202611{day}T083000Z-abcdef12').mkdir()
+                seed_clone_run(runs / f'202611{day}T083000Z-abcdef12')
             active = runs / '20261110T083000Z-abcdef12'
             with module.nightly_lock(reports / '.nightly.lock') as fd:
                 module.prune_runs(reports, fd, active)
             self.assertEqual(sorted(p.name for p in runs.iterdir()), [active.name,
                 '20261113T083000Z-abcdef12'])
+
+    def test_failed_state_keeps_diagnostics_outside_two_clone_runs(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = Path(tmp)
+            runs = reports / 'runs'
+            runs.mkdir()
+            roots = [runs / f'202611{day}T083000Z-abcdef12' for day in (10, 11, 12, 13)]
+            for root in roots:
+                seed_clone_run(root)
+            state = reports / 'state.json'
+            state.write_text(json.dumps({'status': 'FAIL', 'diagnostics': str(roots[0])}))
+            with module.nightly_lock(reports / '.nightly.lock') as fd:
+                module.prune_runs(reports, fd, roots[-1])
+                self.assertEqual(set(runs.iterdir()), {roots[0], *roots[-2:]})
+                state.write_text(json.dumps({'status': 'PASS', 'diagnostics': str(roots[-1])}))
+                module.prune_runs(reports, fd, roots[-1])
+                self.assertEqual(set(runs.iterdir()), set(roots[-2:]))
 
 
 class MainRetentionTests(unittest.TestCase):
@@ -175,11 +217,14 @@ class MainRetentionTests(unittest.TestCase):
         runs = reports / 'runs'
         runs.mkdir(parents=True)
         for day in (10, 11, 12):
-            (runs / f'200011{day}T083000Z-abcdef12').mkdir()
+            seed_clone_run(runs / f'200011{day}T083000Z-abcdef12')
         (reports / '2000-11-01.md').write_bytes(b'old dated report')
 
     def assert_retained(self, reports):
-        self.assertEqual(len(list((reports / 'runs').iterdir())), 2)
+        roots = sorted((reports / 'runs').iterdir())
+        self.assertEqual([p.name for p in roots[:-1]],
+                         ['20001111T083000Z-abcdef12', '20001112T083000Z-abcdef12'])
+        self.assertEqual(len(roots), 3)
         self.assertEqual((reports / '2000-11-01.md').read_bytes(), b'old dated report')
 
     def test_failed_fetch_prunes_in_finally_under_same_lock(self):
@@ -392,8 +437,6 @@ class ControlTests(unittest.TestCase):
             after_interleaved = len(calls)
             self.assertEqual(module.main(args, execute=execute), 1)
             self.assertEqual(len(calls), after_interleaved, 'an interleaved manual candidate must not erase develop deduplication')
-            self.assertEqual(len(list((root / 'reports/runs').iterdir())), 2,
-                             'failed and coalesced invocations both count toward the two retained folders')
             reports = list((root / 'reports').glob('????-??-??.md'))
             self.assertEqual(len(reports), 1)
             self.assertIn('Coalesced', reports[0].read_text())
