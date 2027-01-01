@@ -5,17 +5,18 @@
 import { DIESEQ } from '@lewismoten/gamemaker-sandbox-engine/formats/character';
 import { driveMove } from './drive';
 import type { Move } from './inputs';
-import type { SceneSim } from './sim';
+import type { SceneSim, Snap } from './sim';
 
 /** Ticks running without a hurt that count as away. */
 const CALM_TICKS = 9;
 
-export async function getsAway(sim: SceneSim, moves: Move[], shouldStop?: () => boolean): Promise<boolean> {
+export async function hurtEscape(sim: SceneSim, moves: Move[], shouldStop?: () => boolean, firstHurt?: Snap): Promise<'escaped' | 'fatal' | 'unconfirmed'> {
   const w = sim.w;
   const snap = sim.snapshot();
   let away = false;
+  let deaths = 0;
   for (const m of moves) {
-    sim.restore(snap);
+    sim.restore(firstHurt ?? snap);
     let calm = 0;
     let dead = false;
     /** One tick: 'dead', 0 once away, else undefined. */
@@ -32,10 +33,12 @@ export async function getsAway(sim: SceneSim, moves: Move[], shouldStop?: () => 
     if (result.end === 'limit') break;
     // a move that came to rest early: stand a moment more and see whether harm follows
     for (let t = 0; t < CALM_TICKS && !away && !dead && !shouldStop?.(); t++) await tick();
+    if (dead) deaths++;
     if (away) break;
   }
   sim.restore(snap);
-  return away;
+  if (away) return 'escaped';
+  return deaths > 0 && deaths === moves.length ? 'fatal' : 'unconfirmed';
 }
 
 /**

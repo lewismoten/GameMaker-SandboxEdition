@@ -76,9 +76,9 @@ export const CHECK: Chapter = {
   Each one says, in a line, why players mind, and its 📒 link opens the part of this guide that
   explains it. When you have looked at a finding and it is how you want it (a boss meant to
   hold on, a swarm meant to overwhelm, a maze meant to confuse), <b>✓ That’s on purpose</b> on
-  a suggestion, or <b>✓ Mark as checked: it’s meant to be</b> on anything else, takes it out of
+  a suggestion, or <b>✓ Mark as checked: it’s meant to be</b> on a finding you can review, takes it out of
   the list, the counts, the badges and Before You Upload; <b>N accepted · show</b> lists those
-  again, each with a button to put it back.</p>
+  again, each with a button to put it back. Confirmed traps and errors such as a missing level file stay in the open list until you fix them and run the check again.</p>
   <h2>The report, and a checklist to fix from</h2>
   <p>A long list is easier to work through with room to read. <b>📋 Open as a report…</b>
   shows every finding of the map’s last check in a large window, grouped into problems,

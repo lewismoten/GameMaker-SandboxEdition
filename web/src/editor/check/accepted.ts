@@ -19,7 +19,12 @@ const stableTitle = (title: string): string =>
     .trim();
 
 /** A finding's stable key: its check, scene and title (not its severity, cells or measures, which can change). */
-export const findingKey = (f: Pick<Finding, 'check' | 'title' | 'where'>): string => `${f.check} s${f.where.scene ?? '-'} ${stableTitle(f.title)}`;
+export const findingKey = (f: Pick<Finding, 'check' | 'title' | 'where'>): string => {
+  // Keep existing reviews when the leave-behind search describes its result in the bot’s own terms.
+  const title =
+    f.check === 'softlock' ? f.title.replace(/^Coming in with less, the bot found no way through /, 'Coming in with less, the hero can’t finish ') : f.title;
+  return `${f.check} s${f.where.scene ?? '-'} ${stableTitle(title)}`;
+};
 
 /** An accepted entry: a bare key (the old shape) or a key with the reason the author gave. */
 export type AcceptedEntry = string | { finding: string; why?: unknown };

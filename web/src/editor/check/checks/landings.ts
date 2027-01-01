@@ -18,7 +18,7 @@ import type { Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { MLEN, MWID } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { LASTMM, LASTMON, bgBlock } from '@lewismoten/gamemaker-sandbox-engine/engine/world';
 import { at, type Finding } from '../findings';
-import { getsAway } from '../escape';
+import { hurtEscape } from '../escape';
 import { keyRoles, movesFor } from '../inputs';
 import { linksInto } from '../sceneLinks';
 import { SceneSim, type FileSource, type Snap } from '../sim';
@@ -125,7 +125,7 @@ export async function landings(d: SceneData, game: Game, files: FileSource): Pro
         // the first touch: can he get away from here? (tried a few times a monster, until one holds)
         const k = tested.get(n) ?? 0;
         if (k >= 0 && k < 3) {
-          const away = await getsAway(sim, moves);
+          const away = (await hurtEscape(sim, moves)) === 'escaped';
           tested.set(n, away ? k + 1 : -1);
           if (!away) holds.set(n, [...(holds.get(n) ?? []), cell]);
         }

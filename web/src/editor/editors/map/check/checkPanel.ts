@@ -419,7 +419,10 @@ export function checkPanel(host: CheckHost): {
     }
     toggles.hidden = false;
     const when = new Date(state.saved.when);
-    status.textContent = `Checked ${when.toLocaleString()}: ${state.saved.places} places tried in ${(state.saved.ms / 1000).toFixed(0)} s${state.saved.complete ? ', every move from every one' : ', then the time ran out'}.${passNote()}`;
+    status.textContent =
+      state.saved.walkthroughNote || state.saved.budget === 0
+        ? `The walkthrough stopped here on ${when.toLocaleString()}. The heat map shows its attempt. Run Level check to refresh the findings.`
+        : `Checked ${when.toLocaleString()}: ${state.saved.places} places tried in ${(state.saved.ms / 1000).toFixed(0)} s${state.saved.complete ? ', every move from every one' : ', then the time ran out'}.${passNote()}`;
     findings.render();
     paint();
   }

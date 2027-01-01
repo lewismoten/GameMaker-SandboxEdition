@@ -105,13 +105,17 @@ export function playFindings(run: SceneRun, d: SceneData | undefined): Finding[]
     'every-tick-heal': 'every-tick',
   } as const;
   for (const list of groups.values()) {
-    const i = list[0];
+    const i = list.find((incident) => incident.fatalHold) ?? list[0];
     const check = KIND[i.kind as keyof typeof KIND];
     out.push({
       check,
-      severity: check === 'blind-drop' ? 'info' : 'warning',
+      severity: i.fatalHold ? 'error' : check === 'blind-drop' ? 'info' : 'warning',
       title: `${i.detail} at ${at(i.cell)}${i.source ? ` (${i.source})` : ''}`,
-      detail: list.length > 1 ? `And ${list.length - 1} more like it${i.source ? '' : ' nearby'}.` : undefined,
+      detail: i.fatalHold
+        ? 'Every escape move the bot tried from this contact cost a life.'
+        : list.length > 1
+          ? `And ${list.length - 1} more like it${i.source ? '' : ' nearby'}.`
+          : undefined,
       where: { ...where, cell: i.cell, cells: list.map((l) => l.cell) },
     });
   }

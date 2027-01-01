@@ -6,7 +6,7 @@ import { emptyScene, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/
 import { hazardArt, opposites, everyTickBlocks, waits, TICK_S } from './checks/blockChecks';
 import { mentions } from './checks/gameChecks';
 import { sealed } from './checks/sealed';
-import { kindOf } from './findings';
+import { isHard, kindOf } from './findings';
 import { runChecks } from './report';
 import * as playtest from './playtest';
 import { scenesOf } from './sceneData';
@@ -164,6 +164,7 @@ describe('the level check’s file checks', () => {
     t.files.set('test.gam', serializeGame(t.game));
     t.files.delete('test.cbl');
     const r = await runChecks(new GameFiles(t.files), { scene, steadyMs: 300 });
+    expect(r.findings.filter(isHard)).toContainEqual(expect.objectContaining({ check: 'missing-file', where: { scene: 3, file: 'test.cbl' } }));
     expect(r.findings.find((f) => f.check === 'steady')).toMatchObject({
       title: 'Slower hands could not be checked in scene 3',
       where: { scene: 3 },

@@ -6,7 +6,7 @@
 import './uploadChecklist.css';
 import { h, modal } from '../core/ui';
 import type { Project } from '../core/project';
-import { CHECKS, type CheckId, type Finding } from '../check/findings';
+import { CHECKS, sortFindings, type CheckId, type Finding } from '../check/findings';
 import { companionPatches } from '../../dosPlayer/playerRecord';
 import { sameEverySide } from '../check/sameEverySide';
 import { acceptedFindings, openFindings } from '../check/accepted';
@@ -113,9 +113,9 @@ function savedFindings(project: Project, all = false): { findings: Finding[]; ma
   let checked = 0;
   const findings: Finding[] = [];
   for (const m of maps) {
-    const s = project.extras<{ findings?: Finding[] } | undefined>(m, 'levelCheck', undefined);
+    const s = project.extras<{ findings?: Finding[]; budget?: number } | undefined>(m, 'levelCheck', undefined);
     if (!s) continue;
-    checked++;
+    if (s.budget !== 0) checked++;
     if (all) findings.push(...(s.findings ?? []).map((f) => ({ ...f, where: { ...f.where, map: f.where.map ?? m } })));
     else
       findings.push(
@@ -148,8 +148,9 @@ export function uploadSummary(project: Project): { ticked: number; total: number
   const played = saved.maps > 0 && saved.checked === saved.maps;
   let ticked = 0;
   let problems = 0;
+  const open = openFindings(saved.findings, acceptedFindings(project));
   APPENDIX_B.forEach((item, i) => {
-    const st = itemState(item, saved.findings, played);
+    const st = itemState(item, open, played);
     if (st.kind === 'problems') problems++;
     if (ticks.has(i) || (st.kind === 'clear' && item.full)) ticked++;
   });
@@ -248,7 +249,7 @@ async function gameReport(project: Project, fileFindings: Finding[]): Promise<vo
     project,
     findings: () => {
       const seen = new Set<string>();
-      return [...fileFindings, ...savedFindings(project, true).findings].filter((f) => {
+      return sortFindings([...fileFindings, ...savedFindings(project, true).findings]).filter((f) => {
         const k = `${f.check}|${f.title}|${f.where.map ?? f.where.file ?? ''}`;
         return !seen.has(k) && !!seen.add(k);
       });

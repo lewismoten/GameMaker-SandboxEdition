@@ -53,8 +53,10 @@ function arrivalCells(d: SceneData, to: { x: number; y: number }): number[] {
 function linkAtArrival(game: Game, d: SceneData, to: { x: number; y: number }): number | undefined {
   if (!onMap(to)) return undefined;
   const cells = arrivalCells(d, to);
-  const k = game.scenes[d.scene].links.findIndex((l) => used(l) && onMap(l.from) && cells.includes(cellOf(l.from)));
-  return k >= 0 ? k : undefined;
+  const links = game.scenes[d.scene].links;
+  const k = links.findIndex((l) => used(l) && (unusedContact(l.from) || (onMap(l.from) && cells.includes(cellOf(l.from)))));
+  // A preceding unused-contact link wins on arrival, but it isn't a link on the arrival cell.
+  return k >= 0 && onMap(links[k].from) ? k : undefined;
 }
 
 /** Two links on one cell to different places: the later one never fires. */
@@ -94,19 +96,19 @@ export function startsOnLink(game: Game, d: SceneData, all: SceneData[]): Findin
       // follow the hero on through each scene he lands on a link in
       const chain: string[] = [];
       let cur = { scene: d.scene, link: k };
-      const visited = new Set<number>([d.scene]);
+      const visited = new Set<Link>();
       let loops = false;
-      for (let step = 0; step < 20; step++) {
+      while (true) {
         const next = game.scenes[cur.scene].links[cur.link];
+        if (visited.has(next)) {
+          loops = true;
+          break;
+        }
+        visited.add(next);
         chain.push(sceneName(game, next.toScene));
         const nd = byScene.get(next.toScene);
         const nk = nd ? linkAtArrival(game, nd, next.to) : undefined;
         if (!nd || nk === undefined) break;
-        if (visited.has(nd.scene)) {
-          loops = true;
-          break;
-        }
-        visited.add(nd.scene);
         cur = { scene: nd.scene, link: nk };
       }
       // a scene with an intro or exit picture shown on the way through is a card, often meant
@@ -116,6 +118,7 @@ export function startsOnLink(game: Game, d: SceneData, all: SceneData[]): Findin
       out.push({
         check: 'start-on-link',
         severity: loops ? 'error' : card ? 'info' : 'warning',
+        ...(loops ? { linkCycle: true as const } : {}),
         title: `${d.name} is left on its first tick: the hero comes in at ${at(arrive)}, on its link ${k + 1}`,
         detail: card
           ? `Coming in from ${sceneName(game, from)} (its link ${j + 1}), the hero stands on link ${k + 1}, so its picture shows and he goes straight on to ${onward}; the scene’s map is never played. That is a fine way to show a card between levels. If it should be a level, move the arrival point or the link.`

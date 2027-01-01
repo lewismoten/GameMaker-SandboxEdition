@@ -2,7 +2,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MLEN, parseMap, serializeMap } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { explore } from './explore';
-import { playtestGame } from './playtest';
+import { playtestGame, playtestScene } from './playtest';
+import { playFindings } from './checks/playChecks';
+import { isHard } from './findings';
 import { SceneSim, startCharInfo } from './sim';
 import { stuckAreas } from './stuck';
 import { verifyExits } from './verifyExits';
@@ -145,6 +147,20 @@ describe('the level check explorer', () => {
     expect(ex.complete).toBe(true);
     expect(ex.incidents.some((i) => i.kind === 'death')).toBe(true);
     expect(stuckAreas(ex, parseMap(t.files.get('test.map')!).blocks, parseBlocks(t.files.get('test.bbl')!, BACKBL))).toHaveLength(0);
+  });
+
+  it('keeps a reached hold open when every escape attempt ends in death', async () => {
+    const t = testGame(['#####', '#.#E#', '#S###', '#####']);
+    const blocks = parseBlocks(t.get('test.bbl')!, BACKBL);
+    // The hero survives long enough for the bot to try moving after repeated damage.
+    const hero = parseCharacter(t.get('test.chr')!);
+    hero.meter[0] = 500;
+    t.files.set('test.chr', serializeCharacter(hero));
+    blocks[3].chHitPt = -1;
+    t.files.set('test.bbl', serializeBlocks(blocks));
+    t.get('test.map')![cell(1, 2) * 2] = 3;
+    const run = (await playtestScene(t.game, t, 2))!;
+    expect(playFindings(run, undefined).filter(isHard)).toContainEqual(expect.objectContaining({ check: 'hurt-lock' }));
   });
 
   it('knows spikes the hero can step off don’t hold him', async () => {
