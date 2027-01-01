@@ -139,7 +139,7 @@ export async function runChecks(files: GameFiles, opt: CheckOptions = {}): Promi
   const gives = counterSources(all);
   const ledger = counterLedger(all);
   const same = new Set(opt.sameEverySide);
-  findings.push(...colorRoles(scenes, opt.reservations));
+  findings.push(...colorRoles(scenes, opt.reservations), ...missingFiles(game, files, scenes));
   for (const d of scenes) {
     findings.push(...counters(d, gives, ledger));
     for (const c of [...blockChecks, ...monsterChecks, ...solidPushChecks]) findings.push(...c(d));
@@ -192,7 +192,6 @@ export async function runChecks(files: GameFiles, opt: CheckOptions = {}): Promi
       ...fliCheck(files),
       ...teachFirst(game, files, all),
       ...wonRoute(game, all),
-      ...missingFiles(game, files, all),
     );
   const report: Report = { findings, runs: [], unreached: [], canceled: false, ms: 0 };
   if (opt.play !== false) {
@@ -269,13 +268,11 @@ export async function runChecks(files: GameFiles, opt: CheckOptions = {}): Promi
   const seen = new Set<string>();
   // the touch probe's finding on a monster says more than the file checks' question about it
   const probed = new Set(findings.flatMap((f) => (f.check === 'hurt-lock' && f.where.monster ? [`${f.where.scene}:${f.where.monster.n}`] : [])));
-  report.findings = sortFindings(
-    findings.filter((f) => {
-      if ((f.check === 'push-gap' || f.check === 'solid-hurt') && f.where.monster && probed.has(`${f.where.scene}:${f.where.monster.n}`)) return false;
-      const k = `${f.check}|${f.title}|${(f.check === 'footing' && f.where.block?.file) || ((f.check === 'shot-prize' || f.check === 'solid-hurt') && f.where.monster?.file) || f.where.map || f.where.file || f.where.sound?.file || ''}`;
-      return !seen.has(k) && !!seen.add(k);
-    }),
-  );
+  report.findings = sortFindings(findings).filter((f) => {
+    if ((f.check === 'push-gap' || f.check === 'solid-hurt') && f.where.monster && probed.has(`${f.where.scene}:${f.where.monster.n}`)) return false;
+    const k = `${f.check}|${f.title}|${(f.check === 'footing' && f.where.block?.file) || ((f.check === 'shot-prize' || f.check === 'solid-hurt') && f.where.monster?.file) || f.where.map || f.where.file || f.where.sound?.file || ''}`;
+    return !seen.has(k) && !!seen.add(k);
+  });
   report.ms = now() - t0;
   return report;
 }

@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { MLEN } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { explore, type Exploration, type ExitReach } from '../explore';
-import { kindOf } from '../findings';
+import { findingKey } from '../accepted';
+import { isTaste, kindOf } from '../findings';
 import { steadyMoves, type Move } from '../inputs';
 import { playtestScene, type Playtest, type SceneRun } from '../playtest';
 import { scenesOf } from '../sceneData';
@@ -98,7 +99,8 @@ describe('things left behind', () => {
     const main: Playtest = { runs: [run(2, [exit(3)]), run(3, [exit(1)], ci([37]))], unreached: [], won: true, canceled: false, failed: [] };
     const poor: Playtest = { runs: [run(2, [exit(3)]), run(3, [], ci([]))], unreached: [], won: false, canceled: false, failed: [] };
     const f = softlocks(main, poor, [], (n) => `Level ${n}`);
-    expect(f.map((x) => x.title)).toEqual(['Coming in with less, the hero can’t finish Level 3: without block 37']);
+    expect(f.map((x) => x.title)).toEqual(['Coming in with less, the bot found no way through Level 3: without block 37']);
+    expect(findingKey(f[0])).toBe('softlock s3 Coming in with less, the hero can’t finish Level 3');
     expect(f[0].where).toEqual({ scene: 3, map: undefined, cell: cell(5, 5) });
     expect(softlocks(main, { ...poor, won: true }, [], String)).toEqual([]);
   });
@@ -211,6 +213,7 @@ describe('slower hands when the bot found no route', () => {
     expect(f).toHaveLength(1);
     expect(f[0]).toMatchObject({ check: 'steady', severity: 'info', title: 'Slower hands were not checked here: no route was found' });
     expect(f[0].detail).toContain('at least 330 ms');
+    expect(isTaste(f[0])).toBe(false);
   });
 
   it('says nothing for a scene with no link to touch (an ending, a win scene, one the game leaves another way)', async () => {

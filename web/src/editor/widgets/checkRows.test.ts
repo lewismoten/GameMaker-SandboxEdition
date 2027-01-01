@@ -50,10 +50,10 @@ describe('the Level check checklist', () => {
   });
 
   it('says which findings are accepted, and which a taste check keeps on purpose', () => {
-    const rows = findingRows([stuck, maze, drop], [findingKey(stuck), findingKey(maze)]);
+    const rows = findingRows([stuck, maze, drop], [findingKey(stuck), findingKey(maze), findingKey(drop)]);
     expect(rows.map((r) => [r.finding.check, r.status])).toEqual([
-      ['stuck', 'accepted'],
-      ['hazard-landing', 'open'],
+      ['stuck', 'open'],
+      ['hazard-landing', 'accepted'],
       ['maze', 'that’s on purpose'],
     ]);
   });

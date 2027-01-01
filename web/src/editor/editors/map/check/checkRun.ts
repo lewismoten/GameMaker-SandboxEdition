@@ -14,6 +14,8 @@ import { HEAT_COLORS } from '../tools/overlay';
 /** What the companion keeps of the last check of a map. */
 export interface Saved {
   when: string;
+  /** Title of the coverage note for a heat map from a partial walkthrough. */
+  walkthroughNote?: string;
   budget: number;
   /** The heat map, one character per cell: '0' never reached, '1'..'6' rising (HEAT_COLORS). */
   heat: string;
@@ -54,14 +56,20 @@ const pack = (a: Uint8Array) => String.fromCharCode(...[...a].map((v) => 48 + v)
 /** Keeps a heat map that the walkthrough bot made as this map's last check, with a note saying so. */
 export function keepBotHeat(project: Project, map: string, scene: number, heat: Uint32Array, note: string): void {
   const run = { heat, first: Int32Array.from(heat, (h) => (h ? 0 : -1)) };
+  const previous = project.extras<Saved | undefined>(map, SECTION, undefined);
+  // Older walkthrough-only snapshots had a zero budget and a single coverage note.
+  const findings = (previous?.findings ?? []).filter((f) => !(f.check === 'coverage' && (previous?.budget === 0 || f.title === previous?.walkthroughNote)));
   const saved: Saved = {
     when: new Date().toISOString(),
-    budget: 0,
+    walkthroughNote: note,
+    // Zero means no Level check preceded this walkthrough. Run check still starts with its normal budget.
+    budget: previous?.budget ?? 0,
+    steadyMs: previous?.steadyMs,
     heat: pack(heatSteps(run, false)),
     soon: pack(heatSteps(run, false)),
-    stuck: [],
+    stuck: previous?.stuck ?? [],
     deaths: [],
-    findings: [{ check: 'coverage', severity: 'warning', title: note, where: { scene, map } }],
+    findings: [...findings, { check: 'coverage', severity: 'warning', title: note, where: { scene, map } }],
     places: 0,
     complete: false,
     ms: 0,
@@ -113,7 +121,7 @@ export function checkRun(host: RunHost, ui: RunUi) {
   const saved = project.extras<Saved | undefined>(file, SECTION, undefined);
   const state = {
     saved,
-    budget: saved?.budget ?? 15,
+    budget: saved?.budget || 15,
     steady: !!saved?.steadyMs,
     steadyMs: saved?.steadyMs || STEADY_MS,
     running: undefined as RunningCheck | undefined,

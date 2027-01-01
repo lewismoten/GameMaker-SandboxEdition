@@ -129,6 +129,8 @@ export interface Incident {
   detail: string;
   /** What did it: 'block <n>' or 'monster <n>'. */
   source?: string;
+  /** A reached hurt-lock cost a life on every escape move tried. */
+  fatalHold?: true;
 }
 
 export interface Exploration {

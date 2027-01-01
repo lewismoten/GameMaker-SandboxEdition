@@ -9,7 +9,7 @@ import { scanName } from '@lewismoten/gamemaker-sandbox-engine/input/scancodes';
 import { MLEN, MWID } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import type { CharInfo } from '@lewismoten/gamemaker-sandbox-engine/engine/world';
 import { characterActions } from '../../keymap/keyMap';
-import { at, type Finding } from '../findings';
+import { at, STEADY_NO_ROUTE, type Finding } from '../findings';
 import type { Exploration, ExitReach } from '../explore';
 import type { Move } from '../inputs';
 import type { Playtest, SceneRun } from '../playtest';
@@ -45,7 +45,7 @@ export function noRouteNote(ms: number, airTaps: boolean, complete = true): { ti
     );
   }
   parts.push('The tool can’t see how long a jump lasts in this game, monsters’ timing, or a person’s own rhythm.');
-  return { title: 'Slower hands were not checked here: no route was found', detail: parts.join(' ') };
+  return { title: STEADY_NO_ROUTE, detail: parts.join(' ') };
 }
 
 /**
@@ -176,8 +176,8 @@ export function softlocks(main: Playtest, poor: Playtest, scenes: SceneData[], s
       {
         check: 'softlock',
         severity: 'warning',
-        title: `Coming in with less, the hero can’t finish ${sceneName(p.scene)}: ${missing.length ? `without ${missing.join(', ')}` : 'carrying less'}`,
-        detail: `A player can leave ${from} (by its link ${p.from.link + 1}) ${missing.length ? `without ${missing.join(', ')}` : 'with less'}, and then this scene has no way on (the ordinary run, carrying more, found one). Keep that way out shut until it is collected (a door, a sign saying what is needed), or keep a way back open.`,
+        title: `Coming in with less, the bot found no way through ${sceneName(p.scene)}: ${missing.length ? `without ${missing.join(', ')}` : 'carrying less'}`,
+        detail: `A player can leave ${from} (by its link ${p.from.link + 1}) ${missing.length ? `without ${missing.join(', ')}` : 'with less'}, and the bot found no way on with those supplies. The ordinary run found one carrying more. Try that entrance with less to see whether the player can still get through. Keep that way out shut until it is collected (a door, a sign saying what is needed), or keep a way back open.`,
         where: { scene: p.scene, map: d?.names.map, cell: entry },
       },
     ];

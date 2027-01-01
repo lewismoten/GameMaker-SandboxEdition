@@ -1,9 +1,26 @@
 // The Before You Upload checklist mirrors Appendix B line for line, and judges a line from its checks.
 import { describe, expect, it } from 'vitest';
 import { UPLOAD } from '../../manual/ultimate/chaptersCraft';
-import { APPENDIX_B, itemState } from './uploadChecklist';
+import { GameFiles } from '../../project/files';
+import { findingKey } from '../check/accepted';
+import type { Finding } from '../check/findings';
+import { testGame } from '../check/testGame';
+import { Project } from '../core/project';
+import { APPENDIX_B, itemState, uploadSummary } from './uploadChecklist';
 
 describe('the Before You Upload checklist', () => {
+  it('drops a reviewed suggestion from the overview count and keeps a previously accepted trap', () => {
+    const project = Project.fromFiles(new GameFiles(testGame(['#SE#']).files));
+    const findings: Finding[] = [
+      { check: 'steady', severity: 'warning', title: 'Slower hands', where: { scene: 2 } },
+      { check: 'stuck', severity: 'error', title: 'Trapped in the pit', where: { scene: 2 } },
+    ];
+    project.setExtras('test.map', 'levelCheck', { findings });
+    expect(uploadSummary(project).problems).toBe(2);
+    project.setExtras(project.gam, 'acceptedFindings', findings.map(findingKey));
+    expect(uploadSummary(project).problems).toBe(1);
+  });
+
   it('has every line of Appendix B, in order', () => {
     const rows = [...UPLOAD.html.matchAll(/<tr><td>☐<\/td><td>(.*?)<\/td><\/tr>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
     expect(APPENDIX_B.map((i) => i.text)).toEqual(rows);

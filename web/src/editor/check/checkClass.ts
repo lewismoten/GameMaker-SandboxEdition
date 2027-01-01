@@ -10,7 +10,7 @@ type CheckClass = 'hard' | 'judged' | 'taste';
 type Row = [CheckClass, string];
 
 export const CHECK_CLASS: Record<CheckId, Row> = {
-  stuck: ['judged', 'The bot’s search finds a trap; a one-way jump or a death-and-retry trap may be meant.'],
+  stuck: ['hard', 'The completed escape probe confirms a live trap with no way on or back.'],
   unreachable: ['judged', 'A secret prize is out of reach on purpose, and the search can miss a trick.'],
   'prize-in-view': ['judged', 'A tease can be the joke, and the search can miss a trick.'],
   'link-unreached': ['judged', 'The bot gave up or found no way out; a scene can end on a timer or a trick.'],
@@ -18,13 +18,13 @@ export const CHECK_CLASS: Record<CheckId, Row> = {
   'hazard-landing': ['judged', 'A long fall onto a hazard can be fair once taught; a person weighs it.'],
   'hazard-art': ['judged', 'Thin art is measured exactly, but may be a deliberate look.'],
   opposites: ['judged', 'Side-by-side opposites are measured, but a puzzle may want them.'],
-  'hurt-lock': ['judged', 'A foe that holds the hero can be a boss stage.'],
+  'hurt-lock': ['hard', 'Every escape tried from a hold reached in play cost a life. Staged contacts and possible holds are warnings.'],
   'push-edge': ['judged', 'The wrap is measured, but may be the point.'],
   'push-gap': ['judged', 'The shove is measured, but a path may be built around it.'],
   'push-squeeze': ['taste', 'A closing-in foe is a threat the designer may want.'],
   'solid-hurt': ['taste', 'A foe that hurts and blocks is a difficulty choice.'],
   'link-shadow': ['hard', 'PLAYGAME takes the first link on a cell, so the second never fires: provable from the files.'],
-  'start-on-link': ['judged', 'A hero that arrives on a link may be meant, as a card that passes by.'],
+  'start-on-link': ['judged', 'An arrival on a link can be a scene card. A traced cycle of automatic links is a hard failure.'],
   'link-corner': ['judged', 'A link at (0, 0) may be placed there on purpose.'],
   'link-solid': ['judged', 'A link in a wall may be a decoy; measured, not a crash.'],
   'off-map': ['hard', 'A link off the 100 × 100 map can never be touched: provable from the files.'],

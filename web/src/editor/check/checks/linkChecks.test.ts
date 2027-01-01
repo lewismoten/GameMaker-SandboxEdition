@@ -14,6 +14,7 @@ import { runChecks } from '../report';
 import { SceneSim } from '../sim';
 import { scenesOf } from '../sceneData';
 import { testGame, type TestGame } from '../testGame';
+import { isHard } from '../findings';
 import { cornerLinks, offMap, shadowedLinks, solidLinks, startsOnLink, wonRoute } from './linkChecks';
 import { bigVocs, stutterVocs, missingFiles, missingVocs, outOfRange } from './missingParts';
 import { counters, opposites } from './blockChecks';
@@ -108,7 +109,12 @@ describe('the link checks', () => {
     expect(startsOnLink(t.game, sceneOf(t), scenesOf(t.game, t))[0].severity).toBe('info');
     // a link back into itself, landing on the same link: round for ever
     t.game.scenes[2].links[0] = { toScene: 2, from: { x: 1, y: 2 }, to: { x: 1, y: 2 } };
-    expect(startsOnLink(t.game, sceneOf(t), scenesOf(t.game, t)).map((x) => x.severity)).toContain('error');
+    expect(startsOnLink(t.game, sceneOf(t), scenesOf(t.game, t)).some(isHard)).toBe(true);
+    // The same scene on a different link can still lead straight to the win.
+    const links = t.game.scenes[2].links;
+    links[0].to = { x: 5, y: 2 };
+    links[1] = { toScene: 1, from: { x: 5, y: 2 }, to: { x: 0, y: 0 } };
+    expect(startsOnLink(t.game, sceneOf(t), scenesOf(t.game, t)).every((f) => f.severity === 'info')).toBe(true);
   });
 
   it('warns of a link left at (0, 0) only when the corner is open', () => {
