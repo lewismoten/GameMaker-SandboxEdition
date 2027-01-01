@@ -2,17 +2,10 @@
 // search to the blocks that raise its counter (the key side) instead of the door.
 import type { CharInfo, World } from '@lewismoten/gamemaker-sandbox-engine/engine/world';
 import { MLEN, MWID } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
-import { goalDistances } from './goalDistances';
+import { goalDistances, wrappedNeighbors } from './goalDistances';
 import { terrainStates } from './terrainStates';
 
 const FAR = 0xffff;
-
-/** Wrapped neighbors of a cell. */
-function around(cell: number): number[] {
-  const x = cell % MLEN;
-  const y = Math.floor(cell / MLEN);
-  return [y * MLEN + ((x + MLEN - 1) % MLEN), y * MLEN + ((x + 1) % MLEN), ((y + MWID - 1) % MWID) * MLEN + x, ((y + 1) % MWID) * MLEN + x];
-}
 
 /** Distances from seeded cells (each with its own starting distance) through cells not blocked. */
 function flood(blocked: Uint8Array, seeds: Iterable<[number, number]>): Uint16Array {
@@ -28,7 +21,7 @@ function flood(blocked: Uint8Array, seeds: Iterable<[number, number]>): Uint16Ar
     if (!bucket) continue;
     for (const cell of bucket) {
       if (out[cell] !== d) continue;
-      for (const next of around(cell)) {
+      for (const next of wrappedNeighbors(cell)) {
         if (blocked[next] || out[next] <= d + 1) continue;
         out[next] = d + 1;
         (buckets[d + 1] ??= []).push(next);
