@@ -160,7 +160,7 @@ A disabled timer does not stop an already-active service; stop that explicitly i
 ## Controlled tests
 
 ```sh
-python3 -m unittest discover -s scripts -p nightly_test.py -v
+python3 -m unittest discover -s scripts -p '*_test.py' -v
 ```
 
 Fixtures exercise actual artifact bytes, first offsets, missing files, kernel-lock exclusion
