@@ -95,3 +95,18 @@ it('reads the saved block palette for a map in the selected GAM', () => {
   p.setExtras('shared.bbl', 'showPalette', 'pick.pal');
   expect(scoped.shownPalette('m.map')).toEqual(p.palette('pick.pal'));
 });
+
+it('follows the block palette for a map and block set stored under CD aliases', () => {
+  const p = owner(),
+    scoped = gameProject(p, 'second.gam');
+  const game = scoped.game();
+  game.scenes[1].files[1] = 'orb-l1.map';
+  game.scenes[1].files[2] = 'orb-l1.bbl';
+  scoped.saveGame(game);
+  p.files.set('orb_l1.map', new Uint8Array(8));
+  p.files.set('orb_l1.bbl', new Uint8Array(8));
+  p.files.set('pick.pal', new Uint8Array(768).fill(20));
+  // the block editor saves the pick under the stored name it opened
+  p.setExtras('orb_l1.bbl', 'showPalette', 'pick.pal');
+  expect(scoped.shownPalette('orb_l1.map')).toEqual(p.palette('pick.pal'));
+});

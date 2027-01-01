@@ -251,9 +251,11 @@ export class Project {
   /** The .pal picked for a file that still exists. A map has no picker of its own: it follows its block set's. */
   private savedPalette(file: string): string {
     const keys = [file];
+    // compared as the stored file each reference opens, so a CD alias (orb-l1.map stored as orb_l1.map) still follows
+    const ref = (name: string) => referenceName(this.files, name);
     if (normalize(file).endsWith('.map'))
       for (const { files } of levelFiles(this.game())) {
-        if (files[1] && normalize(files[1]) === normalize(file) && files[2]) keys.push(files[2]);
+        if (files[1] && ref(files[1]) === ref(file) && files[2]) keys.push(ref(files[2]));
       }
     for (const k of keys) {
       const saved = this.extras<string>(k, 'showPalette', '');
