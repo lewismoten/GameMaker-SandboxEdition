@@ -14,9 +14,11 @@ export type RegAsk =
 /**
  * How the card's apply went (undefined: registered, nothing to add). `error`: refused, nothing
  * registered; `field` says which box is wrong, and is absent when the trouble was storage.
- * `warning`: registered all the same, with something to say (this visit only).
+ * `warning`: registered all the same, with something to say (this visit only). `gone`: saved,
+ * but the card was taken off the desk (GM went on or left) before the save finished, so there is
+ * no one left to tell: the card says nothing and keeps its hands off the keyboard.
  */
-export type ApplyResult = { error: string; field?: 'name' | 'number' } | { warning: string };
+export type ApplyResult = { error: string; field?: 'name' | 'number' } | { warning: string } | { gone: true };
 
 export interface RegDesk {
   ask: RegAsk;

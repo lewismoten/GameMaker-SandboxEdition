@@ -179,7 +179,7 @@ describe('CHK registration save results', () => {
       await vi.waitFor(() => expect(update).toHaveBeenCalledOnce());
       takeAway(); // GM exits
       release();
-      expect(await applied).toBeUndefined();
+      expect(await applied).toEqual({ gone: true }); // so the card panel says nothing and leaves focus alone
       expect(onRegistered).not.toHaveBeenCalled();
       expect(extras.reg).toBe(registered('Teddy')); // the registration itself still saved
     } finally {
