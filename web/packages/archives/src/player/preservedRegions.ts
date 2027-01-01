@@ -30,7 +30,7 @@ export function writePreserved(exe: Uint8Array, kept: PreservedParts, patches: P
     if (JSON.stringify(patches[id]) !== JSON.stringify(kept.patches[id])) for (const o of patchSpans(id)) mine.add(o);
   for (const r of kept.regions) {
     const bytes = regionBytes(r);
-    if (r.offset < 0 || r.offset + bytes.length > exe.length) throw new Error('A preserved part of the player lies outside it.');
+    if (!Number.isInteger(r.offset) || r.offset < 0 || r.offset + bytes.length > exe.length) throw new Error('A preserved part of the player lies outside it.');
     bytes.forEach((b, i) => {
       if (!mine.has(r.offset + i)) exe[r.offset + i] = b;
     });
