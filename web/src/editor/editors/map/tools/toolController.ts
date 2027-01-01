@@ -47,6 +47,11 @@ interface MapHost {
 
 type Shape = Pick<Stamp, 'w' | 'h' | 'cells'>;
 
+function matchingStamps(stamps: Stamp[], name: string, exceptId?: string): Stamp[] {
+  const key = name.trim().toLowerCase();
+  return stamps.filter((stamp) => stamp.id !== exceptId && stamp.name.trim().toLowerCase() === key);
+}
+
 export class MapTools {
   mode: ToolMode | undefined;
   private start?: Cell;
@@ -351,7 +356,7 @@ export class MapTools {
     const name = await promptText('Save as a stamp', 'Name (e.g. House, Tree)', 'Stamp');
     if (!name) return;
     const stamps = this.stamps();
-    const matches = stamps.filter((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase());
+    const matches = matchingStamps(stamps, name);
     const same = matches[0];
     const message =
       same && matches.length > 1
@@ -511,10 +516,7 @@ export class MapTools {
         thumb: (s) => this.shapeThumb(s),
         onSelect: (s) => ((this.stampId = s.id), (this.held = s), this.renderPanel()),
         onNew: () => this.host.setMode('select'),
-        onEdit: async (s) => {
-          const name = await promptText('Rename stamp', 'Name', s.name);
-          if (name) (saveBrush(this.host.project, this.host.bbl(), 'stamps', { ...s, name }), this.renderPanel());
-        },
+        onEdit: (s) => this.renameStamp(s),
         onDelete: (s) => (saveBrush(this.host.project, this.host.bbl(), 'stamps', s, true), this.renderPanel()),
       });
       return clear(p, head('Stamps'), host, this.turnBar());
@@ -590,6 +592,18 @@ export class MapTools {
     if (!out) return;
     saveBrush(this.host.project, this.host.bbl(), 'terrains', out);
     this.terrainId = out.id;
+    this.renderPanel();
+  }
+
+  async renameStamp(stamp: Stamp): Promise<void> {
+    const name = await promptText('Rename stamp', 'Name', stamp.name);
+    if (!name) return;
+    const matches = matchingStamps(this.stamps(), name, stamp.id);
+    if (matches.length) {
+      const message = `${matches.length + 1} stamps would share the name “${name}”. Rename “${stamp.name}” anyway?`;
+      if (!(await confirmDialog('Rename stamp', message, 'Rename'))) return;
+    }
+    saveBrush(this.host.project, this.host.bbl(), 'stamps', { ...stamp, name });
     this.renderPanel();
   }
 
