@@ -74,10 +74,12 @@ def prune_runs(reports, lock_fd, active_run):
             for name in ordered:
                 if len(keep) < 2:
                     keep.add(name)
+            removed = []
             for name in reversed(ordered):
                 if name not in keep:
                     try:
                         shutil.rmtree(name, dir_fd=runs_fd)
+                        removed.append(name)
                         print(f'nightly: retention removed runs/{name}', flush=True)
                     except OSError as error:
                         print(f'nightly: retention failed for runs/{name}: {error}', file=sys.stderr, flush=True)
@@ -85,6 +87,30 @@ def prune_runs(reports, lock_fd, active_run):
             os.close(runs_fd)
     finally:
         os.close(reports_fd)
+    mark_pruned(reports, removed)
+
+
+def mark_pruned(reports, removed):
+    """Flag records whose diagnostics directory retention just removed; the path stays for the record."""
+    gone = {str(reports / 'runs' / name) for name in removed}
+    if not gone:
+        return
+    # TODO: completed/ is never pruned and gains one small file per validated tuple (adversarial review of a4a6c42e8, finding 2).
+    records = [reports / 'state.json', reports / 'nightly-origin.json']
+    completed = reports / 'completed'
+    if completed.is_dir() and not completed.is_symlink():
+        records += sorted(completed.glob('*.json'))
+    for path in records:
+        try:
+            if path.is_symlink() or not path.is_file():
+                continue
+            record = json.loads(path.read_text())
+            if not isinstance(record, dict) or record.get('diagnostics') not in gone or record.get('diagnostics_pruned'):
+                continue
+            record['diagnostics_pruned'] = True
+            atomic_text(path, json.dumps(record, indent=2) + '\n')
+        except (OSError, ValueError) as error:
+            print(f'nightly: retention could not flag {path.name}: {error}', file=sys.stderr, flush=True)
 
 
 def coalesced(state, revision, baseline, validator, force):
@@ -345,7 +371,8 @@ def main(argv=None, execute=None):
             if coalesced(state, run.revision, run.baseline, validator, args.force):
                 run.reused = state
                 text = (f'# Coalesced nightly request\n\nRevision `{run.revision}`, origin/develop `{run.baseline}` already checked.\n'
-                        f"Prior result: **{state['status']}**; `{state['diagnostics']}`. No checks rerun.\n")
+                        f"Prior result: **{state['status']}**; `{state['diagnostics']}`"
+                        f"{' (removed by retention)' if state.get('diagnostics_pruned') else ''}. No checks rerun.\n")
                 append_report(report, text)
                 print(text, flush=True)
                 return 0 if state['status'] == 'PASS' else 1

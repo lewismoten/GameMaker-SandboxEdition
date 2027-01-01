@@ -82,7 +82,11 @@ selection, and isolated trees live under `nightly/runs/<UTC timestamp>-<unique i
 Retention keeps the current run and the newest other valid run directory there.
 `state.json` records the latest completed result; it can describe a failure or manual run.
 `nightly-origin.json` separately records the last passing default-nightly revision and its
-diagnostics path, after the final report is published. Selection records the clip window's
+diagnostics path, after the final report is published. A `diagnostics` path in `state.json`,
+`completed/*.json`, `nightly-origin.json` or a dated report expires once retention removes
+that run, normally when two newer runs have started. Retention then adds
+`"diagnostics_pruned": true` to those JSON records and keeps the path for reference; dated
+reports are not rewritten, and a coalesced request notes "removed by retention". Selection records the clip window's
 start/end revisions and `first_nightly_all_clips`. An absent pointer establishes all-game
 coverage; an unreadable pointer or unavailable previous Git revision fails explicitly and
 leaves the pointer unchanged. Preserve that evidence and resolve it before retrying.
