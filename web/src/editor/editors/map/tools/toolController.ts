@@ -1,5 +1,5 @@
 // The map editor's newer tools: line, rectangle, select (copy, cut, paste), terrain, stamp and building, with their side panel.
-import { h, clear, promptText, toast, selectField } from '../../../core/ui';
+import { h, clear, promptText, confirmDialog, toast, selectField } from '../../../core/ui';
 import { scenesUsing } from '../../../shell/assetUsedBy';
 import { blockCanvas } from '../../../core/draw';
 import type { Project } from '../../../core/project';
@@ -350,10 +350,17 @@ export class MapTools {
     if (!r) return toast('Select an area first, then save it as a stamp.', 'error');
     const name = await promptText('Save as a stamp', 'Name (e.g. House, Tree)', 'Stamp');
     if (!name) return;
-    const s: Stamp = { id: newId(), name, ...captureSelection(this.host.blocksArr, r) };
+    // The same name again revises that stamp in place, so the list keeps one “House”.
+    const same = this.stamps().find((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase());
+    if (
+      same &&
+      !(await confirmDialog('Replace stamp', `Replace the stamp “${same.name}” with this selection? Places already stamped keep their blocks.`, 'Replace'))
+    )
+      return;
+    const s: Stamp = { id: same?.id ?? newId(), name, ...captureSelection(this.host.blocksArr, r) };
     saveBrush(this.host.project, this.host.bbl(), 'stamps', s);
     this.stampId = s.id;
-    toast(`Saved the stamp “${name}”. Place it with the Stamp tool.`);
+    toast(same ? `Replaced the stamp “${name}”.` : `Saved the stamp “${name}”. Place it with the Stamp tool.`);
     this.host.setMode('stamp');
   }
 

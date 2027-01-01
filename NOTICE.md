@@ -77,6 +77,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (gpt-6.2-astra) fixed the Level check's exact exit search budget and its reporting of unfinished searches, and added regression tests (Q1644).
 - Claude Opus 5.5 (Anthropic) added a 12-tick jump hold to the Level check explorer and ranked routes to exits by distance around permanent walls (commit 3a1830c3f).
 - OpenAI Codex (GPT-6.1 Sol) enabled exit guidance in the map editor's Level check worker request and wrote its bounded-search regression test (Q1640).
+- Claude Opus 5.5 (Anthropic) made saving a map stamp under an existing name replace that stamp after a confirmation, and wrote its regression tests.
 - OpenAI Codex (GPT-6.1 Sol) added a bounded held-jump replay regression test for Lightning scene 3 (Q1642).
 - OpenAI Codex (GPT-6.2 Astra) separated scene file reference traversal from editor usage summaries and consolidated editor undo and redo shortcuts.
 - Claude Opus 5.5 (Anthropic) expanded “How I built this” (`docs/agents/how-i-built-this.md`) with notes on worktrees, the agent mailbox, two machines and the game checks, and corrected its claims about what those checks run.
