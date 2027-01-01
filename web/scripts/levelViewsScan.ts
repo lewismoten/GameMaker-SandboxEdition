@@ -8,7 +8,7 @@ import { BACKBL, CHARBL, MONBL, parseBlocks } from '@lewismoten/gamemaker-sandbo
 import { parseGame, type Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 
 /** Bump when the scan itself changes what it finds, so every game reads as out of date. */
-const VERSION = 2;
+const VERSION = 3;
 /** The disk files that say how a scene plays (a palette doesn't). */
 const PLAY_FILES = /\.(gam|map|bbl|mbl|mon|chr|cbl)$/;
 /** Block sets, and how many blocks each holds: only their numbers count, not their pictures. */

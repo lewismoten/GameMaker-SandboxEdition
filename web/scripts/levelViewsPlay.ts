@@ -17,7 +17,7 @@
 // map's edge) also takes every cell joined to a way in by blocks that aren't solid on every side
 // or that change (doors), with half a screen round each: a room behind a locked door or off the
 // bots' way is still the level's. A tin heart or an Easter egg
-// (about.json) adds the screen round it, to the views of its map near it. Only the games
+// (about.json) adds the screen round it, to the views of its map within half a screen of it. Only the games
 // levelSecrets/*.json lists are scanned, so a secret game never is.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -260,11 +260,14 @@ export async function scanLevelViews(gamesDir: string, ids?: string[], log?: (s:
         const [hx, hy] = p.at;
         const keys = [...seen.boxes.keys()].filter((k) => k.startsWith(`${p.map!.toLowerCase()}|`));
         // a map shared by block sets can hold several levels (Virus Blaster's A and C shafts): only
-        // the views within half a screen of the find take its screen; none near, then all of them
+        // the views whose box is within half a screen of the find (so its own screen, centered on it,
+        // would touch them) take its screen; if none is, all of them do, and that is logged since a
+        // find far from every view may be a level no one reaches
         const near = keys.filter((k) => {
           const [x0, y0, x1, y1] = seen.boxes.get(k)!;
           return hx >= x0 - SCRNBLEN / 2 && hx <= x1 + SCRNBLEN / 2 && hy >= y0 - SCRNBWID / 2 && hy <= y1 + SCRNBWID / 2;
         });
+        if (keys.length && !near.length) log?.(`${id}: ${p.map} find at ${hx},${hy} is over half a screen from every view; widening all ${keys.length}`);
         for (const key of near.length ? near : keys) seen.add(key, hx - SCRNBLEN / 2, hy - SCRNBWID / 2, hx + SCRNBLEN / 2 - 1, hy + SCRNBWID / 2 - 1);
       }
     const unrolled = seen.unrolled();
