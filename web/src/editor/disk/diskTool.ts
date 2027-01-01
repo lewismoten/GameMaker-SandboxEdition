@@ -4,6 +4,7 @@
 // history (Undo here, Ctrl+Z, or the next time the tool opens); it can't see how a level plays, so
 // it points at the Level check and the walkthrough bot to confirm afterwards.
 import { clear, confirmDialog, h, modal, toast } from '../core/ui';
+import { listedUnder } from '../shell/homeOrigin';
 import { setSection } from '../../project/companion';
 import { fileUndo } from '../core/fileUndo';
 import type { Project } from '../core/project';
@@ -96,7 +97,7 @@ async function copyThen(project: Project, run: (files: GameFiles, store: ReturnT
   try {
     const { makeOptimizedCopy } = await import('./makeOptimizedCopy');
     const name = await makeOptimizedCopy(project, run);
-    toast(`Made “${name}” in My Games. This game and its saved games are unchanged.`);
+    toast(`Made “${name}” under ${listedUnder(project.id)}. This game and its saved games are unchanged.`);
   } catch (e) {
     toast(`Could not make the copy: ${(e as Error).message}`, 'error');
   }
@@ -298,7 +299,7 @@ export async function diskTool(project: Project): Promise<void> {
                     'p',
                     { class: 'hint' },
                     locked
-                      ? 'This game is open to look at only, so optimizing makes a new game in My Games and leaves this one as released.'
+                      ? `This game is open to look at only, so optimizing makes a new game under ${listedUnder(project.id)} and leaves this one as released.`
                       : 'Prefer to keep this game as it is? Make a copy and optimize that instead.',
                   ),
               h(
@@ -309,7 +310,7 @@ export async function diskTool(project: Project): Promise<void> {
                   onclick: async () => {
                     try {
                       const name = await copyAll(project, all.steps);
-                      toast(`Made “${name}” in My Games. This game and its saved games are unchanged.`);
+                      toast(`Made “${name}” under ${listedUnder(project.id)}. This game and its saved games are unchanged.`);
                     } catch (e) {
                       toast(`Could not make the copy: ${(e as Error).message}`, 'error');
                     }
@@ -376,13 +377,13 @@ export async function diskTool(project: Project): Promise<void> {
             if (nSaves > 0 && risky.length) {
               const ok = await confirmDialog(
                 'Saved games would break',
-                `This pack renumbers blocks or monsters (${[...new Set(risky.map((u) => u.risk))].join('; ')}), and saved games remember them by number (this game has ${plural(nSaves, 'saved game')}). Make an optimized copy in My Games instead? This game stays as it is.`,
+                `This pack renumbers blocks or monsters (${[...new Set(risky.map((u) => u.risk))].join('; ')}), and saved games remember them by number (this game has ${plural(nSaves, 'saved game')}). Make an optimized copy under ${listedUnder(project.id)} instead? This game stays as it is.`,
                 'Make the copy',
               );
               if (!ok) return;
               try {
                 const name = await copyPack(project, p);
-                toast(`Made “${name}” in My Games. This game and its saved games are unchanged.`);
+                toast(`Made “${name}” under ${listedUnder(project.id)}. This game and its saved games are unchanged.`);
               } catch (e) {
                 toast(`Could not make the copy: ${(e as Error).message}`, 'error');
               }

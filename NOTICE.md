@@ -2287,5 +2287,6 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (gpt-6.2-astra) fixed the ROOMFIX safe reset and GMCRACK storage updates and wrote the regression tests for failed reads and changes from another tab.
 - Claude Opus 5.5 rechecked the guided tours after the December UI changes, kept the phone editor tour's ring on the breadcrumb's file name and the Library tour's ring on the stacks behind Joe, and wrote the regression tests.
 - Claude Opus 5.5 added the block editor's Uses tab to the guided tour and its What's new list, and updated the What's new tests.
+- Claude Opus 5.5 rechecked the editor's project workflows and made Duplicate, Make an optimized copy and Make it smaller name the home list the new game is filed under, and wrote the regression test.
 - OpenAI Codex (GPT-6.1 Sol) fixed ACHIEVE.EXE description wrapping and wrote the width-boundary and catalog regression tests.
 - OpenAI Codex (GPT-6.2 Astra) updated Level check trap and coverage findings, the guide, and the dismissal regression tests.

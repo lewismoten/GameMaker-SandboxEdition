@@ -4,7 +4,7 @@
 import { confirmDialog, h, promptText, toast } from '../core/ui';
 import { listProjects, loadProject, newId, saveProject } from '../../project/storage';
 import { projectDownloadItem } from './projectExport';
-import { forgetOrigin, isImported, originId, rememberOrigin, setImported } from './homeOrigin';
+import { forgetOrigin, isImported, listedUnder, originId, rememberOrigin, setImported } from './homeOrigin';
 import { bringBack, deleteToShelf } from './deletedShelf';
 import { forgetUsed } from '../../project/projectUse';
 
@@ -52,7 +52,7 @@ async function duplicate(p: ProjectSummary, refresh: () => Promise<void>, onMade
   await saveProject(id, name, stored.record.gam, stored.files, companion);
   rememberOrigin(id, originId(p.id));
   setImported(id, isImported(p.id));
-  toast(`Made “${name}”.`);
+  toast(`Made “${name}” under ${listedUnder(id)}. “${p.name}” is unchanged.`);
   await refresh();
   onMade?.(id);
 }
@@ -83,7 +83,7 @@ async function remove(p: ProjectSummary, refresh: () => Promise<void>): Promise<
 /** Lists a game under Imported, or under My games. */
 async function move(p: ProjectSummary, imported: boolean, refresh: () => Promise<void>): Promise<void> {
   setImported(p.id, imported);
-  toast(`“${p.name}” is now listed under ${imported ? 'Imported' : 'My games'}.`);
+  toast(`“${p.name}” is now listed under ${listedUnder(p.id)}.`);
   await refresh();
 }
 
