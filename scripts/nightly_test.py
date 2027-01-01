@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -192,6 +193,11 @@ class ControlTests(unittest.TestCase):
                     (disk / 'GAME.GAM').write_bytes(b'fixture')
                 log.write_text('fixture execution, not real game validation')
                 return 1 if 'vitest' in cmd else 0
+            # Same-second run names otherwise sort by random suffix; number them in start order.
+            serial = iter(range(1, 100))
+            module.uuid = SimpleNamespace(uuid4=lambda: SimpleNamespace(hex=f'{next(serial):08x}'))
+            def run_numbers():
+                return sorted(int(path.name[-8:], 16) for path in (root / 'reports/runs').iterdir())
             args = ['--repo', str(repo), '--reports', str(root / 'reports')]
             self.assertEqual(module.main(args, execute=execute), 1)
             first_state = json.loads((root / 'reports/state.json').read_text())
@@ -210,6 +216,12 @@ class ControlTests(unittest.TestCase):
             after_interleaved = len(calls)
             self.assertEqual(module.main(args, execute=execute), 1)
             self.assertEqual(len(calls), after_interleaved, 'an interleaved manual candidate must not erase develop deduplication')
+            self.assertEqual(module.main(args, execute=execute), 1)
+            self.assertEqual(len(calls), after_interleaved)
+            # Runs 1, 3, 4 and 5 cloned; 2, 6 and 7 coalesced. Retention keeps the two newest
+            # clone attempts (develop run 4, manual run 5, also the FAIL state's diagnostics)
+            # and the active run 7. Coalesced run 6 and the older failures must be gone.
+            self.assertEqual(run_numbers(), [4, 5, 7], 'a coalesced invocation must still apply retention')
             reports = list((root / 'reports').glob('????-??-??.md'))
             self.assertEqual(len(reports), 1)
             self.assertIn('Coalesced', reports[0].read_text())
