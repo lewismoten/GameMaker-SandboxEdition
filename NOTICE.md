@@ -195,6 +195,7 @@ game folder opens in the browser unchanged.
 - OpenAI Codex (GPT-6.2 Astra) wrote the decision records for release-note fragments, Pocket firmware downloads and per-file offline copies.
 - OpenAI Codex (GPT-6) revised the contributor decision records on DOS compatibility, editor backups, Actions minutes, catalog listings, release notes, Pocket firmware and offline copies, and traced their references to the implementation.
 - OpenAI Codex (GPT-6.2 Astra) updated the contributor guide’s worktree, verification, release note, and credit instructions.
+- Claude Opus 5.5 brought the contributor guide’s typecheck, verify:changed, game check and commit trailer instructions up to date.
 - OpenAI Codex (GPT-6.1 Terra) fixed the Playing Guide dev route and added regression tests.
 - OpenAI Codex (GPT-6.1 Terra) fixed magazine issue links and Guide topic links and added regression tests.
 - OpenAI Codex (GPT-6.2 Astra) corrected the editor tour’s backup instructions, the TURBO BUTTON Games shelf caption and the disk box divider documentation, documented the speaker waves and graduation plaques, and added source and test headers.
