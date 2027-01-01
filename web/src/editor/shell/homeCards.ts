@@ -205,8 +205,13 @@ interface TileOptions {
 
 /** A game in the grid: its picture with Keys and Manual over it, and its title. */
 export function gameTile(game: HomeGame, o: TileOptions): HTMLElement {
+  // The CD library has no game screen: this mosaic renders its objects.bbl with default.pal.
   const shot =
-    game.gam || game.kind === 'mine' || game.community ? gameShot(game) : h('div', { class: 'card-shot card-shot-none', 'aria-hidden': 'true' }, '🎨');
+    game.entry?.id === 'library'
+      ? h('img', { class: 'card-shot pixel', src: './editor/parts-library.png', alt: 'Parts library background blocks' })
+      : game.gam || game.kind === 'mine' || game.community
+        ? gameShot(game)
+        : h('div', { class: 'card-shot card-shot-none', 'aria-hidden': 'true' }, '🎨');
   // Keys and Manual at the top left (⚠ takes the top right); choosing the tile plays its demo in the panel
   const tools = h('div', { class: 'shot-icons shot-tools' });
   const picture = h('div', { class: 'tile-shot' }, shot, tools);

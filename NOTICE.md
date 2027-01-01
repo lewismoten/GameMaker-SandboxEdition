@@ -65,6 +65,8 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6.1 Terra) rendered the Parts library tile preview and updated its display.
+
 - OpenAI Codex (GPT-6.1 Sol) restored nightly clip selection from the last passing develop revision, preserved bounded Vitest summaries, and added regression fixtures and documentation, building on the Hermes Agent/OpenAI Codex GPT-6.1 Sol nightly runner and saved patch.
 
 - OpenAI Codex (GPT-6.1 Sol) fixed PC settings rollback notifications, GMCRACK read-only commands with unavailable storage, and registration save-result reporting, and added regression tests.
