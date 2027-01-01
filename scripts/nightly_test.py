@@ -1,25 +1,19 @@
 """Controlled fixtures for the local nightly runner; no network or game assets."""
-import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
-SPEC = importlib.util.spec_from_file_location('nightly', Path(__file__).with_name('nightly.py'))
-assert SPEC is not None
-
-
-def load_module():
-    assert SPEC is not None and SPEC.loader is not None
-    module = importlib.util.module_from_spec(SPEC)
-    SPEC.loader.exec_module(module)
-    return module
+from nightly_test_support import SOURCE_ENV, child_loader_source, load_runner as load_module, runner_path
 
 
 class ComparisonTests(unittest.TestCase):
     def test_actual_bytes_and_missing_files_fail(self):
-        self.assertTrue(SPEC.origin and Path(SPEC.origin).exists(), 'nightly implementation missing')
+        self.assertTrue(runner_path().exists(), 'nightly implementation missing')
         module = load_module()
         with tempfile.TemporaryDirectory() as tmp:
             a, b = Path(tmp) / 'a', Path(tmp) / 'b'
@@ -35,6 +29,25 @@ class ComparisonTests(unittest.TestCase):
             self.assertEqual(module.compare_disks(a, b)['status'], 'FAIL')
             (b / 'GAME.GAM').write_bytes(b'abcd')
             self.assertEqual(module.compare_disks(a, b)['status'], 'PASS')
+
+    def test_selected_candidate_runner_reaches_cases_and_child_workers(self):
+        marker = 'scratch candidate runner selected'
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = Path(tmp) / 'candidate.py'
+            scratch.write_text(runner_path().read_text()
+                               + f'\n\ndef compare_disks(a, b):\n    raise AssertionError({marker!r})\n')
+            with mock.patch.dict(os.environ, {SOURCE_ENV: str(scratch)}):
+                result = unittest.TestResult()
+                ComparisonTests('test_actual_bytes_and_missing_files_fail').run(result)
+                child = subprocess.run([sys.executable, '-c', child_loader_source() + 'm.compare_disks(None, None)\n'],
+                                       capture_output=True, text=True, timeout=30)
+        self.assertEqual(len(result.failures), 1, result.errors)
+        self.assertIn(marker, result.failures[0][1])
+        self.assertNotEqual(child.returncode, 0)
+        self.assertIn(marker, child.stderr)
+        with mock.patch.dict(os.environ):
+            os.environ.pop(SOURCE_ENV, None)
+            self.assertEqual(runner_path(), Path(__file__).resolve().with_name('nightly.py'))
 
 
 class OrchestrationTests(unittest.TestCase):
@@ -219,10 +232,8 @@ class ControlTests(unittest.TestCase):
             for args in [('add', '.'), ('commit', '-m', 'fixture'), ('remote', 'add', 'origin', str(repo))]:
                 subprocess.run(['git', '-C', str(repo), *args], check=True, capture_output=True)
             script = root / 'worker.py'
-            script.write_text('''import importlib.util, pathlib, sys
-spec = importlib.util.spec_from_file_location('nightly', sys.argv[1])
-m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-root = pathlib.Path(sys.argv[2])
+            script.write_text(child_loader_source() + '''import pathlib
+root = pathlib.Path(sys.argv[1])
 def execute(cmd, cwd, log, env):
     if cmd[0] == 'git': return m.execute_command(cmd, cwd, log, env)
     if cmd[:2] == ['npm', 'ci']:
@@ -238,7 +249,7 @@ def execute(cmd, cwd, log, env):
     return 0
 raise SystemExit(m.main(['--repo', str(root / 'repo'), '--reports', str(root / 'reports')], execute=execute))
 ''')
-            args = [sys.executable, str(script), str(SPEC.origin), str(root)]
+            args = [sys.executable, str(script), str(root)]
             first = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             second = None
             try:
