@@ -45,7 +45,7 @@ describe('game health check', () => {
     const kinds = checkGame(files, 'test.gam').map((i) => i.kind);
     expect(kinds).toContain('link');
     expect(kinds).toContain('empty');
-    expect(checkGame(new GameFiles(), undefined)[0].message).toMatch(/no \.gam file/);
+    expect(checkGame(new GameFiles(), undefined)[0].message).toMatch(/no game file/);
     expect(validDosName('level1.map')).toBe(true);
     expect(validDosName('a_j.bkd')).toBe(true);
     expect(validDosName('much-too-long.map')).toBe(false);

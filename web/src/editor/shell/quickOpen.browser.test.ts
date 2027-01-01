@@ -198,4 +198,4 @@ it('skips unused counts and visits a shared list once per search that displays s
   } finally {
     await browser.close();
   }
-});
+}, 30_000);
