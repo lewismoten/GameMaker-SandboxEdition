@@ -53,7 +53,8 @@ made-up program.
 by the FFmpeg developers; no FFmpeg code or binary is included in this package. FFmpeg is
 LGPL-2.1-or-later, or GPL-2.0-or-later when its GPL components are enabled; see its
 [licensing information](https://ffmpeg.org/legal.html). FLAC is the lossless audio format
-maintained by Xiph.Org; its [FAQ](https://xiph.org/flac/faq.html) describes sample-exact
+maintained by Xiph.Org; its [FAQ](https://xiph.org/flac/faq.html)
+([archived FAQ](https://web.archive.org/web/20261214030637/https://xiph.org/flac/faq.html)) describes sample-exact
 compression. The process wrapper and VOC conversion APIs were implemented with OpenAI
 Codex under Lewis Moten's direction, using this project's existing native VOC encoder.
 
@@ -105,9 +106,11 @@ quantization, synthesis and object-building code extracted from `games/kit`. Ope
 consolidated these modules and their consumers under Lewis Moten's direction.
 
 Method references: Paul S. Heckbert, _Color Image Quantization for Frame Buffer Display_
-([author's publication list](https://www.cs.cmu.edu/~ph/)), for median-cut quantization;
+([author's publication list](https://www.cs.cmu.edu/~ph/);
+[archived list](https://web.archive.org/web/20261208235320/https://www.cs.cmu.edu/~ph/)), for median-cut quantization;
 John C. Hart, _Sphere Tracing: A Geometric Method for the Antialiased Ray Tracing of
-Implicit Surfaces_ ([paper](https://graphics.stanford.edu/courses/cs348b-20-spring-content/uploads/hart.pdf)),
+Implicit Surfaces_ ([paper](https://graphics.stanford.edu/courses/cs348b-20-spring-content/uploads/hart.pdf);
+[archived paper](https://web.archive.org/web/20260930144338/https://graphics.stanford.edu/courses/cs348b-20-spring-content/uploads/hart.pdf)),
 for distance-based sphere tracing. The implementations and project font data here use
 the project's MIT License.
 
@@ -131,22 +134,30 @@ font, image, emulator or generator executable is bundled with these swatches.
   public domain (with unrestricted-use fallback). Swatches sampled at the centers of the
   16×8 color charts; NTSC retains 128 hardware slots, including one duplicated RGB value;
   PAL's repeated gray columns are removed to give 104 slots. Sources and release statements:
-  [NTSC](https://commons.wikimedia.org/wiki/File:Atari2600_NTSC_palette.png),
-  [PAL](https://commons.wikimedia.org/wiki/File:Atari2600_PAL_palette.png).
+  [NTSC](https://commons.wikimedia.org/wiki/File:Atari2600_NTSC_palette.png)
+  ([archived](https://web.archive.org/web/20260520231304/https://commons.wikimedia.org/wiki/File:Atari2600_NTSC_palette.png)),
+  [PAL](https://commons.wikimedia.org/wiki/File:Atari2600_PAL_palette.png)
+  ([archived](https://web.archive.org/web/20251112102517/https://commons.wikimedia.org/wiki/File:Atari2600_PAL_palette.png)).
 - NES: Persune, Pally, MIT No Attribution (MIT-0), copyright 2024 Persune. The first 64 RGB
   entries (no emphasis) of `docs/NESDev/2C02G_U_wiki.pal` are reduced to 54 distinct swatches.
-  [Source at commit 9635e9b71505f969014c7efa15dca3ba35ade871](https://github.com/Gumball2415/pally/blob/9635e9b71505f969014c7efa15dca3ba35ade871/docs/NESDev/2C02G_U_wiki.pal),
-  [license](https://github.com/Gumball2415/pally/blob/9635e9b71505f969014c7efa15dca3ba35ade871/LICENSE).
+  [Source at commit 9635e9b71505f969014c7efa15dca3ba35ade871](https://github.com/Gumball2415/pally/blob/9635e9b71505f969014c7efa15dca3ba35ade871/docs/NESDev/2C02G_U_wiki.pal)
+  ([archived](https://web.archive.org/web/20270101075834/https://github.com/Gumball2415/pally/blob/9635e9b71505f969014c7efa15dca3ba35ade871/docs/NESDev/2C02G_U_wiki.pal)),
+  [license](https://github.com/Gumball2415/pally/blob/9635e9b71505f969014c7efa15dca3ba35ade871/LICENSE)
+  ([archived](https://web.archive.org/web/20270101075717/https://github.com/Gumball2415/pally/blob/9635e9b71505f969014c7efa15dca3ba35ade871/LICENSE)).
 - Commodore 64 NTSC CXA2025 reference: Groepaz, unrestricted free use, including
   redistribution, commercial use and modification; attribution appreciated. Sixteen
   color-bar centers sampled from the reference, with color 0 normalized to menu black.
-  [Author's reference](https://hitmen.c02.at/linked/c64_ntsc_cxa2025.bmp.png),
-  [permission and provenance](https://commons.wikimedia.org/wiki/File:C64_ntsc_cxa2025.bmp.png).
+  [Author's reference](https://hitmen.c02.at/linked/c64_ntsc_cxa2025.bmp.png)
+  ([archived](https://web.archive.org/web/20230429145235/https://hitmen.c02.at/linked/c64_ntsc_cxa2025.bmp.png)),
+  [permission and provenance](https://commons.wikimedia.org/wiki/File:C64_ntsc_cxa2025.bmp.png)
+  ([archived](https://web.archive.org/web/20261105123551/https://commons.wikimedia.org/wiki/File:C64_ntsc_cxa2025.bmp.png)).
 
 The RGBI and SMS bit mappings are project-owned MIT implementations of hardware facts,
 referencing IBM's _Technical Reference: Options and Adapters_, volume 2, April 1984
-([manufacturer's manual](https://bitsavers.org/pdf/ibm/pc/cards/Technical_Reference_Options_and_Adapters_Volume_2_Apr84.pdf)),
-and Maxim / SMS Power contributors' [palette documentation](https://www.smspower.org/Development/Palette).
+([manufacturer's manual](https://bitsavers.org/pdf/ibm/pc/cards/Technical_Reference_Options_and_Adapters_Volume_2_Apr84.pdf);
+[archived manual](https://web.archive.org/web/20260104103123/https://bitsavers.org/pdf/ibm/pc/cards/Technical_Reference_Options_and_Adapters_Volume_2_Apr84.pdf)),
+and Maxim / SMS Power contributors' [palette documentation](https://www.smspower.org/Development/Palette)
+([archived documentation](https://web.archive.org/web/20260927090249/https://www.smspower.org/Development/Palette)).
 Monochrome ramps, the EGA skin/hair additions and LCD-green approximations were designed
 for this project by Lewis Moten using OpenAI Codex, under the project's MIT License.
 

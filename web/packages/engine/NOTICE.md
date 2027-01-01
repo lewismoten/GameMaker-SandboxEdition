@@ -55,6 +55,7 @@ site editor, DOS executables, or native player shells.
   of Creative's SBFMDRV driver. The VOC decoder's Creative ADPCM tables refer
   to the Sound Blaster DSP behavior documented in
   [DOSBox's `sblaster.cpp`](https://github.com/joncampbell123/dosbox-x/blob/master/src/hardware/sblaster.cpp)
+  ([archived](https://web.archive.org/web/20270101075953/https://github.com/joncampbell123/dosbox-x/blob/master/src/hardware/sblaster.cpp))
   (GPL-2.0-or-later).
 - **OPL2 / YM3812:** Yamaha Corporation's FM synthesis chip. The engine's
   emulation was written for this project from the chip's published register
