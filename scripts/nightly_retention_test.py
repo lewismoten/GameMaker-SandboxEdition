@@ -343,5 +343,120 @@ class DanglingDiagnosticsTests(unittest.TestCase):
             self.assertIn(f"`{first['diagnostics']}` (removed by retention)", printed.getvalue())
 
 
+class ScanFlagTests(unittest.TestCase):
+    """mark_pruned flags by what is missing on disk now, not by what one prune call removed."""
+    name = '20261101T000000Z-00000001'
+
+    def record(self, path, diagnostics, **extra):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({'revision': 'r', 'status': 'PASS', 'diagnostics': str(diagnostics), **extra}))
+
+    def prune(self, module, reports, active):
+        with module.nightly_lock(reports / '.nightly.lock') as fd, contextlib.redirect_stdout(io.StringIO()):
+            module.prune_runs(reports, fd, active)
+
+    def test_preexisting_dangling_records_are_flagged_without_a_removal(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = Path(tmp) / 'reports'
+            runs = reports / 'runs'
+            runs.mkdir(parents=True)
+            live = runs / '20261102T000000Z-00000002'
+            seed_clone_run(live)
+            gone = runs / self.name
+            self.record(reports / 'completed/old.json', gone)
+            self.record(reports / 'nightly-origin.json', gone)
+            self.record(reports / 'state.json', gone)
+            self.record(reports / 'completed/live.json', live)
+            kept = (reports / 'completed/live.json').read_bytes()
+            self.prune(module, reports, live)
+            self.assertEqual(list(runs.iterdir()), [live], 'nothing was removed by this prune')
+            for path in ('completed/old.json', 'nightly-origin.json', 'state.json'):
+                record = json.loads((reports / path).read_text())
+                self.assertIs(record.get('diagnostics_pruned'), True, path)
+                self.assertEqual(record['diagnostics'], str(gone))
+            self.assertEqual((reports / 'completed/live.json').read_bytes(), kept)
+            flagged = {p.name: p.read_bytes() for p in (reports / 'completed').iterdir()}
+            self.prune(module, reports, live)
+            self.assertEqual({p.name: p.read_bytes() for p in (reports / 'completed').iterdir()}, flagged,
+                             'a second scan rewrites nothing')
+
+    def test_missing_runs_directory_flags_records(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = Path(tmp) / 'reports'
+            reports.mkdir()
+            self.record(reports / 'completed/old.json', reports / 'runs' / self.name)
+            self.prune(module, reports, reports / 'runs/active')
+            self.assertIs(json.loads((reports / 'completed/old.json').read_text()).get('diagnostics_pruned'), True)
+
+    def test_moved_reports_root_flags_only_runs_missing_under_the_new_root(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            old, reports = Path(tmp) / 'old-reports', Path(tmp) / 'reports'
+            runs = old / 'runs'
+            runs.mkdir(parents=True)
+            names = [f'202611{day}T000000Z-0000000{day - 9}' for day in (10, 11, 12)]
+            for name in names:
+                seed_clone_run(runs / name)
+                self.record(old / f'completed/{name}.json', runs / name)
+            old.rename(reports)
+            present = {name: (reports / f'completed/{name}.json').read_bytes() for name in names[1:]}
+            self.prune(module, reports, reports / 'runs' / names[-1])
+            self.assertEqual(sorted(p.name for p in (reports / 'runs').iterdir()), names[1:])
+            first = json.loads((reports / f'completed/{names[0]}.json').read_text())
+            self.assertEqual(first['diagnostics'], str(runs / names[0]), 'the old path stays')
+            self.assertIs(first.get('diagnostics_pruned'), True)
+            for name, content in present.items():
+                self.assertEqual((reports / f'completed/{name}.json').read_bytes(), content,
+                                 'a run still under the new root is not flagged')
+
+    def test_record_missed_by_a_failed_flag_write_heals_on_the_next_prune(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = Path(tmp) / 'reports'
+            runs = reports / 'runs'
+            runs.mkdir(parents=True)
+            roots = [runs / f'202611{day}T000000Z-0000000{day - 9}' for day in (10, 11, 12)]
+            for root in roots:
+                seed_clone_run(root)
+            self.record(reports / 'completed/rec.json', roots[0])
+            errors = io.StringIO()
+            with mock.patch.object(module, 'atomic_text', side_effect=OSError(28, 'No space left on device')), \
+                 contextlib.redirect_stderr(errors):
+                self.prune(module, reports, roots[-1])
+            self.assertFalse(roots[0].exists())
+            self.assertIn('could not flag rec.json', errors.getvalue())
+            self.assertNotIn('diagnostics_pruned', json.loads((reports / 'completed/rec.json').read_text()))
+            self.prune(module, reports, roots[-1])
+            self.assertIs(json.loads((reports / 'completed/rec.json').read_text()).get('diagnostics_pruned'), True)
+
+    def test_malformed_and_symlinked_records_do_not_stop_the_scan(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = Path(tmp) / 'reports'
+            runs = reports / 'runs'
+            runs.mkdir(parents=True)
+            live = runs / '20261102T000000Z-00000002'
+            seed_clone_run(live)
+            completed = reports / 'completed'
+            completed.mkdir()
+            odd = {'aaa.json': b'{"diagnostics": ["x"]}', 'aab.json': b'not json',
+                   'aac.json': json.dumps({'diagnostics': '/elsewhere/notes'}).encode()}
+            for name, content in odd.items():
+                (completed / name).write_bytes(content)
+            outside = Path(tmp) / 'outside.json'
+            self.record(outside, runs / self.name)
+            outside_bytes = outside.read_bytes()
+            (completed / 'aad.json').symlink_to(outside)
+            self.record(completed / 'bbb.json', runs / self.name)
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.prune(module, reports, live)
+            self.assertIs(json.loads((completed / 'bbb.json').read_text()).get('diagnostics_pruned'), True)
+            for name, content in odd.items():
+                self.assertEqual((completed / name).read_bytes(), content, name)
+            self.assertEqual(outside.read_bytes(), outside_bytes, 'a symlinked record is never followed')
+
+
 if __name__ == '__main__':
     unittest.main()

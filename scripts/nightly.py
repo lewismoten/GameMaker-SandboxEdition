@@ -68,12 +68,14 @@ def prune_runs(reports, lock_fd, active_run):
         try:
             runs_fd = os.open('runs', flags, dir_fd=reports_fd)
         except FileNotFoundError:
+            # No run directories at all: every record naming one is dangling.
+            mark_pruned(reports)
             return
         try:
             names = []
             with os.scandir(runs_fd) as entries:
                 for entry in entries:
-                    if not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}', entry.name):
+                    if not RUN_NAME.fullmatch(entry.name):
                         continue
                     try:
                         dt.datetime.strptime(entry.name[:16], '%Y%m%dT%H%M%SZ')
@@ -91,7 +93,6 @@ def prune_runs(reports, lock_fd, active_run):
             # Rank the active clone attempt first even on clock rollback or a timestamp tie.
             ordered = sorted(names, key=lambda name: (name == active_name, name), reverse=True)
             clone_runs = 0
-            removed = []
             for name in ordered:
                 run_fd = os.open(name, flags, dir_fd=runs_fd)
                 try:
@@ -107,7 +108,6 @@ def prune_runs(reports, lock_fd, active_run):
                 if name not in keep:
                     try:
                         shutil.rmtree(name, dir_fd=runs_fd)
-                        removed.append(name)
                         print(f'nightly: retention removed runs/{name}', flush=True)
                     except OSError as error:
                         print(f'nightly: retention failed for runs/{name}: {error}', file=sys.stderr, flush=True)
@@ -115,14 +115,21 @@ def prune_runs(reports, lock_fd, active_run):
             os.close(runs_fd)
     finally:
         os.close(reports_fd)
-    mark_pruned(reports, removed)
+    mark_pruned(reports)
 
 
-def mark_pruned(reports, removed):
-    """Flag records whose diagnostics directory retention just removed; the path stays for the record."""
-    gone = {str(reports / 'runs' / name) for name in removed}
-    if not gone:
-        return
+RUN_NAME = re.compile(r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}')
+
+
+def mark_pruned(reports):
+    """Flag every record whose run diagnostics directory is missing now; the path stays for the record.
+
+    Scan-based, so it is idempotent and heals records retention missed: ones written before the
+    flag existed, a flagging write that failed or was killed, and records holding the absolute path
+    of a reports directory that has since moved. A record is looked up by its run name under this
+    reports/runs, so a moved directory whose run still exists is not flagged.
+    """
+    runs = reports / 'runs'
     # TODO: completed/ is never pruned and gains one small file per validated tuple (adversarial review of a4a6c42e8, finding 2).
     records = [reports / 'state.json', reports / 'nightly-origin.json']
     completed = reports / 'completed'
@@ -133,8 +140,19 @@ def mark_pruned(reports, removed):
             if path.is_symlink() or not path.is_file():
                 continue
             record = json.loads(path.read_text())
-            if not isinstance(record, dict) or record.get('diagnostics') not in gone or record.get('diagnostics_pruned'):
+            if not isinstance(record, dict) or record.get('diagnostics_pruned'):
                 continue
+            diagnostics = record.get('diagnostics')
+            if not isinstance(diagnostics, str):
+                continue
+            named = Path(diagnostics)
+            if named.parent.name != 'runs' or not RUN_NAME.fullmatch(named.name):
+                continue
+            try:
+                if stat.S_ISDIR((runs / named.name).lstat().st_mode):
+                    continue
+            except FileNotFoundError:
+                pass
             record['diagnostics_pruned'] = True
             atomic_text(path, json.dumps(record, indent=2) + '\n')
         except (OSError, ValueError) as error:
