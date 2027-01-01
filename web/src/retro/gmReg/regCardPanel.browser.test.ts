@@ -133,8 +133,9 @@ async function lateSave(page: Page, meanwhile: () => Promise<void>) {
   await meanwhile();
   await page.focus('#other');
   await page.evaluate(() => (window as unknown as { release: () => void }).release());
-  // let the finished save's continuation run before looking
-  await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
+  // the save's finally clears aria-disabled; the rest of its continuation is promise-only, so one macrotask drains it
+  await expect.poll(() => page.locator('.rs-byhand button[type=submit]').getAttribute('aria-disabled'), { interval: 5 }).toBeNull();
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
 }
 
 it('says nothing and leaves focus alone when the card was taken away before the save finished', async () => {
