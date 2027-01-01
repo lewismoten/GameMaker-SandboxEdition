@@ -238,6 +238,11 @@ describe('Virus Blaster', () => {
     const out = mergeStates(g, levels);
     expect(out.find((l) => l.group.scenes.includes(9))?.group.scenes).toEqual([9]);
     expect(out.find((l) => l.group.scenes.includes(11))?.group.scenes).toEqual([11]);
+    // the Cache shows its own shaft (x 51-68), as the Chipset and Bad Sectors do, not the tin
+    // heart's screen in the Address Bus's shaft on the same map
+    const cache = out.find((l) => l.group.scenes.includes(11))!.area;
+    expect(cache.x).toBeGreaterThanOrEqual(51);
+    expect(cache.x + cache.w).toBeLessThanOrEqual(69);
   });
 });
 
