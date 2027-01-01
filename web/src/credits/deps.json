@@ -193,14 +193,15 @@
     },
     {
       "name": "@isaacs/nonrecursive-glob-match",
-      "version": "1.1.0",
+      "version": "1.1.15",
       "license": "BlueOak-1.0.0",
       "runtime": false,
       "direct": false,
       "usedBy": [
         "eslint",
         "typescript-eslint"
-      ]
+      ],
+      "repo": "https://github.com/isaacs/nonrecursive-glob-match"
     },
     {
       "name": "@jridgewell/resolve-uri",
@@ -359,6 +360,16 @@
       "license": "MIT",
       "runtime": false,
       "direct": true,
+      "usedBy": [],
+      "author": "Microsoft TypeScript",
+      "repo": "https://github.com/DefinitelyTyped/DefinitelyTyped"
+    },
+    {
+      "name": "@types/node",
+      "version": "22.20.8",
+      "license": "MIT",
+      "runtime": false,
+      "direct": false,
       "usedBy": [],
       "author": "Microsoft TypeScript",
       "repo": "https://github.com/DefinitelyTyped/DefinitelyTyped"
@@ -623,7 +634,7 @@
     },
     {
       "name": "brace-expansion",
-      "version": "5.1.2",
+      "version": "5.1.6",
       "license": "MIT",
       "runtime": false,
       "direct": false,
@@ -981,7 +992,7 @@
     },
     {
       "name": "eslint-config-prettier",
-      "version": "10.2.0",
+      "version": "10.3.0",
       "license": "MIT",
       "runtime": false,
       "direct": true,
@@ -1759,7 +1770,7 @@
     },
     {
       "name": "minimatch",
-      "version": "11.0.10",
+      "version": "11.0.33",
       "license": "BlueOak-1.0.0",
       "runtime": false,
       "direct": false,
