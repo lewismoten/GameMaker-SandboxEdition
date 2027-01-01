@@ -66,7 +66,7 @@ game folder opens in the browser unchanged.
 ## Credits
 
 - OpenAI Codex (GPT-6.1 Terra) warned before replacing a stamp with a duplicate name and added regression coverage.
-- OpenAI Codex (GPT-6.1 Terra) rendered the Parts library tile preview and updated its display.
+- OpenAI Codex (GPT-6.1 Terra) rendered the Parts library tile preview and updated its display. The preview (`web/public/editor/parts-library.png`) shows the first 40 background blocks of RSD's CD parts library (`cd/gameware/library/objects.bbl` with its `default.pal`), unaltered; the blocks are RSD's, not this fork's.
 
 - OpenAI Codex (GPT-6.1 Sol) restored nightly clip selection from the last passing develop revision, preserved bounded Vitest summaries, and added regression fixtures and documentation, building on the Hermes Agent/OpenAI Codex GPT-6.1 Sol nightly runner and saved patch.
 
