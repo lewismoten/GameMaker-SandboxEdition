@@ -36,22 +36,22 @@ lives under `web/packages/*/src/`. See `docs/monorepo.md`.
 ```sh
 (cd .. && npm ci)                                 # install from the root so verify gets its tools
 npm run format                                     # Prettier from the root; .prettierignore defines its scope
-npm run format:check                               # checking only (part of the root npm run verify)
-npm run lint                                       # ESLint (type-aware) on web/ with a 4 GB heap; lint:fix fixes; lint:full skips the cache
+npm run format:check                               # checks the configured files as part of root npm run verify; .prettierignore excludes this AGENTS.md
+npm run lint                                       # declaration preflight, then cached type-aware ESLint on web/ with a 4 GB heap; lint:fix fixes; lint:full skips the cache
 npm run typecheck                                  # declaration preflight, web tsc with a 4 GB heap, then the tools package's typecheck (bare npx tsc has no preflight, heap override or tools check)
 npx vitest run                                     # tests
 npx vite-node ../games/<id>/build.ts               # rebuild a game's disk/
 npm run heavy -- <command...>                  # a heavy job (build, full vitest, verify:perf, check:games, walkthrough recording) in one of 2 shared slots; waits while the load is over 20; log in ~/.cache/gamemaker-heavy/log.tsv
 npm run check:games                                # checks games with about.json and prints a table; secret games only with --game <id>
 npm run check:games -- --game <id> --quick         # one game, without the reproducibility rebuild
-npm run verify:changed [-- --base <ref>]           # the pre-merge check: prettier + eslint on changed files, tsc (whole project), vitest --changed (fails when a whole-file slowTests count has drifted), release:check if package src or a release fragment changed; prints the check:games command for a changed game and a check:steady reminder for editor check changes; the full one is root npm run verify
+npm run verify:changed [-- --base <ref>]           # pre-merge: scoped Prettier and ESLint, whole-project typecheck, vitest --changed with whole-file slowTests count checks, and tests that read changed data or docs. Runs release:check for package src or release fragments and prints check:games and check:steady reminders where applicable. Full check: root npm run verify
 ```
 
 The other commands (single-game checks, editor audits, voice, release, camera, perf) are in
 `docs/agents/commands.md`; look there before assuming a check doesn't exist.
 
-After changing a game, rebuild it and run its checks (`npm run check:games -- --game <id>` runs
-all checks and verifies two independent builds match byte for byte). `disk/`, `walkPaths.json`
+After changing a game, run `npm run check:games -- --game <id>` for its applicable checks and a byte-for-byte comparison of two independent builds.
+Add `--play` for the Level check bot's play findings. `disk/`, `walkPaths.json`
 and `games/.build-cache.json` are ignored build output: never commit them. Root `npm ci`
 generates them; development, build and test commands refresh them when inputs change.
 Use `npm run build:games -- --force` from the root for a clean rebuild of all games (`--force-all` also
@@ -107,8 +107,8 @@ preserve what was there.
 - **Worktrees:** keep a worktree independent of the main checkout. Never symlink its
   `games/*/disk`, `node_modules` or anything else into the main checkout; run `npm ci` in the
   worktree and build missing disks there. A build through a link rewrites the main checkout.
-  A temporary folder outside the worktree may link to `node_modules` for read-only use
-  during a build or test.
+  A temporary folder outside the worktree may link to `node_modules` for read-only use during a build or test.
+  Before removing a worktree, check whether anyone still uses it and confirm that the maintainer can read any reports at their shared destination.
 - **Dev server:** the maintainer keeps a dev server open on port 5173. Never restart or stop
   it, and never make that page reload. Verify with your own headless browser (Playwright's
   bundled Chromium, no `channel`, closed in a `finally`) against it. For production checks, use a scratch build
@@ -123,11 +123,11 @@ preserve what was there.
   `web/vite.config.ts` or a file it imports restarts the dev server and reloads every open
   page, so change those only when the maintainer has it stopped.
 - **GitHub Actions:** only builds and publishes (the packages on their tags, the native downloads by hand), in as few jobs as
-  possible: the maintainer budgets the total minutes of a run, every job bills at least a minute, and
+  possible: the budget is five minutes across the whole run, every job bills at least a minute, and
   CI must not rely on caches from earlier runs. Root `npm run verify` checks formatting, lint,
   types, tests, packages and release notes. Run `npm run check:games` separately for game changes.
-  Prefer fake timers over real waits in tests
-  when the assertions still exercise the same behavior.
+  Prefer fake timers over real waits in tests when the assertions still exercise the same behavior.
+  If a test times out under load, rerun it alone with its usual timeout. Fix the cause of a slow run within the time limit.
 - **Formatting-only commits:** a commit that only reformats goes in `.git-blame-ignore-revs`
   (its full hash, with a comment line). For local `git blame` to honor it, run
   `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in the clone.
@@ -173,7 +173,7 @@ preserve what was there.
   axe at 1440 and 390, in light and dark. Navigation stays in the same place on every page;
   notices fade; controls sit where the eyes are, beside what they affect. Extra content goes in
   tabbed panels or dialogs (only a panel may scroll, never the page). Review a UI's main task
-  flow before its cosmetics.
+  flow before its cosmetics. Make editor actions and their instructions available on touch screens without hovering.
 - **Permissions:** if a command is blocked, stop and report it. Don't work around it.
 - **Scope:** do what was asked. Don't add games, features or settings nobody asked for, and
   don't turn off a setting you weren't asked to touch. When told to wrap up, finish what you
@@ -246,7 +246,9 @@ Credit honestly, and as soon as you use anything that isn't this project's own. 
   and what it made. If you use a new tool or model, add it to NOTICE.md and to the game's
   credits. Name the exact model and version (the one that actually did the work, not the one a
   brief assumed); when one model found a problem and another fixed it, credit both.
-  A model family name such as "Claude Opus" is enough for a `Co-authored-by` commit trailer.
+  On agent-written commits, including merges and release commits, add a `Co-authored-by`
+  trailer for each model that contributed. A model family name such as "Claude Opus" is
+  enough for the trailer.
 - **Source material:** the maintainer's own photos and recordings, public-domain works,
   and the original RSD files.
 
@@ -263,8 +265,9 @@ stranger would, at 1x and zoomed, for what a child would point out: a trail that
 body function, rude shapes, crosses, swastikas in tiled maps, look-alikes of famous
 characters. From the built disk, `npm run dast -- <id>` renders GIFs, block and sprite
 sheets, and scene maps. It shows every frame of FLIs up to 48 frames long and 48 evenly
-spaced frames from longer ones. Inspect printables outside the disk separately. Then report what
+spaced frames from longer ones. Call it the DAST check in release notes and commit messages.
+Inspect printables outside the disk separately. Then report what
 changed, the commits, how you verified it, and anything left undone, keeping checks that
-passed apart from what still needs a live test, and any server, browser or vite-node run you
-started and couldn't stop (never port 5173). Give times in a timeline with the weekday and
-time.
+you ran yourself apart from results another agent reported and work that still needs a live
+test. List any server, browser or vite-node run you started and couldn't stop (never port 5173).
+For the timeline, get the local weekday and time from `TZ=America/New_York date`.
