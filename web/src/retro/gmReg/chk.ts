@@ -37,11 +37,10 @@ function offerCard(h: RetroHost, ask: RegAsk, onApplied?: (name: string) => void
     pcExtras().setReg(regFile(name.trim(), serial, number.trim()));
     const saved = await pcExtras().saved();
     if (!saved && !pcExtras().readFailed) return { error: "Couldn't save registration; nothing changed." };
-    if (!gone) {
-      applied = true;
-      if (onApplied) onApplied(name.trim());
-      else h.keys.push({ key: CARD_KEY, code: '', ctrl: false, shift: false, alt: false });
-    }
+    if (gone) return { gone: true };
+    applied = true;
+    if (onApplied) onApplied(name.trim());
+    else h.keys.push({ key: CARD_KEY, code: '', ctrl: false, shift: false, alt: false });
     return saved ? undefined : { warning: "Couldn't save registration; this visit only." };
   }
   setRegDesk({

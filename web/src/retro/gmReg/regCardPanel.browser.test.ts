@@ -1,5 +1,6 @@
 // The registration card's Register now and Apply buttons in Chromium, against a stub desk: what
-// each kind of apply result announces, which box it marks, and a double press while saving.
+// each kind of apply result announces, which box it marks, a double press while saving, and a
+// save that finishes after the card was taken away or the panel disposed.
 import { build } from 'esbuild';
 import { chromium, type Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -16,7 +17,7 @@ afterAll(() => browser?.close());
 /** The card on a bare page; `result` is what the stub desk's apply gives (held open until release() when `hold`). */
 async function card(result: unknown, hold = false): Promise<Page> {
   const page = await browser.newPage();
-  await page.setContent('<main><button id="screen">screen</button></main>');
+  await page.setContent('<main><button id="screen">screen</button><button id="other">other</button></main>');
   await page.addScriptTag({ content: script });
   await page.evaluate(
     ({ result, hold }) => {
@@ -34,7 +35,7 @@ async function card(result: unknown, hold = false): Promise<Page> {
           return result;
         },
       };
-      const panel = (w.regCard as { cardPanel: (h: unknown) => { el: HTMLElement } }).cardPanel({
+      const panel = (w.regCard as { cardPanel: (h: unknown) => { el: HTMLElement; dispose(): void } }).cardPanel({
         desk: () => desk,
         say: (t: string) => said.push(t),
         close: () => {},
@@ -44,7 +45,7 @@ async function card(result: unknown, hold = false): Promise<Page> {
       panel.el.hidden = false;
       document.querySelector('main')!.append(panel.el);
       document.querySelector<HTMLDetailsElement>('.rs-byhand')!.open = true;
-      Object.assign(w, { said, applies, release });
+      Object.assign(w, { said, applies, release, panel });
     },
     { result, hold },
   );
@@ -120,6 +121,37 @@ it('applies once on a double press while the save is pending', async () => {
     await page.evaluate(() => (window as unknown as { release: () => void }).release());
     await expect.poll(() => state(page)).toMatchObject({ said: ['Game-Maker is registered to Teddy.'], applies: 1, focus: 'screen' });
     await expect(apply.getAttribute('aria-disabled')).resolves.toBeNull();
+  } finally {
+    await page.close();
+  }
+});
+
+/** Presses Apply on a held save, moves focus elsewhere, runs `meanwhile`, then lets the save finish. */
+async function lateSave(page: Page, meanwhile: () => Promise<void>) {
+  await page.click('.rs-byhand button[type=submit]');
+  await expect.poll(() => state(page)).toMatchObject({ applies: 1 });
+  await meanwhile();
+  await page.focus('#other');
+  await page.evaluate(() => (window as unknown as { release: () => void }).release());
+  // let the finished save's continuation run before looking
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
+}
+
+it('says nothing and leaves focus alone when the card was taken away before the save finished', async () => {
+  const page = await card({ gone: true }, true);
+  try {
+    await lateSave(page, async () => {});
+    expect(await state(page)).toMatchObject({ said: [], applies: 1, focus: 'other', msg: '' });
+  } finally {
+    await page.close();
+  }
+});
+
+it('says nothing and leaves focus alone when the panel was disposed before the save finished', async () => {
+  const page = await card(undefined, true);
+  try {
+    await lateSave(page, () => page.evaluate(() => (window as unknown as { panel: { dispose(): void } }).panel.dispose()));
+    expect(await state(page)).toMatchObject({ said: [], applies: 1, focus: 'other', msg: '' });
   } finally {
     await page.close();
   }

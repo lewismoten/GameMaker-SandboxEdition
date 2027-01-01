@@ -225,12 +225,16 @@ export function cardPanel(host: CardHost) {
 
   // a save under way: Register now and Apply wait for it, so a second press can't register twice
   let busy = false;
-  async function applying(name: string, number: string, desk: RegDesk): Promise<ApplyResult | undefined | null> {
+  // the side panels went away: a save that finishes later says nothing and leaves focus alone
+  let disposed = false;
+  /** The card's answer, or null when there is nothing to show: a press while saving, a card taken away or a panel gone. */
+  async function applying(name: string, number: string, desk: RegDesk): Promise<Exclude<ApplyResult, { gone: true }> | undefined | null> {
     if (busy) return null;
     busy = true;
     for (const b of [registerBtn, applyBtn]) b.setAttribute('aria-disabled', 'true');
     try {
-      return await desk.apply(name, number);
+      const result = await desk.apply(name, number);
+      return disposed || (result && 'gone' in result) ? null : result;
     } finally {
       busy = false;
       for (const b of [registerBtn, applyBtn]) b.removeAttribute('aria-disabled');
@@ -283,7 +287,10 @@ export function cardPanel(host: CardHost) {
       if (reply) drawLetter(reply);
       else if (card.dataset.stage === 'reply') stage('card');
     },
-    dispose: () => clearTimeout(days),
+    dispose(): void {
+      disposed = true;
+      clearTimeout(days);
+    },
   };
 }
 
