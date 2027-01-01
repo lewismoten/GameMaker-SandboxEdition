@@ -350,13 +350,14 @@ export class MapTools {
     if (!r) return toast('Select an area first, then save it as a stamp.', 'error');
     const name = await promptText('Save as a stamp', 'Name (e.g. House, Tree)', 'Stamp');
     if (!name) return;
-    // The same name again revises that stamp in place, so the list keeps one “House”.
-    const same = this.stamps().find((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase());
-    if (
-      same &&
-      !(await confirmDialog('Replace stamp', `Replace the stamp “${same.name}” with this selection? Places already stamped keep their blocks.`, 'Replace'))
-    )
-      return;
+    const stamps = this.stamps();
+    const matches = stamps.filter((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase());
+    const same = matches[0];
+    const message =
+      same && matches.length > 1
+        ? `${matches.length} stamps share this name. Replace the first match (stamp ${stamps.indexOf(same) + 1} in the list, ${same.w} × ${same.h} blocks)? The other matches and places already stamped keep their blocks.`
+        : `Replace the stamp “${same?.name}” with this selection? Places already stamped keep their blocks.`;
+    if (same && !(await confirmDialog('Replace stamp', message, 'Replace'))) return;
     const s: Stamp = { id: same?.id ?? newId(), name, ...captureSelection(this.host.blocksArr, r) };
     saveBrush(this.host.project, this.host.bbl(), 'stamps', s);
     this.stampId = s.id;

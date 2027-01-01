@@ -81,4 +81,23 @@ describe('saving a stamp', () => {
     await tools.saveStamp();
     expect(stamps().map((s) => s.cells)).toEqual([[3, 4, 3]]);
   });
+
+  it('warns before replacing the first of duplicate names and preserves the others', async () => {
+    const { tools, host, stamps } = editor();
+    const original = [
+      { id: 'tree', name: 'Tree', w: 1, h: 1, cells: [8] },
+      { id: 'first', name: 'House', w: 1, h: 1, cells: [1] },
+      { id: 'second', name: 'House', w: 2, h: 1, cells: [2, 3] },
+    ];
+    host.project.setExtras('HOUSE.BBL', 'stamps', original);
+    host.blocksArr.set([3, 4, 3]);
+    ui.replace = false;
+    await tools.saveStamp();
+    expect(stamps()).toEqual(original);
+    expect(confirmDialog).toHaveBeenCalledWith('Replace stamp', expect.stringContaining('stamp 2 in the list, 1 × 1 blocks'), 'Replace');
+    expect(vi.mocked(confirmDialog).mock.calls[0][1]).toContain('other matches');
+    ui.replace = true;
+    await tools.saveStamp();
+    expect(stamps()).toEqual([original[0], { id: 'first', name: 'House', w: 3, h: 1, cells: [3, 4, 3] }, original[2]]);
+  });
 });
