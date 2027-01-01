@@ -1,10 +1,11 @@
 // levelPartners: which file a level scene pairs with another (a .mon with its .mbl), so a thumbnail
 // draws a monster set with its own scene's monsters rather than the game's first .mon. scenePalette:
-// a file stored under its CD alias still counts the scenes that name it.
+// a file stored under its CD alias still counts the scenes that name it, and pairs with its block set and
+// monster partner.
 import { describe, expect, it } from 'vitest';
 import type { Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { GameFiles } from '@lewismoten/gamemaker-sandbox-engine/core/gameFiles';
-import { levelPartners, scenePalette } from './scenePalette';
+import { levelPartners, mapBlockSets, scenePalette } from './scenePalette';
 
 const scene = (gametype: number, files: Record<number, string>) => {
   const all = new Array<string>(9).fill('');
@@ -33,6 +34,23 @@ describe('levelPartners', () => {
   it('ignores non-level scenes and unknown files', () => {
     expect(levelPartners(g, 'TITLE.MBL', 4, 3)).toEqual([]);
     expect(levelPartners(g, 'NONE.MBL', 4, 3)).toEqual([]);
+  });
+});
+
+describe('CD aliases in level pairing', () => {
+  // A-J's Quest names a-j#1.map, a-j.mon and a-j.mbl; the CD stores them as a_j_1.map, a_j.mon and a_j.mbl
+  const g = game([scene(10, { 1: 'a-j#1.map', 2: 'a-j.bbl', 3: 'a-j.mon', 4: 'a-j.mbl' })]);
+  const stored = new GameFiles(['a_j_1.map', 'a_j.bbl', 'a_j.mon', 'a_j.mbl'].map((n) => [n, new Uint8Array(1)] as [string, Uint8Array]));
+
+  it('finds the block set and monster partner of a file stored under its alias', () => {
+    expect(mapBlockSets(g, 'a_j_1.map', stored)).toEqual(['a-j.bbl']);
+    expect(levelPartners(g, 'a_j.mbl', 4, 3, stored)).toEqual(['a-j.mon']);
+    expect(levelPartners(g, 'a_j.mon', 3, 4, stored)).toEqual(['a-j.mbl']);
+  });
+
+  it('matches by spelling alone without the files', () => {
+    expect(mapBlockSets(g, 'a_j_1.map')).toEqual([]);
+    expect(mapBlockSets(g, 'A-J#1.MAP')).toEqual(['a-j.bbl']);
   });
 });
 

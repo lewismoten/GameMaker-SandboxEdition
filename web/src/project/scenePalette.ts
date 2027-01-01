@@ -6,9 +6,13 @@ import { defaultPalette, parsePalette, type Palette } from '@lewismoten/gamemake
 import { decodeGif, isGif } from '@lewismoten/gamemaker-sandbox-engine/formats/gif';
 import { isBlankPalette, mostReadable } from '../editor/core/readablePalette';
 
+/** Names compared as the stored file each reference opens when the files are known, so a CD alias (a-j#1.map stored as a_j_1.map) still matches. */
+const sameName = (files?: GameFiles) => (files ? (name: string) => referenceName(files, name) : normalize);
+
 /** Block sets used with this map in scene order, including blank slots carried between levels. */
-export function mapBlockSets(game: Game, file: string): string[] {
-  const want = normalize(file);
+export function mapBlockSets(game: Game, file: string, files?: GameFiles): string[] {
+  const key = sameName(files);
+  const want = key(file);
   const sets = new Set<string>();
   let map = '';
   let blocks = '';
@@ -16,16 +20,17 @@ export function mapBlockSets(game: Game, file: string): string[] {
     if (scene.gametype !== 10) continue;
     map = scene.files[1] || map;
     blocks = scene.files[2] || blocks;
-    if (blocks && normalize(map) === want) sets.add(blocks);
+    if (blocks && key(map) === want) sets.add(blocks);
   }
   return [...sets];
 }
 
 /** Files in slot `want` that a level scene pairs with `file` in slot `slot` (slots carried forward), in scene order. */
-export function levelPartners(game: Game, file: string, slot: number, want: number): string[] {
-  const n = normalize(file);
+export function levelPartners(game: Game, file: string, slot: number, want: number, stored?: GameFiles): string[] {
+  const key = sameName(stored);
+  const n = key(file);
   const out = new Set<string>();
-  for (const { files } of levelFiles(game)) if (files[slot] && files[want] && normalize(files[slot]) === n) out.add(files[want]);
+  for (const { files } of levelFiles(game)) if (files[slot] && files[want] && key(files[slot]) === n) out.add(files[want]);
   return [...out];
 }
 

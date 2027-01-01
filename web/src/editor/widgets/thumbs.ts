@@ -100,7 +100,7 @@ function partnersFirst(src: ThumbSource, name: string, slot: number, want: numbe
   let paired: string[] = [];
   try {
     if (gam)
-      paired = levelPartners(parseGame(src.files.get(gam)!), name, slot, want)
+      paired = levelPartners(parseGame(src.files.get(gam)!), name, slot, want, src.files)
         .filter((f) => src.files.has(f))
         .map(normalize);
   } catch {
@@ -180,7 +180,7 @@ export function fileThumb(name: string, bytes: Uint8Array | undefined, src: Thum
         let bbl = src.files.byExtension('bbl')[0];
         const gam = src.gam ?? src.files.byExtension('gam')[0];
         if (gam) {
-          bbl = mapBlockSets(parseGame(src.files.get(gam)!), name).find((set) => src.files.has(set)) ?? bbl;
+          bbl = mapBlockSets(parseGame(src.files.get(gam)!), name, src.files).find((set) => src.files.has(set)) ?? bbl;
         }
         const blocks = bbl ? parseBlocks(src.files.get(bbl)!, BACKBL) : undefined;
         // one pixel per block: the block's most common color
