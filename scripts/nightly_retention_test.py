@@ -8,6 +8,7 @@ import contextlib
 import io
 import json
 import os
+import json
 
 SPEC = importlib.util.spec_from_file_location('nightly', os.environ.get(
     'NIGHTLY_TEST_SOURCE', str(Path(__file__).with_name('nightly.py'))))
@@ -291,6 +292,53 @@ class MainRetentionTests(unittest.TestCase):
                             self.assertEqual(module.main(args, execute=lambda *a: 0), expected)
                         self.assertEqual((reports / 'state.json').read_bytes(), state)
                         self.assertEqual({p.name: p.read_bytes() for p in (reports / 'completed').iterdir()}, records)
+
+
+class DanglingDiagnosticsTests(unittest.TestCase):
+    def test_records_of_pruned_runs_are_flagged_and_keep_their_path(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = Path(tmp) / 'reports'
+            outcomes = iter(['PASS', 'FAIL', 'FAIL'])
+            # main resolves the baseline, then the tested revision, once per run.
+            answers = iter(['base', 'rev1', 'base', 'rev2', 'base', 'rev3'])
+            def validate(run, *args):
+                run.steps.append({'name': 'fixture', 'status': next(outcomes)})
+                run.complete = True
+            def git_text(repo, *args):
+                return next(answers)
+            # Sequential ids keep run order stable when all three start in the same second.
+            ids = iter(module.uuid.UUID(int=i << 96) for i in range(1, 4))
+            with mock.patch.object(module, 'git_text', side_effect=git_text), \
+                 mock.patch.object(module.subprocess, 'check_output', side_effect=lambda cmd, **kw: 'fixture version' if kw.get('text') else b''), \
+                 mock.patch.object(module.Validation, 'validate', validate), \
+                 mock.patch.object(module.uuid, 'uuid4', side_effect=lambda: next(ids)), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                for _ in range(3):
+                    module.main(['--reports', str(reports)], execute=lambda *a: 0)
+            records = {}
+            for path in (reports / 'completed').iterdir():
+                record = json.loads(path.read_text())
+                records[record['revision']] = record
+            self.assertEqual(len(list((reports / 'runs').iterdir())), 2)
+            first, origin = records['rev1'], json.loads((reports / 'nightly-origin.json').read_text())
+            self.assertFalse(Path(first['diagnostics']).exists())
+            self.assertTrue(first['diagnostics'].startswith(str(reports.resolve() / 'runs')))
+            self.assertIs(first.get('diagnostics_pruned'), True)
+            self.assertEqual((origin['revision'], origin['diagnostics']), ('base', first['diagnostics']))
+            self.assertIs(origin.get('diagnostics_pruned'), True)
+            for revision in ('rev2', 'rev3'):
+                self.assertTrue(Path(records[revision]['diagnostics']).exists())
+                self.assertNotIn('diagnostics_pruned', records[revision])
+            state = json.loads((reports / 'state.json').read_text())
+            self.assertEqual(state['revision'], 'rev3')
+            self.assertNotIn('diagnostics_pruned', state)
+            answers = iter(['base', 'rev1'])
+            printed = io.StringIO()
+            with mock.patch.object(module, 'git_text', side_effect=lambda *a: next(answers)), \
+                 contextlib.redirect_stdout(printed):
+                self.assertEqual(module.main(['--reports', str(reports)], execute=lambda *a: 0), 0)
+            self.assertIn(f"`{first['diagnostics']}` (removed by retention)", printed.getvalue())
 
 
 if __name__ == '__main__':
