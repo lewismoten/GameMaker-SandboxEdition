@@ -6,6 +6,7 @@
 import { attr } from '../retro/text/textScreen';
 import { MENUATTR, SHADATTR, TITLEATTR, BARATTR, CURATTR, type Ui } from '../retro/text/textUi';
 import { toCp437 } from '@lewismoten/gamemaker-sandbox-engine/text/cp437';
+import { wrap } from '../retro/bbs/wrapWords';
 import { ACHIEVEMENTS, CATEGORIES, progressOf, shownText } from './catalog';
 import { loadAchievements, unlockAchievement } from './store';
 
@@ -39,7 +40,7 @@ export async function runAchieveExe(ui: Ui): Promise<void> {
       const done = ACHIEVEMENTS.filter((a) => Object.hasOwn(r.unlocked, a.id)).length;
       s.fill(0, 0, 79, 24, attr(7, 0), 176);
       s.write(0, 0, TITLEATTR, toCp437(' ACHIEVE.EXE  Merit Badge Log 1.0'.padEnd(57) + 'Sandbox Software 1995 ').slice(0, 80));
-      s.window(X, TOP, W, ROWS + 6, MENUATTR, SHADATTR);
+      s.window(X, TOP, W, ROWS + 7, MENUATTR, SHADATTR);
       s.write(X + Math.floor((W - 18) / 2), TOP - 1, attr(15, 1), " WHAT YOU'VE DONE ");
       // the parts, as tabs along the top of the window
       let tx = X + 2;
@@ -81,8 +82,9 @@ export async function runAchieveExe(ui: Ui): Promise<void> {
       const t = shownText(a, earned);
       const p = progressOf(a, r);
       s.write(X + 2, TOP + ROWS + 2, MENUATTR, 'Ä'.repeat(W - 4));
-      s.fill(X + 1, TOP + ROWS + 3, X + W - 2, TOP + ROWS + 4, MENUATTR);
-      s.write(X + 2, TOP + ROWS + 3, attr(15, 1), toCp437(fit(t.desc, W - 4)));
+      s.fill(X + 1, TOP + ROWS + 3, X + W - 2, TOP + ROWS + 5, MENUATTR);
+      const lines = wrap(toCp437(t.desc), W - 4);
+      for (let i = 0; i < 2; i++) s.write(X + 2, TOP + ROWS + 3 + i, attr(15, 1), fit(lines[i] ?? '', W - 4));
       const state = earned
         ? `Unlocked ${dosDate(when)}`
         : a.hidden
@@ -93,7 +95,7 @@ export async function runAchieveExe(ui: Ui): Promise<void> {
       const inPart = list.filter((x) => Object.hasOwn(r.unlocked, x.id)).length;
       s.write(
         X + 2,
-        TOP + ROWS + 4,
+        TOP + ROWS + 5,
         attr(7, 1),
         toCp437(fit(`${state}   ${CATEGORIES[cat].title}: ${inPart} of ${list.length}   In all: ${done} of ${ACHIEVEMENTS.length}`, W - 4)),
       );
