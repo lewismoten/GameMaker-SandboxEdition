@@ -1,14 +1,14 @@
-// Saving a stamp under a name already in the block set revises that stamp instead of adding a second one.
+// Name collisions when saving or renaming a stamp in the same block set.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Project } from '../../../core/project';
 import type { OverlayState } from './overlay';
 import type { Stamp } from './stamps';
 
-const ui = vi.hoisted(() => ({ name: 'House', replace: true }));
+const ui = vi.hoisted(() => ({ name: 'House', confirm: true }));
 vi.mock('../../../core/ui', async (real) => ({
   ...(await real<typeof import('../../../core/ui')>()),
   promptText: vi.fn(() => Promise.resolve(ui.name)),
-  confirmDialog: vi.fn(() => Promise.resolve(ui.replace)),
+  confirmDialog: vi.fn(() => Promise.resolve(ui.confirm)),
   toast: vi.fn(),
 }));
 const { confirmDialog } = await import('../../../core/ui');
@@ -40,13 +40,13 @@ function editor() {
   return { tools, host, stamps };
 }
 
-describe('saving a stamp', () => {
-  beforeEach(() => {
-    ui.name = 'House';
-    ui.replace = true;
-    vi.mocked(confirmDialog).mockClear();
-  });
+beforeEach(() => {
+  ui.name = 'House';
+  ui.confirm = true;
+  vi.mocked(confirmDialog).mockClear();
+});
 
+describe('saving a stamp', () => {
   it('saves a new name without asking', async () => {
     const { tools, host, stamps } = editor();
     host.blocksArr.set([3, 4, 3]);
@@ -77,7 +77,7 @@ describe('saving a stamp', () => {
     host.blocksArr.set([3, 4, 3]);
     await tools.saveStamp();
     host.blocksArr.set([3, 3, 4]);
-    ui.replace = false;
+    ui.confirm = false;
     await tools.saveStamp();
     expect(stamps().map((s) => s.cells)).toEqual([[3, 4, 3]]);
   });
@@ -91,13 +91,44 @@ describe('saving a stamp', () => {
     ];
     host.project.setExtras('HOUSE.BBL', 'stamps', original);
     host.blocksArr.set([3, 4, 3]);
-    ui.replace = false;
+    ui.confirm = false;
     await tools.saveStamp();
     expect(stamps()).toEqual(original);
     expect(confirmDialog).toHaveBeenCalledWith('Replace stamp', expect.stringContaining('stamp 2 in the list, 1 × 1 blocks'), 'Replace');
     expect(vi.mocked(confirmDialog).mock.calls[0][1]).toContain('other matches');
-    ui.replace = true;
+    ui.confirm = true;
     await tools.saveStamp();
     expect(stamps()).toEqual([original[0], { id: 'first', name: 'House', w: 3, h: 1, cells: [3, 4, 3] }, original[2]]);
+  });
+});
+
+describe('renaming a stamp', () => {
+  const tree = { id: 'tree', name: 'Tree', w: 1, h: 1, cells: [8] };
+  const house = { id: 'house', name: ' House ', w: 2, h: 1, cells: [1, 2] };
+
+  it('asks before creating a shared name and renames only the chosen stamp on confirmation', async () => {
+    const { tools, host, stamps } = editor();
+    host.project.setExtras('HOUSE.BBL', 'stamps', [tree, house]);
+    vi.spyOn(tools, 'renderPanel').mockImplementation(() => {});
+    ui.name = 'HOUSE';
+    ui.confirm = false;
+    await tools.renameStamp(tree);
+    expect(confirmDialog).toHaveBeenCalledWith('Rename stamp', expect.stringContaining('2 stamps would share the name “HOUSE”'), 'Rename');
+    expect(stamps()).toEqual([tree, house]);
+
+    ui.confirm = true;
+    await tools.renameStamp(tree);
+    expect(confirmDialog).toHaveBeenCalledTimes(2);
+    expect(stamps()).toEqual([{ ...tree, name: 'HOUSE' }, house]);
+  });
+
+  it('allows changing just the capitalization of a unique name without asking', async () => {
+    const { tools, host, stamps } = editor();
+    host.project.setExtras('HOUSE.BBL', 'stamps', [tree, house]);
+    vi.spyOn(tools, 'renderPanel').mockImplementation(() => {});
+    ui.name = 'TREE';
+    await tools.renameStamp(tree);
+    expect(confirmDialog).not.toHaveBeenCalled();
+    expect(stamps()).toEqual([{ ...tree, name: 'TREE' }, house]);
   });
 });
