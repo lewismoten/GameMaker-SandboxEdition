@@ -3,6 +3,13 @@ import type { World } from '@lewismoten/gamemaker-sandbox-engine/engine/world';
 import { terrainStates } from './terrainStates';
 import { MLEN, MWID } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 
+/** The four cells beside `cell` (left, right, up, down), wrapping at the map's edges as PLAYGAME does. */
+export function wrappedNeighbors(cell: number): number[] {
+  const x = cell % MLEN;
+  const y = Math.floor(cell / MLEN);
+  return [y * MLEN + ((x + MLEN - 1) % MLEN), y * MLEN + ((x + 1) % MLEN), ((y + MWID - 1) % MWID) * MLEN + x, ((y + 1) % MWID) * MLEN + x];
+}
+
 /** Wrapped cell distances through terrain that is open or can become open; 0xffff is disconnected. */
 export function goalDistances(w: World, goals: readonly number[]): Uint16Array {
   const CELLS = MLEN * MWID;
@@ -18,9 +25,7 @@ export function goalDistances(w: World, goals: readonly number[]): Uint16Array {
   }
   for (let head = 0; head < flood.length; head++) {
     const cell = flood[head];
-    const x = cell % MLEN;
-    const y = Math.floor(cell / MLEN);
-    for (const next of [y * MLEN + ((x + MLEN - 1) % MLEN), y * MLEN + ((x + 1) % MLEN), ((y + MWID - 1) % MWID) * MLEN + x, ((y + 1) % MWID) * MLEN + x]) {
+    for (const next of wrappedNeighbors(cell)) {
       if (blocked[next] || routeDistance[next] !== 0xffff) continue;
       routeDistance[next] = routeDistance[cell] + 1;
       flood.push(next);
