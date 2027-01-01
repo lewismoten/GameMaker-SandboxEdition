@@ -14,6 +14,7 @@ from contextlib import contextmanager
 import fcntl
 import shutil
 import signal
+import stat
 import tempfile
 import uuid
 import re
@@ -36,8 +37,21 @@ def nightly_lock(path, blocking=True):
             HELD_LOCKS.pop(lock.fileno(), None)
 
 
+def read_retention_record(directory_fd, name):
+    def open_record(path, flags):
+        return os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
+
+    try:
+        with open(name, opener=open_record) as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError(f'Expected a regular file for {name}')
+            return json.load(stream)
+    except FileNotFoundError:
+        return {}
+
+
 def prune_runs(reports, lock_fd, active_run):
-    """Keep two newest valid run names, never following symlinks or removing this run."""
+    """Keep two clone attempts, the active invocation and the diagnostics named by a FAIL state."""
     reports = Path(reports)
     lock_path = reports / '.nightly.lock'
     if lock_fd is None or HELD_LOCKS.get(lock_fd) != lock_path.resolve():
@@ -67,13 +81,27 @@ def prune_runs(reports, lock_fd, active_run):
                         continue
                     if entry.is_dir(follow_symlinks=False):
                         names.append(entry.name)
-            ordered = sorted(names, reverse=True)
-            # Reserve a slot for this invocation even on clock rollback or same-second UUID ties.
             active_name = Path(active_run).name if Path(active_run).parent == reports / 'runs' else None
-            keep = {active_name} if active_name in names else set()
+            keep = {active_name}
+            state = read_retention_record(reports_fd, 'state.json')
+            if state.get('status') == 'FAIL':
+                failed = Path(state['diagnostics'])
+                if failed.parent == reports / 'runs':
+                    keep.add(failed.name)
+            # Rank the active clone attempt first even on clock rollback or a timestamp tie.
+            ordered = sorted(names, key=lambda name: (name == active_name, name), reverse=True)
+            clone_runs = 0
             for name in ordered:
-                if len(keep) < 2:
+                run_fd = os.open(name, flags, dir_fd=runs_fd)
+                try:
+                    result = read_retention_record(run_fd, 'result.json')
+                finally:
+                    os.close(run_fd)
+                if any(step['name'] == 'clone-a' for step in result.get('steps', [])):
                     keep.add(name)
+                    clone_runs += 1
+                    if clone_runs == 2:
+                        break
             for name in reversed(ordered):
                 if name not in keep:
                     try:
@@ -207,7 +235,7 @@ class Validation:
                   'Full filename/size/SHA256 manifests and first differing byte offsets are in result.json.']
         for game, result in self.comparisons.items():
             lines.append(f"- {game}: {result['status']}; A={len(result['a'])}, B={len(result['b'])} files; differences: {json.dumps(result['differences'])}")
-        lines += ['', '## Recovery', 'Inspect failing step logs and retained isolated trees. Fix inputs/capabilities, then retry with --force.',
+        lines += ['', '## Recovery', 'Review the failing steps above. While the diagnostics directory is retained, it contains the full logs and any trees created. Fix the failure, then retry with --force.',
                   'Unavailable required checks are failures, never exceptions. No automatic rerun converts a failure to pass.',
                   'No listening approval or Whisper/TTS transcription is claimed; those remain separate Mac/human work.']
         return '\n'.join(lines) + '\n'
@@ -355,7 +383,7 @@ def main(argv=None, execute=None):
             append_report(report, f'# Nightly started\n\nRun `{root.name}`; tested `{run.revision}`, origin/develop `{run.baseline}`.\n'
                                   'Required checks INCOMPLETE until the matching final report below. A missing final report means interrupted, not pass.\n')
             if shutil.disk_usage(reports).free < 15 * 1024**3:
-                raise RuntimeError('Less than 15 GiB free; independent builds not started. Free space without deleting retained failure evidence blindly.')
+                raise RuntimeError('Less than 15 GiB free; independent builds not started. Free space outside the retained diagnostics before retrying.')
             sources = [root / 'a', root / 'b']
             for label, source in zip(('a', 'b'), sources):
                 if not run.step(f'clone-{label}', ['git', 'clone', '--shared', '--no-checkout', str(repo), str(source)], root):
