@@ -79,8 +79,7 @@ file appends atomic run sections, preserving earlier contents. It first records 
 then the final result. An INCOMPLETE entry without a final result means interruption, not
 success. Full command logs, environment, timings, tested/baseline SHAs, comparison manifests,
 selection, and isolated trees live under `nightly/runs/<UTC timestamp>-<unique id>/`.
-Retention keeps the current run and the newest other valid run directory there.
-`state.json` records the latest completed result; it can describe a failure or manual run.
+`state.json` records the latest completed result, including failures and manual runs.
 `nightly-origin.json` separately records the last passing default-nightly revision and its
 diagnostics path, after the final report is published. A `diagnostics` path in `state.json`,
 `completed/*.json`, `nightly-origin.json` or a dated report expires once retention removes
@@ -99,11 +98,17 @@ release when holders exit; do not use PID-file deletion as recovery. Inspect sur
 processes before a manual retry. A surviving immediate child inherits the lock, so killing
 only the Python controller does not intentionally permit a second concurrent run.
 
-At least 15 GiB free is required before clean builds start; this is a preflight floor, not
-an upper-bound estimate. Retained trees can be large. Review completed evidence before
-removing old `runs/*/a` and `runs/*/b`; never remove an active run or blindly delete failing
-artifacts. Keep `result.json`, report and logs for reproducibility. No disk cleanup elsewhere
-on the host is authorized by this job.
+At the end of each invocation, retention keeps the two newest runs whose `result.json`
+records a `clone-a` step, including a failed clone attempt. The current invocation is
+always kept and takes the first slot if it reached that step. Coalesced requests and
+failures before `clone-a` use neither slot. While `state.json` says FAIL, retention also
+keeps the entire directory named by its `diagnostics` field, even outside those slots.
+Retention deletes other timestamped run directories in full, including their logs,
+`result.json`, and isolated trees. Cleanup is confined to `runs/`. The dated reports
+remain available.
+
+The runner requires at least 15 GiB free before starting clean builds. Retained trees
+can be larger. Copy any older evidence you need before a later invocation prunes it.
 
 ## Host scheduler (user systemd)
 
@@ -159,7 +164,7 @@ A disabled timer does not stop an already-active service; stop that explicitly i
 ## Controlled tests
 
 ```sh
-python3 -m unittest discover -s scripts -p nightly_test.py -v
+python3 -m unittest discover -s scripts -p '*_test.py' -v
 ```
 
 Fixtures exercise actual artifact bytes, first offsets, missing files, kernel-lock exclusion
