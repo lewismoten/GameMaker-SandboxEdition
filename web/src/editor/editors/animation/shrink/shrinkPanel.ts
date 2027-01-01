@@ -8,6 +8,7 @@ import type { FliReport } from '@lewismoten/gamemaker-sandbox-tools/kit/fliShrin
 import { paintIndexed } from '../../../core/draw';
 import type { Project } from '../../../core/project';
 import { clear, debounce, h, modal, toast } from '../../../core/ui';
+import { listedUnder } from '../../../shell/homeOrigin';
 import { startReport, startShrink } from './shrinkClient';
 import type { ShrinkOutcome } from './shrinkRun';
 import { DEFAULT_OPTIONS, GENTLE, describeSaved, describeVisibility, kb, stepsFor, type ShrinkOptions } from './shrinkOptions';
@@ -318,7 +319,7 @@ export async function openShrinkPanel(project: Project, file: string, apply: (by
         if (locked) {
           const { makeOptimizedCopy } = await import('../../../disk/makeOptimizedCopy');
           const name = await makeOptimizedCopy(project, (files) => files.set(file, outcome!.bytes));
-          toast(`Made “${name}” in My Games with the smaller ${file}. This game is unchanged.`);
+          toast(`Made “${name}” under ${listedUnder(project.id)} with the smaller ${file}. This game is unchanged.`);
         } else {
           apply(outcome.bytes);
           toast(`${file} is ${describeSaved(outcome.before, outcome.bytes.length).toLowerCase()} Undo brings the old one back.`);
@@ -385,7 +386,7 @@ export async function openShrinkPanel(project: Project, file: string, apply: (by
         { class: 'toolbar shrink-actions' },
         applyBtn,
         h('button', { type: 'button', onclick: () => close(undefined) }, 'Cancel'),
-        locked ? h('small', null, 'This game is open to look at only, so this saves a copy in My Games.') : '',
+        locked ? h('small', null, `This game is open to look at only, so this saves a copy under ${listedUnder(project.id)}.`) : '',
       ),
     );
   });

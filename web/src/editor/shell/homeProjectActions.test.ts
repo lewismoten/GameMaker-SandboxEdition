@@ -5,6 +5,7 @@ import { fakeProjectDb, type ProjectRow } from '../../../test/fakeProjectDb';
 import { GameFiles } from '../../project/files';
 import { listProjects, saveProject } from '../../project/storage';
 import * as ui from '../core/ui';
+import { listedUnder, setImported } from './homeOrigin';
 import { projectMenuItems, undoToast } from './homeProjectActions';
 
 it('expires a paused notice on replacement and each notice only once', () => {
@@ -58,6 +59,33 @@ it('lets the author cancel a name collision or rename just the selected game', a
   } finally {
     prompt.mockRestore();
     confirm.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('says which home list a duplicate of an imported game is filed under', async () => {
+  const rows = new Map<string, ProjectRow>();
+  const mem = new Map<string, string>();
+  vi.stubGlobal('indexedDB', fakeProjectDb(rows));
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, v),
+    removeItem: (k: string) => void mem.delete(k),
+  });
+  const doc = new FakeDoc();
+  vi.stubGlobal('document', doc);
+  const toast = vi.spyOn(ui, 'toast').mockImplementation(() => {});
+  try {
+    await saveProject('brought', 'Moon', 'game.gam', new GameFiles());
+    setImported('brought', true);
+    const game = (await listProjects()).find((p) => p.id === 'brought')!;
+    document.body.append(...projectMenuItems(game, async () => {}).filter((item) => item !== null));
+    doc.body.children.find((item) => item.children[0]?.textContent === 'Duplicate')!.fire('click');
+    await vi.waitFor(() => expect(toast).toHaveBeenCalledWith('Made “Moon copy” under Imported. “Moon” is unchanged.'), { interval: 1 });
+    const copy = (await listProjects()).find((p) => p.name === 'Moon copy')!;
+    expect(listedUnder(copy.id)).toBe('Imported');
+  } finally {
+    toast.mockRestore();
     vi.unstubAllGlobals();
   }
 });

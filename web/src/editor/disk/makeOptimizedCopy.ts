@@ -1,6 +1,6 @@
-// Saves "Make an optimized copy" as a new game in My Games: the steps run on a copy of the files and
+// Saves "Make an optimized copy" as a new game in the same home list: the steps run on a copy of the files and
 // of the editor notes; this game, its checkpoints and its saved games are not touched. The copy's
-// name says it is optimized, in My Games and in its .gam title. It remembers the same origin and
+// name says it is optimized, in the home list and in its .gam title. It remembers the same origin and
 // import mark as this game so the home list files it with it.
 import { parseGame, serializeGame } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { getCheckpoints } from '../../project/checkpoint';

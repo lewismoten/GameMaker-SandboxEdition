@@ -70,6 +70,11 @@ export function isImported(id: string): boolean {
   return readSources()[id] === 'imported';
 }
 
+/** The home list a game is filed under, as its tab names it. */
+export function listedUnder(id: string): 'Imported' | 'My games' {
+  return isImported(id) ? 'Imported' : 'My games';
+}
+
 /**
  * The catalog game a project came from: the one it was copied from here, or else the one
  * finished game (not shareware) whose .gam file has the same name, as a copy made before
