@@ -70,6 +70,8 @@ export interface Finding {
   detail?: string;
   where: Where;
   fix?: FixId;
+  /** A repeated automatic link was traced (older reports only tracked the scene). */
+  linkCycle?: true;
 }
 
 interface CheckInfo {
@@ -100,7 +102,7 @@ const LINKS: GuideRef = { chapter: 'scenes', section: 'Links that misfire' };
 const G: GuideRef = { chapter: 'limits', section: 'The wall glitch' };
 
 export const CHECKS = {
-  stuck: { name: 'Stuck spots', why: 'A player who can’t go on or go back has to start over, and few will.', guide: L('Never trap the player') },
+  stuck: { hard: true, name: 'Stuck spots', why: 'A player who can’t go on or go back has to start over, and few will.', guide: L('Never trap the player') },
   unreachable: {
     name: 'Out of reach',
     why: 'Players may not find a way to this prize; if it is a secret, dismiss this.',
@@ -134,6 +136,7 @@ export const CHECKS = {
   },
   opposites: { name: 'Opposite blocks side by side', why: 'One tap too many takes the hero the wrong way with no warning.', guide: L('Opposites apart') },
   'hurt-lock': {
+    hard: true,
     name: 'Hurts that hold',
     why: 'Something that holds the hero while it hurts drains a life with no way to dodge.',
     guide: L('Danger players can see'),
@@ -497,26 +500,33 @@ export const STEADY_MS = 300;
 /** Identifies an ordinary playtest failure in a Slower hands report, including saved reports. */
 export const STEADY_PLAYTEST_FAILURE = 'The ordinary playtest failed before the comparison could run.';
 
+/** A saved comparison with no ordinary route records missing coverage. */
+export const STEADY_NO_ROUTE = 'Slower hands were not checked here: no route was found';
+
 /** How the panel and badges name a finding: a taste check's warning is a suggestion. */
 export type Kind = Severity | 'suggestion';
 
 /**
  * A finding the author may keep as a design choice: one from a taste check, except a Slower hands
- * finding that only says the ordinary playtest failed (the bot could not play, not a preference).
+ * finding that says the ordinary playtest failed or supplied no route for a comparison.
  */
-export const isTaste = (f: Pick<Finding, 'check' | 'detail'>): boolean =>
-  !!(CHECKS[f.check] as CheckInfo).taste && !(f.check === 'steady' && f.detail?.startsWith(STEADY_PLAYTEST_FAILURE));
+export const isTaste = (f: Pick<Finding, 'check' | 'detail' | 'title'>): boolean =>
+  !!(CHECKS[f.check] as CheckInfo).taste && !(f.check === 'steady' && (f.detail?.startsWith(STEADY_PLAYTEST_FAILURE) || f.title === STEADY_NO_ROUTE));
 
-export const kindOf = (f: Pick<Finding, 'check' | 'severity' | 'detail'>): Kind => (f.severity === 'warning' && isTaste(f) ? 'suggestion' : f.severity);
+export const kindOf = (f: Pick<Finding, 'check' | 'severity' | 'detail' | 'title'>): Kind =>
+  f.severity === 'warning' && isTaste(f) ? 'suggestion' : f.severity;
 
 /** A finding that will fail for players: a hard check at error severity. It can be fixed but not dismissed. */
-export const isHard = (f: Pick<Finding, 'check' | 'severity'>): boolean => f.severity === 'error' && !!(CHECKS[f.check] as CheckInfo).hard;
+export const isHard = (f: Pick<Finding, 'check' | 'severity' | 'linkCycle'>): boolean =>
+  f.severity === 'error' && (!!(CHECKS[f.check] as CheckInfo).hard || (f.check === 'start-on-link' && f.linkCycle === true));
 
 const SEVERITY_ORDER: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
 
 /** Findings sorted worst first, then by check. */
 export function sortFindings(list: Finding[]): Finding[] {
-  return [...list].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.check.localeCompare(b.check));
+  return [...list].sort(
+    (a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.check.localeCompare(b.check) || Number(isHard(b)) - Number(isHard(a)),
+  );
 }
 
 /** "(12, 40)" for a map cell. */

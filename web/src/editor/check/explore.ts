@@ -7,9 +7,9 @@ import { MLEN, MWID } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { bgBlock, shownBlock, LASTMM, LASTMON } from '@lewismoten/gamemaker-sandbox-engine/engine/world';
 import { keyRoles, movesFor, steadyMoves, type Move } from './inputs';
 import { keysAllowed } from './keyLimit';
-import { SceneSim, changedCells, type FileSource } from './sim';
+import { SceneSim, changedCells, type FileSource, type Snap } from './sim';
 import { driveMove } from './drive';
-import { getsAway } from './escape';
+import { hurtEscape } from './escape';
 import type { Game } from '@lewismoten/gamemaker-sandbox-engine/formats/game';
 import { gateDistances } from './gateDistances';
 import { continuousFlight, directionalGravity, platformGoals } from './platformGoals';
@@ -110,11 +110,15 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
   const poorExits = new Map<number, ExitReach>();
   const incidents: Incident[] = [];
   const deathsAt = new Map<number, number>();
-  const seenIncident = new Set<string>();
+  const seenIncident = new Map<string, Incident>();
   const note = (i: Incident) => {
     const k = `${i.kind}:${i.cell}:${i.source ?? ''}`;
-    if (seenIncident.has(k)) return;
-    seenIncident.add(k);
+    const previous = seenIncident.get(k);
+    if (previous) {
+      if (i.fatalHold) previous.fatalHold = true;
+      return;
+    }
+    seenIncident.set(k, i);
     incidents.push(i);
   };
   const baseMap = w.map.slice();
@@ -277,12 +281,14 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
   let lockTestsLeft = 40;
   /** One tick, with everything the checks watch for. Returns 'dead', a link, or undefined. */
   const hurtRun = { n: 0, at: -1, x: 0, y: 0 };
+  let firstHurt: Snap | undefined;
   const scoreRun = { n: 0, heal: 0 };
   let fall: { from: number; my: number; maxDy: number; blind: boolean } | undefined;
   let landedAt = -1;
   let landedTick = 0;
   const step = async (): Promise<'dead' | number | undefined> => {
     const hp = w.ci.hitpts;
+    const wasHurt = w.chr.cseq === HURTSEQ;
     const score = w.ci.score;
     const before = sim.px;
     const t = await sim.tick();
@@ -317,7 +323,11 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
     // PLAYGAME hurts on every tick of a touch, so a bot standing in a foe's way is hurt as long as
     // it stands there; it is only a lock when none of the moves gets the hero away (escape.ts).
     if (w.ci.hitpts < hp && w.chr.cseq !== DIESEQ) {
-      if (hurtRun.n === 0) Object.assign(hurtRun, { at: cellOf(), x: pos.x, y: pos.y });
+      if (hurtRun.n === 0) {
+        Object.assign(hurtRun, { at: cellOf(), x: pos.x, y: pos.y });
+        // A player can react on the first hit, before standing still costs seven more hits.
+        firstHurt = !wasHurt && lockTestsLeft > 0 ? sim.snapshot() : undefined;
+      }
       hurtRun.n++;
       if (hurtRun.n === 8 && Math.abs(pos.x - hurtRun.x) < BLEN && Math.abs(pos.y - hurtRun.y) < BLEN) {
         const source = culprit(w, sim, 'hurt');
@@ -325,14 +335,16 @@ export async function explore(game: Game, scene: number, files: FileSource, entr
         const tried = lockTests.get(k) ?? 0;
         if (tried >= 0 && tried < 2 && lockTestsLeft > 0) {
           lockTestsLeft--;
-          const away = await getsAway(sim, moves, shouldStop);
+          const escape = await hurtEscape(sim, moves, shouldStop, firstHurt);
           if (stopped) return undefined;
-          lockTests.set(k, away ? tried + 1 : -1);
-          if (!away)
+          const fatal = escape === 'fatal' && !!firstHurt;
+          lockTests.set(k, fatal ? -1 : tried + 1);
+          if (escape !== 'escaped')
             note({
               kind: 'hurt-lock',
               cell: hurtRun.at,
               detail: 'Something holds the hero while it hurts: no key gets him away',
+              fatalHold: fatal || undefined,
               source,
             });
         }

@@ -23,6 +23,25 @@ describe('check classes', () => {
     }
   });
 
+  it('keeps each taste check dismissible and reopens confirmed traps even with a saved reason', () => {
+    const taste = ids.filter((id) => CHECK_CLASS[id][0] === 'taste').map((check): Finding => ({ ...hold, check }));
+    const traps: Finding[] = [
+      { ...hold, check: 'stuck', severity: 'error' },
+      { ...hold, severity: 'error' },
+    ];
+    const findings = [...taste, hold, ...traps];
+    const keys = findings.map((f) => ({ finding: findingKey(f), why: 'Reviewed' }));
+    const split = splitAccepted(findings, keys);
+    expect(split.accepted).toEqual([...taste, hold]);
+    expect(split.open).toEqual(traps);
+    expect(split.reopened).toEqual(traps);
+    expect(
+      findingRows(findings, keys)
+        .filter((r) => r.status === 'open')
+        .map((r) => r.finding),
+    ).toEqual([...traps].reverse());
+  });
+
   it('is hard only at error severity', () => {
     expect(isHard(missing)).toBe(true);
     expect(isHard({ ...missing, severity: 'warning' })).toBe(false);

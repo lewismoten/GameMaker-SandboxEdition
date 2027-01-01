@@ -28,7 +28,7 @@ import { acceptedKeys, entriesWithoutReason, findingKey, splitAccepted, type Acc
 import { readDisk } from '@lewismoten/gamemaker-sandbox-tools/kit/gameSim';
 import { readPlayer } from './player';
 import { measurePace } from '../../web/src/editor/check/walk/pace';
-import { STEADY_MS } from '../../web/src/editor/check/findings';
+import { isHard, sortFindings, STEADY_MS } from '../../web/src/editor/check/findings';
 import { splitLines } from './levelCheckLines';
 import type { Walkthrough } from '../../web/src/walkthrough/format';
 
@@ -87,10 +87,10 @@ async function playReport(id: string, steadyMs: number, budgetS: number): Promis
   }
   const seen = new Set<string>();
   const { open } = splitAccepted(
-    all.filter((f) => !seen.has(`${f.check}|${f.where.scene}|${f.title}`) && !!seen.add(`${f.check}|${f.where.scene}|${f.title}`)),
+    sortFindings(all).filter((f) => !seen.has(`${f.check}|${f.where.scene}|${f.title}`) && !!seen.add(`${f.check}|${f.where.scene}|${f.title}`)),
     about.acceptedFindings ?? [],
   );
-  const play = open.filter((f) => PLAY_CHECKS.has(f.check) && (f.severity !== 'info' || f.check === 'steady'));
+  const play = open.filter((f) => (PLAY_CHECKS.has(f.check) && (f.severity !== 'info' || f.check === 'steady')) || (f.check === 'hurt-lock' && isHard(f)));
   for (const f of play)
     console.log(`${id}: ${f.severity} ${f.check} s${f.where.scene ?? '-'} ${f.title}${f.check === 'steady' || f.check === 'softlock' ? ` (${f.detail})` : ''}`);
   const cut = all.filter((f) => f.check === 'coverage').length;

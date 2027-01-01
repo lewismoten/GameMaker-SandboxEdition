@@ -15,6 +15,7 @@ import { decodeVoc, isVoc } from '@lewismoten/gamemaker-sandbox-engine/formats/v
 import { classifySound, SOUND_GROUPS, type SoundGroup } from '../../audio/soundProfile';
 import { paintIndexed } from '../core/draw';
 import { importedNameNote } from './limitNote';
+import { sceneSlotCounts } from '../core/sceneReferences';
 
 interface PickOptions {
   title?: string;
@@ -161,6 +162,8 @@ export function pickFile(project: Project, kind: FileKind, opts: PickOptions = {
       search.disabled = false;
       io?.disconnect();
       const names = kinds.flatMap((k) => project.files.byExtension(k));
+      // Scene slots that show the file, directly or through a slide show or backdrop (as Quick open and the cards count).
+      const uses = sceneSlotCounts(project, names);
       const none = opts.allowNone
         ? card(
             opts.noneLabel?.[0] ?? 'None',
@@ -180,7 +183,7 @@ export function pickFile(project: Project, kind: FileKind, opts: PickOptions = {
             palette: project.shownPalette(n),
             patches: companionPatches(project.companion, project.gam),
           }),
-          `${(bytes?.length ?? 0).toLocaleString()} bytes · used ${project.usesOf(n).length}×`,
+          `${(bytes?.length ?? 0).toLocaleString()} bytes · used ${uses.get(n) ?? 0}×`,
           () => close(n),
           normalize(opts.current ?? '') === n,
         );
