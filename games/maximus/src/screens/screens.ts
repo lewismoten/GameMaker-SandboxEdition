@@ -162,7 +162,8 @@ export function menuScreen(): Uint8Array {
   c.panel(62, 94, 196, 78, C('ice')[7], C('blue')[2], WHITE);
   c.rect(64, 96, 192, 1, C('ice')[6]);
   c.sprite(drawCourier({ arm: [150, 170], backArm: [5, 10] }), 278, 112, 2);
-  c.center(184, 'ARROWS TO CHOOSE, ENTER TO GO', C('gray')[4], { shadow: 0 });
+  // left of the version stamp (kit/menuVersion.ts, y 184 in build.ts), with room for a two-digit minor version
+  c.text(36, 184, 'ARROWS TO CHOOSE, ENTER TO GO', C('gray')[4], { shadow: 0 });
   return gif(c);
 }
 
