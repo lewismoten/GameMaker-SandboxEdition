@@ -1,5 +1,4 @@
 """Controlled fixtures for the local nightly runner; no network or game assets."""
-import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,18 +7,8 @@ import contextlib
 import io
 import json
 import os
-import json
 
-SPEC = importlib.util.spec_from_file_location('nightly', os.environ.get(
-    'NIGHTLY_TEST_SOURCE', str(Path(__file__).with_name('nightly.py'))))
-assert SPEC is not None
-
-
-def load_module():
-    assert SPEC is not None and SPEC.loader is not None
-    module = importlib.util.module_from_spec(SPEC)
-    SPEC.loader.exec_module(module)
-    return module
+from nightly_test_support import SOURCE_ENV, load_runner as load_module, runner_path
 
 
 def seed_clone_run(root):
@@ -43,6 +32,17 @@ class RetentionTests(unittest.TestCase):
                 module.prune_runs(reports, fd, runs / names[-1])
             self.assertEqual(sorted(p.name for p in runs.iterdir()), names[-2:])
 
+    def test_selected_candidate_runner_reaches_retention_cases(self):
+        marker = 'scratch candidate retention selected'
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = Path(tmp) / 'candidate.py'
+            scratch.write_text(runner_path().read_text()
+                               + f'\n\ndef prune_runs(*args, **kwargs):\n    raise AssertionError({marker!r})\n')
+            with mock.patch.dict(os.environ, {SOURCE_ENV: str(scratch)}):
+                result = unittest.TestResult()
+                RetentionTests('test_keeps_two_newest_timestamp_directories_not_mtime').run(result)
+        self.assertEqual(len(result.failures), 1, result.errors)
+        self.assertIn(marker, result.failures[0][1])
 
     def test_empty_missing_invalid_names_and_protected_content(self):
         module = load_module()
