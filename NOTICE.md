@@ -1759,6 +1759,8 @@ A firmware for the ESP32-3248S035 board that plays the Starter games, and an ins
 
 ## Tools used to build and test
 
+OpenAI Codex (GPT-6), directed by Lewis Moten, refreshed the January 2027 development dependencies and their generated credits.
+
 - **Tesseract OCR** (Tesseract contributors, Apache-2.0) reads camera screenshots in `scripts/look.mjs`.
 - **pySerial** (Chris Liechti, BSD-3-Clause) connects to the Pocket Player for setup and SD card writing.
 - **cwebp** (WebP project authors, BSD-3-Clause) is the libwebp encoder used for editor and old-web screenshots.
