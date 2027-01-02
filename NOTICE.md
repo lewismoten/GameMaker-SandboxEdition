@@ -65,6 +65,7 @@ game folder opens in the browser unchanged.
 
 ## Credits
 
+- OpenAI Codex (GPT-6) profiled Level Map layout, reduced padding and wrap-reach processing costs, and added geometry regression tests.
 - OpenAI Codex (GPT-6.1 Terra) warned before replacing a stamp with a duplicate name and added regression coverage.
 - Claude Fable 5.2 found that renaming a map stamp could create a duplicate name without warning. OpenAI Codex (GPT-6) added the rename confirmation and regression tests.
 - OpenAI Codex (GPT-6.1 Terra) rendered the Parts library tile preview and updated its display. The preview (`web/public/editor/parts-library.png`) shows the first 40 background blocks of RSD's CD parts library (`cd/gameware/library/objects.bbl` with its `default.pal`), unaltered; the blocks are RSD's, not this fork's.
