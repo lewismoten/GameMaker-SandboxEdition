@@ -171,26 +171,27 @@ export function walledReach(cells: ArrayLike<number>, blocks: Block[], starts: P
  * through it (stars in space: three in four of its neighbors are the padding).
  */
 function paddingBlocks(cells: ArrayLike<number>): Set<number> {
+  const width = MLEN;
+  const height = MWID;
   const filler = fillerBlock(cells);
-  const near = new Map<number, [number, number]>();
-  for (let i = 0; i < MLEN * MWID; i++) {
+  // Map cells are byte-sized block indices. Count neighbors without allocating four
+  // coordinate pairs for every cell, each time a crop is trimmed.
+  const near = new Uint32Array(256);
+  const total = new Uint32Array(256);
+  for (let i = 0; i < width * height; i++) {
     const b = cells[i];
     if (b === filler) continue;
-    const x = i % MLEN;
-    const y = Math.floor(i / MLEN);
-    const c = near.get(b) ?? [0, 0];
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      c[1]++;
-      if (cells[((y + dy + MWID) % MWID) * MLEN + ((x + dx + MLEN) % MLEN)] === filler) c[0]++;
-    }
-    near.set(b, c);
+    const x = i % width;
+    const y = Math.floor(i / width);
+    total[b] += 4;
+    if (cells[y * width + ((x + 1) % width)] === filler) near[b]++;
+    if (cells[y * width + ((x + width - 1) % width)] === filler) near[b]++;
+    if (cells[((y + 1) % height) * width + x] === filler) near[b]++;
+    if (cells[((y + height - 1) % height) * width + x] === filler) near[b]++;
   }
-  return new Set([filler, ...[...near].filter(([, [f, n]]) => f * 4 >= n * 3).map(([b]) => b)]);
+  const pad = new Set([filler]);
+  for (let b = 0; b < total.length; b++) if (total[b] && near[b] * 4 >= total[b] * 3) pad.add(b);
+  return pad;
 }
 
 /**
@@ -208,8 +209,10 @@ export function trimPadding(
   loops: [boolean, boolean] = [false, false],
   blocks?: Block[],
 ): Rect {
+  const width = MLEN;
+  const height = MWID;
   const pad = paddingBlocks(cells);
-  const at = (x: number, y: number) => cells[(((y % MWID) + MWID) % MWID) * MLEN + (((x % MLEN) + MLEN) % MLEN)];
+  const at = (x: number, y: number) => cells[(((y % height) + height) % height) * width + (((x % width) + width) % width)];
   const closed = (b: number) => !!blocks && !openCell([b], blocks, 0);
   let x0 = area.x;
   let y0 = area.y;
@@ -259,31 +262,31 @@ export function joinRects(a: Rect, b: Rect, within: Rect): Rect {
  * columns and rows it touches and the rows from first to last.
  */
 export function wrapReach(cells: ArrayLike<number>, blocks: Block[], starts: Point[]): Reach {
+  const width = MLEN;
+  const height = MWID;
   const open = (i: number) => {
     const b = blocks[cells[i]];
     return !b || b.solid !== 15 || b.touchBl !== cells[i] || (b.nextBl !== cells[i] && b.ntime > 0);
   };
-  const reached = new Uint8Array(MLEN * MWID);
+  const reached = new Uint8Array(width * height);
   const todo: number[] = [];
   for (const p of starts)
-    if (p.x >= 0 && p.y >= 0 && p.x < MLEN && p.y < MWID && !reached[p.y * MLEN + p.x]) ((reached[p.y * MLEN + p.x] = 1), todo.push(p.y * MLEN + p.x));
+    if (p.x >= 0 && p.y >= 0 && p.x < width && p.y < height && !reached[p.y * width + p.x]) ((reached[p.y * width + p.x] = 1), todo.push(p.y * width + p.x));
   const cols = new Set<number>();
   const rows = new Set<number>();
   while (todo.length) {
     const i = todo.pop()!;
-    const x = i % MLEN;
-    const y = Math.floor(i / MLEN);
+    const x = i % width;
+    const y = Math.floor(i / width);
     cols.add(x);
     rows.add(y);
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const j = ((y + dy + MWID) % MWID) * MLEN + ((x + dx + MLEN) % MLEN);
+    for (const j of [
+      y * width + ((x + 1) % width),
+      y * width + ((x + width - 1) % width),
+      ((y + 1) % height) * width + x,
+      ((y + height - 1) % height) * width + x,
+    ])
       if (!reached[j] && open(j)) ((reached[j] = 1), todo.push(j));
-    }
   }
   return { cols: cols.size, rows: rows.size, y0: rows.size ? Math.min(...rows) : 0, y1: rows.size ? Math.max(...rows) : 0 };
 }

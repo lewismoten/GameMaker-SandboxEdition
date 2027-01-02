@@ -11,7 +11,7 @@ import { MLEN, MWID } from '@lewismoten/gamemaker-sandbox-engine/formats/map';
 import { readDisk } from '../../../scripts/levelViewsScan';
 import { passesThrough } from '../../project/sceneArrivals';
 import { cutRooms, separateRooms } from './levelRooms';
-import { levelsOf, trimPadding } from './levelMapLayout';
+import { levelsOf, trimPadding, wrapReach } from './levelMapLayout';
 import { loadSecrets } from './levelSecrets';
 import { loadViews } from './levelViews';
 import { listedRoomHints } from './levelRoomHints';
@@ -164,6 +164,26 @@ describe('separate rooms', () => {
 });
 
 describe('trimming a crop', () => {
+  it('counts padding neighbors across both seams, with the three-in-four threshold shared by all copies of a block', () => {
+    const cells = new Uint8Array(MLEN * MWID);
+    for (let y = 30; y < 35; y++) for (let x = 30; x < 35; x++) cells[y * MLEN + x] = WALL;
+    // Pairs straddling each seam have exactly three padding neighbors per cell.
+    cells[20 * MLEN] = cells[21 * MLEN - 1] = 255;
+    cells[20] = cells[(MWID - 1) * MLEN + 20] = 254;
+    const area = { x: 0, y: 0, w: MLEN, h: MWID };
+    expect(trimPadding(area, cells, [])).toEqual({ x: 29, y: 29, w: 7, h: 7 });
+    // A third adjacent copy drops block 255 below the threshold everywhere.
+    cells[20 * MLEN + 1] = 255;
+    expect(trimPadding(area, cells, [])).toEqual({ x: 0, y: 19, w: MLEN, h: 17 });
+  });
+
+  it('finds reachable cells across both wrap seams without crossing closed blocks', () => {
+    const cells = new Uint8Array(MLEN * MWID).fill(WALL);
+    for (const x of [0, MLEN - 1]) for (const y of [0, MWID - 1]) cells[y * MLEN + x] = OPEN;
+    expect(wrapReach(cells, blocks, [{ x: 0, y: 0 }])).toEqual({ cols: 2, rows: 2, y0: 0, y1: MWID - 1 });
+    expect(wrapReach(cells, blocks, [])).toEqual({ cols: 0, rows: 0, y0: 0, y1: 0 });
+  });
+
   it('cuts empty sides of padding (and the stars scattered in it) back to one block, never past a mark', () => {
     const cells = new Uint8Array(MLEN * MWID).fill(OPEN);
     for (let i = 0; i < cells.length; i += 13) cells[i] = 2; // stars
@@ -252,7 +272,7 @@ describe.skipIf(!hasDisks)('on the real disks', () => {
       const [a, b] = [row(last), row(last - 1)];
       expect(a.size === 1 && b.size === 1 && [...a][0] === [...b][0], l.group.map).toBe(false);
     }
-  }, 30_000);
+  });
 
   it('keeps marks of every level inside its crop', async () => {
     for (const id of ['sleuth', 'year2000', 'logic', 'realm', 'teddy', 'teddy2', 'risi'])
