@@ -2293,3 +2293,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - Claude Opus 5.5 rechecked the editor's project workflows and made Duplicate, Make an optimized copy and Make it smaller name the home list the new game is filed under, and wrote the regression test.
 - OpenAI Codex (GPT-6.1 Sol) fixed ACHIEVE.EXE description wrapping and wrote the width-boundary and catalog regression tests.
 - OpenAI Codex (GPT-6.2 Astra) updated Level check trap and coverage findings, the guide, and the dismissal regression tests.
+- OpenAI Codex (GPT-6) traced the stale Level Maps hashes, clarified the freshness test, and added a missing-disk check to the scanner.

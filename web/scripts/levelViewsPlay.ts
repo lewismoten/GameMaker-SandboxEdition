@@ -246,7 +246,7 @@ export async function scanLevelViews(gamesDir: string, ids?: string[], log?: (s:
   const out: LevelViews = {};
   for (const id of Object.keys(SECRETS).filter((k) => !ids?.length || ids.includes(k))) {
     const d = readDisk(join(gamesDir, id, 'disk'));
-    if (!d) continue;
+    if (!d) throw new Error(`${id}: Level Maps scan needs a built disk with a .gam file`);
     const seen = new Seen();
     const t0 = Date.now();
     const walk = JSON.parse(readFileSync(join(gamesDir, id, 'walkthrough.json'), 'utf8')) as Walkthrough;

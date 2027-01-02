@@ -19,7 +19,9 @@ describe('Level Maps crop to what the player sees', () => {
     for (const id of Object.keys(views)) {
       const hash = levelViewsHash(games, id);
       expect(hash, `${id}: built disk is missing`).toBeDefined();
-      expect(views[id].hash, `${id}: rerun npx vite-node scripts/levelViews.ts ${id}`).toBe(hash);
+      expect
+        .soft(views[id].hash, `${id}: stored JSON hash ${views[id].hash}, current scan hash ${hash}. Rerun npx vite-node scripts/levelViews.ts ${id}`)
+        .toBe(hash);
       expect(readFileSync(join(__dirname, 'levelViews', `${id}.json`), 'utf8')).toBe(`${JSON.stringify(views[id])}\n`);
     }
   });
