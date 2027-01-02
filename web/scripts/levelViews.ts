@@ -19,7 +19,7 @@ const views = readMetadata<LevelViews[string]>(path);
 // only the games that may show Level Maps (never a secret one)
 const listed = Object.keys(SECRETS);
 for (const id of Object.keys(views)) if (!listed.includes(id)) delete views[id];
-const ids = args.includes('--all') ? listed : args.length ? args : listed.filter((id) => views[id]?.hash !== levelViewsHash(gamesDir, id));
+const ids = args.includes('--all') ? listed : args.length ? args : listed.filter((id) => !views[id] || views[id].hash !== levelViewsHash(gamesDir, id));
 for (const id of ids) {
   Object.assign(views, await scanLevelViews(gamesDir, [id], (s) => console.log(s)));
   writeMetadata(path, views);
