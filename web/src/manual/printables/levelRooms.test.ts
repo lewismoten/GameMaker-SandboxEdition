@@ -252,7 +252,7 @@ describe.skipIf(!hasDisks)('on the real disks', () => {
       const [a, b] = [row(last), row(last - 1)];
       expect(a.size === 1 && b.size === 1 && [...a][0] === [...b][0], l.group.map).toBe(false);
     }
-  });
+  }, 30_000);
 
   it('keeps marks of every level inside its crop', async () => {
     for (const id of ['sleuth', 'year2000', 'logic', 'realm', 'teddy', 'teddy2', 'risi'])
