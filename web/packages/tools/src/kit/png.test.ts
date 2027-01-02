@@ -7,6 +7,8 @@ import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { crc32 as zipFileCrc } from '../mesh/zipFile';
 import { pngFromRgb as viaLaserPreview } from './laserPreview';
 import { decodePng, pngFromRgb, pngFromRgba } from './png';
+import { encodePng } from '../image/png';
+import { toPng } from './dastImage';
 
 function chunk(type: string, data: Uint8Array): number[] {
   const body = Uint8Array.from([...type].map((ch) => ch.charCodeAt(0)).concat([...data]));
@@ -27,6 +29,56 @@ function chunks(png: Uint8Array): { type: string; data: Uint8Array; crc: number 
   }
   return out;
 }
+
+describe('browser-safe PNG writers', () => {
+  it.each([1, 2, 3])('writes indexed colors and filter-0 rows at scale %i', async (scale) => {
+    const pixels = Uint8Array.of(0, 1, 255, 255, 1, 0);
+    const palette = new Uint8Array(768);
+    palette.set([63, 32, 1], 3);
+    palette.set([0, 63, 63], 255 * 3);
+    const png = await encodePng({ width: 3, height: 2, pixels, palette }, scale);
+    const parts = chunks(png);
+    expect(parts.map((p) => p.type)).toEqual(['IHDR', 'PLTE', 'IDAT', 'IEND']);
+    expect([...parts[0].data.subarray(8)]).toEqual([8, 3, 0, 0, 0]);
+    expect([...parts[1].data.subarray(3, 6)]).toEqual([255, 130, 4]);
+    const image = decodePng(png);
+    expect([image.w, image.h]).toEqual([3 * scale, 2 * scale]);
+    const colors = new Map([
+      [0, [0, 0, 0, 255]],
+      [1, [255, 130, 4, 255]],
+      [255, [0, 255, 255, 255]],
+    ]);
+    const raw = inflateSync(parts[2].data);
+    for (let y = 0; y < image.h; y++) {
+      expect(raw[y * (image.w + 1)]).toBe(0);
+      for (let x = 0; x < image.w; x++) {
+        const index = pixels[Math.floor(y / scale) * 3 + Math.floor(x / scale)];
+        expect(raw[y * (image.w + 1) + x + 1]).toBe(index);
+        expect([...image.data.subarray((y * image.w + x) * 4, (y * image.w + x + 1) * 4)]).toEqual(colors.get(index));
+      }
+    }
+  });
+
+  it.each([1, 2, 3])('writes true-color pixels and filter-0 rows at scale %i', async (scale) => {
+    const px = Uint32Array.of(0, 0xffffff, 0x123456, 0xff0000, 0x00ff00, 0x0000ff);
+    const png = await toPng({ w: 3, h: 2, px }, scale);
+    const parts = chunks(png);
+    expect(parts.map((p) => p.type)).toEqual(['IHDR', 'IDAT', 'IEND']);
+    expect([...parts[0].data.subarray(8)]).toEqual([8, 2, 0, 0, 0]);
+    const image = decodePng(png);
+    expect([image.w, image.h]).toEqual([3 * scale, 2 * scale]);
+    const raw = inflateSync(parts[1].data);
+    for (let y = 0; y < image.h; y++) {
+      expect(raw[y * (image.w * 3 + 1)]).toBe(0);
+      for (let x = 0; x < image.w; x++) {
+        const color = px[Math.floor(y / scale) * 3 + Math.floor(x / scale)];
+        const rgb = [color >> 16, (color >> 8) & 255, color & 255];
+        expect([...raw.subarray(y * (image.w * 3 + 1) + x * 3 + 1, y * (image.w * 3 + 1) + x * 3 + 4)]).toEqual(rgb);
+        expect([...image.data.subarray((y * image.w + x) * 4, (y * image.w + x + 1) * 4)]).toEqual([...rgb, 255]);
+      }
+    }
+  });
+});
 
 describe('pngFromRgb', () => {
   it('writes the rows back losslessly with checked chunks', () => {

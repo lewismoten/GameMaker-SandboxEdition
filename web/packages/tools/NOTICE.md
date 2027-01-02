@@ -85,6 +85,10 @@ badge look-alike report with Anthropic Claude, then moved here by Claude Opus 5.
 Moten's direction, sharing one chunk writer with `writePng` and `pngFromRgb`. It is distributed
 under this project's MIT License.
 
+OpenAI Codex (GPT-6), directed by Lewis Moten, consolidated the PNG writers' chunk framing
+and browser compression in `src/pngChunks.ts` and added the browser-writer regression tests
+and documentation. This code is distributed under the project's MIT License.
+
 ## Additional micro-font glyphs and variants
 
 The extended rounded repertoire and square technical-label variant are project-owned

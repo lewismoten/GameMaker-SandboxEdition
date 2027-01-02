@@ -3,20 +3,10 @@
 // clear pixels (255) shown as a gray checkerboard, plain 24-bit RGB bytes (pngFromRgb) or 8-bit
 // RGBA bytes (pngFromRgba); all write filter-0 rows in one IDAT at zlib's default level.
 // decodePng reads simple PNGs back to RGBA. Used by the games' tools/ scripts and web/scripts.
-import { crc32 as crc } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import { Pixels } from './pixels';
-
-function chunk(type: string, data: Uint8Array): Uint8Array {
-  const out = new Uint8Array(12 + data.length);
-  const dv = new DataView(out.buffer);
-  dv.setUint32(0, data.length);
-  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-  out.set(data, 8);
-  dv.setUint32(8 + data.length, crc(out.subarray(4, 8 + data.length)));
-  return out;
-}
+import { chunk } from '../pngChunks';
 
 /** Writes an indexed picture through a 6-bit VGA palette, scaled up `s` times. */
 export function writePng(file: string, p: Pixels, pal: Uint8Array, s = 1): void {

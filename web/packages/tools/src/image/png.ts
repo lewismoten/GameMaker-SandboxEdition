@@ -1,8 +1,8 @@
 // A palette-indexed picture as a PNG (color type 3, 8 bits), scaled up by whole pixels, with
 // no canvas: the browser and Node both compress it with CompressionStream('deflate'), whose
 // zlib stream is what a PNG's IDAT holds (RFC 2083). Colors are VGA's 6-bit levels widened to 8.
-import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { vga8 } from '@lewismoten/gamemaker-sandbox-engine/formats/palette';
+import { chunk, deflate } from '../pngChunks';
 
 export interface IndexedPicture {
   width: number;
@@ -10,21 +10,6 @@ export interface IndexedPicture {
   pixels: Uint8Array;
   /** 256 colors x 3 levels of 0-63. */
   palette: Uint8Array;
-}
-
-async function deflate(data: Uint8Array): Promise<Uint8Array> {
-  const stream = new Blob([data as BlobPart]).stream().pipeThrough(new CompressionStream('deflate'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-
-function chunk(type: string, data: Uint8Array): Uint8Array {
-  const out = new Uint8Array(12 + data.length);
-  const v = new DataView(out.buffer);
-  v.setUint32(0, data.length);
-  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-  out.set(data, 8);
-  v.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)) >>> 0);
-  return out;
 }
 
 export async function encodePng(pic: IndexedPicture, scale = 1): Promise<Uint8Array> {
