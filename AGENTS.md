@@ -39,7 +39,7 @@ npm run format                                     # Prettier from the root; .pr
 npm run format:check                               # checks the configured files as part of root npm run verify; .prettierignore excludes this AGENTS.md
 npm run lint                                       # declaration preflight, then cached type-aware ESLint on web/ with a 4 GB heap; lint:fix fixes; lint:full skips the cache
 npm run typecheck                                  # declaration preflight, web tsc with a 4 GB heap, then the tools package's typecheck (bare npx tsc has no preflight, heap override or tools check)
-npx vitest run                                     # tests
+npx vitest run                                     # uses existing game disks. Use npm test to refresh them before testing.
 npx vite-node ../games/<id>/build.ts               # rebuild a game's disk/
 npm run heavy -- <command...>                  # a heavy job (build, full vitest, verify:perf, check:games, walkthrough recording) in one of 2 shared slots; waits while the load is over 20; log in ~/.cache/gamemaker-heavy/log.tsv
 npm run check:games                                # checks games with about.json and prints a table; secret games only with --game <id>
@@ -122,8 +122,8 @@ preserve what was there.
   `.prettierignore` at the root, and `web/eslint.config.js`. Writing
   `web/vite.config.ts` or a file it imports restarts the dev server and reloads every open
   page, so change those only when the maintainer has it stopped.
-- **GitHub Actions:** only builds and publishes (the packages on their tags, the native downloads by hand), in as few jobs as
-  possible: the budget is five minutes across the whole run, every job bills at least a minute, and
+- **GitHub Actions:** package tags trigger publishing. Native download builds and the quick SDK checks can be run by hand.
+  The five-minute budget covers the whole run. Each job bills at least a minute, so use as few jobs as possible.
   CI must not rely on caches from earlier runs. Root `npm run verify` checks formatting, lint,
   types, tests, packages and release notes. Run `npm run check:games` separately for game changes.
   Prefer fake timers over real waits in tests when the assertions still exercise the same behavior.
@@ -271,3 +271,4 @@ changed, the commits, how you verified it, and anything left undone, keeping che
 you ran yourself apart from results another agent reported and work that still needs a live
 test. List any server, browser or vite-node run you started and couldn't stop (never port 5173).
 For the timeline, get the local weekday and time from `TZ=America/New_York date`.
+Start reports that record times with the time zone and UTC offset. Mark any entries that use a different zone.
