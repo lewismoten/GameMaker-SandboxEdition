@@ -1,8 +1,8 @@
 // True-color picture review helpers: indexed pixels to 0xRRGGBB, a PNG writer (no canvas),
 // silhouettes (everything that is not the background filled solid), 90 and 180 degree turns, and the one
 // sheet per picture that shows them all together.
-import { crc32 } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { vga8 } from '@lewismoten/gamemaker-sandbox-engine/formats/palette';
+import { chunk, deflate } from '../pngChunks';
 
 export interface Pix {
   w: number;
@@ -22,21 +22,6 @@ export function fromIndexed(w: number, h: number, pixels: Uint8Array, palette: U
   const px = new Uint32Array(w * h);
   for (let i = 0; i < px.length; i++) px[i] = lut[pixels[i]];
   return { w, h, px };
-}
-
-async function deflate(data: Uint8Array): Promise<Uint8Array> {
-  const stream = new Blob([data as BlobPart]).stream().pipeThrough(new CompressionStream('deflate'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-
-function chunk(type: string, data: Uint8Array): Uint8Array {
-  const out = new Uint8Array(12 + data.length);
-  const v = new DataView(out.buffer);
-  v.setUint32(0, data.length);
-  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-  out.set(data, 8);
-  v.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)) >>> 0);
-  return out;
 }
 
 /** A true-color PNG, scaled up by whole pixels (nearest neighbor). */

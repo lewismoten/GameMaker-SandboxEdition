@@ -69,6 +69,10 @@ would increase or fall below the type-1 floor stay unchanged. Callers own the
 content classification and quality threshold. `images` exports indexed PNG encoding,
 `crc32`, `medianCutRgba`, `Pixels`, transforms and painting helpers.
 
+The PNG writers in `image/png`, `kit/dastImage` and `kit/png` share internal chunk
+framing in `src/pngChunks.ts`. The first two also share `CompressionStream` compression;
+`kit/png` keeps synchronous Node compression. This helper is not a public entry point.
+
 ```ts
 import { song, INSTRUMENTS } from '@lewismoten/gamemaker-sandbox-tools/audio';
 import { encodePng } from '@lewismoten/gamemaker-sandbox-tools/images';

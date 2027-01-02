@@ -2295,3 +2295,4 @@ The dial draws on dAcid's [Rotary Dial mechanism](https://www.thingiverse.com/th
 - OpenAI Codex (GPT-6.1 Sol) fixed ACHIEVE.EXE description wrapping and wrote the width-boundary and catalog regression tests.
 - OpenAI Codex (GPT-6.2 Astra) updated Level check trap and coverage findings, the guide, and the dismissal regression tests.
 - OpenAI Codex (GPT-6) traced the stale Level Maps hashes, clarified the freshness test, and added a missing-disk check to the scanner.
+- OpenAI Codex (GPT-6) consolidated the tools package's PNG chunk framing and browser compression and added regression tests and documentation.
